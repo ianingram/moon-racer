@@ -1,0 +1,1588 @@
+<!DOCTYPE html>
+<!--
+   REPO: moon-racer/cape.html
+   ==========================================================================
+   MOON RACER — the Cape ring: from the chess board, 15 km over Cape Canaveral
+   ==========================================================================
+   Amenti's chess board floats at 15.24 km over the sea off Cape Canaveral.
+   From any ship on it you can race: off your square, down to the deck, and
+   round the Cape ring — south down the coast to Fort Pierce, inland over the
+   farms to Lake Okeechobee, out at Jupiter Inlet, across the Gulf Stream to
+   Grand Bahama, north to Walker's Cay, and home over the open Atlantic, about
+   790 km and never more than 300 km from the board — then climb home and
+   land on your own square. Your rivals are the other side's pieces still on
+   the board, by name. It is only for fun: the game of chess waits, unchanged.
+
+   THE GROUND is real. Beside this page, the stage pack:
+     cape-atlas-0.jpg, cape-atlas-1.jpg  Sentinel-2 cloudless imagery (EOX,
+                              Copernicus data 2016, CC BY 4.0), 50 m a pixel,
+                              in 51.2 km tiles along the ring
+     cape-mask.png            where the water is (red) and the deep sea
+                              (green), from the open terrain tiles and the
+                              imagery, 150 m a pixel
+     cape-far.jpg, cape-far-aux.png  the far ground, 800 km round the board
+   Florida is flat, so the land is drawn level at sea level.
+
+   THE CRAFT flies by the same rules as every stage: fuel from water on the
+   deck, heat from speed in thick air, the vortex to shed it, the cold core
+   and ice. J floods and jumps from any open water.
+
+   Opened from the chess game (?from=amenti&me=…&rivals=…) it races those
+   pieces and, landing, tells the game the result. Opened on its own it
+   races the Moon Racer fleet's five.
+
+   Keys: ← → or A D turn · ↑ ↓ or W S climb and dive · SPACE vent · E / Q throttle up
+   and down · J flood and jump · P pause · R restart · G glow.
+   ==========================================================================
+-->
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Moon Racer — The Cape Ring</title>
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<style>
+:root{--ink:#f2efe6;--dim:#9fb3c2;--gold:#d4af50;--brass:#ffd070;--oak:#2a1d12;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit}
+html,body{height:100%;margin:0;background:#9cc6de;overflow:hidden;
+  font:14px/1.6 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+canvas#gl{display:block;position:fixed;inset:0}
+.hud{position:fixed;z-index:5;text-shadow:0 1px 3px rgba(0,0,0,.55)}
+#title{left:20px;top:calc(16px + env(safe-area-inset-top,0px))}
+#title .a{font-size:14px;letter-spacing:.34em;color:var(--brass)}
+#title .b{font-size:10.5px;letter-spacing:.2em;color:var(--ink);opacity:.85}
+#clock{right:20px;top:calc(16px + env(safe-area-inset-top,0px));text-align:right}
+#clock .t{font-size:30px;letter-spacing:.06em}
+#clock .g{font-size:11px;letter-spacing:.2em;opacity:.85}
+#gauges{left:20px;bottom:calc(18px + env(safe-area-inset-bottom,0px));display:flex;gap:18px;align-items:flex-end;
+  padding:12px 16px;background:rgba(8,12,18,.55);border:1px solid rgba(232,223,200,.22);text-shadow:none}
+.gauge{display:flex;flex-direction:column;gap:6px;width:150px}
+.gauge .l{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.22em;color:var(--dim)}
+.gauge .l b{font-weight:400;color:var(--ink)}
+.bar{height:6px;background:rgba(159,179,194,.2)}
+.bar{position:relative}
+.bar i{display:block;height:100%;width:50%;background:var(--ink);transition:background .2s}
+.bar s{position:absolute;top:-4px;width:2px;height:14px;background:#8fe6a8;left:0;transition:left .3s}
+.read{display:flex;flex-direction:column;gap:2px;min-width:92px}
+.read .l{font-size:10px;letter-spacing:.22em;color:var(--dim)}
+.read .v{font-size:20px}
+#msg{left:50%;top:26%;transform:translateX(-50%);font-size:16px;letter-spacing:.3em;color:var(--brass);
+  text-align:center;opacity:0;transition:opacity .3s;white-space:nowrap}
+#msg.on{opacity:1}
+#map{right:20px;bottom:calc(18px + env(safe-area-inset-bottom,0px));background:rgba(8,12,18,.55);
+  border:1px solid rgba(232,223,200,.22)}
+#keys{left:50%;top:calc(18px + env(safe-area-inset-top,0px));max-width:calc(100% - 520px);transform:translateX(-50%);font-size:10px;
+  letter-spacing:.16em;color:var(--ink);opacity:.8;text-align:center}
+#end{position:fixed;inset:0;z-index:9;display:none;align-items:center;justify-content:center;background:rgba(5,9,14,.55)}
+#end .card{padding:26px 30px;background:rgba(8,12,18,.88);border:1px solid rgba(255,208,112,.5);min-width:320px;
+  display:flex;flex-direction:column;gap:10px}
+#end h2{margin:0;font-weight:400;font-size:13px;letter-spacing:.3em;color:var(--brass)}
+#end .big{font-size:34px}
+#end .row{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.12em;color:var(--dim)}
+#end .row b{font-weight:400;color:var(--ink)}
+#end .endlink{flex:1;min-height:40px;display:flex;align-items:center;justify-content:center;font-size:11px;letter-spacing:.2em;
+  color:var(--ink);text-decoration:none;border:1px solid rgba(159,179,194,.45)}
+#end .endlink:hover{border-color:var(--brass)}
+#end button{margin-top:8px;font:12px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.2em;min-height:42px;
+  background:var(--gold);color:#1c140b;border:1px solid var(--gold);cursor:pointer}
+#copilot{position:fixed;z-index:7;max-width:380px;padding:10px 14px;background:rgba(6,10,16,.78);border:1px solid rgba(255,208,112,.35);
+  font-size:12px;line-height:1.55;letter-spacing:.04em;color:var(--ink);opacity:0;transform:translateY(6px);transition:opacity .35s,transform .35s;pointer-events:none}
+#copilot.on{opacity:1;transform:none}
+#copilot .who{display:block;font-size:9.5px;letter-spacing:.26em;color:var(--brass);margin-bottom:3px}
+#copBar{position:fixed;z-index:7;display:flex;gap:6px}
+#copBar button{font:10px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.18em;padding:7px 9px;cursor:pointer;color:var(--dim);
+  background:rgba(6,10,16,.55);border:1px solid rgba(159,179,194,.35)}
+#copBar button:hover{color:var(--ink);border-color:var(--brass)}
+#copBar button[aria-pressed="true"]{color:var(--brass);border-color:rgba(255,208,112,.6)}
+#copBar button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+#askBox{position:fixed;z-index:9;left:50%;top:38%;transform:translateX(-50%);width:min(560px,90vw);display:none;padding:14px;
+  background:rgba(6,10,16,.94);border:1px solid rgba(255,208,112,.5)}
+#askBox.on{display:block}
+#askBox label{display:block;font-size:10px;letter-spacing:.24em;color:var(--brass);margin-bottom:8px}
+#askIn{width:100%;font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);background:#0b1118;border:1px solid rgba(159,179,194,.4);padding:10px}
+#askIn:focus{outline:2px solid var(--brass);outline-offset:1px}
+#manualBox{position:fixed;inset:0;z-index:20;display:none;background:rgba(3,5,8,.86)}
+#manualBox.on{display:flex;flex-direction:column}
+#manualBox .bar{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;font-size:10.5px;letter-spacing:.24em;color:var(--brass)}
+#manualBox button{font:11px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.2em;padding:9px 12px;cursor:pointer;color:#1c140b;background:var(--gold);border:1px solid var(--gold)}
+#manualBox iframe{flex:1;width:min(980px,100%);margin:0 auto 16px;border:1px solid rgba(232,223,200,.2);background:#070b10}
+#copilot{left:20px;bottom:calc(122px + env(safe-area-inset-bottom,0px))}
+#copBar{right:20px;top:calc(128px + env(safe-area-inset-top,0px))}
+@media (max-width:760px){ #copilot{bottom:calc(170px + env(safe-area-inset-bottom,0px));right:20px;max-width:none} }
+#pre{position:fixed;inset:0;z-index:8;display:none;align-items:center;justify-content:center;background:rgba(5,9,14,.45)}
+#pre.on{display:flex}
+#pre .card{width:min(520px,92vw);padding:24px 26px;background:rgba(8,12,18,.9);border:1px solid rgba(255,208,112,.45);display:flex;flex-direction:column;gap:12px}
+#pre h2{margin:0;font-weight:400;font-size:13px;letter-spacing:.3em;color:var(--brass)}
+#pre p{margin:0;font-size:12px;line-height:1.6;color:var(--ink)}
+#pre p.small{font-size:10.5px;color:var(--dim)}
+#pre button{font:11.5px/1.3 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.18em;min-height:46px;padding:10px;cursor:pointer;color:var(--ink);background:transparent;border:1px solid rgba(159,179,194,.5)}
+#pre button:hover{border-color:var(--brass)}
+#pre button.primary{background:var(--gold);color:#1c140b;border-color:var(--gold)}
+#pre button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+#nogl{display:none;padding:40px;max-width:640px;color:#1c140b}
+@media (max-width:1180px){ .gauge{width:118px} #keys{left:20px;top:calc(62px + env(safe-area-inset-top,0px));transform:none;max-width:60%;text-align:left} }
+@media (max-width:980px){ .gauge{width:112px} .read{min-width:70px} .read .v{font-size:16px} #gauges{gap:12px;padding:10px 12px} #map{width:130px;height:184px} }
+@media (max-width:760px){ #map{display:none} #keys{display:none}
+  #gauges{right:12px;left:12px;flex-wrap:wrap;gap:10px 14px} .gauge{width:calc(33% - 12px)} .read{min-width:0} }
+</style></head><body>
+
+<div class="hud" id="title"><a class="a" href="index.html" style="text-decoration:none;display:block" title="Home">MOON RACER</a><div class="b" id="stageName">THE CAPE RING · FROM THE BOARD</div></div>
+<div class="hud" id="clock"><div class="t" id="time">0:00.0</div><div class="g" id="gates">GATES 0 / 0</div><div class="g" id="place"></div><div class="g" id="best"></div><div class="g" id="nav" style="color:var(--brass)"></div></div>
+<div id="navArrow" aria-hidden="true" style="position:fixed;z-index:6;left:50%;top:50%;width:0;height:0;display:none;pointer-events:none"><div style="position:absolute;left:-14px;top:-18px;width:28px;height:36px;color:#ffd070;font:28px/36px ui-monospace,Menlo,monospace;text-align:center;text-shadow:0 0 8px rgba(255,208,112,.8)">▲</div></div>
+<div class="hud" id="msg"></div>
+<div class="hud" id="gauges">
+  <div class="gauge"><div class="l">FUEL <b id="fuelTxt"></b></div><div class="bar"><i id="fuelBar"></i></div></div>
+  <div class="gauge"><div class="l">HEAT <b id="heatTxt"></b></div><div class="bar"><i id="heatBar"></i><s id="heatEq"></s></div></div>
+  <div class="gauge" id="jumpGauge"><div class="l">JUMP <b id="jumpTxt"></b></div><div class="bar"><i id="jumpBar" style="width:0;background:#8fe6f0"></i></div></div>
+  <div class="gauge"><div class="l">COLD CORE <b id="coldTxt"></b></div><div class="bar"><i id="coldBar"></i><s id="iceBar" style="background:#f2f7ff"></s></div></div>
+  <div class="read"><span class="l">SPEED</span><span class="v" id="spd">0.00 c</span></div>
+  <div class="read"><span class="l">STARDUST</span><span class="v" style="font-size:13px;letter-spacing:.2em;color:var(--dim)" title="Active only outside the atmosphere, above 100 km">IDLE</span></div>
+  <div class="read"><span class="l">ABOVE WATER</span><span class="v" id="alt">0 m</span></div>
+</div>
+<canvas class="hud" id="map" width="170" height="240" aria-label="Route map"></canvas>
+<div class="hud" id="keys">← → TURN · ↑ ↓ CLIMB / DIVE · SPACE VENT · J FLOOD &amp; JUMP · E / Q THROTTLE · P PAUSE · R RESTART · G GLOW</div>
+<div id="end" role="dialog" aria-label="Stage result"><div class="card">
+  <h2>HOME ON THE BOARD · FINISH</h2>
+  <div class="big" id="endTime">0:00.0</div>
+  <div class="row">GATES <b id="endGates"></b></div>
+  <div class="row">MISSED GATES <b id="endPen"></b></div>
+  <div class="row">BEST <b id="endBest"></b></div>
+  <div class="row">PLACE <b id="endPlace"></b></div>
+  <div id="endTable" style="display:flex;flex-direction:column;gap:3px;font-size:11px;letter-spacing:.08em;color:var(--dim);margin-top:4px"></div>
+  <button type="button" id="again">FLY IT AGAIN · R</button>
+  <div style="display:flex;gap:8px"><a class="endlink" href="index.html" id="homeLink">HOME</a><button type="button" class="endlink" id="backBtn" style="display:none;margin:0;background:transparent;color:var(--ink)">BACK TO THE MATCH</button></div>
+</div></div>
+<div id="copilot" role="status" aria-live="polite"><span class="who">COPILOT · PATHFINDER</span><span id="copText"></span></div>
+<div id="copBar"><button type="button" id="copManual" title="Manual (M) — pauses">MANUAL</button><button type="button" id="copAsk" title="Ask (/)">ASK</button><button type="button" id="copVoice" aria-pressed="true" title="Voice (V)">VOICE</button></div>
+<div id="askBox" role="dialog" aria-label="Ask the copilot"><label for="askIn">ASK THE COPILOT · ENTER TO ASK · ESC TO CLOSE</label><input id="askIn" type="text" autocomplete="off" placeholder="why do my engines keep cutting out?"></div>
+<div id="manualBox" role="dialog" aria-label="Pilot's manual"><div class="bar"><span>THE PILOT'S MANUAL · THE FLIGHT IS PAUSED</span><button type="button" id="manualClose">CLOSE · FLY ON</button></div><iframe id="manualFrame" title="Pilot's manual"></iframe></div>
+<div id="pre" role="dialog" aria-label="Before the run"><div class="card">
+  <h2>THE CAPE RING · BEFORE THE RACE</h2>
+  <p id="preWho"></p>
+  <p id="preDone" style="display:none"></p>
+  <button type="button" id="runBtn" class="primary">START THE RACE · ENTER</button>
+  <button type="button" id="leaveBtn" style="display:none">BACK TO THE MATCH</button>
+  <p class="small">Off your square and down to the deck, five hundred feet over the water. Round the ring through the gold gates — Port Canaveral, Sebastian and Fort Pierce, Lake Okeechobee, Jupiter Inlet, the Gulf Stream, Grand Bahama, Walker's Cay — then climb home and land on your own square. About 790 km. The chess waits.</p>
+</div></div>
+<div id="nogl"><h1 style="font-weight:400;letter-spacing:.3em">MOON RACER</h1><p>This stage needs WebGL, which this browser has turned off.</p></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+if (!(() => { try { const c = document.createElement('canvas');
+       return !!(window.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl'))); }
+     catch (e) { return false; } })()) {
+  document.getElementById('nogl').style.display = 'block';
+  document.querySelectorAll('.hud').forEach(e => e.style.display = 'none');
+  throw new Error('no WebGL');
+}
+/* ================================================================ the ring
+   The Cape ring, [lat, lon]: off the Cape from the board, south down the
+   coast to Fort Pierce, inland over the farms to Lake Okeechobee, out at
+   Jupiter Inlet, across the Gulf Stream to Grand Bahama, north to Walker's
+   Cay and home over the open Atlantic — about 790 km, never more than
+   300 km from the board. Named gates are real places. */
+const RING = [
+  [28.50, -80.45, 'THE BOARD'], [28.43, -80.53], [28.405, -80.585, 'PORT CANAVERAL'], [28.25, -80.585], [28.05, -80.535],
+  [27.861, -80.446, 'SEBASTIAN INLET'], [27.66, -80.355], [27.472, -80.288, 'FORT PIERCE INLET'], [27.40, -80.42], [27.31, -80.66],
+  [27.245, -80.830, 'OKEECHOBEE'], [27.08, -80.86], [26.93, -80.80, 'LAKE OKEECHOBEE'], [26.985, -80.62, 'PORT MAYACA'], [26.96, -80.35],
+  [26.945, -80.068, 'JUPITER INLET'], [26.88, -79.60, 'GULF STREAM'], [26.70, -78.985, 'WEST END'], [26.51, -78.70, 'FREEPORT'],
+  [26.62, -78.48], [26.86, -78.42], [27.262, -78.400, "WALKER'S CAY"], [27.62, -78.95], [27.95, -79.50, 'OPEN ATLANTIC'],
+  [28.25, -80.00], [28.44, -80.33, 'HOME STRETCH'], [28.50, -80.45]
+];
+
+/* ================================================================== scale */
+const KM = 1000 / 4.85;          // units per kilometre: one unit ≈ 4.85 m, as in every stage
+const LAT0 = 28.50, LON0 = -80.45, COS0 = Math.cos(27.6 * Math.PI / 180);   // the board is the origin
+const toXZ = (lat, lon) => new THREE.Vector3((lon - LON0) * 111.32 * COS0 * KM, 0, -(lat - LAT0) * 110.57 * KM);
+const STEP = 40;                 // units between rows along the course (~190 m)
+const RIVER_W = 1e9;             // (no banks out here: the water is wherever the map says)
+const M_PER_UNIT = 4.85;
+const BOARD_Y = 15240 / M_PER_UNIT;   // the chess board, 15.24 km up
+const SQ = 150 / M_PER_UNIT;          // one square, 150 m
+
+/* ------------------------------------------------------------- noise */
+function hash(x, y) { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }
+function vnoise(x, y) {
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+
+/* ============================================================ the course
+   The ring as a smooth curve, sampled every STEP units. Out here the land
+   is flat and drawn as tiles, so the course needs no banks: it is simply
+   the line the gates, the pathfinder and the rivals follow. */
+const courseCurve = new THREE.CatmullRomCurve3(RING.map(([la, lo]) => toXZ(la, lo)), false, 'centripetal');
+const LEN = courseCurve.getLength();
+const ROWS = Math.floor(LEN / STEP);
+const A = courseCurve.getSpacedPoints(ROWS - 1);
+const T = [], N = [], TURN = new Float32Array(ROWS);
+for (let i = 0; i < ROWS; i++) {
+  const t = A[Math.min(ROWS - 1, i + 1)].clone().sub(A[Math.max(0, i - 1)]).normalize();
+  T.push(t); N.push(new THREE.Vector3(-t.z, 0, t.x));
+}
+for (let i = 0; i < ROWS; i++) {   // how hard the course turns here (radians per km), looked at over ~2 km
+  const a = T[Math.max(0, i - 5)], b = T[Math.min(ROWS - 1, i + 5)];
+  TURN[i] = Math.acos(Math.min(1, a.dot(b))) / (10 * STEP / KM);
+}
+const riverAt = (i) => A[Math.max(0, Math.min(ROWS - 1, i))].clone();
+console.log('[moon-racer] the Cape ring: ' + (LEN / KM).toFixed(0) + ' km as ' + ROWS + ' rows');
+
+/* ============================================================ the pack
+   The stage pack, beside this page: Sentinel-2 cloudless imagery (EOX,
+   Copenicus data 2016, CC BY 4.0) in tiles 51.2 km square, 50 m a pixel,
+   packed four across into atlases; a water map (red: water, green: deep
+   sea) over the whole ring at 150 m; and an 800 km picture for the far
+   ground. Open water far from shore is drawn by the shader as one sea. */
+const PACK = {
+  TK: 51.2, atlases: [['cape-atlas-0.jpg', 4096, 4096], ['cape-atlas-1.jpg', 4096, 1024]],
+  tiles: [[-2,2,0,0,0],[-2,3,0,1,0],[-1,-1,0,2,0],[-1,0,0,3,0],[-1,1,0,0,1],[-1,2,0,1,1],[-1,3,0,2,1],[0,-1,0,3,1],[0,0,0,0,2],[0,1,0,1,2],
+          [0,2,0,2,2],[0,3,0,3,2],[2,3,0,0,3],[3,2,0,1,3],[3,3,0,2,3],[3,4,0,3,3],[4,2,1,0,0],[4,3,1,1,0],[4,4,1,2,0]],   // [i, j, atlas, column, row]: tile i,j covers km east i·TK…, south j·TK…
+  mask: { file: 'cape-mask.png', e0: -66, s0: -25, e1: 230, s1: 246 },
+  far: { file: 'cape-far.jpg', aux: 'cape-far-aux.png', span: 800 }
+};
+const loadingEl = document.getElementById('msg');
+loadingEl.textContent = 'LOADING THE CAPE'; loadingEl.classList.add('on');
+const LIVE = 'https://ianingram.github.io/moon-racer/';
+function loadImg(src) {
+  return new Promise((ok, no) => {
+    const im = new Image();
+    im.onload = () => ok(im);
+    im.onerror = () => {
+      if (im.dataset.tried) { no(new Error('could not load ' + src + ' here or from the live site')); return; }
+      im.dataset.tried = '1';
+      console.log('[moon-racer] ' + src + ' not beside this page — using the live site\'s copy');
+      im.crossOrigin = 'anonymous'; im.src = LIVE + src;
+    };
+    im.src = src;
+  });
+}
+const [maskImg, farImg, farAuxImg, ...atlasImgs] = await Promise.all([loadImg(PACK.mask.file), loadImg(PACK.far.file), loadImg(PACK.far.aux), ...PACK.atlases.map(a => loadImg(a[0]))]);
+/* the water map, read back for the craft: is there water under it? */
+const MASK = (() => {
+  const c = document.createElement('canvas'); c.width = maskImg.width; c.height = maskImg.height;
+  const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(maskImg, 0, 0);
+  return { w: c.width, h: c.height, px: x.getImageData(0, 0, c.width, c.height).data };
+})();
+function waterAt(p) {              // 0..1, from the map; open ocean past its edge
+  const e = p.x / KM, s = p.z / KM, m = PACK.mask;
+  const gx = (e - m.e0) / (m.e1 - m.e0) * MASK.w, gy = (s - m.s0) / (m.s1 - m.s0) * MASK.h;
+  if (gx < 0 || gy < 0 || gx >= MASK.w || gy >= MASK.h) return 1;
+  return MASK.px[((gy | 0) * MASK.w + (gx | 0)) * 4] / 255;
+}
+console.log('[moon-racer] stage pack: ' + PACK.tiles.length + ' tiles, water map ' + MASK.w + '×' + MASK.h);
+
+/* THE DECK: 500 ft over the water, as everywhere: the intakes draw at full rate up to ~600 ft, fading to nothing by 1,500 ft */
+const DECK = 152 / 4.85;
+function height() { return 0; }    // Florida is flat: the water and the land are both at the deck's floor
+function locateRow(p) { let bi = 0, bd = 1e18; for (let i = 0; i < ROWS; i += 2) { const d = A[i].distanceToSquared(p); if (d < bd) { bd = d; bi = i; } } return bi; }
+
+/* ================================================================ render */
+const scene = new THREE.Scene();
+const SKY = new THREE.Color(0x9cc6de), SPACE = new THREE.Color(0x05070d);
+scene.background = SKY.clone();
+scene.fog = new THREE.Fog(0xb9d2de, 2600, 11000);
+const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 1, 60000);
+const renderer = new THREE.WebGLRenderer({ antialias: true, canvas: Object.assign(document.createElement('canvas'), { id: 'gl' }) });
+document.body.prepend(renderer.domElement);
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ReinhardToneMapping;
+renderer.toneMappingExposure = 1.5;
+
+scene.add(new THREE.HemisphereLight(0xdfeefa, 0x5a4a3a, 0.75));
+const sun = new THREE.DirectionalLight(0xfff2dc, 1.7);
+sun.position.set(-3000, 4200, 4300);        // afternoon, from the south-west
+scene.add(sun);
+loadingEl.classList.remove('on');
+/* ------------------------------------------------------------- the land
+   Flat tiles of the real thing, at sea level, and an 800 km picture under
+   them for the far ground. One shader for both: the photograph, with the
+   deep sea drawn as one sea (the mosaic's ocean is a patchwork), the sun's
+   glint on every water, and the haze. */
+const SUN_DIR = new THREE.Vector3(-0.45, 0.62, 0.64).normalize();      // mid-afternoon, from the south-west
+const groundU = { sunDir: { value: SUN_DIR }, fogColor: { value: new THREE.Color() }, fogNear: { value: 2600 }, fogFar: { value: 11000 },
+  skyCol: { value: new THREE.Color(0x9cc6de) }, time: { value: 0 },
+  thBox: { value: new THREE.Vector3(-66 * KM, -38 * KM, 37 * KM) } };   // the theater board (see the theater, below): its north-west corner and a square
+function groundMat(map, aux, far, uvBox) {
+  return new THREE.ShaderMaterial({
+    uniforms: Object.assign({ map: { value: map }, aux: { value: aux }, uvBox: { value: uvBox },
+      maskBox: { value: new THREE.Vector4(PACK.mask.e0 * KM, PACK.mask.s0 * KM, (PACK.mask.e1 - PACK.mask.e0) * KM, (PACK.mask.s1 - PACK.mask.s0) * KM) } }, groundU),
+    defines: far ? { FAR: 1 } : {},
+    vertexShader: `varying vec3 vW; varying vec2 vUv; uniform vec4 uvBox;
+      void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vUv = uvBox.xy + uv * uvBox.zw; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `uniform sampler2D map, aux; uniform vec4 maskBox; uniform vec3 sunDir, fogColor, skyCol; uniform float fogNear, fogFar, time; uniform vec3 thBox;
+      varying vec3 vW; varying vec2 vUv;
+      float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1,0)), f.x), mix(h1(i + vec2(0,1)), h1(i + vec2(1,1)), f.x), f.y); }
+      void main(){
+        vec3 img = texture2D(map, vUv).rgb;
+      #ifdef FAR
+        vec3 ax = texture2D(aux, vUv).rgb; float water = ax.b, deep = ax.g;
+        float off = step(0.5, max(abs(vUv.x - 0.5), abs(vUv.y - 0.5))); water = max(water, off); deep = max(deep, off);
+      #else
+        vec2 mu = vec2((vW.x - maskBox.x) / maskBox.z, 1.0 - (vW.z - maskBox.y) / maskBox.w);
+        vec3 ax = texture2D(aux, mu).rgb; float water = ax.r, deep = ax.g;
+      #endif
+        vec2 q = vW.xz * 0.01;
+        float n = n2(q * 0.05) * 0.6 + n2(q * 0.4) * 0.4;
+        vec3 sea = vec3(0.012, 0.045, 0.10) * (0.85 + 0.3 * n);
+        vec3 c = mix(img, sea, deep);
+        vec3 V = normalize(cameraPosition - vW);
+        vec2 rip = vec2(n2(q * 6.0 + time * 0.3), n2(q * 6.0 + 17.0 - time * 0.25)) - 0.5;
+        vec3 Nw = normalize(vec3(rip.x * 0.18, 1.0, rip.y * 0.18));
+        float fres = pow(1.0 - max(dot(V, Nw), 0.0), 5.0);
+        c = mix(c, skyCol * 0.55, water * fres * 0.7);
+        float sp = pow(max(dot(Nw, normalize(V + sunDir)), 0.0), 220.0) * 2.2 + pow(max(dot(Nw, normalize(V + sunDir)), 0.0), 30.0) * 0.12;
+        c += vec3(1.0, 0.95, 0.85) * sp * water;
+        float d = length(cameraPosition - vW);
+        c = mix(c, fogColor, smoothstep(fogNear, fogFar, d));
+        /* THE THEATER BOARD, drawn over the ground like a HUD: its squares in gold, strongest from high up; the eighths of a
+           square, fine, when you are low; the board's own edge brightest. Off the board, nothing. */
+        vec2 tc = (vW.xz - thBox.xy) / thBox.z;
+        float inside = step(0.0, tc.x) * step(tc.x, 8.0) * step(0.0, tc.y) * step(tc.y, 8.0);
+        vec2 fw = fwidth(tc), gm = abs(fract(tc - 0.5) - 0.5) / max(fw, 1e-6);
+        float major = 1.0 - min(min(gm.x, gm.y) / 1.6, 1.0);
+        vec2 tc8 = tc * 8.0, fw8 = fwidth(tc8), gn = abs(fract(tc8 - 0.5) - 0.5) / max(fw8, 1e-6);
+        float minor = 1.0 - min(min(gn.x, gn.y), 1.0);
+        float edge = 1.0 - min(min(min(abs(tc.x), abs(tc.x - 8.0)) / max(fw.x, 1e-6), min(abs(tc.y), abs(tc.y - 8.0)) / max(fw.y, 1e-6)) / 3.0, 1.0);
+        float camH = cameraPosition.y, near = 1.0 - smoothstep(fogFar * 0.6, fogFar * 1.1, d);
+        float aMaj = mix(0.3, 0.85, smoothstep(300.0, 3000.0, camH)), aMin = 0.28 * (1.0 - smoothstep(1500.0, 4500.0, camH)) * smoothstep(0.02, 0.2, 1.0 / max(fw8.x * 40.0, 1e-3));
+        float line = max(max(major * aMaj, minor * aMin), edge) * near;
+        c = mix(c, vec3(1.0, 0.82, 0.42), line * max(inside, edge));
+        gl_FragColor = vec4(c, 1.0);
+        #include <colorspace_fragment>
+      }`
+  });
+}
+const texOf = (img, srgb) => { const t = new THREE.Texture(img); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy(); t.needsUpdate = true; return t; };
+const maskTex = texOf(maskImg, false);
+{ /* the far ground: 800 km round the board, a little below the tiles */
+  const span = PACK.far.span * KM, g = new THREE.PlaneGeometry(span, span); g.rotateX(-Math.PI / 2);
+  const m = new THREE.Mesh(g, groundMat(texOf(farImg, true), texOf(farAuxImg, false), true, new THREE.Vector4(0, 0, 1, 1)));
+  m.position.y = -4; m.renderOrder = -2; scene.add(m);
+}
+{ /* the tiles over the course, from the atlases */
+  const atl = atlasImgs.map(im => texOf(im, true)), TKu = PACK.TK * KM;
+  for (const [i, j, a, col, row] of PACK.tiles) {
+    const [, W, H] = PACK.atlases[a];
+    const g = new THREE.PlaneGeometry(TKu, TKu); g.rotateX(-Math.PI / 2);   // uv (0,0) at the south-west corner, as the plane lies
+    const box = new THREE.Vector4(col * 1024 / W, 1 - (row + 1) * 1024 / H, 1024 / W, 1024 / H);
+    const m = new THREE.Mesh(g, groundMat(atl[a], maskTex, false, box));
+    m.position.set((i + 0.5) * TKu, 0, (j + 0.5) * TKu); scene.add(m);
+  }
+}
+
+/* ------------------------------------------------------------ the board
+   The chess board, 15.24 km up, where the race starts and ends: the
+   squares, gold lines, and a beacon to come home by. */
+const BOARD = new THREE.Group();
+{
+  const lite = new THREE.MeshBasicMaterial({ color: 0xe9e4d6, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }), gold = new THREE.LineBasicMaterial({ color: new THREE.Color(2.2, 1.7, 0.7), toneMapped: false });
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2 === 0) { const q = new THREE.Mesh(new THREE.PlaneGeometry(SQ, SQ), lite); q.rotation.x = -Math.PI / 2; q.position.set((c - 3.5) * SQ, 0, (r - 3.5) * SQ); BOARD.add(q); }
+  const pts = []; for (let k = 0; k <= 8; k++) { const v = (k - 4) * SQ; pts.push(new THREE.Vector3(-4 * SQ, 0.2, v), new THREE.Vector3(4 * SQ, 0.2, v), new THREE.Vector3(v, 0.2, -4 * SQ), new THREE.Vector3(v, 0.2, 4 * SQ)); }
+  BOARD.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), gold));
+  BOARD.position.set(0, BOARD_Y, 0); scene.add(BOARD);
+}
+const squareAt = (file, rank8) => new THREE.Vector3((file - 3.5) * SQ, BOARD_Y + 4, (rank8 - 3.5) * SQ);   // rank8: 0 is the 8th rank, Black's side (north)
+
+/* THE BEACON, as in the opening scene: a shaft of light standing straight
+   up out of the capstone, bright where it leaves the gold and gone by the
+   top. Additive and depth-free, so it adds to the sky rather than covering
+   it — and tall, so a field can be found from far off. */
+function beaconBeam(height, rBase) {
+  const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 256, 0, 0);
+  g.addColorStop(0.00, 'rgba(255,238,190,.95)'); g.addColorStop(0.12, 'rgba(255,224,150,.55)');
+  g.addColorStop(0.45, 'rgba(255,214,120,.18)'); g.addColorStop(0.78, 'rgba(255,206,110,.05)'); g.addColorStop(1.00, 'rgba(255,206,110,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 4, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rBase * 0.17, rBase, height, 12, 1, true),
+    new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide, fog: false, opacity: 0.85 }));
+  m.renderOrder = 5;
+  return m;
+}
+/* ------------------------------------------------------------ the clouds
+   Dense and puffy over the ring: fly into one to drink. Density is how
+   much it gives. */
+const clouds = [];
+{
+  const puff = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x6c7580, transparent: true, opacity: 0.93 });   // lit from within a little, so the shade sides stay white
+  const geo = new THREE.SphereGeometry(1, 14, 10);
+  for (let k = 0; k < 44; k++) {
+    const i = Math.floor((0.05 + 0.9 * (k + hash(k, 2)) / 44) * ROWS);
+    const c = riverAt(i).addScaledVector(N[i], (hash(k, 5) - 0.5) * 2400);
+    const y = 420 + hash(k, 9) * 700, r = 110 + hash(k, 4) * 90, dens = 0.5 + hash(k, 7) * 0.5;
+    const g = new THREE.Group();
+    for (let p = 0; p < 9; p++) {
+      const s = new THREE.Mesh(geo, puff), rr = r * (0.45 + hash(k * 9 + p, 1) * 0.5);
+      s.scale.set(rr, rr * 0.8, rr);
+      s.position.set((hash(k * 9 + p, 2) - 0.5) * r * 1.4, (hash(k * 9 + p, 3) - 0.3) * r * 0.5, (hash(k * 9 + p, 4) - 0.5) * r * 1.4);
+      g.add(s);
+    }
+    g.position.set(c.x, y, c.z);
+    scene.add(g);
+    clouds.push({ at: g.position, r: r * 0.95, dens });
+  }
+}
+/* ------------------------------------------------------------- the gates
+   Gold rings at deck height every 5 km or so, and at the named places. The
+   last, the Home Stretch, is green: after it, climb home and land on your
+   own square of the board. */
+const gates = [];
+{
+  const nearestRow = (lat, lon) => { const p = toXZ(lat, lon); let bi = 0, bd = 1e12;
+    for (let i = 0; i < ROWS; i++) { const d = A[i].distanceToSquared(p); if (d < bd) { bd = d; bi = i; } } return bi; };
+  const named = RING.filter((w, k) => w[2] && k > 0).map(w => ({ i: nearestRow(w[0], w[1]), name: w[2], finish: w[2] === 'HOME STRETCH' }));
+  const finishI = named.find(n => n.finish).i;
+  const list = [];
+  for (let i = 330; i < finishI - 20; i += 26) if (!named.some(n => Math.abs(n.i - i) < 14)) list.push({ i, name: '' });
+  for (const n of named) list.push(n);
+  list.sort((a, b) => a.i - b.i);
+  const gold = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.8, 0.7), toneMapped: false });
+  const fin = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.8, 2.6, 1.2), toneMapped: false });
+  const geo = new THREE.TorusGeometry(40, 2.2, 8, 40), geoN = new THREE.TorusGeometry(52, 3, 8, 48);
+  list.forEach((g, k) => {
+    const c = riverAt(g.i); c.y = 34;
+    const ring = new THREE.Mesh(g.name ? geoN : geo, g.finish ? fin : gold);
+    ring.position.copy(c);
+    ring.lookAt(c.clone().add(T[g.i]));
+    scene.add(ring);
+    gates.push({ at: c, row: g.i, n: T[g.i].clone(), name: g.name, finish: g.finish, mesh: ring, done: false, k: k + 1, r: g.name ? 52 : 40 });
+  });
+  console.log('[moon-racer] ' + gates.length + ' gates, ' + named.length + ' named');
+}
+const FINISH_ROW = gates[gates.length - 1].row;
+
+/* ============================================================ the theater
+   The race is flown over a chess board too: one great board of 8 × 8
+   squares, 37 km each, laid over the whole ring with the course at its
+   centre. Files a–h run west to east, ranks 1–8 south to north — White's
+   side to the south, as on the sky board — and its edges are the edges of
+   the race. Squares are named as in chess, and the eight ranks where the
+   pieces stand at the start by the pieces themselves ("the White knight,
+   B1"), so the copilot can send you to a square you can see. The game's
+   own board, 15 km up, floats over B7. */
+const TH = { e0: -66, s0: -38, sq: 37 };                                   // km: the board's north-west corner, and a square
+const TH_U = TH.sq * KM, TH_X0 = TH.e0 * KM, TH_Z0 = TH.s0 * KM, TH_W = 8 * TH_U;
+const BACK = ['rook', 'knight', 'bishop', 'queen', 'king', 'bishop', 'knight', 'rook'];
+const GLYPH = { king: '♚', queen: '♛', rook: '♜', bishop: '♝', knight: '♞', pawn: '♟' };
+function squareOf(p) {                                                     // the theater square under a point, or null off the board
+  const f = Math.floor((p.x - TH_X0) / TH_U), r = 8 - Math.floor((p.z - TH_Z0) / TH_U);
+  return f < 0 || f > 7 || r < 1 || r > 8 ? null : { f, r, name: 'ABCDEFGH'[f] + r };
+}
+function squareCentre(f, r) { return new THREE.Vector3(TH_X0 + (f + 0.5) * TH_U, 0, TH_Z0 + (8 - r + 0.5) * TH_U); }
+function squareSay(q) {                                                    // how the copilot names a square
+  if (!q) return 'the edge of the board';
+  const side = q.r <= 2 ? 'White' : q.r >= 7 ? 'Black' : null;
+  if (q.r === 1 || q.r === 8) return 'the ' + side + ' ' + BACK[q.f] + ', ' + q.name;
+  if (q.r === 2 || q.r === 7) return side + '’s pawn ' + (q.f + 1) + ', ' + q.name;
+  return q.name;
+}
+function squareLabel(q) {
+  if (q.r === 1 || q.r === 8) return (q.r === 1 ? 'WHITE ' : 'BLACK ') + BACK[q.f].toUpperCase() + ' · ' + q.name;
+  if (q.r === 2 || q.r === 7) return (q.r === 2 ? 'WHITE' : 'BLACK') + ' PAWN ' + (q.f + 1) + ' · ' + q.name;
+  return q.name;
+}
+/* the names over the squares, seen from high up */
+const TH_LABELS = [];
+for (let f = 0; f < 8; f++) for (let r = 1; r <= 8; r++) {
+  const q = { f, r, name: 'ABCDEFGH'[f] + r }, home = r <= 2 || r >= 7;
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d');
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  const piece = r === 1 || r === 8 ? BACK[f] : home ? 'pawn' : null;
+  x.font = '600 44px ui-monospace, Menlo, monospace'; x.fillStyle = 'rgba(255,214,120,.95)';
+  x.fillText((piece ? GLYPH[piece] + '︎ ' : '') + squareLabel(q), 256, 64);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false, toneMapped: false, fog: false, opacity: 0 }));
+  s.position.copy(squareCentre(f, r)).setY(60); s.renderOrder = 8; scene.add(s); TH_LABELS.push(s);
+}
+/* the edge of the board: a faint gold curtain, the race's boundary */
+{
+  const c = document.createElement('canvas'); c.width = 8; c.height = 256; const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 256, 0, 0); g.addColorStop(0, 'rgba(255,214,120,.55)'); g.addColorStop(0.25, 'rgba(255,214,120,.18)'); g.addColorStop(1, 'rgba(255,214,120,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 8, 256); const t = new THREE.CanvasTexture(c);
+  const m = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false });
+  for (const [cx, cz, ry] of [[TH_X0 + TH_W / 2, TH_Z0, 0], [TH_X0 + TH_W / 2, TH_Z0 + TH_W, 0], [TH_X0, TH_Z0 + TH_W / 2, Math.PI / 2], [TH_X0 + TH_W, TH_Z0 + TH_W / 2, Math.PI / 2]]) {
+    const w = new THREE.Mesh(new THREE.PlaneGeometry(TH_W, 5000), m); w.position.set(cx, 2500, cz); w.rotation.y = ry; scene.add(w);
+  }
+}
+/* the course, drawn on the ground as a glowing path: bright near you, gone
+   a square or so away. Its width grows with your height, so it can be seen
+   from high up as well as low. */
+const courseU = { camPos: { value: new THREE.Vector3() }, reach: { value: 1.6 * TH_U } };
+{
+  const n = ROWS, pos = new Float32Array(n * 2 * 3), dir = new Float32Array(n * 2 * 3), side = new Float32Array(n * 2), idx = [];
+  for (let i = 0; i < n; i++) for (let s = 0; s < 2; s++) { const k = i * 2 + s; pos.set([A[i].x, 2, A[i].z], k * 3); dir.set([N[i].x, 0, N[i].z], k * 3); side[k] = s ? 1 : -1; }
+  for (let i = 0; i < n - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('nrm', new THREE.BufferAttribute(dir, 3));
+  g.setAttribute('side', new THREE.BufferAttribute(side, 1)); g.setIndex(idx);
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: courseU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    vertexShader: `attribute vec3 nrm; attribute float side; uniform vec3 camPos; varying float vS, vD;
+      void main(){ float h = max(camPos.y, 30.0); vec3 p = position + nrm * side * (10.0 + h * 0.012); vS = side; vD = length(p.xz - camPos.xz);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
+    fragmentShader: `uniform float reach; varying float vS, vD;
+      void main(){ float a = (1.0 - vS * vS) * (1.0 - smoothstep(reach * 0.5, reach, vD)) * 0.75; gl_FragColor = vec4(vec3(1.0, 0.78, 0.36) * a, a); }` }));
+  m.frustumCulled = false; m.renderOrder = 3; scene.add(m);
+}
+/* the nearest point of the course, looked for over the whole ring now and then */
+const NAV = { row: 0, d: 0, at: 0, sq: null, lastSq: '', calledAt: -99 };
+function navUpdate() {
+  if (clock - NAV.at < 0.4) return; NAV.at = clock;
+  let bi = 0, bd = 1e18; for (let i = 0; i < ROWS; i += 3) { const d = (A[i].x - S.pos.x) ** 2 + (A[i].z - S.pos.z) ** 2; if (d < bd) { bd = d; bi = i; } }
+  NAV.row = bi; NAV.d = Math.sqrt(bd); NAV.sq = squareOf(S.pos);
+}
+function clockOf(p) {                                                     // where a point is, as a clock face round the nose
+  const want = Math.atan2(p.x - S.pos.x, -(p.z - S.pos.z));
+  let d = want - S.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+  const h = Math.round(d / (Math.PI / 6)); return ((h + 12) % 12 || 12) + ' o’clock';
+}
+
+/* --------------------------------------------------------------- the craft
+   X, simply: dark hull, gold trim, a green sail. */
+const craft = new THREE.Group();
+{
+  const hull = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 0.9, 12, 4, 1), new THREE.MeshStandardMaterial({ color: 0x1b1a1d, roughness: 0.5 }));
+  hull.name = 'hull';
+  hull.rotation.x = Math.PI / 2; hull.rotation.y = Math.PI / 4; hull.scale.set(1.25, 1, 0.8);
+  craft.add(hull);
+  const trim = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.18, 10.5), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.95, 0.72, 0.3), toneMapped: false }));
+  trim.position.y = 0.9; craft.add(trim);
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 7), new THREE.MeshStandardMaterial({ color: 0x2a1d12 }));
+  mast.position.set(0, 4.3, -0.5); craft.add(mast);
+  const sail = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.2), new THREE.MeshStandardMaterial({ color: 0x2b3a2b, emissive: 0x3aa02a,
+    emissiveIntensity: 0.5, side: THREE.DoubleSide }));
+  sail.position.set(0, 4.6, -0.4); craft.add(sail);
+}
+const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.4, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+const plume = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffffff, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+plume.position.set(0, 0.2, 6.8); craft.add(plume);
+scene.add(craft);
+
+/* the wake vortex, seen when venting: two counter-rotating spirals behind
+   the craft (the home scene's vortex, turned to face the way it flies),
+   and the same swirl thrown flat onto the river when it is low over it */
+const spiralTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+  x.translate(128, 128); x.lineCap = 'round';
+  for (let arm = 0; arm < 3; arm++) {
+    x.beginPath();
+    for (let k = 0; k <= 120; k++) { const f = k / 120, a = arm * 2.094 + f * 7.5, r = 8 + f * 112;
+      k ? x.lineTo(Math.cos(a) * r, Math.sin(a) * r) : x.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+    x.strokeStyle = 'rgba(235,245,255,0.9)'; x.lineWidth = 7; x.stroke();
+  }
+  return new THREE.CanvasTexture(c);
+})();
+const WAKE = [0, 1].map(i => {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: spiralTex, transparent: true,
+    depthWrite: false, opacity: 0, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+  m.userData = { spin: i ? -5 : 7, size: i ? 26 : 18, back: i ? 16 : 11 };
+  scene.add(m); return m;
+});
+const riverSwirl = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: spiralTex, transparent: true,
+  depthWrite: false, opacity: 0, blending: THREE.AdditiveBlending }));
+riverSwirl.rotation.x = -Math.PI / 2; scene.add(riverSwirl);
+let wakeLevel = 0;
+/* ============================================================ the rivals
+   You race the other side's pieces still on the board (pawns stay home).
+   Each flies under its own figure's name and the way its piece moves:
+     QUEEN   the fastest and the cleanest line;
+     ROOK    strong in the straights, slow through the turns;
+     BISHOP  cuts the corners, a little reckless;
+     KNIGHT  jumps: floods and leaps on the open water, now and then;
+     KING    steady, never pushes.
+   They lift off their own squares, dive to the deck, fly the ring through
+   the gates and climb home to land where they started. The order they land
+   in, and you, is the result. Opened on its own the stage races the Moon
+   Racer fleet's five. */
+const Q = new URLSearchParams(location.search);
+const EMBED = Q.get('from') === 'amenti';
+const PIECE_NAME = { k: 'King', q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight', p: 'Pawn' };
+const SIDE_HUE = { w: 0x35e6ff, b: 0xff8a2a };
+let ME = { n: 'X', p: 'q', s: 'w', f: 3, r: 7, hue: 0x7cff4f };
+let FIELD = [['Amenti Interface', 'q', 0xffd23a], ['GannLab', 'r', 0x35e6ff], ['Treasure Chess', 'n', 0xff2bd6], ['Amenti.live', 'b', 0xff7a18], ['The Pathfinder', 'k', 0x9fb3c2]]
+  .map(([n, p, hue], k) => ({ n, p, s: 'b', f: [3, 0, 1, 2, 4][k], r: 0, hue }));
+try {
+  const me = Q.get('me') && JSON.parse(Q.get('me')), riv = Q.get('rivals') && JSON.parse(Q.get('rivals'));
+  if (me) ME = Object.assign(ME, me, { hue: SIDE_HUE[me.s] || ME.hue });
+  if (riv && riv.length) FIELD = riv.slice(0, 8).map(r => Object.assign({}, r, { hue: SIDE_HUE[r.s] || 0xff8a2a }));
+} catch (e) { console.log('[moon-racer] could not read the race from the board: ' + e.message); }
+const DIVE_ROWS = 300;   // ~12 km of course to come down 15 km
+const STYLE = {   // cruise speed (units a second), how much a turn slows it, corner-cutting (units in at a bend), jumps
+  q: { v: 322, turn: 0.10, cut: 120 }, r: { v: 312, turn: 0.55, cut: 0 }, b: { v: 304, turn: 0.20, cut: 380 },
+  n: { v: 292, turn: 0.25, cut: 60, jump: true }, k: { v: 282, turn: 0.15, cut: 0 }
+};
+function labelSprite(text, hue) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 96; const x = c.getContext('2d');
+  x.font = '600 40px ui-monospace, Menlo, monospace'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillStyle = 'rgba(6,10,16,.6)'; const w = Math.min(500, x.measureText(text).width + 40); x.fillRect(256 - w / 2, 18, w, 60);
+  x.fillStyle = '#' + new THREE.Color(hue).getHexString(); x.fillText(text, 256, 49);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false, toneMapped: false }));
+  s.scale.set(40, 7.5, 1); s.renderOrder = 9; return s;
+}
+function racerModel(hue) {     // the stage's craft, in a rival's colours
+  const g = new THREE.Group();
+  const hull = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 0.9, 12, 4, 1), new THREE.MeshStandardMaterial({ color: 0x1b1a1d, roughness: 0.5 }));
+  hull.rotation.x = Math.PI / 2; hull.rotation.y = Math.PI / 4; hull.scale.set(1.25, 1, 0.8); g.add(hull);
+  const trim = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.18, 10.5), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.95, 0.72, 0.3), toneMapped: false }));
+  trim.position.y = 0.9; g.add(trim);
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 7), new THREE.MeshStandardMaterial({ color: 0x2a1d12 })); mast.position.set(0, 4.3, -0.5); g.add(mast);
+  const sail = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.2), new THREE.MeshStandardMaterial({ color: 0x20262c, emissive: hue, emissiveIntensity: 0.55, side: THREE.DoubleSide }));
+  sail.position.set(0, 4.6, -0.4); g.add(sail);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(hue).multiplyScalar(2), blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  glow.position.set(0, 0.2, 6.8); glow.scale.set(7, 7, 1); g.add(glow); g.userData.glow = glow;
+  const beacon = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(hue).multiplyScalar(1.6), blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  g.add(beacon); g.userData.beacon = beacon;   // so she can be found from far off
+  return g;
+}
+const RIVALS = FIELD.map((r, k) => {
+  const m = racerModel(r.hue), label = labelSprite((r.n || PIECE_NAME[r.p]).toUpperCase() + ' · ' + (PIECE_NAME[r.p] || '').toUpperCase(), r.hue);
+  label.position.y = 11; m.add(label); scene.add(m);
+  return Object.assign({}, r, { mesh: m, label, st: STYLE[r.p] || STYLE.k, k, row: 0, lat: ((k % 4) - 1.5) * 18, y: BOARD_Y, v: 0, phase: 'board', t: 0,
+    pos: squareAt(r.f, r.r), yaw: 0, done: false, jumpT: -1, seed: hash(k, 77) });
+});
+console.log('[moon-racer] racing ' + ME.n + ' (' + PIECE_NAME[ME.p] + ') against ' + RIVALS.map(r => r.n + ' (' + PIECE_NAME[r.p] + ')').join(', '));
+const _rv = new THREE.Vector3();
+function rivalsReset() {
+  for (const R of RIVALS) { R.row = 0; R.v = 0; R.phase = 'board'; R.t = 0; R.done = false; R.pos.copy(squareAt(R.f, R.r)); R.jumpT = -1; R.mesh.visible = true; }
+}
+function rivalsStep(dt) {
+  for (const R of RIVALS) {
+    if (R.done) continue;
+    if (S.started && !R.done) R.t += dt;
+    const st = R.st;
+    if (R.phase === 'board') {                       // off the square and down to the deck, toward the first rows
+      if (!S.started) continue;
+      R.phase = 'dive';
+    }
+    if (R.phase === 'dive' || R.phase === 'ring') {
+      const i = Math.min(ROWS - 2, Math.floor(R.row)), f = R.row - i;
+      /* the pace: the piece's cruise, slowed by the turn ahead; a little drawn toward you so the race stays a race */
+      const lead = (R.row - S.row) * STEP;            // units ahead of the player along the course
+      const band = lead > 9000 ? 0.93 : lead < -14000 ? 1.08 : 1;
+      let want = st.v * (1 - st.turn * Math.min(1, TURN[i] * 0.9)) * band * (0.97 + 0.06 * Math.sin(R.t * 0.05 + R.seed * 9));
+      if (R.phase === 'dive') want = Math.max(want, 420);   // diving from the board, the air carries them
+      if (st.jump && R.phase === 'ring' && R.jumpT < 0 && waterAt(R.pos) > 0.5 && TURN[i] < 0.08 && hash(Math.floor(R.t / 9), R.k) > 0.8) R.jumpT = 0;
+      if (R.jumpT >= 0) { R.jumpT += dt; want *= 1.9; if (R.jumpT > 7) R.jumpT = -1; }
+      R.v += (want - R.v) * Math.min(1, dt * 0.6);
+      R.row += R.v * dt / STEP;
+      const p = riverAt(i).lerp(riverAt(i + 1), f);
+      const cut = st.cut * Math.min(1, TURN[i] * 3) * Math.sign(T[Math.max(0, i - 5)].clone().cross(T[Math.min(ROWS - 1, i + 5)]).y || 0) * -1;
+      p.addScaledVector(N[i], R.lat + cut);
+      let y = 32 + 6 * Math.sin(R.t * 0.7 + R.k);
+      if (R.phase === 'dive') { const d = Math.min(1, R.row / DIVE_ROWS); y = BOARD_Y + (y - BOARD_Y) * Math.sin(d * Math.PI / 2); if (R.row >= DIVE_ROWS) R.phase = 'ring'; }
+      if (R.jumpT >= 0) y += Math.sin(Math.PI * R.jumpT / 7) * 900;
+      p.y = y;
+      _rv.copy(p).sub(R.pos); if (_rv.lengthSq() > 1e-4) R.yaw = Math.atan2(_rv.x, -_rv.z);
+      R.pos.copy(p);
+      if (R.row >= FINISH_ROW + 2) { R.phase = 'home'; R.home = R.pos.clone(); R.homeT = 0; }
+    } else if (R.phase === 'home') {                 // climb home and land on her own square
+      const sq = squareAt(R.f, R.r), d = R.home.distanceTo(sq), dur = d / 420;
+      R.homeT += dt; const f = Math.min(1, R.homeT / dur), e = f * f * (3 - 2 * f);
+      const p = R.home.clone().lerp(sq, e); p.y = R.home.y + (sq.y - R.home.y) * Math.sin(e * Math.PI / 2);
+      _rv.copy(p).sub(R.pos); if (_rv.lengthSq() > 1e-4) R.yaw = Math.atan2(_rv.x, -_rv.z);
+      R.pos.copy(p);
+      if (f >= 1) { R.done = true; R.finishT = S.t; console.log('[moon-racer] ' + R.n + ' home in ' + fmt(S.t)); }
+    }
+  }
+  for (const R of RIVALS) {
+    R.mesh.position.copy(R.pos); R.mesh.rotation.set(0, -R.yaw, 0);
+    const d = R.pos.distanceTo(camera.position);
+    R.label.visible = d < 9000; R.label.scale.set(40 * Math.max(1, d / 900), 7.5 * Math.max(1, d / 900), 1);
+    R.mesh.userData.beacon.scale.setScalar(Math.max(4, d * 0.012));
+  }
+}
+function placeNow() {   // your place in the race right now: rivals further round the course (or home) are ahead
+  let ahead = 0;
+  for (const R of RIVALS) if (R.done || (R.phase === 'home' && S.phase !== 'land') || (R.phase !== 'home' && R.row > S.row + 1 && S.phase !== 'land')) ahead++;
+  return ahead + 1;
+}
+
+/* ============================================================ the pathfinder
+   A companion craft that goes ahead and traces the route: it lifts off
+   during the count-down and runs down the river through the middle of
+   every gate, always about 4 km in front, laying a line of light behind
+   it. So the way ahead is always drawn, bend by bend, in real time; the
+   trace fades out once you are past it. It never races you — it holds
+   its lead, and waits at the finish. */
+const LEAD_ROWS = 40;                            // ~800 units, ~3.9 km ahead
+const pathfinder = new THREE.Group();
+{
+  const body = new THREE.Mesh(new THREE.OctahedronGeometry(2.2, 0),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 2.0, 0.8), toneMapped: false }));
+  body.scale.set(1, 0.6, 2.2); pathfinder.add(body);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffd070, blending: THREE.AdditiveBlending,
+    depthWrite: false, toneMapped: false }));
+  halo.scale.set(18, 18, 1); pathfinder.add(halo);
+}
+scene.add(pathfinder);
+const TRACE_N = 600;                             // points in the trace, one per row it passes
+const tracePos = new Float32Array(TRACE_N * 3), traceCol = new Float32Array(TRACE_N * 3), traceRow = new Float32Array(TRACE_N);
+/* THE PROBE'S VAPOUR. The pathfinder is a forward probe: what it leaves is
+   not a drawn line but compressed air and water vented from its tanks — a
+   vapour trail, fresh and bright where it has just been laid, then rising,
+   drifting and thinning. Where it laid it (traceBase), when (traceBorn),
+   and how thick (traceStr: 1 on its own line, fainter for the river line
+   it marks while it demonstrates a jump). */
+const traceBase = new Float32Array(TRACE_N * 3), traceBorn = new Float32Array(TRACE_N), traceStr = new Float32Array(TRACE_N);
+const traceGeo = new THREE.BufferGeometry();
+traceGeo.setAttribute('position', new THREE.BufferAttribute(tracePos, 3));
+traceGeo.setAttribute('color', new THREE.BufferAttribute(traceCol, 3));
+const traceLine = new THREE.Line(traceGeo, new THREE.LineBasicMaterial({ vertexColors: true, toneMapped: false,
+  transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+const traceDots = new THREE.Points(traceGeo, new THREE.PointsMaterial({ map: glowTex, size: 15, sizeAttenuation: false, vertexColors: true, toneMapped: false,   // same size near and far, so the far bends read
+  transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+traceLine.frustumCulled = traceDots.frustumCulled = false;   // the trace grows as it goes; its bounds are never current
+traceLine.visible = false;                                   // vapour, not a line
+scene.add(traceLine, traceDots);
+function layTrace(q, row, str) {
+  if (PF.n >= TRACE_N) { tracePos.copyWithin(0, 3); traceBase.copyWithin(0, 3); traceRow.copyWithin(0, 1); traceBorn.copyWithin(0, 1); traceStr.copyWithin(0, 1); PF.n = TRACE_N - 1; }
+  const k = PF.n; traceBase.set([q.x, q.y, q.z], k * 3); tracePos.set([q.x, q.y, q.z], k * 3);
+  traceRow[k] = row; traceBorn[k] = clock; traceStr[k] = str; PF.n++;
+}
+/* the gold dashed line: down into the canyon at the start, to the field at the end */
+const toField = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+  new THREE.LineDashedMaterial({ color: new THREE.Color(2.6, 1.9, 0.7), dashSize: 10, gapSize: 8, toneMapped: false }));
+toField.frustumCulled = false; toField.visible = false; scene.add(toField);
+/* ================================================================= jumping
+   On the deck over any open water, flood the engines (hold J) and let go:
+   a steam blast throws the craft up and on in a long arc, and you come
+   out cool. Out here there are no loops to cut — it is speed and cooling. */
+craft.traverse(o => { if (o.isMesh && o.geometry.type === 'PlaneGeometry' && o.material.emissive) o.material.emissive.setHex(ME.hue); });
+const JUMP_G = 60, JUMP_VY = 220, JUMP_VF = 480;
+const FIRST_JUMP_ROW = 0;
+const jumpPoints = [];
+const PF = { row: 0, laid: 0, n: 0, mode: 'lead', pos: new THREE.Vector3(), why: '', since: 0, calm: 0, lastRain: -99, lastRow: 0, rowSpeed: 0 };
+/* the way to water: a dashed line from the craft down to the nearest
+   river, and a ring on the water where it lands, shown while assisting */
+const toWater = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+  new THREE.LineDashedMaterial({ color: new THREE.Color(0.6, 2.2, 2.6), dashSize: 6, gapSize: 5, toneMapped: false }));
+toWater.frustumCulled = false; toWater.visible = false; scene.add(toWater);
+const waterMark = new THREE.Mesh(new THREE.TorusGeometry(14, 1.2, 6, 40),
+  new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 2.2, 2.6), toneMapped: false }));
+waterMark.rotation.x = Math.PI / 2; waterMark.visible = false; scene.add(waterMark);
+
+/* RAIN, called in by the pathfinder when the craft is short of fuel and
+   far from the river: a dark cloud that stops over the craft and rains
+   for fifteen seconds. Under it you drink as if from a thin cloud — and,
+   like any water through the intakes, it runs the engines warmer. */
+const RAIN_N = 700, RAIN_R = 150, RAIN_LIFE = 15;
+const rainGeo = new THREE.BufferGeometry(), rainPos = new Float32Array(RAIN_N * 6), rainSeed = new Float32Array(RAIN_N * 3);
+rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+const rain = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0xbfd6e6, transparent: true, opacity: 0.55 }));
+rain.frustumCulled = false; rain.visible = false; scene.add(rain);
+const rainCloud = new THREE.Group();
+{ const m = new THREE.MeshLambertMaterial({ color: 0x6d7682, emissive: 0x2a3038, transparent: true, opacity: 0.95 });
+  const g = new THREE.SphereGeometry(1, 14, 10);
+  for (let k = 0; k < 11; k++) { const s = new THREE.Mesh(g, m), r = 55 + hash(k, 21) * 45;
+    s.scale.set(r, r * 0.55, r); s.position.set((hash(k, 22) - 0.5) * 220, (hash(k, 23) - 0.5) * 30, (hash(k, 24) - 0.5) * 220); rainCloud.add(s); } }
+rainCloud.visible = false; scene.add(rainCloud);
+const RAIN = { on: false, at: new THREE.Vector3(), top: 0, until: 0 };
+for (let k = 0; k < RAIN_N; k++) { rainSeed[k * 3] = Math.random(); rainSeed[k * 3 + 1] = Math.random(); rainSeed[k * 3 + 2] = Math.random(); }
+function callRain(p) {
+  RAIN.on = true; RAIN.at.set(p.x, 0, p.z); RAIN.top = Math.max(p.y + 140, 260); RAIN.until = clock + RAIN_LIFE;
+  rainCloud.position.set(p.x, RAIN.top, p.z); rainCloud.visible = rain.visible = true;
+  PF.lastRain = clock;
+  say('PATHFINDER · CALLING IN RAIN', 2.4);
+  console.log('[moon-racer] pathfinder called rain at fuel ' + Math.round(S.fuel * 100) + '%');
+}
+function underRain(p) { return RAIN.on && Math.hypot(p.x - RAIN.at.x, p.z - RAIN.at.z) < RAIN_R && p.y < RAIN.top; }
+/* the flight line: the river, at gate height, smoothly between rows */
+/* the flight line: the course at gate height, smoothly between rows */
+function lineAt(r) {
+  const i = Math.max(0, Math.min(ROWS - 2, Math.floor(r))), f = r - i;
+  const p = riverAt(i).lerp(riverAt(i + 1), f);
+  p.y = i < 300 ? BOARD_Y + (32 - BOARD_Y) * Math.sin(Math.min(1, i / 300) * Math.PI / 2) : 32;    // down from the board over the first 12 km, then at gate height
+  return p;
+}
+/* spray when skimming, vapour when the engines are hot */
+const SPRAY_N = 80, spray = [];
+for (let k = 0; k < SPRAY_N; k++) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xe8f4f6, transparent: true, opacity: 0, depthWrite: false }));
+  s.visible = false; scene.add(s); spray.push({ s, born: -9, v: new THREE.Vector3() });
+}
+let sprayNext = 0;
+function puff(at, vel, col) {
+  const p = spray[sprayNext++ % SPRAY_N];
+  p.s.position.copy(at); p.v.copy(vel); p.born = clock; p.s.visible = true; p.s.material.color.set(col);
+}
+
+/* ---------------------------------------------------------------- the glow */
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.6, 0.35, 0.86));
+composer.addPass(new OutputPass());
+let glowOn = true;
+try { glowOn = localStorage.getItem('moonracer.glow') !== 'off'; } catch (e) {}
+/* ================================================================ flight */
+const VMAX = 1400;               // units a second, all out, where the air allows
+const ATMO_H = 1200;             // the air thins by e every 1200 units (~6 km)
+const S = {};
+/* THE RACE, carried in from the lane: fuel and heat as you arrived, and
+   the race clock so far. Opened on its own, the stage is practice. */
+const race = null, raceT0 = 0;          // (the Cape ring is its own race)
+function reset(mode) {
+  /* the canyon's entry, at the dam: the run begins here, straight off the
+     route from Giza. mode: 'pre' (choose recon or run), 'recon', or 'run' */
+  mode = mode || 'run';
+  const i = 0, c = squareAt(ME.f, ME.r), aim = riverAt(30);
+  Object.assign(S, { mode, pos: c.clone(), yaw: Math.atan2(aim.x - c.x, -(aim.z - c.z)), pitch: 0, roll: 0, phase: 'river', startY: c.y,
+    v: 0, throttle: 0.22, fuel: 0.9, heat: 0.1, cold: race && race.cold || 0, ice: race && race.ice || 0, cut: 0, row: i, t: 0, started: false, count: 3,
+    gatesDone: 0, missed: 0, over: false, hitT: -9, charge: 0, jump: null, jumps: 0 });
+  for (const jp of jumpPoints) { jp.gate.done = false; jp.gate.mesh.visible = true; jp.cleared = false; jp.demo = false; }
+  PF.arc = null;
+  gates.forEach(g => { g.done = false; g.mesh.visible = true; });
+  PF.row = i; PF.laid = i; PF.n = 0; PF.mode = 'lead'; PF.since = 0; PF.calm = 0; PF.lastRow = i; PF.rowSpeed = 0;
+  PF.pos.copy(lineAt(i)); traceGeo.setDrawRange(0, 0); if (typeof toField !== 'undefined') toField.visible = false;
+  RAIN.on = false; rain.visible = rainCloud.visible = false; toWater.visible = waterMark.visible = false;
+  document.getElementById('end').style.display = 'none';
+  S.reconDone = false;
+  rivalsReset(); S.placeAt = 0;
+  document.getElementById('pre').classList.toggle('on', mode === 'pre');
+  document.getElementById('preDone').style.display = 'none';
+  COP.once = {}; COP.missed = 0;
+  if (typeof camPos !== 'undefined') { camPos.copy(S.pos).add(new THREE.Vector3(0, 14, 40)); CAM_TRACK.row = S.row; }
+}
+const keys = {};
+addEventListener('keydown', e => {
+  keys[e.key.toLowerCase()] = true;
+  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(e.key.toLowerCase())) e.preventDefault();
+  if (e.key === 'r' || e.key === 'R') reset('run');
+  if (e.key === 'Enter' && S.mode === 'pre') reset('run');
+  if (e.key === 'g' || e.key === 'G') { glowOn = !glowOn; try { localStorage.setItem('moonracer.glow', glowOn ? 'on' : 'off'); } catch (err) {}
+    console.log('[moon-racer] glow ' + (glowOn ? 'ON' : 'OFF')); }
+});
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+/* P or Escape pauses; the clock stops with it */
+let paused = false;
+addEventListener('keydown', e => { if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && S.started && !S.over) { paused = !paused; if (!paused) msgEl.classList.remove('on'); } });
+function copilotPaused() { return paused; }
+function copilotPause(on) { paused = on && !S.over ? true : on ? paused : false; if (!paused) msgEl.classList.remove('on'); }
+/* ================================================================ the copilot
+   It speaks through the pathfinder. It watches the craft and calls out what
+   matters, one thing at a time — highest priority first, never the same
+   thing twice in a short while — on screen and, unless muted (V), aloud in
+   the browser's own voice. / asks it a question, answered from the manual.
+   M opens the manual and pauses the flight. */
+const COP = { voice: true, last: {}, busyUntil: 0, pri: 0, once: {}, cutWas: 0 };
+try { COP.voice = localStorage.getItem('moonracer.voice') !== 'off'; } catch (e) {}
+const copEl = document.getElementById('copilot'), copText = document.getElementById('copText');
+let copVoice = null;
+function pickVoice() {
+  if (!('speechSynthesis' in window)) return;
+  const vs = speechSynthesis.getVoices();
+  copVoice = vs.find(v => /en-GB/i.test(v.lang) && /Daniel|Arthur|Serena|Kate|Google UK/i.test(v.name))
+          || vs.find(v => /en-GB/i.test(v.lang)) || vs.find(v => /^en/i.test(v.lang)) || null;
+}
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function copNow() { return performance.now() / 1000; }
+/* say something: key throttles repeats (cool seconds), pri decides interrupts */
+function copSay(text, key, pri, cool) {
+  pri = pri || 1; cool = cool === undefined ? 20 : cool;
+  const now = copNow();
+  if (key && (key.startsWith('!') ? COP.once[key] : now - (COP.last[key] || -1e9) < cool)) return false;
+  if (now < COP.busyUntil && pri <= COP.pri) return false;      // busy: try again next frame, nothing spent
+  if (key) { if (key.startsWith('!')) COP.once[key] = true; COP.last[key] = now; }
+  COP.pri = pri; COP.busyUntil = now + Math.max(3.5, text.length * 0.065);
+  copText.textContent = text; copEl.classList.add('on');
+  clearTimeout(COP.hide); COP.hide = setTimeout(() => copEl.classList.remove('on'), (COP.busyUntil - now + 2.5) * 1000);
+  if (COP.voice && 'speechSynthesis' in window) {
+    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text.replace(/·/g, ',').replace(/—/g, ','));
+      if (copVoice) u.voice = copVoice; u.rate = 1.04; u.pitch = 0.95; speechSynthesis.speak(u); } catch (e) {}
+  }
+  console.log('[moon-racer] copilot: ' + text);
+  return true;
+}
+function copVoiceToggle() {
+  COP.voice = !COP.voice;
+  try { localStorage.setItem('moonracer.voice', COP.voice ? 'on' : 'off'); } catch (e) {}
+  if (!COP.voice && 'speechSynthesis' in window) speechSynthesis.cancel();
+  document.getElementById('copVoice').setAttribute('aria-pressed', COP.voice ? 'true' : 'false');
+  copSay(COP.voice ? 'Voice on.' : 'Voice off — I\u2019ll keep writing.', null, 4);
+}
+document.getElementById('copVoice').setAttribute('aria-pressed', COP.voice ? 'true' : 'false');
+document.getElementById('copVoice').addEventListener('click', copVoiceToggle);
+
+/* ASKING: answers from the manual, matched by the words in the question */
+const COP_KB = [
+  { k: ['refuel', 'fuel', 'drink', 'water', 'tank', 'empty', 'deck'], a: 'Fly on the deck — five hundred feet over any open water — and the intakes draw water and humid air at full rate. Above the deck it fades, to nothing by fifteen hundred feet. There is no need to go lower: below the deck are rocks, trees and debris. Dense cloud gives a steady drink, rain a moderate one.' },
+  { k: ['cut', 'cutting', 'overheat', 'hot', 'heat', 'stop', 'engines'], a: 'The engines cut out at a hundred percent heat, and come back at fifty-five. Heat comes from speed and thick air. Watch the green tick on the heat bar: if it is past the end, ease off, climb, or hold space to vent.' },
+  { k: ['broke', 'breakdown', 'broken'], a: 'Push past a hundred and twenty percent heat and the engines break down. They stay out until heat falls to thirty percent. Glide, keep off the walls, and let the air cool you.' },
+  { k: ['vent', 'space', 'vortex', 'cool', 'cooling'], a: 'Hold space to vent. The wake vortex spins up and sheds heat three times as fast, but its drag costs speed. It needs air: in a vacuum it does almost nothing.' },
+  { k: ['cold', 'core', 'bank'], a: 'Venting also banks cold in the vortex core. Let go of space and the banked cold soaks up engine heat until it is spent. Vent in a calm stretch, then run hard on the cold you saved.' },
+  { k: ['ice', 'iced', 'frost', 'choke', 'power'], a: 'Past two-thirds cold, ice forms, fast in wet air. It steals up to sixty percent of your power and weighs you down; full ice chokes the intakes. Stop venting, leave the wet air, or run warmer. Heat melts it.' },
+  { k: ['stardust', 'karman', 'space', 'vacuum', 'moon'], a: 'The stardust engine idles inside the atmosphere and wakes past the Kármán line, a hundred kilometres up. One kilogram of water carries the craft to the Moon in a day. Faster costs more, as the square of the speed.' },
+  { k: ['brake', 'slow', 'braking', 'overshoot', 'reserve'], a: 'In space there is no air to slow you: pull the throttle back and the engines brake, which burns fuel. About thirteen hundred kilometres out, brake, then dive. A three hundred gram reserve is kept for the brakes alone.' },
+  { k: ['climb', 'launch', 'take', 'off', 'altitude', 'up'], a: 'Hold the up arrow to climb out. The craft lifts itself off for the first few seconds. Open the throttle once the air has thinned — near the ground, speed cooks the engines.' },
+  { k: ['lane', 'orbit', 'great', 'circle', 'route'], a: 'A lane is the great circle through two places, lifted into orbit. It passes straight over both ends. Below the lane you are held to sixty percent of full speed; in it you have everything.' },
+  { k: ['jump', 'jumping', 'flood', 'j'], a: 'On the deck over open water, hold J to flood the engines. The charge builds, and so does the heat. Let go and the steam blast throws you up and on in a long arc, and you come out cool.' },
+  { k: ['gate', 'gates', 'ring', 'rings', 'missed'], a: 'Gates are the gold rings over the water. Fly through them. A missed gate costs three seconds, a wall two seconds and a jolt of heat.' },
+  { k: ['land', 'landing', 'board', 'square', 'beacon', 'finish', 'home', 'end'], a: 'The race ends only when you land. After the green Home Stretch gate, climb back up to the board, fifteen kilometres up, and set down on your own square, slowly — below about ninety.' },
+  { k: ['lost', 'where', 'grid', 'square', 'squares', 'navigate', 'navigation', 'course', 'board', 'theater'], a: 'The race is flown over a great chess board, eight squares by eight, thirty-seven kilometres each, with the course at its centre. The top right of your screen says which square you are over. If you stray, I will send you to a square — the White knight on B1, say, or E4 — and the gold arrow points to the course. The edge of the board is the edge of the race.' },
+  { k: ['rival', 'rivals', 'race', 'queen', 'rook', 'knight', 'bishop', 'king', 'who', 'place'], a: 'Your rivals are the other side\u2019s pieces still on the board. The queen is fastest; the rook is strong in the straights and slow in the turns; the bishop cuts corners; the knight jumps; the king is steady. Land before them.' },
+  { k: ['pathfinder', 'companion', 'guide', 'trace', 'line', 'probe', 'vapour', 'vapor'], a: 'I am a forward probe. I fly ahead of you at your pace, venting air and water from my tanks, and the vapour trail I leave is the route. At a jump point I jump it first so you can see the arc. If you get into trouble I come back, show you the way to water, and can call in rain.' },
+  { k: ['rain', 'cloud', 'clouds'], a: 'Fly into a dense cloud to drink steadily. If you are low on fuel and far from water, I can call in rain over you for fifteen seconds.' },
+  { k: ['turn', 'steer', 'wall', 'walls', 'bend', 'crash'], a: 'Left and right turn. Turning gets weaker the faster you go, so take tight bends slower, or you will clip the wall.' },
+  { k: ['pause', 'stop', 'manual', 'help', 'keys', 'controls'], a: 'P or Escape pauses. M opens the manual. V turns my voice on or off. Slash asks me something. E and Q throttle, arrows climb, dive and turn, space vents.' },
+  { k: ['speed', 'c', 'light', 'fast'], a: 'Speed is shown as a fraction of the speed of light, scaled for play. Near light speed inside the air cooks the engines; in the vacuum it costs nothing but fuel.' }
+];
+function copAnswer(q) {
+  const words = q.toLowerCase().replace(/[^a-z\u00e1 ]/g, ' ').split(/\s+/).filter(Boolean);
+  let best = null, score = 0;
+  for (const e of COP_KB) { const sc = e.k.reduce((n, k) => n + (words.some(w => w === k || (k.length > 3 && w.startsWith(k))) ? 1 : 0), 0);
+    if (sc > score) { score = sc; best = e; } }
+  return best ? best.a : 'I don\u2019t have that one. Press M for the manual — it covers the engines, navigation and landing.';
+}
+const askBox = document.getElementById('askBox'), askIn = document.getElementById('askIn');
+function openAsk() { askBox.classList.add('on'); askIn.value = ''; askIn.focus(); }
+function closeAsk() { askBox.classList.remove('on'); askIn.blur(); }
+['keydown', 'keyup'].forEach(t => askIn.addEventListener(t, e => {
+  e.stopPropagation();                                       // typing a question never flies the craft
+  if (t === 'keydown' && e.key === 'Enter') { const q = askIn.value.trim(); closeAsk(); if (q) copSay(copAnswer(q), null, 9); }   // an answer always shows
+  if (t === 'keydown' && e.key === 'Escape') closeAsk();
+}));
+document.getElementById('copAsk').addEventListener('click', openAsk);
+
+/* THE MANUAL over the game; pauses while it is open */
+const manualBox = document.getElementById('manualBox'), manualFrame = document.getElementById('manualFrame');
+function manualURL() { return location.hostname === 'ianingram.github.io' || /^(localhost|127\.)/.test(location.hostname) ? 'manual.html'
+  : 'https://ianingram.github.io/moon-racer/manual.html'; }
+function openManual() {
+  if (!manualFrame.src) manualFrame.src = manualURL();
+  COP.wasPaused = copilotPaused(); copilotPause(true);
+  manualBox.classList.add('on'); document.getElementById('manualClose').focus();
+}
+function closeManual() { manualBox.classList.remove('on'); if (!COP.wasPaused) copilotPause(false); }
+document.getElementById('copManual').addEventListener('click', openManual);
+document.getElementById('manualClose').addEventListener('click', closeManual);
+addEventListener('keydown', e => {
+  if (e.target === askIn) return;
+  /* while the question box is open, no key reaches the craft */
+  if (askBox.classList.contains('on')) { e.stopImmediatePropagation(); if (e.key === 'Escape') closeAsk(); else askIn.focus(); return; }
+  if (manualBox.classList.contains('on')) { if (e.key === 'Escape' || e.key === 'm' || e.key === 'M') { e.stopImmediatePropagation(); closeManual(); } return; }
+  if (e.key === 'm' || e.key === 'M') openManual();
+  if (e.key === 'v' || e.key === 'V') copVoiceToggle();
+  if (e.key === '/' || e.key === '?') { e.preventDefault(); openAsk(); }
+}, true);
+
+/* what the copilot watches on the ring */
+function copRules() {
+  if (S.mode === 'pre') { copSay('The board, fifteen kilometres over the Cape. When you\u2019re ready, we dive.', '!pre', 2); return; }
+  if (!S.started) { copSay('On your square. Stand by — the race starts on go.', '!entry', 2); return; }
+  if (S.over) { copSay(S.place === 1 ? 'Home first. Well flown.' : 'Home. Well flown.', '!down', 5); return; }
+  copSay('Off the board and down to the deck — five hundred feet over the water. Throttle with E. Follow my vapour through the gold.', '!go', 3);
+  if (S.cut !== COP.cutWas) {
+    COP.cutWas = S.cut;
+    if (S.cut === 2) copSay('Engines broken down — too hot. Glide; they come back at thirty percent.', null, 4);
+    else if (S.cut === 3) copSay('Intakes iced. Let go of space and get out of the wet air — heat melts it.', null, 4);
+    else if (S.cut === 1) copSay('Engines cut — heat. When they come back, ease off or vent.', null, 3);
+    else copSay('Engines back.', null, 2);
+  }
+  if (S.phase === 'land') {
+    copSay('That\u2019s the Home Stretch. Climb home to the board and land on your own square, slowly.', '!land', 4);
+    const sq = squareAt(ME.f, ME.r), d = Math.hypot(S.pos.x - sq.x, S.pos.z - sq.z);
+    if (d < 300 && Math.abs(S.pos.y - sq.y) < 200 && S.v > 90) copSay('Too fast to land. Under ninety, on your square.', 'landfast', 3, 10);
+  }
+  if (S.cut <= 0 && (S.heatEq || 0) > 1.02 && S.heat > 0.55 && !S.venting) copSay('Heat will settle over the limit. Ease off, climb, or hold space to vent.', 'heatEq', 2, 18);
+  if (S.fuel < 0.3 && !S.skim) copSay('Fuel under thirty percent. Down to the deck over the water to drink.', 'fuel', 2, 25);
+  if (S.skim && S.heat > 0.7) copSay('You\u2019re drinking hot. Ease the throttle while you drink.', 'skimhot', 1, 25);
+  const over = S.row > 0 && S.row < ROWS ? (S.row > 1180 && S.row < 1700) : false;
+  if (over && !S.overWater) copSay('Over the farmland now — no water to drink until the lake. Fill up before Fort Pierce next time.', '!land1', 2);
+  if (S.missed > (COP.missed || 0)) { COP.missed = S.missed; copSay('Missed a gate — three seconds.', 'miss', 1, 6); }
+  /* finding the way: far off, by the theater's squares ("proceed to the White knight, B1"); nearer, by the clock */
+  if (S.phase === 'river' && S.t > 15) {
+    const off = NAV.d * M_PER_UNIT / 1000, aim = riverAt(NAV.row + 60);
+    const tq = squareOf(aim), same = tq && NAV.sq && tq.name === NAV.sq.name;
+    if (off > 8) copSay('Off course, over ' + squareSay(NAV.sq) + '. ' + (same ? 'The course runs through this square' : 'Proceed to ' + squareSay(tq)) + ' — at ' + clockOf(aim) + ', ' + Math.round(off) + ' kilometres.', 'navfar', 3, 16);
+    else if (off > 3) copSay('Course ' + Math.round(off) + ' kilometres, ' + clockOf(aim) + '.', 'navnear', 2, 12);
+    const q = NAV.sq; if (q && q.name !== NAV.lastSq) { const was = NAV.lastSq; NAV.lastSq = q.name; if (was && S.pos.y > 600) copSay('Over ' + squareSay(q) + '.', null, 1); }
+    const m = 5 * KM; if (S.pos.x < TH_X0 + m || S.pos.x > TH_X0 + TH_W - m || S.pos.z < TH_Z0 + m || S.pos.z > TH_Z0 + TH_W - m) copSay('The edge of the board ahead. Turn back in.', 'edge', 3, 12);
+  }
+  for (const g of gates) if (g.name && !g.done && g.row - S.row > 0 && g.row - S.row < 50) copSay(g.name.toLowerCase().replace(/(^|[\s'])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace("'S ", "'s ") + ' ahead.' + (g.finish ? ' The last gate.' : ''), '!g' + g.k, 2);
+  const P = placeNow(); if (P !== COP.place && S.t > 20) { const up = COP.place && P < COP.place; COP.place = P; copSay((up ? 'Up to ' : 'Now ') + ordinal(P) + ' of ' + (RIVALS.length + 1) + '.', null, 1); }
+}
+const ordinal = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) ? 0 : Math.min(n % 10, 4) % 4] || 'th');
+document.getElementById('again').addEventListener('click', () => reset('run'));
+document.getElementById('runBtn').addEventListener('click', () => reset('run'));
+/* back to the chess game: the board takes it from here */
+function backToMatch() { try { parent.postMessage({ moonracer: 'back', result: S.result || null }, '*'); } catch (e) {} }
+if (EMBED) {
+  for (const id of ['backBtn', 'leaveBtn']) { const b = document.getElementById(id); b.style.display = ''; b.addEventListener('click', backToMatch); }
+  document.getElementById('homeLink').style.display = 'none';
+  document.querySelector('#title a').removeAttribute('href'); document.querySelector('#title a').addEventListener('click', backToMatch);
+}
+document.getElementById('preWho').textContent = 'You fly ' + ME.n + ' (' + PIECE_NAME[ME.p] + '). Against you: ' + RIVALS.map(r => r.n + ' (' + PIECE_NAME[r.p] + ')').join(', ') + '.';
+
+/* where the craft is over the land: row, and distance across from the river */
+/* where a point is over the land: row, and distance across from the river.
+   Each thing that asks keeps its own row to walk from (the craft uses S,
+   the camera CAM_TRACK), so asking about the camera never moves the craft */
+const CAM_TRACK = { row: 0 };
+function locate(p, tr) {
+  tr = tr || S;
+  let i = tr.row;
+  for (let n = 0; n < 60; n++) {
+    const d = p.clone().sub(A[i]).dot(T[i]);
+    if (d > STEP / 2 && i < ROWS - 1) i++; else if (d < -STEP / 2 && i > 0) i--; else break;
+  }
+  tr.row = i;
+  return { i, u: p.clone().sub(A[i]).dot(N[i]) };
+}
+
+const msgEl = document.getElementById('msg');
+let msgUntil = 0;
+function say(t, secs) { msgEl.textContent = t; msgEl.classList.add('on'); msgUntil = clock + (secs || 1.8); }
+
+let best = null; try { best = parseFloat(localStorage.getItem('moonracer.best.cape')) || null; } catch (e) {}
+const fmt = s => Math.floor(s / 60) + ':' + (s % 60).toFixed(1).padStart(4, '0');
+
+let clock = 0, last = performance.now();
+const fwd = new THREE.Vector3(), camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+reset('pre');
+camPos.copy(S.pos).add(new THREE.Vector3(0, 14, 40));
+function step(dt) {
+  /* the count-down */
+  if (!S.started && S.mode === 'run') {
+    S.count -= dt;
+    if (S.count <= 0) { S.started = true; say('GO', 1); }
+    else say(String(Math.ceil(S.count)), 0.3);
+  }
+  const turn = (keys['arrowleft'] || keys['a'] ? 1 : 0) - (keys['arrowright'] || keys['d'] ? 1 : 0);
+  const climb = (keys['arrowup'] || keys['w'] ? 1 : 0) - (keys['arrowdown'] || keys['s'] ? 1 : 0);
+  if (keys['e']) S.throttle = Math.min(1, S.throttle + dt * 0.6);
+  if (keys['q']) S.throttle = Math.max(0, S.throttle - dt * 0.6);
+
+  const alt = S.pos.y;
+  const rho = Math.exp(-Math.max(0, alt) / ATMO_H);           // how thick the air is
+  const at = locate(S.pos);
+  const overWater = waterAt(S.pos) > 0.5;
+  const DECK_TOP = DECK * 1.25;                                         // the deck is a band, up to ~600 ft
+  const drinkK = overWater ? Math.min(1, Math.max(0, 1 - (alt - DECK_TOP) / (3 * DECK - DECK_TOP))) : 0;   // full on the deck, none by 1,500 ft
+  const skimming = overWater && alt <= DECK_TOP;                          // on (or below) the deck over water
+  S.overWater = overWater;
+  let inCloud = null;
+  for (const c of clouds) if (c.at.distanceTo(S.pos) < c.r) { inCloud = c; break; }
+
+  /* engines: they stop when the tank is dry, and cut out when they cook */
+  /* while flooding, the heat is going into the charge, not the engines: no cut-out until you let go */
+  if (S.flooding) {}
+  else if (S.heat >= 1.2 && S.cut < 2) { S.cut = 2; say('BREAKDOWN — ENGINES OUT', 2.6);
+    console.log('[moon-racer] breakdown at heat ' + S.heat.toFixed(2)); }
+  else if (S.heat >= 1 && S.cut <= 0) { S.cut = 1; say('OVERHEAT — ENGINES CUT', 2.2); }
+  if (S.cut === 1 && S.heat < 0.55) { S.cut = 0; say('ENGINES BACK', 1.2); }
+  if (S.cut === 2 && S.heat < 0.3) { S.cut = 0; say('ENGINES RESTORED', 1.4); }
+  /* ice: the other edge. Choked intakes stop the engines like heat does */
+  if (S.ice >= 1 && S.cut !== 3) { S.cut = 3; say('ICED — INTAKES CHOKED', 2.6); console.log('[moon-racer] intakes iced'); }
+  if (S.cut === 3 && S.ice < 0.4) { S.cut = 0; say('ICE CLEARED', 1.4); }
+  /* ice on the intakes starves them: up to 60% of the power gone */
+  const power = S.started && S.cut <= 0 && S.fuel > 0 ? S.throttle * (1 - 0.6 * Math.min(1, S.ice)) : 0;
+
+  /* speed eases to what the throttle asks; drag bleeds it in thick air */
+  const want = power * VMAX;
+  const venting = !!keys[' '] && S.started;
+  if (S.jump) {}                                                // in the arc the blast carries you; the throttle waits
+  else if (S.v < want) S.v += (want - S.v) * Math.min(1, dt * 0.55);
+  else S.v -= (S.v - want) * Math.min(1, dt * (0.25 + 0.6 * rho));
+  if (venting) S.v -= S.v * Math.min(1, dt * 0.45 * rho);     // the spun-up vortex drags, in proportion to the air it grips
+
+  /* heat: the molecules round the craft, burnt and torn apart. Speed
+     squared times the air's thickness; then throttle times how rich the
+     intake is — water fullest, cloud next, damp air least. In a vacuum
+     (rho → 0) both go to nothing. Cooling grows as the air thins and
+     colds. */
+  const wet = underRain(S.pos);
+  const rich = drinkK + (inCloud ? 0.5 * inCloud.dens : 0) + (wet ? 0.35 : 0) + 0.15 * rho;
+  let gain = 0.25 * Math.pow(S.v / 400, 2) * rho + power * rich * 0.2 * rho;
+  if (S.jump) gain *= 0.1;                                      // in the arc the engines are flooded and idle: the steam carries you
+  /* the vortex sheds it: in proportion to the air (rho) and better the
+     colder that air is; a trickle of radiation always. Venting spins it
+     up three times as hard. Where heat will settle = gain / shed rate. */
+  const coldAir = Math.min(1, S.pos.y * 4.85 / 11000);               // colder with height, to the tropopause
+  const shedRate = (0.02 + 0.14 * rho * (1 + 1.5 * coldAir)) * (venting ? 3 : 1);
+  S.heat = Math.min(1.5, Math.max(0, S.heat + (gain - S.heat * shedRate) * dt));   // a ceiling, however hard it is pushed
+  S.heatEq = gain / shedRate; S.venting = venting;
+
+  /* THE COLD CORE. Like a vortex tube, the spun-up vortex splits the air:
+     the rim goes hot and is thrown off, the core goes cold — and the harder
+     and longer it spins, the colder it gets. Venting charges it, faster in
+     thicker and colder air (it needs air to spin). Stop venting and the
+     banked cold soaks up heat until it is spent. It warms slowly on its
+     own. */
+  if (venting) S.cold = Math.min(1, S.cold + dt * 0.12 * rho * (1 + coldAir));   // ~8 s to full at sea level
+  else if (S.cold > 0 && S.heat > 0) {
+    const soak = Math.min(S.heat, S.cold) * 0.6 * dt;
+    S.heat -= soak; S.cold -= soak * 0.8;
+  }
+  S.cold = Math.max(0, S.cold - (0.015 + (power > 0 ? 0 : 0.08)) * dt);   // with the engines stopped the vortex dies and the core warms
+  /* ICE. Drive the core past two-thirds and ice forms on the intakes and
+     hull — fast in wet air (spray off the river, cloud, rain), slowly in
+     dry. It weighs the craft down and starves the intakes. Heat melts it;
+     easing off the vent and leaving the wet air stops it growing. */
+  const wetAir = skimming || inCloud || wet ? 1.5 : 0.3 * rho;
+  if (S.cold > 0.66) S.ice = Math.min(1.1, S.ice + dt * (S.cold - 0.66) * 1.4 * wetAir);
+  S.ice = Math.max(0, S.ice - dt * (0.05 + S.heat * 0.25));
+
+  /* fuel: thrust and speed burn it; water, cloud and damp air give it */
+  const burn = S.started ? (0.004 + power * 0.018 + (S.v / VMAX) * 0.01) : 0;
+  S.skim = skimming; S.inCloud = !!inCloud;
+  const drink = 0.3 * drinkK + (inCloud ? 0.15 * inCloud.dens : 0) + (wet ? 0.1 : 0) + rho * 0.003;
+  S.fuel = Math.min(1, Math.max(0, S.fuel + (drink - burn) * dt));
+  if (S.mode === 'recon') { S.fuel = 1; S.heat = Math.min(S.heat, 0.35); S.ice = 0; S.cold = Math.min(S.cold, 0.5); }   // practice: nothing runs out
+  if (skimming && S.fuel < 0.999 && Math.random() < 0.6) {            // spray drawn up off the water to the intakes
+    const lift = Math.max(6, S.pos.y) * 0.9;
+    puff(S.pos.clone().setY(1).add(new THREE.Vector3((Math.random() - 0.5) * 8, 0, (Math.random() - 0.5) * 8)),
+         new THREE.Vector3((Math.random() - 0.5) * 4, lift, (Math.random() - 0.5) * 4), 0xe8f4f6);
+  }
+
+  /* below the deck, over the water, fast: rocks, trees and debris */
+  if (S.mode === 'run' && S.started && !S.over && !S.jump && overWater && S.pos.y < DECK * 0.35 && S.v > 150 && S.phase !== 'land'
+      && clock - (S.debT || -9) > 1.5) {
+    S.debT = clock;
+    if (Math.random() < 0.5) { S.heat = Math.min(1.5, S.heat + 0.08); S.v *= 0.85; say('DEBRIS', 0.9); }
+  }
+
+  /* flooding and jumping */
+  const floodKey = !!keys['j'] && S.started && !S.over && !S.jump;
+  S.flooding = false;
+  if (floodKey) {
+    if (!S.skim) { if (clock - (S.jHint || -9) > 3) { S.jHint = clock; say('GET DOWN TO THE DECK OVER THE WATER TO FLOOD', 1.8); } }
+    else if (S.fuel > 0.05) {
+      S.flooding = true;
+      S.charge = Math.min(1, S.charge + dt / 2.5);                     // 2.5 s to full
+      S.heat = Math.min(1.5, S.heat + dt * 0.22);                       // flooded engines run hot
+      S.fuel = Math.max(0, S.fuel - dt * 0.05);                          // the water flashed to steam
+    }
+  } else if (S.charge > 0.08 && !S.jump) {
+    /* release: the blast. Heat dumped into the river; the arc begins */
+    /* river water is fast and cold: the energy dumped into it comes back as thrust */
+    const c = S.charge;
+    S.jump = { vy: JUMP_VY * c, jp: jumpPoints.find(jp => Math.abs(S.row - jp.i0) < 45 && !jp.cleared) || null };
+    S.v = Math.max(S.v, 200 + JUMP_VF * c);
+    S.heat *= 0.3; S.charge = 0; S.jumps++;
+    if (S.jump.jp) for (const g of S.jump.jp.loopGates) g.skip = true;
+    for (let k = 0; k < 24; k++) puff(S.pos.clone().setY(1).add(new THREE.Vector3((Math.random() - 0.5) * 20, 0, (Math.random() - 0.5) * 20)),
+      new THREE.Vector3((Math.random() - 0.5) * 30, 20 + Math.random() * 40, (Math.random() - 0.5) * 30), 0xf2f7ff);
+    say(c > 0.9 ? 'FULL JUMP' : 'JUMP', 1.2);
+    console.log('[moon-racer] jump at row ' + S.row + ', charge ' + Math.round(c * 100) + '%' + (S.jump.jp ? ' — jump point ' + S.jump.jp.k : ''));
+  } else if (!floodKey) S.charge = Math.max(0, S.charge - dt * 0.5);
+
+  /* steering */
+  S.yaw -= turn * dt * (1.15 - 0.4 * Math.min(1, S.v / 900));   // yaw runs clockwise from north, so left takes it down
+  S.pitch += (climb * 0.55 - S.pitch) * Math.min(1, dt * 2.5);
+  S.roll += (turn * 0.55 - S.roll) * Math.min(1, dt * 3);     // bank into the turn
+  fwd.set(Math.sin(S.yaw) * Math.cos(S.pitch), Math.sin(S.pitch), -Math.cos(S.yaw) * Math.cos(S.pitch));
+  if (S.jump) {
+    /* in the arc: carried on, rising then falling; the nose follows the arc */
+    const flat = fwd.clone().setY(0).normalize();
+    S.pos.addScaledVector(flat, S.v * dt);
+    S.pos.y += S.jump.vy * dt; S.jump.vy -= JUMP_G * dt;
+    S.pitch = Math.atan2(S.jump.vy, Math.max(50, S.v)) * 0.8;
+    S.v -= S.v * 0.04 * dt;
+  } else S.pos.addScaledVector(fwd, S.v * dt);
+  if (S.v < 70 && !S.jump) S.pos.y -= (70 - S.v) * 0.35 * dt;           // too slow to hold the air
+  if (S.ice > 0.05) S.pos.y -= S.ice * 6 * dt;                // and ice is weight
+  if (!S.started) { S.pos.copy(squareAt(ME.f, ME.r)); }
+
+  /* the ground and the water */
+  const at2 = locate(S.pos);
+  /* THE BOARD is solid: over it, its squares are the ground */
+  const onBoard = Math.abs(S.pos.x) < 4 * SQ && Math.abs(S.pos.z) < 4 * SQ && S.pos.y > BOARD_Y - 40;
+  const ground = onBoard ? BOARD_Y + 1 : 0;
+  /* HOME. After the Home Stretch, set down on your own square, slowly, to finish */
+  if (S.phase === 'land' && !S.over) {
+    const sq = squareAt(ME.f, ME.r);
+    if (Math.abs(S.pos.x - sq.x) < SQ * 0.7 && Math.abs(S.pos.z - sq.z) < SQ * 0.7 && S.pos.y - sq.y < 14 && S.v < 90) { say('HOME · ' + ME.n.toUpperCase(), 2.4); finish(); }
+  }
+  const soft = S.v < 90 && onBoard;            // settling on the board costs nothing
+  /* the end of a jump: down on the water is a splashdown; on land it is a wall */
+  if (S.jump && S.jump.vy < 0 && S.pos.y < ground + 18) {
+    const onWater = overWater;
+    const jp = S.jump.jp;
+    if (jp) {
+      for (const g of jp.loopGates) {
+        g.skip = false;
+        if (!g.done) { g.done = true; g.mesh.visible = false;
+          if (jp.cleared) {} else { S.missed++; S.t += 3; } }
+      }
+      if (!jp.cleared) say('LOOP SKIPPED WITHOUT THE JUMP GATE · +' + (3 * jp.loopGates.length) + ' s', 2.2);
+    }
+    S.jump = null;
+    if (onWater) { say('SPLASHDOWN', 1.2); S.pos.y = Math.max(S.pos.y, 10); }
+  }
+  /* back on the board too early: say why it will not count */
+  if (S.phase === 'river' && S.started && !S.over && soft && S.t > 30 && clock - (S.earlyT || -9) > 4) {
+    S.earlyT = clock; say('FLY THE HOME STRETCH GATE FIRST', 2.6);
+  }
+  if (S.pos.y < ground + 3) {
+    /* a wall at speed costs time and heat, and glances the craft back
+       towards the line of the river so it is never pinned; drifting onto
+       a slope slowly costs nothing */
+    if (false && ground > 1 && S.v > 40 && !soft && clock - S.hitT > 1.0) {
+      S.hitT = clock; S.v *= 0.4; S.heat = Math.min(1.2, S.heat + 0.15);
+      if (S.started && !S.over && S.mode === 'run') { S.t += 2; say('WALL — +2 s', 1.4); }
+      const along = Math.atan2(T[at2.i].x, -T[at2.i].z);
+      let d = along - S.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+      S.yaw += d * 0.6;
+      S.pos.addScaledVector(N[at2.i], -Math.sign(at2.u) * 8);
+    }
+    S.pos.y = ground + 3;
+    if (S.pitch < 0) S.pitch *= 0.3;
+  }
+  if (S.pos.y > 7000) S.pos.y = 7000;                         // the top of the stage
+  /* THE EDGE OF THE BOARD is the edge of the race: the curtain turns you back in */
+  { const m = 300, x0 = TH_X0 + m, x1 = TH_X0 + TH_W - m, z0 = TH_Z0 + m, z1 = TH_Z0 + TH_W - m;
+    if (S.pos.x < x0 || S.pos.x > x1 || S.pos.z < z0 || S.pos.z > z1) {
+      S.pos.x = Math.min(x1, Math.max(x0, S.pos.x)); S.pos.z = Math.min(z1, Math.max(z0, S.pos.z));
+      const back = Math.atan2(TH_X0 + TH_W / 2 - S.pos.x, -(TH_Z0 + TH_W / 2 - S.pos.z)); let d = back - S.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); S.yaw += d * Math.min(1, dt * 1.5);
+      if (clock - (S.edgeT || -9) > 3) { S.edgeT = clock; say('THE EDGE OF THE BOARD', 1.6); }
+    } }
+
+  /* the jump gates: fly through one mid-arc and the loop below is cleared */
+  if (S.started && !S.over && S.mode === 'run') for (const jp of jumpPoints) {
+    const g = jp.gate; if (g.done) continue;
+    const d = S.pos.clone().sub(g.at).dot(g.n);
+    if (d > 0 && d < S.v * dt + 6) {
+      if (S.pos.distanceTo(g.at) < 75) {
+        g.done = true; g.mesh.visible = false; jp.cleared = true;
+        for (const lg of jp.loopGates) if (!lg.done) { lg.done = true; lg.mesh.visible = false; S.gatesDone++; }
+        say('JUMP GATE · LOOP CLEARED', 1.8);
+      }
+    }
+  }
+
+  /* the gates: crossing a gate's plane counts, through it or not */
+  if (S.started && !S.over && S.mode === 'run') {
+    S.t += dt;
+    for (const g of gates) {
+      if (g.done || g.skip || Math.abs(g.row - S.row) > 60) continue;     // only the gates near you along the ring (the ring comes back past the board)
+      const d = S.pos.clone().sub(g.at).dot(g.n);
+      if (d > 0 && d < S.v * dt + 6) {
+        g.done = true;
+        const miss = S.pos.distanceTo(g.at) > g.r;
+        if (miss) { S.missed++; S.t += 3; say('MISSED GATE ' + g.k + ' — +3 s', 1.6); g.mesh.visible = false; }
+        else { S.gatesDone++; g.mesh.visible = false; say(g.name ? 'GATE ' + g.k + ' · ' + g.name : 'GATE ' + g.k, 1.4); }
+        if (g.finish) {
+          S.phase = 'land';
+          say('HOME STRETCH · NOW CLIMB HOME AND LAND ON YOUR SQUARE', 3);
+          console.log('[moon-racer] last gate — home to the board');
+        }
+      } else if (d > 0 && !g.done && d < 400 && gates.indexOf(g) < gates.length - 1) {
+        /* flown past it well to the side: counts as missed */
+        const lateral = S.pos.clone().sub(g.at); lateral.addScaledVector(g.n, -d);
+        if (lateral.length() > 400) { g.done = true; S.missed++; S.t += 3; g.mesh.visible = false; say('MISSED GATE ' + g.k + ' — +3 s', 1.6); }
+      }
+    }
+  }
+
+  /* ------------------------------------------------ the pathfinder
+     LEAD: locked to the craft's own pace down the river — it moves at the
+     craft's speed along the course, plus whatever closes the gap to its
+     lead — so slow down and it slows with you; stop and it waits.
+     ASSIST: when the craft is in trouble it turns back, comes alongside
+     and circles it, draws the way to the nearest water, and if the tank
+     is low and the river is far, calls in rain. When the trouble is over
+     it goes back on point. */
+  {
+    const finishRow = gates.length ? gates[gates.length - 1].row : ROWS - 1;
+    const rs = (S.row - PF.lastRow) / Math.max(dt, 1e-3);            // the craft's pace, in rows a second
+    PF.rowSpeed += (rs - PF.rowSpeed) * Math.min(1, dt * 2); PF.lastRow = S.row;
+
+    /* is the craft in trouble? */
+    const off = S.phase === 'river' && S.row > 300 && Math.abs(at2.u) > 2500 && S.pos.y < 900;
+    const back = S.phase === 'river' && S.v > 30 && fwd.clone().setY(0).normalize().dot(T[at2.i]) < -0.5;
+    const stalled = S.started && S.t > 5 && S.v < 40 && !S.over;          // not in the first seconds off the line
+    const why = S.jump ? '' : S.cut === 2 ? 'ENGINES DOWN' : S.cut === 3 ? 'ICED UP' : S.fuel < 0.18 ? 'LOW ON FUEL' : off ? 'OFF COURSE' : back ? 'WRONG WAY' : stalled ? 'STALLED' : '';
+    if (why && S.started && !S.over) { PF.since += dt; PF.calm = 0; } else { PF.since = 0; PF.calm += dt; }
+    if (PF.mode === 'lead' && PF.since > 1.5) {
+      PF.mode = 'assist'; PF.why = why;
+      say('PATHFINDER · COMING BACK · ' + why, 2.2);
+      console.log('[moon-racer] pathfinder assisting: ' + why);
+    }
+    if (PF.mode === 'assist' && PF.calm > 2) {
+      PF.mode = 'lead'; toWater.visible = waterMark.visible = false;
+      PF.row = Math.max(PF.row, S.row + 4);
+      say('PATHFINDER · BACK ON POINT', 1.6);
+    }
+
+    if (S.phase === 'land' && PF.mode !== 'field') { PF.mode = 'field'; toWater.visible = waterMark.visible = false; }
+    if (PF.mode === 'field') {
+      /* over your square, a beacon to land by; and the line to it */
+      const sq = squareAt(ME.f, ME.r), target = sq.clone().add(new THREE.Vector3(0, 40, 0));
+      const step = Math.max(500, S.v * 1.8) * dt, gap = target.clone().sub(PF.pos);
+      PF.pos.add(gap.length() > step ? gap.setLength(step) : gap);
+      toField.geometry.setFromPoints([S.pos.clone(), sq.clone()]); toField.computeLineDistances();
+      toField.visible = true;
+    } else if (PF.mode === 'lead') {
+      toField.visible = S.phase === 'depart';
+      if (S.phase === 'depart') {                  // the way down into the canyon
+        const g0 = gates[0].at;
+        toField.geometry.setFromPoints([S.pos.clone(), g0.clone()]); toField.computeLineDistances();
+      }
+      /* DEMONSTRATING: at a jump point the probe jumps it first, a few
+         seconds ahead of you — dumps into the river, flies the arc through
+         the cyan gate, vapour marking the path — and marks the river line
+         round the bend more faintly, so both ways are shown */
+      if (false) {
+        const jp = null;
+        if (jp) {
+          jp.demo = true; PF.arc = { jp, t: 0, dur: Math.max(3.5, jp.d / 650), lay: 0 };
+          for (let r = PF.laid + 1; r <= jp.i1; r++) layTrace(lineAt(r), r, 0.45);
+          PF.laid = jp.i1;
+          const w = riverAt(jp.i0);
+          for (let k = 0; k < 18; k++) puff(w.clone().setY(1).add(new THREE.Vector3((Math.random() - 0.5) * 20, 0, (Math.random() - 0.5) * 20)),
+            new THREE.Vector3((Math.random() - 0.5) * 20, 20 + Math.random() * 30, (Math.random() - 0.5) * 20), 0xf2f7ff);
+        }
+      }
+      if (PF.arc) {
+        const A2 = PF.arc, jp = A2.jp, a = lineAt(jp.i0), b = lineAt(jp.i1);
+        A2.t += dt; const f = Math.min(1, A2.t / A2.dur);
+        const p = a.clone().lerp(b, f); p.y = a.y + (jp.gate.at.y - a.y) * Math.sin(Math.PI * f) + (b.y - a.y) * f * 0;
+        PF.pos.copy(p);
+        A2.lay += dt; if (A2.lay > 0.06) { A2.lay = 0; layTrace(p, jp.i0 + (jp.i1 - jp.i0) * f, 1); }
+        if (f >= 1) { PF.row = jp.i1; PF.arc = null; }
+      } else {
+        const want = Math.min(finishRow + 20, S.row + LEAD_ROWS);
+        /* the craft's pace, plus a pull to close the gap; never backwards */
+        const rate = Math.max(0, PF.rowSpeed) + (want - PF.row) * 1.2;
+        PF.row = Math.min(ROWS - 2, Math.max(PF.row, PF.row + dt * Math.max(0, rate)));
+        while (PF.laid < Math.floor(PF.row)) { PF.laid++; layTrace(lineAt(PF.laid), PF.laid, 1); }
+        const target = lineAt(PF.row);
+        PF.pos.lerp(target, 1 - Math.exp(-dt * 3));
+      }
+    } else {
+      /* circle the craft, just above and to the side */
+      const ang = clock * 1.4, rad = 26;
+      const target = S.pos.clone().add(new THREE.Vector3(Math.cos(ang) * rad, 9, Math.sin(ang) * rad));
+      const step = Math.max(400, S.v * 1.6) * dt, gap = target.clone().sub(PF.pos);
+      PF.pos.add(gap.length() > step ? gap.setLength(step) : gap);
+      /* the way to water: the course line, which is over water most of the way */
+      const w = riverAt(Math.min(ROWS - 1, at2.i + 10)); w.y = 0.6;
+      toWater.geometry.setFromPoints([S.pos.clone(), w]); toWater.computeLineDistances();
+      waterMark.position.copy(w); waterMark.scale.setScalar(1 + 0.25 * Math.sin(clock * 4));
+      toWater.visible = waterMark.visible = true;
+      /* rain, if the tank is low and the water far, at most every 30 s */
+      const farFromWater = !overWater || S.pos.y > 150;
+      if (S.fuel < 0.3 && farFromWater && !RAIN.on && clock - PF.lastRain > 30 && PF.pos.distanceTo(S.pos) < 60) callRain(S.pos);
+    }
+    for (let k = 0; k < PF.n; k++) {              // fresh and bright ahead of you; rising, drifting and thinning with age
+      const d = traceRow[k] - S.row, age = clock - traceBorn[k], i3 = k * 3;
+      tracePos[i3] = traceBase[i3] + Math.min(40, age * 0.9);
+      tracePos[i3 + 1] = traceBase[i3 + 1] + Math.min(25, age * 1.1);
+      tracePos[i3 + 2] = traceBase[i3 + 2];
+      const f = d >= 0 ? 0.55 + 0.45 * Math.min(1, d / LEAD_ROWS) : Math.max(0, 1 + d / 12) * 0.55;
+      const v = f * traceStr[k] * (age < 25 ? 1 : Math.max(0, 1 - (age - 25) / 35));
+      traceCol[i3] = 1.25 * v; traceCol[i3 + 1] = 1.3 * v; traceCol[i3 + 2] = 1.42 * v;
+    }
+    traceGeo.attributes.position.needsUpdate = true; traceGeo.attributes.color.needsUpdate = true;
+    traceGeo.setDrawRange(0, PF.n);
+    const ahead = PF.mode === 'lead' ? lineAt(Math.min(ROWS - 2, PF.row + 2)) : S.pos;
+    pathfinder.position.copy(PF.pos); pathfinder.position.y += Math.sin(clock * 2.2) * 1.2;
+    pathfinder.lookAt(ahead.x, pathfinder.position.y, ahead.z);
+
+    /* the rain itself */
+    if (RAIN.on) {
+      if (clock > RAIN.until) { RAIN.on = false; rain.visible = rainCloud.visible = false; }
+      else {
+        const fade = Math.min(1, (RAIN.until - clock) / 2);
+        rain.material.opacity = 0.55 * fade;
+        for (let k = 0; k < RAIN_N; k++) {
+          const a = rainSeed[k * 3] * Math.PI * 2, r = Math.sqrt(rainSeed[k * 3 + 1]) * RAIN_R;
+          const fall = (rainSeed[k * 3 + 2] + clock * 0.9) % 1;
+          const y = RAIN.top - fall * (RAIN.top + 10), x = RAIN.at.x + Math.cos(a) * r, z = RAIN.at.z + Math.sin(a) * r;
+          rainPos.set([x, y, z, x + 0.4, y - 9, z], k * 6);
+        }
+        rainGeo.attributes.position.needsUpdate = true;
+      }
+    }
+  }
+
+  /* the wake vortex: spun up while venting, fading after; it needs air */
+  wakeLevel += ((S.venting ? 1 : 0) - wakeLevel) * Math.min(1, dt * 4);
+  const airFor = Math.exp(-Math.max(0, S.pos.y) / ATMO_H);
+  WAKE.forEach(m => {
+    m.position.copy(S.pos).addScaledVector(fwd, -m.userData.back);
+    m.lookAt(S.pos.clone().addScaledVector(fwd, -m.userData.back - 10));
+    m.rotateZ(clock * m.userData.spin);
+    m.scale.setScalar(m.userData.size * (0.7 + 0.3 * wakeLevel));
+    m.material.opacity = 0.34 * wakeLevel * airFor;
+  });
+  const lowOver = Math.max(0, 1 - S.pos.y / 40) * (overWater ? 1 : 0.35);
+  riverSwirl.position.set(S.pos.x, 0.8, S.pos.z);
+  riverSwirl.rotation.z = -clock * 3;
+  riverSwirl.scale.setScalar(40 + 30 * wakeLevel);
+  riverSwirl.material.opacity = 0.3 * wakeLevel * lowOver;
+
+  /* frost: the hull whitens with ice; the wake spirals go blue as the core colds */
+  { const hm = craft.getObjectByName('hull').material, ic = Math.min(1, S.ice);
+    hm.color.setRGB(0.105 + 0.75 * ic, 0.1 + 0.78 * ic, 0.114 + 0.82 * ic); hm.roughness = 0.5 + 0.4 * ic; }
+  WAKE.forEach(m => m.material.color.setRGB(1 - 0.45 * S.cold, 1 - 0.2 * S.cold, 1));
+
+  /* the look of it */
+  craft.position.copy(S.pos);
+  craft.rotation.set(0, 0, 0);
+  craft.rotateY(-S.yaw);
+  craft.rotateX(S.pitch);
+  craft.rotateZ(S.roll);
+  const h = Math.min(1, S.heat);
+  plume.material.color.setRGB(1.2 + 2.2 * h, 1.4 + 0.8 * (1 - h), 1.8 * (1 - h) + 0.3);
+  const ps = 2 + power * 6 + h * 4;
+  plume.scale.set(ps, ps, 1);
+  if (h > 0.75 && Math.random() < 0.5)                        // outgassing when hot
+    puff(S.pos.clone().addScaledVector(fwd, -7), fwd.clone().multiplyScalar(-S.v * 0.1).add(new THREE.Vector3(0, 4, 0)), 0xdfe6ea);
+
+  /* the sky darkens as the air goes */
+  scene.background.copy(SKY).lerp(SPACE, Math.min(1, Math.max(0, (alt - 800) / 5200)));
+  scene.fog.color.copy(scene.background);
+  scene.fog.far = 11000 + Math.max(0, alt - 600) * 9;
+  groundU.fogColor.value.copy(scene.fog.color); groundU.fogNear.value = scene.fog.near; groundU.fogFar.value = scene.fog.far * 1.6; groundU.time.value = clock;
+  groundU.skyCol.value.copy(SKY);
+
+  /* the chase view: behind and above, eased */
+  const back = new THREE.Vector3(Math.sin(S.yaw), 0, -Math.cos(S.yaw));
+  const want2 = S.pos.clone().addScaledVector(back, -34 - S.v * 0.012).add(new THREE.Vector3(0, 10 + S.v * 0.004, 0));
+  camPos.lerp(want2, Math.min(1, dt * 5));
+  const gy = (Math.abs(camPos.x) < 4 * SQ && Math.abs(camPos.z) < 4 * SQ && camPos.y > BOARD_Y - 40 ? BOARD_Y + 1 : 0) + 4;
+  if (camPos.y < gy) camPos.y = gy;
+  camLook.lerp(S.pos.clone().addScaledVector(fwd, 30), Math.min(1, dt * 8));
+  camera.position.copy(camPos);
+  camera.lookAt(camLook);
+
+  rivalsStep(dt); navUpdate(); courseU.camPos.value.copy(camera.position);
+  /* the theater's names: shown from high up, for the squares round you */
+  { const hi = THREE.MathUtils.smoothstep(camera.position.y, 500, 1500);
+    for (const s of TH_LABELS) { const d = s.position.distanceTo(camera.position), near = 1 - THREE.MathUtils.smoothstep(d, 1.8 * TH_U, 2.6 * TH_U);
+      s.material.opacity = hi * near * 0.9; s.visible = s.material.opacity > 0.01; s.scale.set(d * 0.42, d * 0.105, 1); s.position.y = 60 + d * 0.01; } }
+  /* the HUD */
+  hud(rho, skimming, inCloud);
+}
+function finish() {
+  S.over = true;
+  const total = S.t;
+  if (best === null || total < best) { best = total; try { localStorage.setItem('moonracer.best.cape', String(best)); } catch (e) {} }
+  const home = RIVALS.filter(r => r.done).length; S.place = home + 1;
+  /* the table: those home before you, you, then the rest in the order they are now */
+  const rows = RIVALS.filter(r => r.done).sort((a, b) => a.finishT - b.finishT).map(r => [r.n, PIECE_NAME[r.p], fmt(r.finishT)]);
+  rows.push([ME.n + ' (you)', PIECE_NAME[ME.p], fmt(total)]);
+  RIVALS.filter(r => !r.done).sort((a, b) => b.row - a.row).forEach(r => rows.push([r.n, PIECE_NAME[r.p], 'still flying']));
+  document.getElementById('endTable').innerHTML = rows.map((r, k) => '<div style="display:flex;justify-content:space-between;gap:16px"><span>' + (k + 1) + '. ' + r[0].replace(/</g, '&lt;') + ' · ' + r[1] + '</span><b style="font-weight:400;color:var(--ink)">' + r[2] + '</b></div>').join('');
+  document.getElementById('endTime').textContent = fmt(total);
+  document.getElementById('endGates').textContent = S.gatesDone + ' / ' + gates.length;
+  document.getElementById('endPen').textContent = S.missed ? S.missed + ' · +' + (S.missed * 3) + ' s' : 'none';
+  document.getElementById('endBest').textContent = fmt(best);
+  document.getElementById('endPlace').textContent = ordinal(S.place) + ' of ' + (RIVALS.length + 1);
+  S.result = { time: total, place: S.place, of: RIVALS.length + 1, me: ME.n, table: rows };
+  try { if (EMBED) parent.postMessage({ moonracer: 'finish', result: S.result }, '*'); } catch (e) {}
+  document.getElementById('end').style.display = 'flex';
+  S.throttle = 0.2;
+  console.log('[moon-racer] the Cape ring finished: ' + fmt(total) + ', ' + ordinal(S.place) + ' of ' + (RIVALS.length + 1) + ', missed ' + S.missed);
+}
+const fuelBar = document.getElementById('fuelBar'), heatBar = document.getElementById('heatBar');
+const mapC = document.getElementById('map'), mx = mapC.getContext('2d');
+let mapBox = null;
+function hud(rho, skimming, inCloud) {
+  fuelBar.style.width = (S.fuel * 100).toFixed(1) + '%';
+  fuelBar.style.background = S.fuel < 0.2 ? '#ff7a5c' : skimming || inCloud ? '#8fe6a8' : '#f2efe6';
+  document.getElementById('fuelTxt').textContent = skimming ? 'WATER' : inCloud ? 'CLOUD' : Math.round(S.fuel * 100) + '%';
+  const h = Math.min(1, S.heat);
+  heatBar.style.width = (h * 100).toFixed(1) + '%';
+  document.getElementById('heatEq').style.left = Math.min(100, (S.heatEq || 0) * 100).toFixed(1) + '%';
+  heatBar.style.background = S.cut === 2 ? '#c0392b' : S.cut === 1 ? '#ff5a3c' : h > 0.75 ? '#ffb347' : '#ffd070';
+  document.getElementById('heatTxt').textContent = S.cut === 2 ? 'BROKEN' : S.cut === 1 ? 'CUT' : S.venting ? 'VENTING' : rho < 0.05 ? 'NO AIR' : Math.round(h * 100) + '%';
+  const cb = document.getElementById('coldBar');
+  cb.style.width = (S.cold * 100).toFixed(1) + '%';
+  cb.style.background = S.cold > 0.66 ? '#bfe6ff' : '#6fb7e6';
+  const ib = document.getElementById('iceBar');                          // the ice, as a white band from the left
+  ib.style.left = '0'; ib.style.top = '0'; ib.style.height = '100%'; ib.style.width = Math.min(100, S.ice * 100).toFixed(1) + '%';
+  ib.style.opacity = S.ice > 0.02 ? 0.85 : 0;
+  document.getElementById('coldTxt').textContent = S.cut === 3 ? 'ICED' : S.ice > 0.05 ? 'ICE ' + Math.round(S.ice * 100) + '%' : Math.round(S.cold * 100) + '%';
+  document.getElementById('jumpBar').style.width = (S.charge * 100).toFixed(1) + '%';
+  document.getElementById('jumpTxt').textContent = S.jump ? 'IN THE ARC' : S.charge > 0 ? Math.round(S.charge * 100) + '%' : 'J';
+  document.getElementById('spd').textContent = (S.v / VMAX * 0.97).toFixed(2) + ' c';
+  document.getElementById('alt').textContent = S.pos.y * 4.85 >= 1000 ? (S.pos.y * 4.85 / 1000).toFixed(1) + ' km' : Math.round(S.pos.y * 4.85) + ' m';
+  if (S.overWater && S.pos.y >= DECK * 0.75 && S.pos.y <= DECK * 1.25) document.getElementById('alt').textContent += ' · DECK';
+  else if (S.overWater && S.pos.y < DECK * 0.6) document.getElementById('alt').textContent += ' · LOW';
+  document.getElementById('time').textContent = fmt(S.t);
+  const sqH = squareAt(ME.f, ME.r);
+  document.getElementById('gates').textContent = S.mode === 'pre' ? 'BEFORE THE RACE'
+    : S.phase === 'land' ? 'HOME · YOUR SQUARE ' + (sqH.distanceTo(S.pos) * M_PER_UNIT / 1000).toFixed(1) + ' km'
+    : 'GATES ' + S.gatesDone + ' / ' + gates.length + ' · ' + Math.round((LEN - S.row * STEP) / KM) + ' km TO GO';
+  if (S.started && !S.over && clock - (S.placeAt || 0) > 0.5) { S.placeAt = clock; document.getElementById('place').textContent = 'PLACE ' + placeNow() + ' / ' + (RIVALS.length + 1); }
+  document.getElementById('best').textContent = best !== null ? 'BEST ' + fmt(best) : '';
+  { const nv = document.getElementById('nav'), arr = document.getElementById('navArrow');
+    const q = NAV.sq, off = NAV.d * M_PER_UNIT / 1000;
+    nv.textContent = (q ? 'OVER ' + squareLabel(q) : 'OFF THE BOARD') + (S.started && S.phase === 'river' && off > 1.5 ? ' · COURSE ' + off.toFixed(1) + ' km · ' + clockOf(riverAt(NAV.row + 40)).toUpperCase() : '');
+    const show = S.started && !S.over && S.phase === 'river' && off > 3;
+    arr.style.display = show ? '' : 'none';
+    if (show) { const p = riverAt(NAV.row + 40), want = Math.atan2(p.x - S.pos.x, -(p.z - S.pos.z)); let d = want - S.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+      const R = Math.min(innerWidth, innerHeight) * 0.36; arr.style.transform = 'translate(' + (Math.sin(d) * R).toFixed(0) + 'px,' + (-Math.cos(d) * R).toFixed(0) + 'px) rotate(' + d.toFixed(3) + 'rad)'; } }
+  if (clock > msgUntil) msgEl.classList.remove('on');
+
+  /* the route map: the river, the gates, you */
+  if (!mapBox) {
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (let i = 0; i < ROWS; i += 5) { const p = riverAt(i); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
+    x0 = Math.min(x0, TH_X0); x1 = Math.max(x1, TH_X0 + TH_W); z0 = Math.min(z0, TH_Z0); z1 = Math.max(z1, TH_Z0 + TH_W);   // the whole theater board
+    const s = Math.min((mapC.width - 24) / (x1 - x0), (mapC.height - 24) / (z1 - z0));
+    mapBox = { x0, z0, s, ox: (mapC.width - (x1 - x0) * s) / 2, oz: (mapC.height - (z1 - z0) * s) / 2 };
+  }
+  const M = p => [mapBox.ox + (p.x - mapBox.x0) * mapBox.s, mapBox.oz + (p.z - mapBox.z0) * mapBox.s];
+  mx.clearRect(0, 0, mapC.width, mapC.height);
+  mx.strokeStyle = 'rgba(255,208,112,.28)'; mx.lineWidth = 1; mx.beginPath();          // the theater board's squares
+  for (let k = 0; k <= 8; k++) { const [ax, ay] = M(new THREE.Vector3(TH_X0 + k * TH_U, 0, TH_Z0)), [bx, by] = M(new THREE.Vector3(TH_X0 + k * TH_U, 0, TH_Z0 + TH_W));
+    const [cx2, cy2] = M(new THREE.Vector3(TH_X0, 0, TH_Z0 + k * TH_U)), [dx2, dy2] = M(new THREE.Vector3(TH_X0 + TH_W, 0, TH_Z0 + k * TH_U));
+    mx.moveTo(ax, ay); mx.lineTo(bx, by); mx.moveTo(cx2, cy2); mx.lineTo(dx2, dy2); }
+  mx.stroke();
+  mx.strokeStyle = 'rgba(143,196,216,.9)'; mx.lineWidth = 1.5; mx.beginPath();
+  for (let i = 0; i < ROWS; i += 5) { const [x, y] = M(riverAt(i)); i ? mx.lineTo(x, y) : mx.moveTo(x, y); }
+  mx.stroke();
+  for (const g of gates) { const [x, y] = M(g.at); mx.fillStyle = g.done ? 'rgba(159,179,194,.35)' : g.finish ? '#8fe6a8' : '#ffd070';
+    mx.fillRect(x - 2, y - 2, 4, 4); }
+  { const [fx, fy] = M(new THREE.Vector3()); mx.strokeStyle = '#ffd070'; mx.lineWidth = 1.5; mx.strokeRect(fx - 4, fy - 4, 8, 8); }
+  for (const R of RIVALS) { const [rx, ry] = M(R.pos); mx.fillStyle = '#' + new THREE.Color(R.hue).getHexString(); mx.beginPath(); mx.arc(rx, ry, 2.6, 0, Math.PI * 2); mx.fill(); }
+  { const [gx, gy] = M(pathfinder.position); mx.fillStyle = '#ffd070'; mx.beginPath(); mx.arc(gx, gy, 3, 0, Math.PI * 2); mx.fill(); }
+  const [px, py] = M(S.pos); mx.fillStyle = '#7cff4f'; mx.beginPath(); mx.arc(px, py, 4, 0, Math.PI * 2); mx.fill();
+  mx.fillStyle = 'rgba(242,239,230,.7)'; mx.font = '9px ui-monospace, Menlo, monospace'; mx.fillText('N', mapC.width - 14, 14);
+}
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight);
+});
+
+let fpsF = 0, fpsFrom = performance.now(), fpsUntil = performance.now() + 20000;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
+  if (!paused) { step(dt); copRules(); } else { msgEl.textContent = 'PAUSED · P TO GO ON'; msgEl.classList.add('on'); msgUntil = clock + 0.2; }
+  for (const p of spray) {
+    if (!p.s.visible) continue;
+    const age = clock - p.born;
+    if (age > 1.2) { p.s.visible = false; continue; }
+    p.s.position.addScaledVector(p.v, dt); p.v.y -= 9 * dt;
+    p.s.material.opacity = 0.55 * (1 - age / 1.2);
+    const sc = 2 + age * 7; p.s.scale.set(sc, sc, 1);
+  }
+  if (glowOn) composer.render(); else renderer.render(scene, camera);
+  fpsF++;
+  if (now - fpsFrom >= 5000) { if (now < fpsUntil) console.log('[moon-racer] ' + (fpsF * 1000 / (now - fpsFrom)).toFixed(1) + ' fps'); fpsF = 0; fpsFrom = now; }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.__mr = { S, RIVALS, gates, squareAt, ME, FINISH_ROW, riverAt, ROWS, TH_LABELS, camera, NAV };   // (for testing, from the console)
+</script>
+</body></html>
