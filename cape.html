@@ -164,6 +164,7 @@ canvas#gl{display:block;position:fixed;inset:0}
   <h2>THE CAPE RING · BEFORE THE RACE</h2>
   <p id="preWho"></p>
   <p id="preDone" style="display:none"></p>
+  <div id="skyPick" style="display:flex;gap:6px;flex-wrap:wrap"></div>
   <button type="button" id="runBtn" class="primary">START THE RACE · ENTER</button>
   <button type="button" id="leaveBtn" style="display:none">BACK TO THE MATCH</button>
   <p class="small">Off your square and down to the deck, five hundred feet over the water. Round the ring through the gold gates — Port Canaveral, Sebastian and Fort Pierce, Lake Okeechobee, Jupiter Inlet, the Gulf Stream, Grand Bahama, Walker's Cay — then climb home and land on your own square. About 790 km. The chess waits.</p>
@@ -289,7 +290,7 @@ function locateRow(p) { let bi = 0, bd = 1e18; for (let i = 0; i < ROWS; i += 2)
 
 /* ================================================================ render */
 const scene = new THREE.Scene();
-const SKY = new THREE.Color(0x9cc6de), SPACE = new THREE.Color(0x05070d);
+const SKY = new THREE.Color(0x9cc6de), SPACE = new THREE.Color(0x05070d);   // (SKY is set from the sky chosen, below)
 scene.background = SKY.clone();
 scene.fog = new THREE.Fog(0xb9d2de, 2600, 11000);
 const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 1, 60000);
@@ -303,17 +304,86 @@ renderer.toneMappingExposure = 1.5;
 
 scene.add(new THREE.HemisphereLight(0xdfeefa, 0x5a4a3a, 0.75));
 const sun = new THREE.DirectionalLight(0xfff2dc, 1.7);
-sun.position.set(-3000, 4200, 4300);        // afternoon, from the south-west
+sun.position.set(-3000, 4200, 4300);        // (set from the sky chosen, below)
 scene.add(sun);
 loadingEl.classList.remove('on');
+/* ============================================================ the light
+   Four skies for the race, each a time of day and a painting: the light on
+   everything follows the one chosen — the sun's place and colour, the warmth
+   of the ground, the colours of the clouds, the haze. The painting itself
+   (cape-sky-<key>.jpg beside this page) is the far sky, from the horizon up;
+   until it is there the sky is drawn plain in the same colours. */
+const SKY_PRESETS = {
+  afternoon: { name: 'Afternoon',      elev: 38, az: 216, sun: 0xfff2dc, sunI: 1.7, hemi: 0.75, tint: [1, 1, 1],          lit: [1.0, 0.985, 0.96], shade: [0.46, 0.51, 0.60], sky: 0x9cc6de, fog: 0xb9d2de },
+  gold:      { name: 'Turner · gold',   elev: 13, az: 248, sun: 0xffd08a, sunI: 1.5, hemi: 0.6,  tint: [0.98, 0.86, 0.68], lit: [1.0, 0.86, 0.6],   shade: [0.47, 0.43, 0.5],  sky: 0xe4c59a, fog: 0xe8cfa6 },
+  sunset:    { name: 'Sunset',          elev: 3,  az: 245, sun: 0xff9250, sunI: 1.2, hemi: 0.45, tint: [0.78, 0.6, 0.5],   lit: [1.0, 0.62, 0.42],  shade: [0.33, 0.3, 0.42],  sky: 0xe8a07a, fog: 0xd69a80 },
+  dusk:      { name: 'Parrish · dusk',  elev: 1,  az: 250, sun: 0xffb27a, sunI: 0.8, hemi: 0.4,  tint: [0.5, 0.52, 0.66],  lit: [1.0, 0.72, 0.55],  shade: [0.24, 0.27, 0.45], sky: 0x4a6cb0, fog: 0x7a86b4 }
+};
+const SKY_KEY = (() => { const q = new URLSearchParams(location.search).get('sky'); if (SKY_PRESETS[q]) return q;
+  try { const s = localStorage.getItem('moonracer.cape.sky'); if (SKY_PRESETS[s]) return s; } catch (e) {} return 'afternoon'; })();
+const PRESET = SKY_PRESETS[SKY_KEY];
+const SUN_DIR = (() => { const e = PRESET.elev * Math.PI / 180, a = PRESET.az * Math.PI / 180;   // azimuth clockwise from north; north is −z
+  return new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)).normalize(); })();
+console.log('[moon-racer] sky: ' + PRESET.name);
+
+/* ---- the far sky: the painting, from the horizon up, round the whole compass. It hangs at infinity, so it is right
+   wherever you are on the ring; it slides down as you climb, so its horizon stays on the real one (15 km up the
+   horizon is 4° below level); its painted sun is turned to where the scene's sun is; and as the air thins it gives
+   way to the black of space. Without the painting, the same colours plainly. */
+SKY.set(PRESET.fog);
+sun.color.set(PRESET.sun); sun.intensity = PRESET.sunI; sun.position.copy(SUN_DIR).multiplyScalar(6000);
+scene.traverse(o => { if (o.isHemisphereLight) o.intensity = PRESET.hemi; });
+const domeU = { pano: { value: null }, panoOn: { value: 0 }, rot: { value: 0 }, dip: { value: 0 }, top: { value: 0.82 }, hz: { value: 0.1 },
+  zen: { value: new THREE.Color(PRESET.sky).multiplyScalar(0.72) }, hor: { value: new THREE.Color(PRESET.fog) }, space: { value: 0 },
+  sunDir: { value: SUN_DIR }, sunCol: { value: new THREE.Color(PRESET.sun) }, spaceCol: { value: SPACE } };
+const dome = new THREE.Mesh(new THREE.SphereGeometry(40000, 48, 24), new THREE.ShaderMaterial({ uniforms: domeU, side: THREE.BackSide, depthWrite: false, fog: false,
+  vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D pano; uniform float panoOn, rot, dip, top, hz, space; uniform vec3 zen, hor, sunDir, sunCol, spaceCol; varying vec3 vD;
+    void main(){
+      vec3 d = normalize(vD); float el = asin(clamp(d.y, -1.0, 1.0)) + dip;
+      vec3 c = mix(hor, zen, pow(clamp(el / 1.4, 0.0, 1.0), 0.55));
+      float s = max(dot(d, normalize(sunDir)), 0.0);
+      c += sunCol * (pow(s, 600.0) * 4.0 + pow(s, 30.0) * 0.25) * (1.0 - panoOn);          // the sun, when nothing is painted
+      if (panoOn > 0.5) {
+        float u = fract(atan(d.x, -d.z) / 6.2831853 + rot), v = hz + el / top * (1.0 - hz);
+        vec3 p = texture2D(pano, vec2(u, clamp(v, hz + 0.004, 0.996))).rgb;
+        c = mix(p, c, smoothstep(0.93, 1.0, v));                                           // over the painting's top, its own zenith
+        c = mix(c, hor, smoothstep(hz + 0.01, hz - 0.03, v));                              // under its horizon, the haze
+      }
+      gl_FragColor = vec4(mix(c, spaceCol, space), 1.0);
+      #include <colorspace_fragment>
+    }` }));
+dome.renderOrder = -10; dome.frustumCulled = false; scene.add(dome);
+/* the painting, if it is there: three takes round the compass, joined; its sun in the first, a sixth of the way along */
+(async () => {
+  try {
+    const im = await loadImg('cape-sky-' + SKY_KEY + '.jpg');
+    const t = new THREE.Texture(im); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; t.needsUpdate = true;
+    domeU.pano.value = t; domeU.panoOn.value = 1; domeU.rot.value = 1 / 6 - PRESET.az / 360;
+    domeU.top.value = im.height * (1 - domeU.hz.value) * 2 * Math.PI / im.width;   // the painting's own angle above the horizon, from its shape (360° across)
+    /* the haze takes the painting's own horizon colour, the zenith its top */
+    const c = document.createElement('canvas'), W = 256, H = Math.round(256 * im.height / im.width); c.width = W; c.height = H;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, W, H);
+    const avg = row => { const d = x.getImageData(0, Math.max(0, Math.min(H - 1, row)), W, 1).data; let r = 0, g = 0, b = 0; for (let k = 0; k < d.length; k += 4) { r += d[k]; g += d[k + 1]; b += d[k + 2]; }
+      return new THREE.Color().setRGB(r / W / 255, g / W / 255, b / W / 255, THREE.SRGBColorSpace); };
+    const hzRow = Math.round(H * (1 - domeU.hz.value) - 2);
+    SKY.copy(avg(hzRow)); domeU.hor.value.copy(SKY); domeU.zen.value.copy(avg(2));
+    console.log('[moon-racer] the painted sky: ' + 'cape-sky-' + SKY_KEY + '.jpg');
+  } catch (e) { console.log('[moon-racer] no painted sky for ' + PRESET.name + ' yet — the plain sky'); }
+})();
+function domeStep(alt) {
+  dome.position.copy(camera.position);
+  domeU.dip.value = Math.sqrt(2 * Math.max(0, alt) * M_PER_UNIT / 6371000);
+  domeU.space.value = Math.min(1, Math.max(0, (alt - 800) / 5200));
+}
+
 /* ------------------------------------------------------------- the land
    Flat tiles of the real thing, at sea level, and an 800 km picture under
    them for the far ground. One shader for both: the photograph, with the
    deep sea drawn as one sea (the mosaic's ocean is a patchwork), the sun's
    glint on every water, and the haze. */
-const SUN_DIR = new THREE.Vector3(-0.45, 0.62, 0.64).normalize();      // mid-afternoon, from the south-west
 const groundU = { sunDir: { value: SUN_DIR }, fogColor: { value: new THREE.Color() }, fogNear: { value: 2600 }, fogFar: { value: 11000 },
-  skyCol: { value: new THREE.Color(0x9cc6de) }, time: { value: 0 },
+  skyCol: { value: new THREE.Color(PRESET.sky) }, time: { value: 0 }, tint: { value: new THREE.Vector3(...PRESET.tint) },
   thBox: { value: new THREE.Vector3(-66 * KM, -38 * KM, 37 * KM) },
   shadowTex: { value: (() => { const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; return t; })() } };   // the clouds' shadows (see the clouds)   // the theater board (see the theater, below): its north-west corner and a square
 function groundMat(map, aux, far, uvBox) {
@@ -323,7 +393,7 @@ function groundMat(map, aux, far, uvBox) {
     defines: far ? { FAR: 1 } : {},
     vertexShader: `varying vec3 vW; varying vec2 vUv; uniform vec4 uvBox;
       void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vUv = uvBox.xy + uv * uvBox.zw; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `uniform sampler2D map, aux; uniform vec4 maskBox; uniform vec3 sunDir, fogColor, skyCol; uniform float fogNear, fogFar, time; uniform vec3 thBox; uniform sampler2D shadowTex;
+    fragmentShader: `uniform sampler2D map, aux; uniform vec4 maskBox; uniform vec3 sunDir, fogColor, skyCol; uniform float fogNear, fogFar, time; uniform vec3 thBox, tint; uniform sampler2D shadowTex;
       varying vec3 vW; varying vec2 vUv;
       float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1,0)), f.x), mix(h1(i + vec2(0,1)), h1(i + vec2(1,1)), f.x), f.y); }
@@ -339,7 +409,7 @@ function groundMat(map, aux, far, uvBox) {
         vec2 q = vW.xz * 0.01;
         float n = n2(q * 0.05) * 0.6 + n2(q * 0.4) * 0.4;
         vec3 sea = vec3(0.012, 0.045, 0.10) * (0.85 + 0.3 * n);
-        vec3 c = mix(img, sea, deep);
+        vec3 c = mix(img, sea, deep) * tint;
         vec3 V = normalize(cameraPosition - vW);
         vec2 rip = vec2(n2(q * 6.0 + time * 0.3), n2(q * 6.0 + 17.0 - time * 0.25)) - 0.5;
         vec3 Nw = normalize(vec3(rip.x * 0.18, 1.0, rip.y * 0.18));
@@ -498,7 +568,7 @@ const puffTex = (() => {
 })();
 const PUFF_MAX = 4200;
 const skyU = { puffTex: { value: puffTex }, sunDir: { value: SUN_DIR }, fogColor: groundU.fogColor, fogNear: groundU.fogNear, fogFar: groundU.fogFar,
-  flash: { value: new Array(12).fill(0) }, day: { value: 1 } };
+  flash: { value: new Array(12).fill(0) }, day: { value: 1 }, litCol: { value: new THREE.Vector3(...PRESET.lit) }, shadeCol: { value: new THREE.Vector3(...PRESET.shade) } };
 const puffGeo = new THREE.InstancedBufferGeometry();
 {
   const q = new THREE.PlaneGeometry(1, 1); puffGeo.index = q.index; puffGeo.setAttribute('position', q.attributes.position); puffGeo.setAttribute('uv', q.attributes.uv);
@@ -517,7 +587,7 @@ const puffs = new THREE.Mesh(puffGeo, new THREE.ShaderMaterial({ uniforms: skyU,
       vA = ia; vS = ist; vC = ip.xyz; vD = length(ip.xyz - cameraPosition); vNear = smoothstep(ip.w * 0.25, ip.w * 0.9, vD);
       gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
     }`,
-  fragmentShader: `uniform sampler2D puffTex; uniform vec3 sunDir, fogColor; uniform float fogNear, fogFar, flash[12], day;
+  fragmentShader: `uniform sampler2D puffTex; uniform vec3 sunDir, fogColor; uniform float fogNear, fogFar, flash[12], day; uniform vec3 litCol, shadeCol;
     varying vec2 vUv; varying vec4 vA; varying float vS, vD, vNear; varying vec3 vC;
     void main(){
       float storm = step(-0.5, vS);
@@ -525,10 +595,10 @@ const puffs = new THREE.Mesh(puffGeo, new THREE.ShaderMaterial({ uniforms: skyU,
       if (a < 0.01) discard;
       float lit = clamp(0.25 + 0.75 * vA.x + 0.3 * vA.y, 0.0, 1.15);
       lit = mix(lit, clamp(0.05 + 0.9 * vA.x * vA.x + 0.25 * vA.y, 0.0, 1.1), storm);       // a storm is dark through its body, lit only at the crown and the anvil
-      vec3 shade = mix(vec3(0.46, 0.51, 0.6), vec3(0.17, 0.19, 0.24), storm);
-      vec3 col = mix(shade, vec3(1.0, 0.985, 0.96), lit);
+      vec3 shade = mix(shadeCol, shadeCol * 0.4, storm);
+      vec3 col = mix(shade, litCol, lit);
       vec3 V = normalize(vC - cameraPosition);
-      col += vec3(1.0, 0.93, 0.8) * pow(max(dot(V, sunDir), 0.0), 6.0) * (1.0 - a) * 0.9 * (1.0 - 0.75 * storm);   // the silver lining, looking into the sun
+      col += litCol * pow(max(dot(V, sunDir), 0.0), 6.0) * (1.0 - a) * 0.9 * (1.0 - 0.75 * storm);   // the silver lining, looking into the sun
       int si = int(vS + 0.5); float fl = 0.0;
       for (int k = 0; k < 12; k++) if (k == si) fl = flash[k];
       col += vec3(0.85, 0.88, 1.0) * fl * storm * 1.4;
@@ -1633,6 +1703,13 @@ if (EMBED) {
   document.getElementById('homeLink').style.display = 'none';
   document.querySelector('#title a').removeAttribute('href'); document.querySelector('#title a').addEventListener('click', backToMatch);
 }
+/* the sky: four times of day, each with its painting; choosing one starts the page again in that light */
+{ const box = document.getElementById('skyPick');
+  for (const [k, p] of Object.entries(SKY_PRESETS)) { const b = document.createElement('button'); b.type = 'button'; b.textContent = p.name.toUpperCase();
+    b.style.cssText = 'flex:1;min-height:34px;font-size:10px;letter-spacing:.16em' + (k === SKY_KEY ? ';border-color:var(--brass);color:var(--brass)' : '');
+    b.addEventListener('click', () => { if (k === SKY_KEY) return; try { localStorage.setItem('moonracer.cape.sky', k); } catch (e) {}
+      const u = new URL(location.href); u.searchParams.set('sky', k); location.replace(u.href); });
+    box.appendChild(b); } }
 document.getElementById('preWho').textContent = 'You fly ' + ME.n + ' (' + PIECE_NAME[ME.p] + '). Against you: ' + RIVALS.map(r => r.n + ' (' + PIECE_NAME[r.p] + ')').join(', ') + '.';
 
 /* where the craft is over the land: row, and distance across from the river */
@@ -2061,6 +2138,7 @@ function step(dt) {
   scene.background.copy(SKY).lerp(SPACE, Math.min(1, Math.max(0, (alt - 800) / 5200)));
   scene.fog.color.copy(scene.background);
   scene.fog.far = 11000 + Math.max(0, alt - 600) * 9;
+  domeStep(alt);
   /* inside a cloud the world goes white */
   { let k = 0; const cp = camera.position;
     for (const cl of clouds) { const dx = (cp.x - cl.at.x) / cl.r, dz = (cp.z - cl.at.z) / cl.r, dy = (cp.y - cl.at.y) / (cl.h * 0.55); const e = dx * dx + dy * dy + dz * dz; if (e < 1) k = Math.max(k, Math.min(1, (1 - e) * 2.5)); }
