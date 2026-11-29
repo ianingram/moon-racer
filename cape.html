@@ -32,7 +32,7 @@
    races the Moon Racer fleet's five.
 
    Keys: ← → or A D turn · ↑ ↓ or W S climb and dive · SPACE vent · E / Q throttle up
-   and down · J flood and jump · P pause · R restart · G glow.
+   and down · J flood and jump · P pause · R restart · G glow · N sound.
    ==========================================================================
 -->
 <html lang="en-GB"><head><meta charset="utf-8">
@@ -144,7 +144,7 @@ canvas#gl{display:block;position:fixed;inset:0}
   <div class="read"><span class="l">ABOVE WATER</span><span class="v" id="alt">0 m</span></div>
 </div>
 <canvas class="hud" id="map" width="170" height="240" aria-label="Route map"></canvas>
-<div class="hud" id="keys">← → TURN · ↑ ↓ CLIMB / DIVE · SPACE VENT · J FLOOD &amp; JUMP · E / Q THROTTLE · P PAUSE · R RESTART · G GLOW</div>
+<div class="hud" id="keys">← → TURN · ↑ ↓ CLIMB / DIVE · SPACE VENT · J FLOOD &amp; JUMP · E / Q THROTTLE · P PAUSE · R RESTART · G GLOW · N SOUND</div>
 <div id="end" role="dialog" aria-label="Stage result"><div class="card">
   <h2>HOME ON THE BOARD · FINISH</h2>
   <div class="big" id="endTime">0:00.0</div>
@@ -1857,7 +1857,7 @@ function rivalsStep(dt) {
     R.mesh.position.copy(R.pos); R.mesh.rotation.set(0, -R.yaw, 0);
     if (R.vap) { R.mesh.updateMatrixWorld(true); const ra = Math.exp(-Math.max(0, R.pos.y) / ATMO_H), wk = R.pos.y < DECK * 1.25 && waterAt(R.pos) > 0.5 ? 1 : 0.3;
       const vs = VAP.step(R.vap, { v: R.v, yaw: R.yaw, roll: 0, pitch: 0, flap: 0, hum: humidity(ra, wk), dt });
-      if (vs.crossed && camera.position.distanceTo(R.pos) < 3000) VAP.boom(R.pos.clone(), R.yaw, 0.5); }
+      if (vs.crossed && camera.position.distanceTo(R.pos) < 3000) { VAP.boom(R.pos.clone(), R.yaw, 0.5); SND.boom(1 - camera.position.distanceTo(R.pos) / 3600); } }
     buildCraft5.thrust(R.mesh, Math.min(1, 0.25 + R.v / 1100), performance.now() / 1000 + R.k);   // their flames, by their pace
     const d = R.pos.distanceTo(camera.position);
     R.label.visible = d < 9000; R.label.scale.set(40 * Math.max(1, d / 900), 7.5 * Math.max(1, d / 900), 1);
@@ -1983,6 +1983,89 @@ const VAP = (() => {
 function humidity(rho, wetK) { return Math.min(1, (0.3 + 0.7 * wetK) * (0.35 + 0.65 * rho)); }
 const PV = VAP.attach(craft);
 RIVALS.forEach(R => { R.vap = VAP.attach(R.mesh); });
+
+/* ==== the sound (29 Nov). All of it made here, in the browser, from noise and oscillators: no sound files.
+   Layers that run all the time and are turned up and down each frame:
+     engine  the rumble (brown noise, low-passed) and the turbine's whine (two detuned saws, band-passed), both
+             rising with the power; the engines out, they fall silent
+     air     the rush of air past the hull (white noise, band-passed), climbing in pitch and loudness with speed;
+             past Mach 4 a crackle of plasma rides on it
+     hiss    the lift thrusters and the vent (high-passed noise)
+   One-shots: boom (the double crack of the barrier, then its rumble), clunk (the bay's clamps letting go), klaxon
+   (the bay warning), ignite (the engines lighting), whoosh (into cloud), blast (the steam jump).
+   Browsers only allow sound after a click or a key, so it starts on the first one. Mute with N (or the ♪ button);
+   remembered as moonracer.sound. */
+const SND = (() => {
+  let ctx = null, out = null, on = true, L = null;
+  try { on = localStorage.getItem('moonracer.sound') !== 'off'; } catch (e) {}
+  const noise = (kind, secs = 2) => {
+    const n = ctx.sampleRate * secs, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); let last = 0;
+    for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; if (kind === 'brown') { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; } else d[i] = w; }
+    return b;
+  };
+  const loop = buf => { const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.start(); return s; };
+  const gainNode = (v = 0) => { const g = ctx.createGain(); g.gain.value = v; return g; };
+  const filt = (type, f, q = 0.7) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+  const ramp = (p, v, tc = 0.08) => p.setTargetAtTime(v, ctx.currentTime, tc);
+  function init() {
+    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    ctx = new AC();
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
+    out = gainNode(on ? 0.8 : 0); out.connect(comp); comp.connect(ctx.destination);
+    const W = noise('white'), B = noise('brown');
+    L = { W, B };
+    // the engine: rumble and whine
+    L.rumF = filt('lowpass', 90, 0.9); L.rumG = gainNode(); loop(B).connect(L.rumF); L.rumF.connect(L.rumG); L.rumG.connect(out);
+    L.whG = gainNode(); L.whF = filt('bandpass', 600, 6); L.whF.connect(L.whG); L.whG.connect(out);
+    L.wh = [0, 7].map(det => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 160; o.detune.value = det; o.connect(L.whF); o.start(); return o; });
+    // the air
+    L.airF = filt('bandpass', 500, 0.6); L.airG = gainNode(); loop(W).connect(L.airF); L.airF.connect(L.airG); L.airG.connect(out);
+    L.lowF = filt('lowpass', 160, 0.7); L.lowG = gainNode(); loop(B).connect(L.lowF); L.lowF.connect(L.lowG); L.lowG.connect(out);   // the buffet under it
+    // plasma crackle: noise chopped by a fast, rough tremolo
+    L.plG = gainNode(); L.plAM = gainNode(0); const pf = filt('highpass', 2500, 0.7); loop(W).connect(pf); pf.connect(L.plAM); L.plAM.connect(L.plG); L.plG.connect(out);
+    const lfo = ctx.createOscillator(); lfo.type = 'square'; lfo.frequency.value = 23; const lg = gainNode(0.5); lfo.connect(lg); lg.connect(L.plAM.gain); lfo.start();
+    // thrusters and the vent
+    L.hiF = filt('highpass', 1400, 0.7); L.hiG = gainNode(); loop(W).connect(L.hiF); L.hiF.connect(L.hiG); L.hiG.connect(out);
+    // the room: a low tone under everything in the hangar
+    L.roomF = filt('lowpass', 70, 0.7); L.roomG = gainNode(); loop(B).connect(L.roomF); L.roomF.connect(L.roomG); L.roomG.connect(out);
+  }
+  /* the continuous layers: call every frame */
+  function engine(k) { if (!L) return; k = Math.max(0, Math.min(1, k));
+    ramp(L.rumG.gain, k > 0.01 ? 0.12 + 0.55 * k : 0); ramp(L.rumF.frequency, 70 + 380 * k);
+    ramp(L.whG.gain, k > 0.01 ? 0.015 + 0.07 * k : 0); for (const o of L.wh) ramp(o.frequency, 140 + 620 * k, 0.25); ramp(L.whF.frequency, 500 + 2200 * k, 0.25); }
+  function air(s, M = 0) { if (!L) return; s = Math.max(0, Math.min(1, s));
+    ramp(L.airG.gain, 0.42 * Math.pow(s, 1.3)); ramp(L.airF.frequency, 350 + 2600 * s); ramp(L.lowG.gain, 0.35 * s);
+    ramp(L.plG.gain, M > 3.6 ? Math.min(0.12, (M - 3.6) * 0.1) : 0, 0.3); }
+  function hiss(k) { if (L) ramp(L.hiG.gain, 0.16 * Math.max(0, Math.min(1, k)), 0.05); }
+  function room(k) { if (L) ramp(L.roomG.gain, 0.5 * k, 0.4); }
+  /* one-shots */
+  function burst(t0, dur, type, f0, f1, g0, q = 0.8) {
+    const s = ctx.createBufferSource(); s.buffer = L.W; const f = filt(type, f0, q), g = gainNode(0);
+    f.frequency.setValueAtTime(f0, t0); f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + dur);
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(g0, t0 + 0.006); g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+    s.connect(f); f.connect(g); g.connect(out); s.start(t0, Math.random()); s.stop(t0 + dur + 0.05);
+  }
+  function tone(t0, dur, type, f0, f1, g0) {
+    const o = ctx.createOscillator(), g = gainNode(0); o.type = type; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + dur);
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(g0, t0 + 0.005); g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+    o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  function boom(near = 1) { if (!L) return; const t = ctx.currentTime, v = Math.max(0.15, Math.min(1, near));
+    for (const dt of [0, 0.13]) { burst(t + dt, 0.5, 'lowpass', 900, 60, 1.1 * v, 0.9); tone(t + dt, 0.45, 'sine', 70, 28, 0.9 * v); }   // ba-BOOM: the bow shock, then the tail's
+    burst(t + 0.2, 2.6, 'lowpass', 260, 40, 0.35 * v, 0.7); }                                                                          // and its long roll
+  function clunk() { if (!L) return; const t = ctx.currentTime; burst(t, 0.18, 'lowpass', 600, 80, 0.7); tone(t, 0.25, 'sine', 95, 50, 0.6);
+    tone(t + 0.01, 0.9, 'triangle', 880, 860, 0.06); tone(t + 0.01, 0.7, 'triangle', 1320, 1300, 0.04); }
+  function klaxon(n = 3) { if (!L) return; const t = ctx.currentTime; for (let i = 0; i < n; i++) { tone(t + i * 0.42, 0.18, 'square', 660, 660, 0.05); tone(t + i * 0.42 + 0.2, 0.18, 'square', 520, 520, 0.05); } }
+  function ignite() { if (!L) return; const t = ctx.currentTime; burst(t, 1.1, 'lowpass', 180, 2400, 0.8, 0.6); tone(t, 0.8, 'sine', 45, 90, 0.5); }
+  function whoosh() { if (!L) return; const t = ctx.currentTime; burst(t, 1.3, 'bandpass', 300, 3200, 0.6, 0.9); }
+  function blast() { if (!L) return; const t = ctx.currentTime; burst(t, 1.6, 'bandpass', 2500, 400, 0.9, 0.5); burst(t, 0.6, 'lowpass', 500, 60, 0.9); }
+  function setOn(v) { on = v; try { localStorage.setItem('moonracer.sound', on ? 'on' : 'off'); } catch (e) {} if (out) ramp(out.gain, on ? 0.8 : 0, 0.05); }
+  function pause(p) { if (ctx) p ? ctx.suspend() : ctx.resume(); }
+  for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, () => { if (on) init(); }, { capture: true });
+  addEventListener('keydown', e => { if (e.key === 'n' || e.key === 'N') { if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return; setOn(!on); if (on) init(); } });
+  return { init, engine, air, hiss, room, boom, clunk, klaxon, ignite, whoosh, blast, pause, get on() { return on; }, set on(v) { setOn(v); if (v) init(); } };
+})();
 
 /* ============================================================ the pathfinder
    A companion craft that goes ahead and traces the route: it lifts off
@@ -2140,9 +2223,9 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 /* P or Escape pauses; the clock stops with it */
 let paused = false;
-addEventListener('keydown', e => { if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && S.started && !S.over) { paused = !paused; if (!paused) msgEl.classList.remove('on'); } });
+addEventListener('keydown', e => { if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && S.started && !S.over) { paused = !paused; SND.pause(paused); if (!paused) msgEl.classList.remove('on'); } });
 function copilotPaused() { return paused; }
-function copilotPause(on) { paused = on && !S.over ? true : on ? paused : false; if (!paused) msgEl.classList.remove('on'); }
+function copilotPause(on) { paused = on && !S.over ? true : on ? paused : false; SND.pause(paused); if (!paused) msgEl.classList.remove('on'); }
 /* ================================================================ the copilot
    It speaks through the pathfinder. It watches the craft and calls out what
    matters, one thing at a time — highest priority first, never the same
@@ -2454,7 +2537,7 @@ function step(dt) {
     /* release: the blast. Heat dumped into the river; the arc begins */
     /* river water is fast and cold: the energy dumped into it comes back as thrust */
     const c = S.charge;
-    S.jump = { vy: JUMP_VY * c, jp: jumpPoints.find(jp => Math.abs(S.row - jp.i0) < 45 && !jp.cleared) || null };
+    SND.blast(); S.jump = { vy: JUMP_VY * c, jp: jumpPoints.find(jp => Math.abs(S.row - jp.i0) < 45 && !jp.cleared) || null };
     S.v = Math.max(S.v, 200 + JUMP_VF * c);
     S.heat *= 0.3; S.charge = 0; S.jumps++;
     if (S.jump.jp) for (const g of S.jump.jp.loopGates) g.skip = true;
@@ -2722,7 +2805,8 @@ function step(dt) {
   { const yr = (S.yaw - (S.yaw0 ?? S.yaw)) / Math.max(dt, 1e-3), cl = v => Math.max(-1, Math.min(1, v)); S.yaw0 = S.yaw;
     S.rudder = (S.rudder || 0) + (cl(yr / 0.7) - (S.rudder || 0)) * Math.min(1, dt * 6);
     actuateCraft(craft, { roll: cl(S.roll / 0.6), pitch: cl(S.pitch / 0.35), yaw: S.rudder, flap: S.flapK || 0 });
-    buildCraft5.thrust(craft, S.cut || S.fuel <= 0 ? 0 : 0.12 + 0.88 * S.throttle, performance.now() / 1000); }   // the flame follows the throttle; none with the engines out
+    { const k = S.cut || S.fuel <= 0 ? 0 : 0.12 + 0.88 * S.throttle;   // the flame and the engines' sound follow the throttle; nothing with the engines out
+      buildCraft5.thrust(craft, k, performance.now() / 1000); SND.engine(k); SND.hiss(S.venting ? 0.75 : 0); } }
 
   /* the look of it */
   craft.position.copy(S.pos);
@@ -2735,7 +2819,8 @@ function step(dt) {
     const hum = humidity(rho, skimming || inCloud ? 1 : wet ? 0.8 : 0.25);
     const vs = VAP.step(PV, { v: S.v, yaw: S.yaw, roll: S.roll, pitch: S.pitch, flap: S.flapK || 0, hum, dt });
     S.flapK = Math.max(0, Math.min(1, (150 - S.v) / 90)) * (1 - Math.min(1, vs.sweep / 0.3));
-    if (vs.crossed && S.started) { VAP.boom(S.pos.clone(), S.yaw, hum); copSay(vs.up ? 'Through the barrier.' : 'Subsonic.', 'mach', 2, 8); }
+    SND.air(Math.min(1, S.v / 1300), vs.M);
+    if (vs.crossed && S.started) { VAP.boom(S.pos.clone(), S.yaw, hum); SND.boom(1); copSay(vs.up ? 'Through the barrier.' : 'Subsonic.', 'mach', 2, 8); }
     if (vs.sweep > 0.95 && !S.hyper) { S.hyper = true; copSay('Hypersonic. Wings back.', 'hyper', 2, 12); }
     else if (vs.sweep < 0.85 && S.hyper) { S.hyper = false; copSay('Wings coming forward.', 'hyperOff', 1, 12); }
     VAP.stepRings(dt); }
