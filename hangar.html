@@ -57,7 +57,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 /* ==== the Moon Racer fleet: five craft, one for each piece of the back row (built in the sandbox as concepts, Nov 2026).
    A car designer's body on the original plan, a near-rectangular hull with four fins raked down where a car's wheels
    would be, each piece its own school of design so it reads from behind, which is how the race sees it:
-     King   the Wishbone: a narrow fuselage, the fender pods held out on double wishbones, a rear wing pod to pod
+     King   the Grand Tourer, coke-bottle: a pinched waist between flared haunches; level royal fins, squared
      Queen  the Streamliner: pontoon fenders, a riveted gold spine, three engines; the widest royal fins, swept
      Rook   the Tower coupé: the squarest, a glass tower for a cabin with gold battlements, a crenellated tail fin
      Bishop the Mitre coupé: slimmer, a tall pointed mitre with its glowing slit, one diagonal gold crease
@@ -323,37 +323,30 @@ function belly(g, keys, o) {
   }
 }
 
-/* ==== ♚ the King: a narrow fuselage with its four fender pods held out on double wishbones, upper and lower, gold at
-   every joint, as an open-wheel racer carries its wheels; a rear wing from pod to pod over the tail carrying the full-width
-   light; three engines; level royal fins, broad and squared (chosen over a single boxy body and a coke-bottle waist) */
+/* ==== ♚ the King: the Grand Tourer with a coke-bottle waist: long hood, the body pinched in at the cabin between flared
+   front and rear haunches, so from above it is two wishbones meeting at the waist; the cabin set back, the widest tail and
+   light in the fleet, and a level pair of royal fins, broad and squared (chosen Nov 2026 over the boxy body and the
+   open-wheel layout, which went to the Knight) */
 function king(paint) {
   const g = new THREE.Group();
-  const keys = [[-6.3, .5, .25, .22, 2.6, .72], [-5.3, 1.0, .55, .4, 3, .74], [-2.5, 1.2, .8, .5, 3.2, .76], [0.5, 1.25, .9, .5, 3.2, .8], [3.5, 1.2, .85, .5, 3.2, .82], [5.6, 1.0, .65, .45, 3, .85], [6.15, .8, .5, .4, 2.8, .85]];
+  const keys = [[-6.0, 1.6, .22, .22, 3, .55], [-5.4, 2.15, .45, .42, 4, .6], [-3.6, 2.35, .68, .5, 4.2, .64], [-1.3, 1.65, .8, .5, 3.4, .68], [0.6, 1.55, .84, .5, 3.2, .7], [2.6, 2.3, .84, .5, 4.2, .74], [4.8, 2.45, .72, .46, 4.4, .78], [5.95, 2.1, .55, .4, 4, .8]];
   mesh(loft(keys), paint, g);
-  const POD = [[-4.1, 2.55, .72, .78, .8], [3.8, 2.65, .84, .9, .9]];          // [z centre, x, half-width, top, y]
   for (const s of [-1, 1]) {
-    mesh(loft([[-6.0, .1, .1, .1, 2, .8], [-5.2, .66, .7, .5, 2.5, .8], [-3.0, .7, .74, .52, 2.5, .82], [-2.2, .1, .1, .1, 2, .82]], 6), paint, g).position.x = s * 2.55;
-    mesh(loft([[1.6, .1, .1, .1, 2, .9], [2.6, .8, .88, .62, 2.5, .9], [4.8, .84, .9, .62, 2.5, .92], [5.9, .55, .55, .45, 2.5, .9], [6.2, .1, .1, .1, 2, .88]], 6), paint, g).position.x = s * 2.65;
-    for (const [zc, x, w, , y] of POD) for (const dy of [.3, -.25]) {                  // the wishbones: two arms each, upper and lower
-      const P = V(s * (x - w * .9), y + dy * .6, zc);
-      for (const dz of [-1.0, 1.0]) { const A = V(s * 1.05, y + dy, zc + dz); g.add(tube([A, A.clone().lerp(P, .5).add(V(0, .04, 0)), P], .085, paint));
-        mesh(new THREE.SphereGeometry(.13, 10, 8), M.gold, g).position.copy(A); }
-      mesh(new THREE.SphereGeometry(.15, 10, 8), M.gold, g).position.copy(P);
-    }
+    mesh(loft([[2.0, .1, .1, .1, 2, .95], [3.0, .72, .8, .6, 2.6, .95], [4.6, .8, .82, .6, 2.6, .95], [5.8, .52, .52, .45, 2.6, .9], [6.1, .1, .1, .1, 2, .9]], 6), paint, g).position.x = s * 1.95;
+    mesh(loft([[-5.6, .1, .1, .1, 2, .8], [-4.8, .62, .62, .5, 2.6, .82], [-3.0, .64, .64, .5, 2.6, .85], [-2.0, .1, .1, .1, 2, .85]], 6), paint, g).position.x = s * 1.9;
   }
-  const cab = [[-1.6, .15, .05, .05, 2, 1.55], [-.8, .9, .6, .05, 2.8, 1.56], [1.0, 1.0, .75, .05, 3, 1.6], [2.8, .85, .45, .05, 2.8, 1.62], [3.8, .15, .05, .05, 2, 1.64]]; mesh(loft(cab, 6), M.glass, g);
-  shoulder(g, keys, .9);
-  /* the King's rear wing, pod to pod over the tail, carrying the full-width light */
-  { const w = wing([[0, 2.0, 4.6, 1.3, .12], [2.9, 2.05, 4.75, 1.15, .1]], 1), w2 = wing([[0, 2.0, 4.6, 1.3, .12], [2.9, 2.05, 4.75, 1.15, .1]], -1);
-    mesh(w, paint, g); mesh(w2, paint, g); g.add(tube([...w2.userData.le].reverse().concat(w.userData.le.slice(1)), .05, M.gold));
-    for (const s of [-1, 1]) mesh(new THREE.BoxGeometry(.12, .9, .9), paint, g).position.set(s * 2.65, 1.55, 5.1);
-    mesh(new THREE.BoxGeometry(5.6, .08, .06), glow(NEON), g).position.set(0, 1.98, 5.92); }
-  intake(g, 0, .72, -6.3, .34, 1.6, .7); for (const s of [-1, 1]) mesh(new THREE.BoxGeometry(.6, .07, .05), glow(0xfff2d0), g).position.set(s * 2.55, .9, -6.02);
-  lightBar(g, 1.6, 1.15, 6.1); engine(g, 0, .75, 6.15, .45, 3.6); for (const s of [-1, 1]) engine(g, s * 2.65, .9, 6.2, .26, 2.4);
-  fins(g, paint, [2.6, .3, -4.9, 1.6, .9, -.95, .7, .8], [2.75, .3, 2.7, 2.4, 1.3, -1.2, 1.1, 1.1]);
-  blade(g, [[0.9, 2.25], [2.2, 2.9], [2.7, 2.9], [3.0, 2.2]], .1, paint); blade(g, [[4.0, 1.6], [5.0, 2.7], [5.5, 2.7], [5.45, 1.6]], .12, paint, 3, .35); badge(g, '\u265A', 4.77, 2.08, .62, .12);
-  royal(g, paint, [3.4, 1.0, 2.6, 2.3, 5.7, 3.4, 1.3]);
-  doors(g, paint, keys, cab, [-1.1, 1.8], -.2, 1.0, 4.0); bonnet(g, keys, [-5.4, -2.6], .4); belly(g, keys, { z0: -5.6, z1: 5.6, scoop: [-4.8, .55], thrust: [-3.3, 3.0], tx: .7, gear: [-1.0, 1.4, .6], vent: [4.8, .55] });
+  const cab = [[-1.5, .2, .05, .05, 2, 1.38], [-0.6, 1.15, .62, .05, 3, 1.4], [1.0, 1.22, .82, .05, 3.2, 1.42], [3.0, 1.15, .55, .05, 3, 1.45], [4.4, .8, .14, .05, 2.6, 1.48]]; mesh(loft(cab, 6), M.glass, g);
+  mesh(loft([[-0.3, .2, .03, .03, 2, 2.2], [0.4, .9, .1, .05, 4, 2.18], [2.2, .95, .1, .05, 4, 2.16], [3.2, .2, .03, .03, 2, 1.98]], 5), paint, g);
+  shoulder(g, keys, .96);
+  intake(g, 0, .5, -6.05, .42, 3.2, .55); lamps(g, 1.4, .82, -5.6, .9);
+  lightBar(g, 4.1, 1.12, 6.0); engine(g, -1.0, .45, 6.0, .34, 3); engine(g, 1.0, .45, 6.0, .34, 3);
+  for (const x of [-1.6, -.4, .4, 1.6]) mesh(new THREE.BoxGeometry(.06, .4, 1.6), M.dark, g).position.set(x, .12, 5.2);
+  fins(g, paint, [2.2, .35, -4.9, 1.7, .9, -.95, .7, .8], [2.35, .3, 2.7, 2.5, 1.3, -1.2, 1.1, 1.1]);
+  blade(g, [[0.5, 2.2], [1.9, 2.95], [2.5, 2.95], [2.8, 2.2]], .12, paint);
+  blade(g, [[4.2, 1.45], [5.5, 2.95], [6.15, 2.95], [6.0, 1.45]], .14, paint, 3, .42); badge(g, '♚', 5.17, 2.1, .72, .14);
+  royal(g, paint, [2.55, 1.2, 2.8, 2.4, 4.8, 3.4, 1.5]);
+  doors(g, paint, keys, cab, [-0.9, 1.6], -.22, 1.0, 4.3); bonnet(g, keys, [-5.3, -2.6]);
+  belly(g, keys, { z0: -5.4, z1: 5.3, scoop: [-4.8, .95], thrust: [-3.5, 3.4], tx: 1.2, gear: [-.8, 1.2, .95], vent: [4.5, .8] });
   return g;
 }
 
@@ -479,7 +472,7 @@ const actuateCraft = buildCraft5.actuate, sweepCraft = buildCraft5.sweep;
 
 /* ==== the hangar */
 const PIECES = [
-  ['king', '♚', 'KING', 'WISHBONE GRAND TOURER', 'A narrow fuselage with its four fender pods held out on double wishbones, gold at every joint, as an open-wheel racer carries its wheels. A rear wing spans pod to pod carrying the full-width light; three engines; level royal fins, broad and squared.'],
+  ['king', '♚', 'KING', 'GRAND TOURER', 'Long hood, the cabin set back, and a coke-bottle waist: the body pinched in at the cabin between flared front and rear haunches. The widest tail and light in the fleet, and a level pair of royal fins, broad and squared.'],
   ['queen', '♛', 'QUEEN', 'STREAMLINER', 'Pontoon fenders, a riveted gold spine from nose to tail, three engines. The fleet\'s showpiece, with the widest royal fins, swept back to fine points.'],
   ['rook', '♜', 'ROOK', 'TOWER COUPÉ', 'The squarest of the five: a glass tower for a cabin, gold battlements round its roof, and a crenellated tail fin. From behind, a fortress.'],
   ['bishop', '♝', 'BISHOP', 'MITRE COUPÉ', 'Slimmer, with a tall pointed mitre for a cabin and a glowing slit in it, and one gold crease cut on the diagonal, from the front fin to the far rear quarter.'],
