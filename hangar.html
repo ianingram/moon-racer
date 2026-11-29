@@ -482,27 +482,120 @@ const PIECES = [
 ];
 const SIDES = { w: { label: 'WHITE', hue: 0x35e6ff }, b: { label: 'BLACK', hue: 0xff8a2a } };
 const env = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-const scene = new THREE.Scene(); scene.environment = env; scene.background = new THREE.Color(0x4a7fb8);
-/* ==== the sky behind: a painted Cape sky, beside this page or from the live site, fitted to the window */
-let skyTex = null;
-(() => { const k = ['afternoon', 'gold'][Math.floor(Math.random() * 2)], L = new THREE.TextureLoader();
-  const load = (u, next) => L.load(u, t => { t.colorSpace = THREE.SRGBColorSpace; skyTex = t; scene.background = t; fitSky(); console.log('[moon-racer] hangar sky: ' + u); }, undefined, next);
-  load('cape-sky-' + k + '.jpg', () => load('https://ianingram.github.io/moon-racer/cape-sky-' + k + '.jpg', () => {})); })();
+const scene = new THREE.Scene(); scene.environment = env; scene.background = new THREE.Color(0x0c0e12);
+/* ==== the sky: a painted Cape sky. In the hangar it shows only through the open doors, far off; on the run it fills
+   the window behind the chase, as before. Beside this page first, then the live site. */
+let skyTex = null; const SKY_K = ['afternoon', 'dusk'][Math.floor(Math.random() * 2)];
+(() => { const L = new THREE.TextureLoader();
+  const load = (u, next) => L.load(u, t => { t.colorSpace = THREE.SRGBColorSpace; skyTex = t; doorSky(t); if (run) scene.background = t; fitSky(); console.log('[moon-racer] hangar sky: ' + u); }, undefined, next);
+  load('cape-sky-' + SKY_K + '.jpg', () => load('https://ianingram.github.io/moon-racer/cape-sky-' + SKY_K + '.jpg', () => {})); })();
 function fitSky() { if (!skyTex) return; const ia = skyTex.image.width / skyTex.image.height, wa = innerWidth / innerHeight;
   const w = Math.min(1, wa / ia * 1.6); skyTex.repeat.set(w, Math.min(1, w * ia / wa)); skyTex.offset.set(0.04, 1 - skyTex.repeat.y - 0.02); }
+
+/* ==== the hangar: a long arched hall, steel ribs every ten units, strip lights along the vault, a polished floor with
+   the taxi lines running out through the open end to the apron and the Cape sky. Everything here is drawn once. */
+const HALL = { R: 38, L: 140, floor: -2.4 }, BAY_R = 11.3;   // (29 Nov: a fifth wider, so the craft sits well inside it)
+const hall = new THREE.Group(); scene.add(hall);
+const HALL_FOG = new THREE.Fog(0x6f86a0, 160, 900);
+function canvasTex(w, h, draw, rep) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); } return t; }
+{ const { R, L, floor } = HALL;
+  /* the floor: dark sealed concrete, joints every 8 units, two yellow taxi lines from the stand out of the doors */
+  const ft = canvasTex(1024, 1888, (x, w, h) => {
+    const k = w / (2 * R);                                   // pixels per unit
+    x.fillStyle = '#23252a'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 26000; i++) { const g = 28 + Math.random() * 22 | 0; x.fillStyle = `rgba(${g},${g + 1},${g + 4},${0.25 + Math.random() * 0.4})`; x.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 5, 2 + Math.random() * 5); }
+    x.strokeStyle = 'rgba(8,9,11,.75)'; x.lineWidth = 2;
+    for (let u = -R; u <= R; u += 8) { x.beginPath(); x.moveTo(w / 2 + u * k, 0); x.lineTo(w / 2 + u * k, h); x.stroke(); }
+    for (let v = 0; v <= L; v += 8) { x.beginPath(); x.moveTo(0, v * k); x.lineTo(w, v * k); x.stroke(); }
+    x.fillStyle = '#d9a623';                                // the taxi lines: from the stand to the doors (+z is the bottom of the canvas)
+    for (const sx of [-2.2, 2.2]) x.fillRect(w / 2 + (sx - 0.18) * k, (L / 2 + 12.6) * k, 0.36 * k, (L / 2 - 12.6) * k);
+    x.strokeStyle = '#d9a623'; x.lineWidth = 0.3 * k; x.setLineDash([2.4 * k, 1.6 * k]);
+    x.beginPath(); x.arc(w / 2, L / 2 * k, 14.6 * k, 0, Math.PI * 2); x.stroke(); x.setLineDash([]);
+    x.font = `bold ${3.2 * k}px ui-monospace, Menlo, monospace`; x.textAlign = 'center'; x.fillStyle = 'rgba(217,166,35,.85)';
+    x.fillText('M R · 0 1', w / 2, (L / 2 + 19.5) * k);
+  });
+  /* the floor, with the bay cut out of it under the stand: the way out of the airship, and back in */
+  const fs = new THREE.Shape(); fs.moveTo(-R, -L / 2); fs.lineTo(R, -L / 2); fs.lineTo(R, L / 2); fs.lineTo(-R, L / 2); fs.lineTo(-R, -L / 2);
+  const hole = new THREE.Path(); hole.absarc(0, 0, BAY_R, 0, Math.PI * 2, true); fs.holes.push(hole);
+  const fg = new THREE.ShapeGeometry(fs, 96), uv = fg.attributes.uv, ps = fg.attributes.position;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (ps.getX(i) + R) / (2 * R), (ps.getY(i) + L / 2) / L);
+  const fl = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: ft, roughness: .32, metalness: .18, envMapIntensity: .55 }));
+  fl.rotation.x = -Math.PI / 2; fl.position.y = floor - 0.01; hall.add(fl);
+  /* the vault: corrugated steel, dark, seen from inside */
+  const vt = canvasTex(512, 64, (x, w, h) => { for (let i = 0; i < w; i++) { const g = 52 + 16 * Math.sin(i / w * Math.PI * 2 * 24) | 0; x.fillStyle = `rgb(${g},${g + 2},${g + 6})`; x.fillRect(i, 0, 1, h); } }, [6, 1]);
+  const vault = new THREE.Mesh(new THREE.CylinderGeometry(R, R, L, 72, 1, true, Math.PI / 2, Math.PI),
+    new THREE.MeshStandardMaterial({ map: vt, color: 0x8a8f98, roughness: .55, metalness: .5, side: THREE.BackSide, envMapIntensity: .35 }));
+  vault.rotation.x = Math.PI / 2; vault.position.y = floor; hall.add(vault);
+  /* the ribs, and the strip lights along the vault */
+  const steel = new THREE.MeshStandardMaterial({ color: 0x2a2d33, roughness: .4, metalness: .8 });
+  for (let z = -L / 2; z <= L / 2 + .01; z += 10) { const r = new THREE.Mesh(new THREE.TorusGeometry(R - 0.5, 0.45, 6, 56, Math.PI), steel); r.position.set(0, floor, z); hall.add(r); }
+  const lamp = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.2, 1.9), toneMapped: false });
+  for (const a of [-0.62, -0.22, 0.22, 0.62]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.25, L - 8), lamp);
+    m.position.set((R - 1.4) * Math.sin(a), floor + (R - 1.4) * Math.cos(a), 0); m.rotation.z = -a; hall.add(m); }
+  /* the closed end: the name in gold on the back wall */
+  const wt = canvasTex(1024, 1024, (x, w, h) => {
+    x.fillStyle = '#1b1d22'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < w; i += 16) { x.fillStyle = i % 32 ? 'rgba(255,255,255,.025)' : 'rgba(0,0,0,.25)'; x.fillRect(i, 0, 8, h); }
+    x.textAlign = 'center'; x.fillStyle = '#d4af50'; x.font = '600 74px ui-monospace, Menlo, monospace';
+    x.fillText('M O O N   R A C E R', w / 2, h * 0.3); x.font = '32px ui-monospace, Menlo, monospace'; x.fillStyle = '#9fb3c2';
+    x.fillText('T H E   H A N G A R', w / 2, h * 0.36); });
+  const back = new THREE.Mesh(new THREE.CircleGeometry(R, 64, 0, Math.PI), new THREE.MeshStandardMaterial({ map: wt, roughness: .7, metalness: .2 }));
+  back.position.set(0, floor, -L / 2); hall.add(back);
+  /* the open end: a heavy frame, the door leaves slid back to the sides */
+  const frame = new THREE.Mesh(new THREE.TorusGeometry(R - 0.6, 1.0, 8, 64, Math.PI), steel); frame.position.set(0, floor, L / 2); hall.add(frame);
+  for (const sx of [-1, 1]) { const d = new THREE.Mesh(new THREE.BoxGeometry(7, 22, 1.2), new THREE.MeshStandardMaterial({ color: 0x3a3e46, roughness: .5, metalness: .6 }));
+    d.position.set(sx * (R - 5.5), floor + 11, L / 2 + 1.2); hall.add(d); }
+  /* the apron outside, running out toward the sea under the painted sky */
+  const at = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#34373c'; x.fillRect(0, 0, w, h); for (let i = 0; i < 3000; i++) { const g = 44 + Math.random() * 24 | 0; x.fillStyle = `rgba(${g},${g},${g + 3},.5)`; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); } }, [40, 20]);
+  const apron = new THREE.Mesh(new THREE.PlaneGeometry(1600, 800), new THREE.MeshStandardMaterial({ map: at, roughness: .85 }));
+  apron.rotation.x = -Math.PI / 2; apron.position.set(0, floor - 0.05, L / 2 + 400); hall.add(apron);
+}
+/* ==== below the airship: the Cape from high up (Sentinel-2 cloudless by EOX, CC BY 4.0, Copernicus data 2016), two decks
+   of cloud drifting under the hull, and the blue of the air between */
+const below = new THREE.Group(); hall.add(below);
+{ const L = new THREE.TextureLoader(), m = new THREE.MeshBasicMaterial({ color: 0xd2dae2, fog: false });
+  const earth = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), m); earth.rotation.x = -Math.PI / 2; earth.position.y = -1100; below.add(earth);
+  const load = (u, next) => L.load(u, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; m.map = t; m.needsUpdate = true; }, undefined, next);
+  load('hangar-earth.jpg', () => load('https://ianingram.github.io/moon-racer/hangar-earth.jpg', () => { m.color.set(0x2d5a7a); }));
+  const ct = canvasTex(512, 512, (x, w, h) => { x.clearRect(0, 0, w, h);
+    for (let i = 0; i < 16; i++) { const cx = Math.random() * w, cy = Math.random() * h, r = 10 + Math.random() * 34;
+      for (const [dx, dy] of [[0, 0], [w, 0], [-w, 0], [0, h], [0, -h]]) { const g = x.createRadialGradient(cx + dx, cy + dy, 0, cx + dx, cy + dy, r);
+        g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(.6, 'rgba(250,252,255,.22)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(cx + dx - r, cy + dy - r, 2 * r, 2 * r); } } }, [3, 3]);
+  window.__clouds = [];
+  for (const [y, o, rep] of [[-750, .75, 3], [-380, .35, 2]]) { const t = ct.clone(); t.needsUpdate = true; t.repeat.set(rep, rep);
+    const c = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: o, depthWrite: false, fog: false }));
+    c.rotation.x = -Math.PI / 2; c.position.y = y; below.add(c); __clouds.push(t); }
+  const haze = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), new THREE.MeshBasicMaterial({ color: 0x9ec3e6, transparent: true, opacity: .08, depthWrite: false, fog: false }));
+  haze.rotation.x = -Math.PI / 2; haze.position.y = -200; below.add(haze);
+  const cr = document.createElement('div'); cr.textContent = 'Below: Sentinel-2 cloudless by EOX (Copernicus data 2016)';
+  cr.style.cssText = 'position:fixed;left:12px;bottom:4px;font:9px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;color:rgba(242,239,230,.35);pointer-events:none;z-index:3'; document.body.appendChild(cr); }
+/* the sky through the doors: a third of the painting, far out, its sea horizon just above the apron's far edge */
+let doorBoard = null;
+function doorSky(t) {
+  if (doorBoard) return; const tt = t.clone(); tt.needsUpdate = true; tt.repeat.set(0.36, 1); tt.offset.set(0.32, 0);
+  const ia = t.image.width * 0.36 / t.image.height, H = 520, W = H * ia;
+  doorBoard = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: tt, fog: false, color: 0xb8b8b8 }));
+  doorBoard.rotation.y = Math.PI; doorBoard.position.set(0, HALL.floor - 4 + H * 0.42, HALL.L / 2 + 790); hall.add(doorBoard);
+  HALL_FOG.color.copy(new THREE.Color(SKY_K === 'dusk' ? 0x5d6f8a : 0x9cb8d6));
+}
+scene.fog = HALL_FOG;
 scene.add(new THREE.HemisphereLight(0xcfe4ff, 0x4a5a3a, 0.9));
 const sun = new THREE.DirectionalLight(0xfff1d8, 2.4); sun.position.set(-6, 10, -4); scene.add(sun);
 const rim = new THREE.DirectionalLight(0xa8d0ff, 1.0); rim.position.set(6, 3, 10); scene.add(rim);
 /* the stand: a dark disc ringed in gold, as the landing fields are */
 const stand = new THREE.Group(); scene.add(stand);
-{ const d = new THREE.Mesh(new THREE.CylinderGeometry(9, 9.4, .4, 72), new THREE.MeshStandardMaterial({ color: 0x17130f, roughness: .75, metalness: .2, envMapIntensity: .25 })); d.position.y = -2.2; stand.add(d); }
-{ const r = new THREE.Mesh(new THREE.TorusGeometry(9.2, .09, 8, 120), new THREE.MeshBasicMaterial({ color: 0xffd070, toneMapped: false })); r.rotation.x = Math.PI / 2; r.position.y = -1.98; stand.add(r); }
+{ const sh = new THREE.Mesh(new THREE.CylinderGeometry(BAY_R, BAY_R, 5, 72, 1, true), new THREE.MeshStandardMaterial({ color: 0x30343b, roughness: .45, metalness: .8, side: THREE.BackSide }));
+  sh.position.y = HALL.floor - 2.5; stand.add(sh);
+  const ll = new THREE.Mesh(new THREE.TorusGeometry(BAY_R - 0.15, .12, 6, 96), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 1.6, 2.2), toneMapped: false }));
+  ll.rotation.x = Math.PI / 2; ll.position.y = HALL.floor - 4.7; stand.add(ll); }
+{ const r = new THREE.Mesh(new THREE.TorusGeometry(BAY_R + 0.05, .14, 8, 120), new THREE.MeshBasicMaterial({ color: 0xffd070, toneMapped: false })); r.rotation.x = Math.PI / 2; r.position.y = HALL.floor + 0.02; stand.add(r); }
 const turn = new THREE.Group(); scene.add(turn);
 
-const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, .1, 500);
+const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, .1, 2000);
 camera.position.set(-21, 7.5, -19);
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(0, .8, .6); controls.enableDamping = true; controls.minDistance = 8; controls.maxDistance = 45; controls.maxPolarAngle = Math.PI * .62;
+controls.target.set(0, .8, .6); controls.enableDamping = true; controls.minDistance = 8; controls.maxDistance = 32; controls.maxPolarAngle = Math.PI * .52;   // (kept inside the hall, above its floor)
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .4, .45, .97); composer.addPass(bloom);
@@ -669,10 +762,16 @@ const sea = (() => { const c = document.createElement('canvas'); c.width = c.hei
 const RUN_T = 31, RUN_PLAN = t => t < 3 ? 40 + t * 40 : t < 15 ? 160 + (t - 3) * 92 : t < 23 ? 1260 : Math.max(110, 1260 - (t - 23) * 230);
 const REGIME = M => M < 0.85 ? 'SUBSONIC · WINGS FORWARD' : M < 1.15 ? 'TRANSONIC · THE VAPOUR CONE' : M < HYPER ? 'SUPERSONIC · WINGS SWEEPING' : 'HYPERSONIC · WINGS BACK';
 let run = null;
+/* out through the bay: she drops away under the deck first, then the run begins; at the end she rises back up into it */
+let drop = null, rise = null;
 function startRun() {
   if (run) return endRun();
+  if (drop || rise || !turn.children[0]) return;
+  drop = { t: 0 }; btn.run.textContent = '▼ OUT THROUGH THE BAY'; btn.run.classList.add('on');
+}
+function launchRun() {
   const c = turn.children[0]; if (!c) return;
-  turn.remove(c); scene.add(c); stand.visible = false; sea.visible = true; controls.enabled = false;
+  turn.remove(c); scene.add(c); stand.visible = false; hall.visible = false; sea.visible = true; controls.enabled = false; if (skyTex) scene.background = skyTex;
   scene.fog = new THREE.Fog(0xa9c4dc, 500, 3800); camera.far = 9000; camera.updateProjectionMatrix();
   const V = c.userData.vap || VAP.attach(c);
   V.trails.forEach(tr => { tr.live = false; tr.mesh.visible = false; }); Object.assign(V, { v0: 0, yaw0: null, sweep: 0, M0: 0, decel: 0 });
@@ -681,8 +780,8 @@ function startRun() {
 }
 function endRun() {
   const { c, V } = run; V.trails.forEach(tr => { tr.mesh.visible = false; }); scene.remove(c);
-  stand.visible = true; sea.visible = false; controls.enabled = true; scene.fog = null; camera.far = 500; camera.updateProjectionMatrix();
-  camera.position.set(-21, 7.5, -19); controls.target.set(0, .8, .6); run = null; sweepNow = 0; show(at);
+  stand.visible = true; hall.visible = true; sea.visible = false; controls.enabled = true; scene.fog = HALL_FOG; scene.background = new THREE.Color(0x0c0e12); camera.far = 2000; camera.updateProjectionMatrix();
+  camera.position.set(-21, 7.5, -19); controls.target.set(0, .8, .6); run = null; sweepNow = 0; show(at); rise = { t: 0 };
   btn.run.textContent = '▶ HYPERSONIC RUN'; btn.run.classList.remove('on');
 }
 function stepRun(dt) {
@@ -714,6 +813,11 @@ function frame() {
   if (run) stepRun(dt); else {
   if (spin) turn.rotation.y += dt * .35;
   turn.position.y = Math.sin(clock.elapsedTime * 1.3) * .12;
+  for (const [i, c] of (window.__clouds || []).entries()) c.offset.x = (c.offset.x + dt * (i ? .0016 : .001)) % 1;   // the decks below drift
+  if (drop) { drop.t += dt; const k = drop.t / 2.4; turn.position.y = -60 * k * k; controls.target.y = .8 - 14 * k * k;
+    if (drop.t > 2.4) { drop = null; turn.position.y = 0; controls.target.set(0, .8, .6); launchRun(); } }
+  else if (rise) { rise.t += dt; const k = Math.min(1, rise.t / 3); turn.position.y += -60 * Math.pow(1 - k, 3);
+    if (k >= 1) rise = null; }
   { const t = clock.elapsedTime, c = turn.children[0];
     if (c && moving) { const k = hyper ? 1 : (1 - Math.cos(t * .28)) / 2; sweepNow += (k - sweepNow) * Math.min(1, dt * 1.2); buildCraft5.sweep(c, sweepNow);
       buildCraft5.actuate(c, { roll: Math.sin(t * .9) * .9, pitch: Math.sin(t * .6 + 1) * .7, yaw: Math.sin(t * .75 + 2) * .9, flap: (1 + Math.sin(t * .35)) / 2 * (1 - Math.min(1, sweepNow / .3)) }); } }
