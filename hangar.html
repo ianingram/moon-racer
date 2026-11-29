@@ -8,6 +8,7 @@
    turn it, scroll or pinch to come closer. The pieces: King, Queen, Rook,
    Bishop, Knight; each in White's pearl or Black's Manor oak.
    R (or the button) flies the hypersonic run: off the stand, through the barrier, wings back to the delta, and home.
+   ◉ BRIEFING ROOM goes up to briefing.html (the map table, manual, instructor). ?flight=1 starts the test flight.
    Keys: ← → the next craft · W / B the side · SPACE stop the turntable ·
    1–5 a piece · C the chase view · M the moving surfaces on or off · H hypersonic (wings
    held right back; the wings otherwise sweep slowly back and forth) · G glow.
@@ -840,10 +841,12 @@ misPanel.style.cssText = 'position:fixed;right:18px;top:120px;z-index:5;display:
 misPanel.innerHTML = '<div style="font:11px ui-monospace,Menlo,monospace;letter-spacing:.3em;color:#9fb3c2;margin-bottom:4px">MISSIONS · FROM THE BAY</div>';
 const misBtn = (label, sub, fn) => { const b = document.createElement('button'); b.type = 'button'; b.style.cssText = 'text-align:left;white-space:normal;line-height:1.5';
   b.innerHTML = label + '<br><span style="font-size:10px;letter-spacing:.12em;color:#9fb3c2">' + sub + '</span>'; b.onclick = () => { misPanel.style.display = 'none'; fn(); }; misPanel.appendChild(b); };
+misBtn('◉  THE BRIEFING ROOM', 'Up the stair: the map table, the manual, the instructor, the board.', () => { location.href = 'briefing.html'; });
 misBtn('✈  TEST FLIGHT', 'Learn to fly her: four gates over the Cape, and land back aboard.', () => startFlight());
 misBtn('▲  THE GIZA RACE', 'Choose your route from Giza; each flown leg starts from the bay.', () => { location.href = 'start.html'; });
 for (const [id, M] of Object.entries(MISSIONS)) if (id !== 'globe') misBtn(M.n, M.about, () => launchMission(id));
 document.body.appendChild(misPanel);
+{ const b = document.createElement('button'); b.type = 'button'; b.textContent = '◉ BRIEFING ROOM'; b.onclick = () => { if (!drop && !flight && !run) location.href = 'briefing.html'; }; bar.appendChild(b); }
 { const b = document.createElement('button'); b.type = 'button'; b.textContent = '☰ MISSIONS'; b.onclick = () => { if (!drop && !flight && !run) misPanel.style.display = misPanel.style.display === 'none' ? 'flex' : 'none'; }; bar.appendChild(b); }
 function launchMission(id) {
   const M = MISSIONS[id]; if (!M || drop || flight || run) return;
@@ -1281,6 +1284,7 @@ console.log('[moon-racer] the hangar: ' + PIECES.map(p => p[2]).join(', '));
 { const id = new URLSearchParams(location.search).get('mission');
   if (id && MISSIONS[id]) { const M = MISSIONS[id]; spin = false;
     setTimeout(() => say(M.n, 'MISSION · CLEARING THE BAY', M.about + ' Any key skips the launch; Esc stays in the hangar.'), 300);
-    setTimeout(() => launchMission(id), 2600); } }
+    setTimeout(() => launchMission(id), 2600); }
+  else if (new URLSearchParams(location.search).get('flight')) setTimeout(() => startFlight(), 1200); }     // ?flight=1: the briefing room's TEST FLIGHT
 window.__hangar = { show, scene, camera, runT: () => run ? run.t : -1, dropT: () => drop ? drop.t : -1, flight: () => flight, keyDown, GATES, APPROACH, controls };
 </script></body></html>
