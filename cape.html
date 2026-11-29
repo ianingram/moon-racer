@@ -1272,7 +1272,7 @@ function stageCraftCaravel(p, key, hue, emblem, ownHull) {
      Queen  the Streamliner: pontoon fenders, a riveted gold spine, three engines; the widest royal fins, swept
      Rook   the Tower coupé: the squarest, a glass tower for a cabin with gold battlements, a crenellated tail fin
      Bishop the Mitre coupé: slimmer, a tall pointed mitre with its glowing slit, one diagonal gold crease
-     Knight the open-wheel Roadster: pods on double wishbones, open cockpit, a gold mane, Hornet twin tails
+     Knight the open-wheel Roadster: pods on double wishbones, a bubble canopy, a gold mane, Hornet twin tails
    All share the gold shoulder line, a dorsal and a tail fin, the full-width light bar and the intake grille. White
    flies pearl, Black flies Manor oak; the light is the side's colour. Bow to -Z, about 12.5 units long. */
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -1629,7 +1629,7 @@ function bishop(paint) {
   doors(g, paint, keys, mitre, [-1.8, 1.6], -.22, 1.0, 4.35); bonnet(g, keys, [-5.5, -2.9], .45); belly(g, keys, { z0: -5.6, z1: 5.4, scoop: [-4.8, .75], thrust: [-3.6, 3.4], tx: .95, gear: [-1.5, 1.2, 1.0], vent: [4.8, .6] });
   return g;
 }
-/* ==== ♞ the Knight: the open-wheel layout, shorter and lighter than the King's: a narrow fuselage with an open cockpit,
+/* ==== ♞ the Knight: the open-wheel layout, shorter and lighter than the King's: a narrow fuselage under a bubble canopy,
    the four pods out on double wishbones, a raised neck behind the driver crested with a mane of gold blades, and twin tails
    canted out over the two rear engines, as the Hornet's, each with its rudder. Sitting nose-down, ready to jump. */
 function knight(paint) {
@@ -1652,9 +1652,11 @@ function knight(paint) {
     (g.userData.surf || (g.userData.surf = [])).push(...tail.userData.surf);
     engine(g, s * 2.4, .86, 4.95, .3, 2.6);
   }
-  /* the open cockpit: a dark tub, a low screen, and the neck behind it with its mane */
+  /* the cockpit: a fighter's bubble canopy over the seat, a gold bow at the windscreen, flowing back into the neck and its mane */
   mesh(loft([[-1.9, .1, .05, .05, 2, 1.32], [-1.5, .62, .16, .05, 3, 1.34], [0.4, .65, .18, .05, 3, 1.4], [0.8, .1, .05, .05, 2, 1.42]], 5), M.dark, g);
-  mesh(loft([[-2.3, .1, .05, .05, 2, 1.3], [-2.05, .78, .4, .02, 2.4, 1.32], [-1.9, .74, .34, .02, 2.4, 1.34], [-1.8, .1, .05, .05, 2, 1.35]], 4), M.glass, g);
+  const cab = [[-2.6, .12, .05, .05, 2, 1.32], [-1.9, .62, .5, .05, 2.4, 1.33], [-0.6, .7, .72, .05, 2.3, 1.36], [0.6, .62, .62, .05, 2.3, 1.4], [1.5, .3, .3, .05, 2.2, 1.42], [1.9, .08, .06, .05, 2, 1.42]];
+  mesh(loft(cab, 8), M.glass, g);
+  g.add(tube([-Math.PI * .02, .25, .5, .75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, Math.PI * 1.02].map(a => at(cab, -1.85, Math.min(Math.PI, Math.max(0, a)), 1.02)), .05, M.gold));
   const neck = [[0.6, .1, .05, .05, 2, 1.4], [1.3, .5, .66, .05, 2.4, 1.42], [2.4, .46, .5, .05, 2.6, 1.42], [3.6, .22, .18, .05, 2.4, 1.4], [4.1, .05, .05, .05, 2, 1.38]];
   mesh(loft(neck, 8), paint, g);
   smooth(neck, 6).slice(4, -4).forEach(([z, , t, , , y], i) => { if (i % 2) return; const h = .16 + t * .32; const b = mesh(new THREE.BoxGeometry(.05, h, .3), M.gold, g); b.position.set(0, y + t + h * .35, z); b.rotation.x = .5; });
@@ -1662,7 +1664,7 @@ function knight(paint) {
   intake(g, 0, .62, -4.95, .3, 1.5, .7); for (const s of [-1, 1]) mesh(new THREE.BoxGeometry(.5, .07, .05), glow(0xfff2d0), g).position.set(s * 2.3, .86, -4.72);
   lightBar(g, 1.5, 1.05, 5.05); mesh(new THREE.BoxGeometry(5.3, .07, .05), glow(NEON), g).position.set(0, .4, 5.0);
   fins(g, paint, [2.35, .3, -3.9, 1.4, .9, -.85, .7, .6], [2.5, .3, 2.0, 2.3, 1.3, -1.2, 1.1, 1.0]);
-  doors(g, paint, keys, null, [-1.6, 0.4], -.22, 1.05, 4.2); bonnet(g, keys, [-4.2, -2.3], .4);
+  doors(g, paint, keys, cab, [-1.6, 0.6], -.22, 1.05, 4.2); bonnet(g, keys, [-4.2, -2.4], .4);
   belly(g, keys, { z0: -4.4, z1: 4.6, scoop: [-3.8, .55], thrust: [-2.6, 2.4], tx: .7, gear: [-.9, 1.0, .6], vent: [4.0, .5] });
   g.rotation.x = -0.05;
   return g;
