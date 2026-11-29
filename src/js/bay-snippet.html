@@ -1,0 +1,18 @@
+<script>
+/* ==== the bay (29 Nov): every stage starts from the hangar bay. Opened directly, this page sends you to the hangar,
+   which launches you out through the bay and brings you back here with ?bay=1; the page then fades in out of the
+   cloud's white. (?nobay=1 skips it, for testing; inside a frame it never redirects.) */
+(function () {
+  var id = (location.pathname.match(/([\w-]+)\.html$/) || [])[1] || 'index', q = new URLSearchParams(location.search);
+  if (!q.has('bay') && !q.has('nobay') && window.top === window) { location.replace('hangar.html?mission=' + id + (location.search.length > 1 ? '&q=' + encodeURIComponent(location.search.slice(1)) : '')); return; }   // (its own parameters ride along and come back)
+  if (!q.has('bay')) return;
+  document.documentElement.style.background = '#f4f7fb';
+  addEventListener('DOMContentLoaded', function () {
+    var w = document.createElement('div');
+    w.style.cssText = 'position:fixed;inset:0;background:#f4f7fb;z-index:99999;pointer-events:none;transition:opacity 1.6s ease .4s';
+    document.body.appendChild(w);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { w.style.opacity = '0'; }); });
+    setTimeout(function () { w.remove(); document.documentElement.style.background = ''; }, 2400);
+  });
+})();
+</script>

@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<!--
+   REPO: moon-racer/hells-canyon.html
+   ==========================================================================
+   MOON RACER — stage one: the Snake River through Hells Canyon
+   ==========================================================================
+   The first flyable stage. You fly X down the real course of the Snake,
+   from Hells Canyon Dam north to the Grande Ronde, through gates on the
+   river, against the clock.
+
+   THE ROUTE is real: 36 points of the river's course (Natural Earth, public
+   domain), typed into this file.
+   THE CANYON is real too. Two files beside this one in the repo carry it —
+   the stage pack — and nothing comes from anywhere else:
+     hells-canyon-height.png  the ground's height, ~27 m apart, from the
+                              open terrain tiles (NASA SRTM and others).
+                              Encoded, not a picture: red is the high byte
+                              and green the low byte of (metres + 100).
+     hells-canyon-image.jpg   USGS aerial imagery (public domain) of the
+                              same ground, draped over it.
+   Both cover 45.13–46.23 N, 117.17–116.24 W, and PACK below says exactly
+   which Web-Mercator pixels at zoom 12. The river line from Natural Earth
+   is a little generalised, so on loading it is walked down into the true
+   bottom of the canyon, and the water sits there. One unit is about 4.85 m,
+   across and up alike, so the canyon keeps its true shape: the Seven
+   Devils on the Idaho side stand about 2.4 km over the water.
+
+   THE CRAFT drinks air and water, and it runs hot:
+     FUEL  fills fast skimming any water, steadily inside a dense cloud, and
+           barely at all from the open air. Thrust and speed burn it. Empty,
+           the engines stop and the craft glides and sinks.
+     HEAT  comes from what the engines burn and tear through. Driving
+           hard through thick air rips its molecules apart — hydrogen and
+           oxygen from the water, nitrogen and oxygen from the air — and
+           the space round the craft overheats. So heat rises with speed
+           squared and the thickness of the air, and again with throttle
+           times how rich the intake is: skimming water fills the tank
+           fastest and runs hottest. In a vacuum there is nothing round the
+           craft to burn or rip apart, so none of this happens.
+     THE VORTEX is how heat leaves. The craft sheds it into its own wake
+           vortex: the low-pressure core cools by expansion, the
+           high-pressure ring carries the heat out and away. So shedding
+           needs air — the more of it, and the colder, the better — and in
+           a vacuum only a slow glow of radiation is left: heat you carry
+           up, you keep. It is predictable: at any speed and height the
+           heat settles at one level, and the tick on the heat bar shows
+           where. Hold SPACE to VENT: the vortex is spun up hard and sheds
+           three times as fast, at the cost of speed to its drag; low over
+           water it throws the swirl onto the river.
+     THE COLD CORE, like a vortex tube: spun up, the vortex throws its hot
+           rim off and its core goes colder the longer and harder it spins.
+           Venting banks that cold (faster in thick, cold air); stop, and the
+           banked cold soaks up engine heat until spent.
+     ICE is the other edge. Drive the core past two-thirds and ice forms on
+           the intakes and hull — fast in wet air (river spray, cloud,
+           rain), slowly in dry. It weighs you down and starves the
+           intakes; full ice chokes them and the engines stop until it
+           melts. Heat melts it.
+           At full heat the engines cut out until they cool; push past
+           that and they break down, and take much longer.
+   So the stage is a rhythm: low to drink and to take the gates, high to
+   run fast and cool, and down again before the tank is dry.
+
+   Keys: ← → or A D turn · ↑ ↓ or W S climb and dive · SPACE vent · E / Q throttle up
+   and down · R restart · G glow.
+   ==========================================================================
+-->
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Moon Racer — Hells Canyon</title>
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<style>
+:root{--ink:#f2efe6;--dim:#9fb3c2;--gold:#d4af50;--brass:#ffd070;--oak:#2a1d12;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit}
+html,body{height:100%;margin:0;background:#9cc6de;overflow:hidden;
+  font:14px/1.6 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+canvas#gl{display:block;position:fixed;inset:0}
+.hud{position:fixed;z-index:5;text-shadow:0 1px 3px rgba(0,0,0,.55)}
+#title{left:20px;top:calc(16px + env(safe-area-inset-top,0px))}
+#title .a{font-size:14px;letter-spacing:.34em;color:var(--brass)}
+#title .b{font-size:10.5px;letter-spacing:.2em;color:var(--ink);opacity:.85}
+#clock{right:20px;top:calc(16px + env(safe-area-inset-top,0px));text-align:right}
+#clock .t{font-size:30px;letter-spacing:.06em}
+#clock .g{font-size:11px;letter-spacing:.2em;opacity:.85}
+#gauges{left:20px;bottom:calc(18px + env(safe-area-inset-bottom,0px));display:flex;gap:18px;align-items:flex-end;
+  padding:12px 16px;background:rgba(8,12,18,.55);border:1px solid rgba(232,223,200,.22);text-shadow:none}
+.gauge{display:flex;flex-direction:column;gap:6px;width:150px}
+.gauge .l{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.22em;color:var(--dim)}
+.gauge .l b{font-weight:400;color:var(--ink)}
+.bar{height:6px;background:rgba(159,179,194,.2)}
+.bar{position:relative}
+.bar i{display:block;height:100%;width:50%;background:var(--ink);transition:background .2s}
+.bar s{position:absolute;top:-4px;width:2px;height:14px;background:#8fe6a8;left:0;transition:left .3s}
+.read{display:flex;flex-direction:column;gap:2px;min-width:92px}
+.read .l{font-size:10px;letter-spacing:.22em;color:var(--dim)}
+.read .v{font-size:20px}
+#msg{left:50%;top:26%;transform:translateX(-50%);font-size:16px;letter-spacing:.3em;color:var(--brass);
+  text-align:center;opacity:0;transition:opacity .3s;white-space:nowrap}
+#msg.on{opacity:1}
+#map{right:20px;bottom:calc(18px + env(safe-area-inset-bottom,0px));background:rgba(8,12,18,.55);
+  border:1px solid rgba(232,223,200,.22)}
+#keys{left:50%;top:calc(18px + env(safe-area-inset-top,0px));max-width:calc(100% - 520px);transform:translateX(-50%);font-size:10px;
+  letter-spacing:.16em;color:var(--ink);opacity:.8;text-align:center}
+#end{position:fixed;inset:0;z-index:9;display:none;align-items:center;justify-content:center;background:rgba(5,9,14,.55)}
+#end .card{padding:26px 30px;background:rgba(8,12,18,.88);border:1px solid rgba(255,208,112,.5);min-width:320px;
+  display:flex;flex-direction:column;gap:10px}
+#end h2{margin:0;font-weight:400;font-size:13px;letter-spacing:.3em;color:var(--brass)}
+#end .big{font-size:34px}
+#end .row{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.12em;color:var(--dim)}
+#end .row b{font-weight:400;color:var(--ink)}
+#end .endlink{flex:1;min-height:40px;display:flex;align-items:center;justify-content:center;font-size:11px;letter-spacing:.2em;
+  color:var(--ink);text-decoration:none;border:1px solid rgba(159,179,194,.45)}
+#end .endlink:hover{border-color:var(--brass)}
+#end button{margin-top:8px;font:12px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.2em;min-height:42px;
+  background:var(--gold);color:#1c140b;border:1px solid var(--gold);cursor:pointer}
+#copilot{position:fixed;z-index:7;max-width:380px;padding:10px 14px;background:rgba(6,10,16,.78);border:1px solid rgba(255,208,112,.35);
+  font-size:12px;line-height:1.55;letter-spacing:.04em;color:var(--ink);opacity:0;transform:translateY(6px);transition:opacity .35s,transform .35s;pointer-events:none}
+#copilot.on{opacity:1;transform:none}
+#copilot .who{display:block;font-size:9.5px;letter-spacing:.26em;color:var(--brass);margin-bottom:3px}
+#copBar{position:fixed;z-index:7;display:flex;gap:6px}
+#copBar button{font:10px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.18em;padding:7px 9px;cursor:pointer;color:var(--dim);
+  background:rgba(6,10,16,.55);border:1px solid rgba(159,179,194,.35)}
+#copBar button:hover{color:var(--ink);border-color:var(--brass)}
+#copBar button[aria-pressed="true"]{color:var(--brass);border-color:rgba(255,208,112,.6)}
+#copBar button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+#askBox{position:fixed;z-index:9;left:50%;top:38%;transform:translateX(-50%);width:min(560px,90vw);display:none;padding:14px;
+  background:rgba(6,10,16,.94);border:1px solid rgba(255,208,112,.5)}
+#askBox.on{display:block}
+#askBox label{display:block;font-size:10px;letter-spacing:.24em;color:var(--brass);margin-bottom:8px}
+#askIn{width:100%;font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);background:#0b1118;border:1px solid rgba(159,179,194,.4);padding:10px}
+#askIn:focus{outline:2px solid var(--brass);outline-offset:1px}
+#manualBox{position:fixed;inset:0;z-index:20;display:none;background:rgba(3,5,8,.86)}
+#manualBox.on{display:flex;flex-direction:column}
+#manualBox .bar{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;font-size:10.5px;letter-spacing:.24em;color:var(--brass)}
+#manualBox button{font:11px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.2em;padding:9px 12px;cursor:pointer;color:#1c140b;background:var(--gold);border:1px solid var(--gold)}
+#manualBox iframe{flex:1;width:min(980px,100%);margin:0 auto 16px;border:1px solid rgba(232,223,200,.2);background:#070b10}
+#copilot{left:20px;bottom:calc(122px + env(safe-area-inset-bottom,0px))}
+#copBar{right:20px;top:calc(104px + env(safe-area-inset-top,0px))}
+@media (max-width:760px){ #copilot{bottom:calc(170px + env(safe-area-inset-bottom,0px));right:20px;max-width:none} }
+#pre{position:fixed;inset:0;z-index:8;display:none;align-items:center;justify-content:center;background:rgba(5,9,14,.45)}
+#pre.on{display:flex}
+#pre .card{width:min(520px,92vw);padding:24px 26px;background:rgba(8,12,18,.9);border:1px solid rgba(255,208,112,.45);display:flex;flex-direction:column;gap:12px}
+#pre h2{margin:0;font-weight:400;font-size:13px;letter-spacing:.3em;color:var(--brass)}
+#pre p{margin:0;font-size:12px;line-height:1.6;color:var(--ink)}
+#pre p.small{font-size:10.5px;color:var(--dim)}
+#pre button{font:11.5px/1.3 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.18em;min-height:46px;padding:10px;cursor:pointer;color:var(--ink);background:transparent;border:1px solid rgba(159,179,194,.5)}
+#pre button:hover{border-color:var(--brass)}
+#pre button.primary{background:var(--gold);color:#1c140b;border-color:var(--gold)}
+#pre button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+#nogl{display:none;padding:40px;max-width:640px;color:#1c140b}
+@media (max-width:1180px){ .gauge{width:118px} #keys{left:20px;top:calc(62px + env(safe-area-inset-top,0px));transform:none;max-width:60%;text-align:left} }
+@media (max-width:980px){ .gauge{width:112px} .read{min-width:70px} .read .v{font-size:16px} #gauges{gap:12px;padding:10px 12px} #map{width:130px;height:184px} }
+@media (max-width:760px){ #map{display:none} #keys{display:none}
+  #gauges{right:12px;left:12px;flex-wrap:wrap;gap:10px 14px} .gauge{width:calc(33% - 12px)} .read{min-width:0} }
+</style></head><body>
+
+<div class="hud" id="title"><a class="a" href="index.html" style="text-decoration:none;display:block" title="Home">MOON RACER</a><div class="b">STAGE ONE · SNAKE RIVER · HELLS CANYON</div></div>
+<div class="hud" id="clock"><div class="t" id="time">0:00.0</div><div class="g" id="gates">GATES 0 / 0</div><div class="g" id="best"></div></div>
+<div class="hud" id="msg"></div>
+<div class="hud" id="gauges">
+  <div class="gauge"><div class="l">FUEL <b id="fuelTxt"></b></div><div class="bar"><i id="fuelBar"></i></div></div>
+  <div class="gauge"><div class="l">HEAT <b id="heatTxt"></b></div><div class="bar"><i id="heatBar"></i><s id="heatEq"></s></div></div>
+  <div class="gauge" id="jumpGauge"><div class="l">JUMP <b id="jumpTxt"></b></div><div class="bar"><i id="jumpBar" style="width:0;background:#8fe6f0"></i></div></div>
+  <div class="gauge"><div class="l">COLD CORE <b id="coldTxt"></b></div><div class="bar"><i id="coldBar"></i><s id="iceBar" style="background:#f2f7ff"></s></div></div>
+  <div class="read"><span class="l">SPEED</span><span class="v" id="spd">0.00 c</span></div>
+  <div class="read"><span class="l">STARDUST</span><span class="v" style="font-size:13px;letter-spacing:.2em;color:var(--dim)" title="Active only outside the atmosphere, above 100 km">IDLE</span></div>
+  <div class="read"><span class="l">ABOVE WATER</span><span class="v" id="alt">0 m</span></div>
+</div>
+<canvas class="hud" id="map" width="170" height="240" aria-label="Route map"></canvas>
+<div class="hud" id="keys">← → TURN · ↑ ↓ CLIMB / DIVE · SPACE VENT · J FLOOD &amp; JUMP · E / Q THROTTLE · P PAUSE · R RESTART · G GLOW</div>
+<div id="end" role="dialog" aria-label="Stage result"><div class="card">
+  <h2>DOWN ON CRAIG MOUNTAIN · FINISH</h2>
+  <div class="big" id="endTime">0:00.0</div>
+  <div class="row">GATES <b id="endGates"></b></div>
+  <div class="row">MISSED GATES <b id="endPen"></b></div>
+  <div class="row">BEST <b id="endBest"></b></div>
+  <div class="row">LEG ONE, GIZA TO HERE <b id="endRace"></b></div>
+  <button type="button" id="again">FLY IT AGAIN · R</button>
+  <div style="display:flex;gap:8px"><a class="endlink" href="start.html">NEW RACE</a><a class="endlink" href="index.html">HOME</a></div>
+</div></div>
+<div id="copilot" role="status" aria-live="polite"><span class="who">COPILOT · PATHFINDER</span><span id="copText"></span></div>
+<div id="copBar"><button type="button" id="copManual" title="Manual (M) — pauses">MANUAL</button><button type="button" id="copAsk" title="Ask (/)">ASK</button><button type="button" id="copVoice" aria-pressed="true" title="Voice (V)">VOICE</button></div>
+<div id="askBox" role="dialog" aria-label="Ask the copilot"><label for="askIn">ASK THE COPILOT · ENTER TO ASK · ESC TO CLOSE</label><input id="askIn" type="text" autocomplete="off" placeholder="why do my engines keep cutting out?"></div>
+<div id="manualBox" role="dialog" aria-label="Pilot's manual"><div class="bar"><span>THE PILOT'S MANUAL · THE FLIGHT IS PAUSED</span><button type="button" id="manualClose">CLOSE · FLY ON</button></div><iframe id="manualFrame" title="Pilot's manual"></iframe></div>
+<div id="pre" role="dialog" aria-label="Before the run"><div class="card">
+  <h2>HELLS CANYON · BEFORE THE RUN</h2>
+  <p id="preDone" style="display:none">That's the course. Down in the canyon is where you'll race it.</p>
+  <button type="button" id="reconBtn">RECON · FLY THE COURSE HIGH WITH THE PATHFINDER</button>
+  <button type="button" id="runBtn" class="primary">START THE RUN · ENTER</button>
+  <p class="small">Recon is untimed practice about 1,500 ft over the high ground: fuel and heat are held, and the copilot points out the gates, the jump points and the landing field. Enter starts the run at any time.</p>
+</div></div>
+<div id="nogl"><h1 style="font-weight:400;letter-spacing:.3em">MOON RACER</h1><p>This stage needs WebGL, which this browser has turned off.</p></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+if (!(() => { try { const c = document.createElement('canvas');
+       return !!(window.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl'))); }
+     catch (e) { return false; } })()) {
+  document.getElementById('nogl').style.display = 'block';
+  document.querySelectorAll('.hud').forEach(e => e.style.display = 'none');
+  throw new Error('no WebGL');
+}
+
+/* ================================================================ the river
+   Hells Canyon Dam to the Grande Ronde, south to north, [lat, lon]. */
+const SNAKE = [[45.2512,-116.6791], [45.2683,-116.6659], [45.2846,-116.6562], [45.3262,-116.6531], [45.3474,-116.6492], [45.3655,-116.6363], [45.3946,-116.6016], [45.4280,-116.5868], [45.4709,-116.5392], [45.4808,-116.5354], [45.5019,-116.5308], [45.5355,-116.5120], [45.5423,-116.5063], [45.5664,-116.4767], [45.5819,-116.4631], [45.6007,-116.4551], [45.6218,-116.4560], [45.6424,-116.4637], [45.6909,-116.4988], [45.7318,-116.5173], [45.7515,-116.5302], [45.7623,-116.5429], [45.7720,-116.5575], [45.7779,-116.5995], [45.8035,-116.6575], [45.8204,-116.6782], [45.8266,-116.6878], [45.8379,-116.7595], [45.8508,-116.7698], [45.8664,-116.7790], [45.9097,-116.8387], [45.9660,-116.8680], [45.9969,-116.8766], [46.0463,-116.9024], [46.0941,-116.9552], [46.1047,-116.9607]];
+/* the named gates: real places on the river */
+const PLACES = [
+  { name: 'PITTSBURG LANDING', lat: 45.635, lon: -116.472 },
+  { name: 'IMNAHA RIVER',      lat: 45.817, lon: -116.765 },
+  { name: 'SALMON RIVER',      lat: 45.858, lon: -116.782 },
+  { name: 'GRANDE RONDE',      lat: 46.080, lon: -116.940, finish: true }
+];
+
+/* ================================================================== scale */
+const KM = 1000 / 4.85;          // units per kilometre: one unit ≈ 4.85 m
+const LAT0 = 45.25, LON0 = -116.68, COS0 = Math.cos(45.7 * Math.PI / 180);
+const toXZ = (lat, lon) => new THREE.Vector3((lon - LON0) * 111.32 * COS0 * KM, 0, -(lat - LAT0) * 110.57 * KM);
+const STEP = 20;                 // units between rows along the river
+const RIVER_W = 36;              // about 175 m of water
+const M_PER_UNIT = 4.85;         // metres in a unit, across and up
+const HALF = 3000;               // how far the land runs either side (room for the landing fields)
+
+/* ------------------------------------------------------------- noise */
+function hash(x, y) { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }
+function vnoise(x, y) {
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+function fbm(x, y, o) { let s = 0, a = 0.5, f = 1; for (let i = 0; i < o; i++) { s += a * vnoise(x * f, y * f); f *= 2.03; a *= 0.5; } return s; }
+
+/* ============================================================ the course
+   The river as a smooth curve, sampled every STEP units. Round it runs a
+   much smoother AXIS; the land is laid out across the axis, so its rows
+   never fold on the tight bends, and the river wanders within it. Every
+   row stores where the river sits across it (OFF). */
+const riverCurve = new THREE.CatmullRomCurve3(SNAKE.map(([la, lo]) => toXZ(la, lo)), false, 'centripetal');
+const LEN = riverCurve.getLength();
+const ROWS = Math.floor(LEN / STEP);
+const R = riverCurve.getSpacedPoints(ROWS - 1);
+function smoothPts(src, k) {
+  const out = [];
+  for (let i = 0; i < src.length; i++) {
+    const a = Math.max(0, i - k), b = Math.min(src.length - 1, i + k), v = new THREE.Vector3();
+    for (let j = a; j <= b; j++) v.add(src[j]);
+    out.push(v.multiplyScalar(1 / (b - a + 1)));
+  }
+  return out;
+}
+const A = smoothPts(smoothPts(R, 70), 70);
+const T = [], N = [], OFF = [];
+for (let i = 0; i < ROWS; i++) {
+  const t = A[Math.min(ROWS - 1, i + 1)].clone().sub(A[Math.max(0, i - 1)]).normalize();
+  T.push(t); N.push(new THREE.Vector3(-t.z, 0, t.x));      // N points to the right bank (east, going north)
+  OFF.push(R[i].clone().sub(A[i]).dot(N[i]));
+}
+/* the river line the whole stage uses: water, gates, collision */
+const riverAt = (i) => A[i].clone().addScaledVector(N[i], OFF[i]);
+
+/* NO FOLDS. Even the smooth axis bends tighter than the land is wide, and
+   on the inside of a bend rows laid straight across would cross each
+   other. So on the inside of each bend the far land is drawn in: beyond
+   60% of the bend's radius, distance across is eased towards 85% of it
+   and never past. Near the river nothing changes. squeeze() places a
+   point; unsqueeze() reads one back, so collision agrees with the land. */
+const BEND = [], INSIDE = [];
+{
+  const raw = [];
+  for (let i = 0; i < ROWS; i++) {
+    const a = T[Math.max(0, i - 2)], b = T[Math.min(ROWS - 1, i + 2)];
+    const turn = Math.acos(Math.min(1, a.dot(b)));
+    raw.push(turn > 1e-6 ? (4 * STEP) / turn : 1e9);
+    INSIDE.push(Math.sign(b.clone().sub(a).dot(N[i])) || 1);
+  }
+  for (let i = 0; i < ROWS; i++) {           // the tightest bend nearby governs
+    let m = 1e9; for (let j = Math.max(0, i - 50); j <= Math.min(ROWS - 1, i + 50); j++) m = Math.min(m, raw[j]);
+    BEND.push(m);
+  }
+  let maxOff = 0; for (const o of OFF) maxOff = Math.max(maxOff, Math.abs(o));
+  console.log('[moon-racer] Hells Canyon: ' + (LEN / KM).toFixed(0) + ' km of river as ' + ROWS +
+    ' rows; tightest bend ' + Math.min(...BEND).toFixed(0) + ' units; river strays ' + maxOff.toFixed(0) + ' from the axis');
+}
+function squeeze(i, L) {
+  if (L * INSIDE[i] <= 0) return L;
+  const R = BEND[i], a = 0.6 * R, span = 0.25 * R, x = Math.abs(L);
+  return x <= a ? L : Math.sign(L) * (a + span * Math.tanh((x - a) / span));
+}
+function unsqueeze(i, L) {
+  if (L * INSIDE[i] <= 0) return L;
+  const R = BEND[i], a = 0.6 * R, span = 0.25 * R, x = Math.abs(L);
+  if (x <= a) return L;
+  const k = Math.min(0.999999, (x - a) / span);
+  return Math.sign(L) * (a + span * Math.atanh(k));
+}
+
+/* ============================================================ the pack
+   Load the stage pack, decode the heights. Same origin as the page, so
+   the canvas can read them back. */
+const PACK = { z: 12, x0: 183005, y0: 372076, w: 2710, h: 4587,
+               height: 'hells-canyon-height.png', image: 'hells-canyon-image.jpg' };
+const loadingEl = document.getElementById('msg');
+loadingEl.textContent = 'LOADING THE CANYON'; loadingEl.classList.add('on');
+/* PREVIEWS. Opened anywhere but the site itself (the preview pane beside
+   the chat, a file on the desktop), the pack beside this page is not
+   there, so the live site's copy is used. GitHub Pages allows that, and
+   crossOrigin keeps the height pixels readable. */
+const LIVE = 'https://ianingram.github.io/moon-racer/';
+function loadImg(src) {
+  return new Promise((ok, no) => {
+    const im = new Image();
+    im.onload = () => ok(im);
+    im.onerror = () => {
+      if (im.dataset.tried) { no(new Error('could not load ' + src + ' here or from the live site')); return; }
+      im.dataset.tried = '1';
+      console.log('[moon-racer] ' + src + ' not beside this page — using the live site\'s copy');
+      im.crossOrigin = 'anonymous'; im.src = LIVE + src;
+    };
+    im.src = src;
+  });
+}
+const [heightImg, photoImg] = await Promise.all([loadImg(PACK.height), loadImg(PACK.image)]);
+const DEM = (() => {
+  const c = document.createElement('canvas'); c.width = PACK.w; c.height = PACK.h;
+  const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(heightImg, 0, 0);
+  const px = x.getImageData(0, 0, PACK.w, PACK.h).data, out = new Uint16Array(PACK.w * PACK.h);
+  for (let k = 0, q = 0; k < out.length; k++, q += 4) out[k] = px[q] * 256 + px[q + 1];
+  return out;                                        // metres + 100
+})();
+console.log('[moon-racer] stage pack: ' + PACK.w + '×' + PACK.h + ' heights loaded');
+
+/* world units → the pack's pixels, and the height there in metres */
+const WORLD = 2 ** PACK.z * 256;
+function packXY(p) {
+  const lon = LON0 + p.x / (111.32 * COS0 * KM), lat = LAT0 - p.z / (110.57 * KM);
+  return [(lon + 180) / 360 * WORLD - PACK.x0,
+          (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * WORLD - PACK.y0];
+}
+function demAt(p) {
+  let [gx, gy] = packXY(p);
+  gx = Math.min(PACK.w - 1.001, Math.max(0, gx)); gy = Math.min(PACK.h - 1.001, Math.max(0, gy));
+  const x0 = gx | 0, y0 = gy | 0, fx = gx - x0, fy = gy - y0, k = y0 * PACK.w + x0;
+  const a = DEM[k], b = DEM[k + 1], c = DEM[k + PACK.w], d = DEM[k + PACK.w + 1];
+  return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy - 100;
+}
+const worldAt = (i, L) => A[i].clone().addScaledVector(N[i], squeeze(i, L));
+
+/* WALK THE RIVER DOWN. Each row looks up to 450 units either side of the
+   Natural Earth line for the lowest ground, the choice is smoothed along
+   the river, and the line moves there. Then the water's level: the ground
+   at the river, smoothed, never rising as it flows north. Heights in the
+   stage are measured from that level, so the water stays at zero. */
+const RIVER_M = new Float32Array(ROWS);
+/* THE DECK: 500 ft over the water. Here the intakes draw water and humid
+   air at full rate, clear of the rocks, trees and debris below. Drinking
+   fades above it to nothing by 1,500 ft. It is soft: you can go lower, but
+   below it the river is full of hazards. */
+const DECK = 152 / 4.85;
+{
+  const shift = new Float32Array(ROWS);
+  for (let i = 0; i < ROWS; i++) {
+    let best = 0, bm = 1e9;
+    for (let du = -450; du <= 450; du += 10) {
+      const m = demAt(worldAt(i, OFF[i] + du)) + Math.abs(du) * 0.01;   // a nudge towards the charted line
+      if (m < bm) { bm = m; best = du; }
+    }
+    shift[i] = best;
+  }
+  const sm = new Float32Array(ROWS);
+  for (let i = 0; i < ROWS; i++) {
+    let t = 0, n = 0; for (let j = Math.max(0, i - 8); j <= Math.min(ROWS - 1, i + 8); j++) { t += shift[j]; n++; }
+    sm[i] = t / n;
+  }
+  for (let i = 0; i < ROWS; i++) OFF[i] += sm[i];
+  for (let i = 0; i < ROWS; i++) {
+    let m = 1e9; for (let du = -12; du <= 12; du += 4) m = Math.min(m, demAt(worldAt(i, OFF[i] + du)));
+    RIVER_M[i] = m;
+  }
+  const tmp = RIVER_M.slice();
+  for (let i = 0; i < ROWS; i++) {
+    let t = 0, n = 0; for (let j = Math.max(0, i - 25); j <= Math.min(ROWS - 1, i + 25); j++) { t += tmp[j]; n++; }
+    RIVER_M[i] = t / n;
+  }
+  for (let i = 1; i < ROWS; i++) RIVER_M[i] = Math.min(RIVER_M[i], RIVER_M[i - 1]);
+  console.log('[moon-racer] river walked to the canyon floor; water ' + RIVER_M[0].toFixed(0) + ' m at the dam, ' +
+    RIVER_M[ROWS - 1].toFixed(0) + ' m at the end');
+}
+
+/* ====================================================== the landing fields
+   Every landing zone is the same field as the one on Mars: a pyramid at the
+   centre, a gold ring round it, six runways running in, stands for the
+   fleet — at the same real size, in this stage's units. Each sits on a
+   real plateau, found in the height data as the flattest ground near that
+   end of the canyon, and the ground under it is levelled to the plateau's
+   own mean height, easing back into the real slopes round the edge:
+     THE RUN begins at the canyon's entry, the dam, straight out of
+             whatever route brought you from Giza; it ends only when you
+             land. Past the last gate you must find the nearby pyramid:
+     FINISH  Craig Mountain, Idaho, ~1,516 m, 6 km east of the river above
+             the Grande Ronde, its beacon lit.
+   Both lie alongside the river's course, so the stage's ground is under
+   them. */
+const FIELD_SIZE = {                     // metres, as on Mars, turned into units here
+  pyHalf: 306 / M_PER_UNIT, pyH: 391 / M_PER_UNIT, ringR: 1190 / M_PER_UNIT, ringW: 58 / M_PER_UNIT,
+  rwIn: 1250 / M_PER_UNIT, rwOut: 3655 / M_PER_UNIT, rwW: 102 / M_PER_UNIT, standR: 731 / M_PER_UNIT,
+  flatR: 3800 / M_PER_UNIT, blend: 900 / M_PER_UNIT
+};
+const FIELDS = [
+  { id: 'finish', name: 'CRAIG MOUNTAIN', lat: 46.045, lon: -116.824 }
+].map(f => {
+  const c = toXZ(f.lat, f.lon);
+  let sum = 0, n = 0;                      // the plateau's own mean height, over the ring
+  for (let r = 0; r <= FIELD_SIZE.ringR; r += FIELD_SIZE.ringR / 6)
+    for (let a = 0; a < Math.PI * 2; a += Math.PI / 12) { sum += demAt(c.clone().add(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r))); n++; }
+  return Object.assign(f, { c, levelM: sum / n });
+});
+const FIELD = { finish: FIELDS[0] };
+console.log('[moon-racer] landing fields: ' + FIELDS.map(f => f.name + ' at ' + Math.round(f.levelM) + ' m').join(', '));
+/* how much of a point's ground is the field's: 1 on the field, easing to 0 */
+function fieldPull(p) {
+  for (const f of FIELDS) {
+    const d = Math.hypot(p.x - f.c.x, p.z - f.c.z);
+    if (d < FIELD_SIZE.flatR + FIELD_SIZE.blend) {
+      const k = d <= FIELD_SIZE.flatR ? 1 : 1 - (d - FIELD_SIZE.flatR) / FIELD_SIZE.blend;
+      return [k * k * (3 - 2 * k), f];
+    }
+  }
+  return [0, null];
+}
+
+/* ------------------------------------------------------ the canyon's shape
+   Now simply the real ground, measured up from the water, with a bed under
+   the river and banks that never dip below it — and levelled where a
+   landing field stands. */
+function height(i, u) {
+  const x = Math.abs(u) - RIVER_W / 2;
+  if (x < 0) return -8;
+  const p = worldAt(i, OFF[i] + u);
+  let y = (demAt(p) - RIVER_M[i]) / M_PER_UNIT;
+  /* on a field, level to the field's own height — set once, in these
+     units, so the whole field is one flat plane whatever row it spans */
+  const [k, f] = fieldPull(p);
+  if (k > 0) { if (f.y === undefined) f.y = fieldY(f); y += (f.y - y) * k; }
+  return Math.max(y, Math.min(3, x * 0.25));
+}
+/* a field's level in this stage's height units, measured from the river at its nearest row */
+function fieldY(f) { const at = locateRow(f.c); return (f.levelM - RIVER_M[at]) / M_PER_UNIT; }
+function locateRow(p) { let bi = 0, bd = 1e18; for (let i = 0; i < ROWS; i += 2) { const d = A[i].distanceToSquared(p); if (d < bd) { bd = d; bi = i; } } return bi; }
+
+/* ================================================================ render */
+const scene = new THREE.Scene();
+const SKY = new THREE.Color(0x9cc6de), SPACE = new THREE.Color(0x05070d);
+scene.background = SKY.clone();
+scene.fog = new THREE.Fog(0xb9d2de, 2600, 11000);
+const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 1, 30000);
+const renderer = new THREE.WebGLRenderer({ antialias: true, canvas: Object.assign(document.createElement('canvas'), { id: 'gl' }) });
+document.body.prepend(renderer.domElement);
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ReinhardToneMapping;
+renderer.toneMappingExposure = 1.5;
+
+scene.add(new THREE.HemisphereLight(0xdfeefa, 0x5a4a3a, 0.75));
+const sun = new THREE.DirectionalLight(0xfff2dc, 1.7);
+sun.position.set(-3000, 4200, -1500);       // afternoon, from the south-west
+scene.add(sun);
+loadingEl.classList.remove('on');
+
+/* ------------------------------------------------------------- the land */
+const U = [];
+{ const side = []; let u = 0;
+  while (u < HALF) { u += u < 60 ? 6 : u < 300 ? 15 : u < 1000 ? 40 : 110; side.push(Math.min(u, HALF)); }
+  for (let k = side.length - 1; k >= 0; k--) U.push(-side[k]);
+  U.push(0); for (const s of side) U.push(s); }
+{
+  const cols = U.length, pos = new Float32Array(ROWS * cols * 3), uv = new Float32Array(ROWS * cols * 2);
+  const H = new Float32Array(ROWS * cols);
+  for (let i = 0; i < ROWS; i++) for (let j = 0; j < cols; j++) H[i * cols + j] = height(i, U[j]);
+  for (let i = 0; i < ROWS; i++) for (let j = 0; j < cols; j++) {
+    const u = U[j], p = A[i].clone().addScaledVector(N[i], squeeze(i, OFF[i] + u)), y = H[i * cols + j], k = (i * cols + j) * 3;
+    pos[k] = p.x; pos[k + 1] = y; pos[k + 2] = p.z;
+    const [gx, gy] = packXY(p), q = (i * cols + j) * 2;
+    uv[q] = gx / PACK.w; uv[q + 1] = 1 - gy / PACK.h;       // the photograph of this very spot
+  }
+  const idx = [];
+  for (let i = 0; i < ROWS - 1; i++) for (let j = 0; j < cols - 1; j++) {
+    const a = i * cols + j, b = a + 1, cc = a + cols, d = cc + 1;
+    idx.push(a, b, cc, b, d, cc);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  const photo = new THREE.Texture(photoImg);
+  photo.colorSpace = THREE.SRGBColorSpace;
+  photo.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  photo.needsUpdate = true;
+  const land = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: photo, roughness: 1 }));
+  /* the rows run north, so a clockwise-from-above test is needed once */
+  const n = new THREE.Vector3(); g.attributes.normal && n.fromBufferAttribute(g.attributes.normal, Math.floor(ROWS / 2) * cols + Math.floor(cols / 2));
+  if (n.y < 0) { g.index.array.reverse(); g.computeVertexNormals(); }
+  scene.add(land);
+}
+
+/* ------------------------------------------------------------ the water */
+{
+  const W = RIVER_W / 2 + 5, pos = [], idx = [];
+  for (let i = 0; i < ROWS; i++) {
+    const c = riverAt(i);
+    pos.push(c.x - N[i].x * W, 0, c.z - N[i].z * W, c.x + N[i].x * W, 0, c.z + N[i].z * W);
+  }
+  for (let i = 0; i < ROWS - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  if (g.attributes.normal.getY(0) < 0) { g.index.array.reverse(); g.computeVertexNormals(); }
+  scene.add(new THREE.Mesh(g, new THREE.MeshPhongMaterial({ color: 0x2c6472, specular: 0xbfe6ee, shininess: 80 })));
+}
+
+/* THE BEACON, as in the opening scene: a shaft of light standing straight
+   up out of the capstone, bright where it leaves the gold and gone by the
+   top. Additive and depth-free, so it adds to the sky rather than covering
+   it — and tall, so a field can be found from far off. */
+function beaconBeam(height, rBase) {
+  const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 256, 0, 0);
+  g.addColorStop(0.00, 'rgba(255,238,190,.95)'); g.addColorStop(0.12, 'rgba(255,224,150,.55)');
+  g.addColorStop(0.45, 'rgba(255,214,120,.18)'); g.addColorStop(0.78, 'rgba(255,206,110,.05)'); g.addColorStop(1.00, 'rgba(255,206,110,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 4, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rBase * 0.17, rBase, height, 12, 1, true),
+    new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide, fog: false, opacity: 0.85 }));
+  m.renderOrder = 5;
+  return m;
+}
+
+/* the fields themselves: the Mars field, piece for piece */
+function fieldTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; }
+const RWY_TEX = fieldTex(128, 256, (x, w, h) => { x.fillStyle = '#23262b'; x.fillRect(0, 0, w, h); x.fillStyle = '#e9e4d6';
+  x.fillRect(4, 0, 3, h); x.fillRect(w - 7, 0, 3, h); x.fillRect(w / 2 - 2, 0, 4, h * 0.55); });
+RWY_TEX.wrapT = THREE.RepeatWrapping;
+const FIELD_LIGHTS = new THREE.InstancedMesh(new THREE.SphereGeometry(0.9, 6, 4), new THREE.MeshBasicMaterial({ toneMapped: false }), 1600);
+FIELD_LIGHTS.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(1600 * 3), 3);
+let fieldLightN = 0;
+function fieldLight(x, y, z, c) { if (fieldLightN >= 1600) return; const m = new THREE.Matrix4().makeTranslation(x, y, z);
+  FIELD_LIGHTS.setMatrixAt(fieldLightN, m); FIELD_LIGHTS.instanceColor.setXYZ(fieldLightN, c[0], c[1], c[2]); fieldLightN++; }
+const STAND_COLS = [0x35e6ff, 0x7cff4f, 0xff2bd6, 0xff7a18, 0xffd23a, 0x9fb3c2];
+for (const f of FIELDS) {
+  const F = FIELD_SIZE, y0 = f.y === undefined ? (f.y = fieldY(f)) : f.y, g = new THREE.Group();
+  g.position.set(f.c.x, y0, f.c.z); f.group = g;
+  const flat = (w, l, mat) => { const geo = new THREE.PlaneGeometry(w, l); geo.rotateX(-Math.PI / 2); return new THREE.Mesh(geo, mat); };
+  for (let k = 0; k < 6; k++) {
+    const b = k * Math.PI / 3, ux = Math.sin(b), uz = -Math.cos(b), len = F.rwOut - F.rwIn, mid = (F.rwIn + F.rwOut) / 2;
+    const t = RWY_TEX.clone(); t.needsUpdate = true; t.repeat.set(1, len / (F.rwW * 1.6));
+    const rw = flat(F.rwW, len, new THREE.MeshStandardMaterial({ map: t, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    rw.rotation.y = -b; rw.position.set(ux * mid, 0.3, uz * mid); g.add(rw);
+    const px = -uz, pz = ux, W2 = F.rwW / 2 + 1;
+    for (let d = F.rwIn; d <= F.rwOut; d += 14) for (const sgn of [-1, 1]) fieldLight(f.c.x + ux * d + px * sgn * W2, y0 + 1.2, f.c.z + uz * d + pz * sgn * W2, [2.6, 2.6, 2.4]);
+    for (let d = F.rwOut + 14; d <= F.rwOut + 90; d += 7) fieldLight(f.c.x + ux * d, y0 + 1.5, f.c.z + uz * d, [3.2, 2.2, 0.8]);
+  }
+  const ringGeo = new THREE.RingGeometry(F.ringR - F.ringW / 2, F.ringR + F.ringW / 2, 160, 1); ringGeo.rotateX(-Math.PI / 2);
+  const ring = new THREE.Mesh(ringGeo, new THREE.MeshStandardMaterial({ color: 0xd4af50, metalness: 0.75, roughness: 0.35, emissive: 0x3a2a08, emissiveIntensity: 0.4 }));
+  ring.position.y = 0.5; g.add(ring);
+  const apronGeo = new THREE.CircleGeometry(F.ringR - F.ringW / 2, 96); apronGeo.rotateX(-Math.PI / 2);
+  const apron = new THREE.Mesh(apronGeo, new THREE.MeshStandardMaterial({ color: 0x2b2d31, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+  apron.position.y = 0.2; g.add(apron);
+  for (let k = 0; k < 96; k++) { const a = k / 96 * Math.PI * 2; fieldLight(f.c.x + Math.cos(a) * (F.ringR + F.ringW), y0 + 1.2, f.c.z + Math.sin(a) * (F.ringR + F.ringW), [3.2, 2.2, 0.8]); }
+  for (let k = 0; k < 6; k++) {
+    const a = (k + 0.5) * Math.PI / 3, sx = Math.sin(a) * F.standR, sz = -Math.cos(a) * F.standR;
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(9, 10, 0.8, 40), new THREE.MeshStandardMaterial({ color: 0x3a3d42, roughness: 0.8 }));
+    pad.position.set(sx, 0.4, sz); g.add(pad);
+    const edge = new THREE.Mesh(new THREE.TorusGeometry(9.6, 0.4, 6, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(STAND_COLS[k]).multiplyScalar(2.2), toneMapped: false }));
+    edge.rotation.x = Math.PI / 2; edge.position.set(sx, 0.9, sz); g.add(edge);
+    if (k === 1) f.stand = new THREE.Vector3(f.c.x + sx, y0, f.c.z + sz);        // X's stand, the green one
+  }
+  const pyGeo = new THREE.ConeGeometry(F.pyHalf * Math.SQRT2, F.pyH, 4, 1); pyGeo.rotateY(Math.PI / 4);
+  const pyr = new THREE.Mesh(pyGeo, new THREE.MeshStandardMaterial({ color: 0x1c1a18, roughness: 0.55, metalness: 0.15, flatShading: true }));
+  pyr.position.y = F.pyH / 2; g.add(pyr);
+  const apex = new THREE.Vector3(0, F.pyH, 0), pts = [], H2 = F.pyHalf;
+  for (const [sx, sz] of [[1, 1], [1, -1], [-1, -1], [-1, 1]]) pts.push(apex, new THREE.Vector3(sx * H2, 0.3, sz * H2));
+  for (const [a, b] of [[[1, 1], [1, -1]], [[1, -1], [-1, -1]], [[-1, -1], [-1, 1]], [[-1, 1], [1, 1]]])
+    pts.push(new THREE.Vector3(a[0] * H2, 0.3, a[1] * H2), new THREE.Vector3(b[0] * H2, 0.3, b[1] * H2));
+  g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: new THREE.Color(0xffd070).multiplyScalar(1.6), toneMapped: false })));
+  const beacon = new THREE.Mesh(new THREE.SphereGeometry(2.2, 16, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 3.2, 1.6), toneMapped: false }));
+  beacon.position.y = F.pyH + 1.5; g.add(beacon); f.beacon = beacon;
+  const shaft = beaconBeam(F.pyH * 4, 4.5); shaft.position.y = F.pyH + F.pyH * 2; g.add(shaft); f.shaft = shaft;
+  scene.add(g);
+}
+FIELD_LIGHTS.count = fieldLightN; FIELD_LIGHTS.instanceMatrix.needsUpdate = true; FIELD_LIGHTS.instanceColor.needsUpdate = true;
+FIELD_LIGHTS.frustumCulled = false; scene.add(FIELD_LIGHTS);
+/* the pyramid is solid: the height of its faces over a point */
+function pyramidTop(p) {
+  for (const f of FIELDS) {
+    const dx = Math.abs(p.x - f.c.x), dz = Math.abs(p.z - f.c.z), m = Math.max(dx, dz);
+    if (m < FIELD_SIZE.pyHalf) return f.y + FIELD_SIZE.pyH * (1 - m / FIELD_SIZE.pyHalf);
+  }
+  return -1e9;
+}
+
+/* the dam across the canyon behind the start */
+{
+  const c = riverAt(2);
+  const dam = new THREE.Mesh(new THREE.BoxGeometry(900, 140, 26), new THREE.MeshStandardMaterial({ color: 0xbfbab0, roughness: 0.8 }));
+  dam.position.set(c.x, 50, c.z).addScaledVector(T[2], -20);
+  dam.lookAt(dam.position.clone().add(T[2]));
+  scene.add(dam);
+}
+
+/* ------------------------------------------------------------ the clouds
+   Dense and puffy over the canyon: fly into one to drink. Density is how
+   much it gives. */
+const clouds = [];
+{
+  const puff = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x6c7580, transparent: true, opacity: 0.93 });   // lit from within a little, so the shade sides stay white
+  const geo = new THREE.SphereGeometry(1, 14, 10);
+  for (let k = 0; k < 16; k++) {
+    const i = Math.floor((0.08 + 0.88 * (k + hash(k, 2)) / 16) * ROWS);
+    const c = riverAt(i).addScaledVector(N[i], (hash(k, 5) - 0.5) * 900);
+    const y = 420 + hash(k, 9) * 700, r = 110 + hash(k, 4) * 90, dens = 0.5 + hash(k, 7) * 0.5;
+    const g = new THREE.Group();
+    for (let p = 0; p < 9; p++) {
+      const s = new THREE.Mesh(geo, puff), rr = r * (0.45 + hash(k * 9 + p, 1) * 0.5);
+      s.scale.set(rr, rr * 0.8, rr);
+      s.position.set((hash(k * 9 + p, 2) - 0.5) * r * 1.4, (hash(k * 9 + p, 3) - 0.3) * r * 0.5, (hash(k * 9 + p, 4) - 0.5) * r * 1.4);
+      g.add(s);
+    }
+    g.position.set(c.x, y, c.z);
+    scene.add(g);
+    clouds.push({ at: g.position, r: r * 0.95, dens });
+  }
+}
+
+/* ------------------------------------------------------------- the gates
+   Gold rings over the water every 1.6 km or so, and at the named places. */
+const gates = [];
+{
+  const nearestRow = (lat, lon) => { const p = toXZ(lat, lon); let bi = 0, bd = 1e12;
+    for (let i = 0; i < ROWS; i++) { const d = riverAt(i).distanceToSquared(p); if (d < bd) { bd = d; bi = i; } } return bi; };
+  const named = PLACES.map(p => ({ i: nearestRow(p.lat, p.lon), name: p.name, finish: !!p.finish }));
+  const finishI = named.find(n => n.finish).i;
+  const list = [];
+  for (let i = 60; i < finishI - 40; i += 82) if (!named.some(n => Math.abs(n.i - i) < 45)) list.push({ i, name: '' });
+  for (const n of named) list.push(n);
+  list.sort((a, b) => a.i - b.i);
+  const gold = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.8, 0.7), toneMapped: false });
+  const fin = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.8, 2.6, 1.2), toneMapped: false });
+  list.forEach((g, k) => {
+    const c = riverAt(g.i); c.y = 34;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(40, 2.2, 8, 48), g.finish ? fin : gold);
+    ring.position.copy(c);
+    ring.lookAt(c.clone().add(T[g.i]));
+    scene.add(ring);
+    gates.push({ at: c, row: g.i, n: T[g.i].clone(), name: g.name, finish: g.finish, mesh: ring, done: false, k: k + 1 });
+  });
+}
+
+/* --------------------------------------------------------------- the craft
+   X, simply: dark hull, gold trim, a green sail. */
+const craft = new THREE.Group();
+{
+  const hull = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 0.9, 12, 4, 1), new THREE.MeshStandardMaterial({ color: 0x1b1a1d, roughness: 0.5 }));
+  hull.name = 'hull';
+  hull.rotation.x = Math.PI / 2; hull.rotation.y = Math.PI / 4; hull.scale.set(1.25, 1, 0.8);
+  craft.add(hull);
+  const trim = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.18, 10.5), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.95, 0.72, 0.3), toneMapped: false }));
+  trim.position.y = 0.9; craft.add(trim);
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 7), new THREE.MeshStandardMaterial({ color: 0x2a1d12 }));
+  mast.position.set(0, 4.3, -0.5); craft.add(mast);
+  const sail = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.2), new THREE.MeshStandardMaterial({ color: 0x2b3a2b, emissive: 0x3aa02a,
+    emissiveIntensity: 0.5, side: THREE.DoubleSide }));
+  sail.position.set(0, 4.6, -0.4); craft.add(sail);
+}
+const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.4, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+const plume = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffffff, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+plume.position.set(0, 0.2, 6.8); craft.add(plume);
+scene.add(craft);
+
+/* the wake vortex, seen when venting: two counter-rotating spirals behind
+   the craft (the home scene's vortex, turned to face the way it flies),
+   and the same swirl thrown flat onto the river when it is low over it */
+const spiralTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+  x.translate(128, 128); x.lineCap = 'round';
+  for (let arm = 0; arm < 3; arm++) {
+    x.beginPath();
+    for (let k = 0; k <= 120; k++) { const f = k / 120, a = arm * 2.094 + f * 7.5, r = 8 + f * 112;
+      k ? x.lineTo(Math.cos(a) * r, Math.sin(a) * r) : x.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+    x.strokeStyle = 'rgba(235,245,255,0.9)'; x.lineWidth = 7; x.stroke();
+  }
+  return new THREE.CanvasTexture(c);
+})();
+const WAKE = [0, 1].map(i => {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: spiralTex, transparent: true,
+    depthWrite: false, opacity: 0, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+  m.userData = { spin: i ? -5 : 7, size: i ? 26 : 18, back: i ? 16 : 11 };
+  scene.add(m); return m;
+});
+const riverSwirl = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: spiralTex, transparent: true,
+  depthWrite: false, opacity: 0, blending: THREE.AdditiveBlending }));
+riverSwirl.rotation.x = -Math.PI / 2; scene.add(riverSwirl);
+let wakeLevel = 0;
+
+/* ============================================================ the pathfinder
+   A companion craft that goes ahead and traces the route: it lifts off
+   during the count-down and runs down the river through the middle of
+   every gate, always about 4 km in front, laying a line of light behind
+   it. So the way ahead is always drawn, bend by bend, in real time; the
+   trace fades out once you are past it. It never races you — it holds
+   its lead, and waits at the finish. */
+const LEAD_ROWS = 40;                            // ~800 units, ~3.9 km ahead
+const pathfinder = new THREE.Group();
+{
+  const body = new THREE.Mesh(new THREE.OctahedronGeometry(2.2, 0),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 2.0, 0.8), toneMapped: false }));
+  body.scale.set(1, 0.6, 2.2); pathfinder.add(body);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffd070, blending: THREE.AdditiveBlending,
+    depthWrite: false, toneMapped: false }));
+  halo.scale.set(18, 18, 1); pathfinder.add(halo);
+}
+scene.add(pathfinder);
+const TRACE_N = 600;                             // points in the trace, one per row it passes
+const tracePos = new Float32Array(TRACE_N * 3), traceCol = new Float32Array(TRACE_N * 3), traceRow = new Float32Array(TRACE_N);
+/* THE PROBE'S VAPOUR. The pathfinder is a forward probe: what it leaves is
+   not a drawn line but compressed air and water vented from its tanks — a
+   vapour trail, fresh and bright where it has just been laid, then rising,
+   drifting and thinning. Where it laid it (traceBase), when (traceBorn),
+   and how thick (traceStr: 1 on its own line, fainter for the river line
+   it marks while it demonstrates a jump). */
+const traceBase = new Float32Array(TRACE_N * 3), traceBorn = new Float32Array(TRACE_N), traceStr = new Float32Array(TRACE_N);
+const traceGeo = new THREE.BufferGeometry();
+traceGeo.setAttribute('position', new THREE.BufferAttribute(tracePos, 3));
+traceGeo.setAttribute('color', new THREE.BufferAttribute(traceCol, 3));
+const traceLine = new THREE.Line(traceGeo, new THREE.LineBasicMaterial({ vertexColors: true, toneMapped: false,
+  transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+const traceDots = new THREE.Points(traceGeo, new THREE.PointsMaterial({ map: glowTex, size: 15, sizeAttenuation: false, vertexColors: true, toneMapped: false,   // same size near and far, so the far bends read
+  transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+traceLine.frustumCulled = traceDots.frustumCulled = false;   // the trace grows as it goes; its bounds are never current
+traceLine.visible = false;                                   // vapour, not a line
+scene.add(traceLine, traceDots);
+function layTrace(q, row, str) {
+  if (PF.n >= TRACE_N) { tracePos.copyWithin(0, 3); traceBase.copyWithin(0, 3); traceRow.copyWithin(0, 1); traceBorn.copyWithin(0, 1); traceStr.copyWithin(0, 1); PF.n = TRACE_N - 1; }
+  const k = PF.n; traceBase.set([q.x, q.y, q.z], k * 3); tracePos.set([q.x, q.y, q.z], k * 3);
+  traceRow[k] = row; traceBorn[k] = clock; traceStr[k] = str; PF.n++;
+}
+/* the gold dashed line: down into the canyon at the start, to the field at the end */
+const toField = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+  new THREE.LineDashedMaterial({ color: new THREE.Color(2.6, 1.9, 0.7), dashSize: 10, gapSize: 8, toneMapped: false }));
+toField.frustumCulled = false; toField.visible = false; scene.add(toField);
+/* ================================================================= jumping
+   Low over the water, flood the engines (hold J): the tank pumps water
+   through them and the heat climbs as the charge builds. Let go and the
+   energy dumps into the river as a steam blast that throws the craft up
+   and on in a long arc — over the hogback between two loops of the river,
+   one bend or several. The heat goes into the water with it: you come out
+   cool. A full charge carries about 16 km and 2 km high.
+   JUMP POINTS are found from the real river: places where the water runs
+   further round a bend than the straight line across it, and the ridge
+   between is low enough to clear. The first stretch below the dam
+   has none — it is where the river line is learnt. At each jump point a
+   JUMP GATE (cyan) hangs at the top of the arc: fly through it and the
+   gold gates on the loop you jumped are cleared, no penalty. Jump without
+   taking it and those gates count as missed. */
+const JUMP_G = 60;                         // units/s² pulling the arc down
+const JUMP_VY = 220, JUMP_VF = 480;        // a full charge: up-speed, and forward speed at release
+const FIRST_JUMP_ROW = 250;                // river only until here
+const jumpPoints = [];
+{
+  const finishRow = gates.length ? gates[gates.length - 1].row : ROWS - 1;
+  const ridge = (a, b) => {                 // the highest ground on the straight line from a to b
+    let m = 0;
+    for (let k = 1; k < 24; k++) { const p = a.clone().lerp(b, k / 24), i = locateRow(p);
+      const u = unsqueeze(i, p.clone().sub(A[i]).dot(N[i])) - OFF[i]; m = Math.max(m, height(i, u)); }
+    return m;
+  };
+  let i = FIRST_JUMP_ROW;
+  while (i < finishRow - 120 && jumpPoints.length < 6) {
+    let best = null;
+    /* the river here swings in long bends rather than tight loops, so a
+       jump is a chord across a bend: 8–15 km of flight that cuts 2–3 km of
+       river, over a ridge low enough to clear */
+    for (let j = i + 30; j < Math.min(finishRow - 40, i + 300); j += 5) {
+      const a = riverAt(i), b = riverAt(j), d = a.distanceTo(b), L = (j - i) * STEP;
+      if (d > 3100 || L < d * 1.12 || L - d < 350) continue;
+      if (!best || L - d > best.save) best = { i0: i, i1: j, d, save: L - d };
+    }
+    if (best) {
+      best.ridge = ridge(riverAt(best.i0), riverAt(best.i1));
+      if (best.ridge < 330) { jumpPoints.push(best); i = best.i1 + 40; continue; }
+    }
+    i += 10;
+  }
+  const jmat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 2.4, 2.8), toneMapped: false });
+  jumpPoints.forEach((jp, k) => {
+    const a = riverAt(jp.i0), b = riverAt(jp.i1), mid = a.clone().lerp(b, 0.5);
+    /* the charge that lands the arc at the far side: range = forward speed
+       × time aloft; the gate hangs at that arc's top, and never below the
+       ridge */
+    let c = 0.3;
+    while (c < 1 && (200 + JUMP_VF * c) * (2 * JUMP_VY * c / JUMP_G) * 0.9 < jp.d) c += 0.02;
+    jp.c = Math.min(1, c);
+    const ce = jp.c;
+    mid.y = Math.max(DECK + Math.pow(JUMP_VY * ce, 2) / (2 * JUMP_G), jp.ridge + 40);
+    const dir = b.clone().sub(a).setY(0).normalize();
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(70, 3.5, 8, 48), jmat);
+    ring.position.copy(mid); ring.lookAt(mid.clone().add(dir)); scene.add(ring);
+    jp.gate = { at: mid, n: dir, mesh: ring, done: false };
+    jp.loopGates = gates.filter(g => g.row > jp.i0 + 3 && g.row < jp.i1 - 3 && !g.name);
+    jp.k = k + 1;
+    /* the first two are shown as a faint arc; after that, find them */
+    if (k < 2) {
+      const pts = []; for (let t = 0; t <= 40; t++) { const f = t / 40, q = a.clone().lerp(b, f); q.y = DECK + (mid.y - DECK) * Math.sin(Math.PI * f); pts.push(q); }
+      const arc = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+        new THREE.LineDashedMaterial({ color: new THREE.Color(0.5, 2.2, 2.6), dashSize: 12, gapSize: 10, toneMapped: false, transparent: true, opacity: 0.6 }));
+      arc.computeLineDistances(); scene.add(arc); jp.arc = arc;
+    }
+  });
+  console.log('[moon-racer] jump points: ' + jumpPoints.map(j => 'rows ' + j.i0 + '→' + j.i1 + ' saves ' + (j.save * M_PER_UNIT / 1000).toFixed(1) + ' km, ridge ' + Math.round(j.ridge * M_PER_UNIT) + ' m, charge ' + Math.round(j.c * 100) + '%, ' + j.loopGates.length + ' gates on the loop').join('; '));
+}
+
+/* ================================================================== recon
+   Before the run, the pathfinder can lead you over the whole course from
+   above: about 1,500 ft over the highest ground either side of the river,
+   so the canyon, the gates, the jump points and the landing field are laid
+   out below. Nothing is timed; fuel and heat are held. The race itself is
+   flown down in the canyon, below this. */
+const RECON_AGL = 95;                        // units over the high ground (~460 m, ~1,500 ft)
+const RECON_Y = new Float32Array(ROWS);
+{
+  const hi = new Float32Array(ROWS);
+  for (let i = 0; i < ROWS; i++) { let m = 0; for (let u = -600; u <= 600; u += 100) m = Math.max(m, height(i, u)); hi[i] = m; }
+  for (let i = 0; i < ROWS; i++) {           // the highest nearby, then eased, so the line never dips into a ridge
+    let m = 0; for (let j = Math.max(0, i - 15); j <= Math.min(ROWS - 1, i + 15); j++) m = Math.max(m, hi[j]); RECON_Y[i] = m;
+  }
+  const t = RECON_Y.slice();
+  for (let i = 0; i < ROWS; i++) { let a = 0, n = 0; for (let j = Math.max(0, i - 10); j <= Math.min(ROWS - 1, i + 10); j++) { a += t[j]; n++; } RECON_Y[i] = Math.max(t[i], a / n) + RECON_AGL; }
+}
+
+const PF = { row: 0, laid: 0, n: 0, mode: 'lead', pos: new THREE.Vector3(), why: '', since: 0, calm: 0, lastRain: -99, lastRow: 0, rowSpeed: 0 };
+
+/* the way to water: a dashed line from the craft down to the nearest
+   river, and a ring on the water where it lands, shown while assisting */
+const toWater = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+  new THREE.LineDashedMaterial({ color: new THREE.Color(0.6, 2.2, 2.6), dashSize: 6, gapSize: 5, toneMapped: false }));
+toWater.frustumCulled = false; toWater.visible = false; scene.add(toWater);
+const waterMark = new THREE.Mesh(new THREE.TorusGeometry(14, 1.2, 6, 40),
+  new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 2.2, 2.6), toneMapped: false }));
+waterMark.rotation.x = Math.PI / 2; waterMark.visible = false; scene.add(waterMark);
+
+/* RAIN, called in by the pathfinder when the craft is short of fuel and
+   far from the river: a dark cloud that stops over the craft and rains
+   for fifteen seconds. Under it you drink as if from a thin cloud — and,
+   like any water through the intakes, it runs the engines warmer. */
+const RAIN_N = 700, RAIN_R = 150, RAIN_LIFE = 15;
+const rainGeo = new THREE.BufferGeometry(), rainPos = new Float32Array(RAIN_N * 6), rainSeed = new Float32Array(RAIN_N * 3);
+rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+const rain = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0xbfd6e6, transparent: true, opacity: 0.55 }));
+rain.frustumCulled = false; rain.visible = false; scene.add(rain);
+const rainCloud = new THREE.Group();
+{ const m = new THREE.MeshLambertMaterial({ color: 0x6d7682, emissive: 0x2a3038, transparent: true, opacity: 0.95 });
+  const g = new THREE.SphereGeometry(1, 14, 10);
+  for (let k = 0; k < 11; k++) { const s = new THREE.Mesh(g, m), r = 55 + hash(k, 21) * 45;
+    s.scale.set(r, r * 0.55, r); s.position.set((hash(k, 22) - 0.5) * 220, (hash(k, 23) - 0.5) * 30, (hash(k, 24) - 0.5) * 220); rainCloud.add(s); } }
+rainCloud.visible = false; scene.add(rainCloud);
+const RAIN = { on: false, at: new THREE.Vector3(), top: 0, until: 0 };
+for (let k = 0; k < RAIN_N; k++) { rainSeed[k * 3] = Math.random(); rainSeed[k * 3 + 1] = Math.random(); rainSeed[k * 3 + 2] = Math.random(); }
+function callRain(p) {
+  RAIN.on = true; RAIN.at.set(p.x, 0, p.z); RAIN.top = Math.max(p.y + 140, 260); RAIN.until = clock + RAIN_LIFE;
+  rainCloud.position.set(p.x, RAIN.top, p.z); rainCloud.visible = rain.visible = true;
+  PF.lastRain = clock;
+  say('PATHFINDER · CALLING IN RAIN', 2.4);
+  console.log('[moon-racer] pathfinder called rain at fuel ' + Math.round(S.fuel * 100) + '%');
+}
+function underRain(p) { return RAIN.on && Math.hypot(p.x - RAIN.at.x, p.z - RAIN.at.z) < RAIN_R && p.y < RAIN.top; }
+/* the flight line: the river, at gate height, smoothly between rows */
+function lineAt(r) {
+  const i = Math.max(0, Math.min(ROWS - 2, Math.floor(r))), f = r - i;
+  const p = riverAt(i).lerp(riverAt(i + 1), f);
+  p.y = S.mode === 'recon' ? RECON_Y[i] + (RECON_Y[i + 1] - RECON_Y[i]) * f : 32;   // high over the course on recon, gate height in the run
+  return p;
+}
+
+/* spray when skimming, vapour when the engines are hot */
+const SPRAY_N = 80, spray = [];
+for (let k = 0; k < SPRAY_N; k++) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xe8f4f6, transparent: true, opacity: 0, depthWrite: false }));
+  s.visible = false; scene.add(s); spray.push({ s, born: -9, v: new THREE.Vector3() });
+}
+let sprayNext = 0;
+function puff(at, vel, col) {
+  const p = spray[sprayNext++ % SPRAY_N];
+  p.s.position.copy(at); p.v.copy(vel); p.born = clock; p.s.visible = true; p.s.material.color.set(col);
+}
+
+/* ---------------------------------------------------------------- the glow */
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.6, 0.35, 0.86));
+composer.addPass(new OutputPass());
+let glowOn = true;
+try { glowOn = localStorage.getItem('moonracer.glow') !== 'off'; } catch (e) {}
+
+/* ================================================================ flight */
+const VMAX = 1400;               // units a second, all out, where the air allows
+const ATMO_H = 1200;             // the air thins by e every 1200 units (~6 km)
+const S = {};
+/* THE RACE, carried in from the lane: fuel and heat as you arrived, and
+   the race clock so far. Opened on its own, the stage is practice. */
+const RACE_KEY = 'moonracer.race';
+const race = (() => { try { const r = JSON.parse(localStorage.getItem(RACE_KEY) || 'null');
+  return r && r.at === 'hells-canyon' && Date.now() - (r.stamp || 0) < 3 * 3600e3 ? r : null; } catch (e) { return null; } })();
+if (race) console.log('[moon-racer] race carried in: fuel ' + Math.round(race.fuel * 100) + '%, heat ' + Math.round(race.heat * 100) + '%, clock ' + race.t.toFixed(1) + ' s');
+else console.log('[moon-racer] no race in progress — practice run');
+const raceT0 = race ? race.t : 0;
+function reset(mode) {
+  /* the canyon's entry, at the dam: the run begins here, straight off the
+     route from Giza. mode: 'pre' (choose recon or run), 'recon', or 'run' */
+  mode = mode || 'run';
+  const i = 18, c = riverAt(i);
+  Object.assign(S, { mode, pos: new THREE.Vector3(c.x, 10, c.z), yaw: Math.atan2(T[i].x, -T[i].z), pitch: 0, roll: 0, phase: mode === 'recon' ? 'recon' : 'river', startY: 10,
+    v: 0, throttle: 0.22, fuel: race ? race.fuel : 0.8, heat: race ? race.heat : 0.1, cold: race && race.cold || 0, ice: race && race.ice || 0, cut: 0, row: i, t: 0, started: false, count: 3,
+    gatesDone: 0, missed: 0, over: false, hitT: -9, charge: 0, jump: null, jumps: 0 });
+  for (const jp of jumpPoints) { jp.gate.done = false; jp.gate.mesh.visible = true; jp.cleared = false; jp.demo = false; }
+  PF.arc = null;
+  gates.forEach(g => { g.done = false; g.mesh.visible = true; });
+  PF.row = i; PF.laid = i; PF.n = 0; PF.mode = 'lead'; PF.since = 0; PF.calm = 0; PF.lastRow = i; PF.rowSpeed = 0;
+  PF.pos.copy(lineAt(i)); traceGeo.setDrawRange(0, 0); if (typeof toField !== 'undefined') toField.visible = false;
+  RAIN.on = false; rain.visible = rainCloud.visible = false; toWater.visible = waterMark.visible = false;
+  document.getElementById('end').style.display = 'none';
+  S.reconDone = false;
+  if (mode === 'recon') { S.pos.y = RECON_Y[i]; S.started = true; S.v = 180; S.throttle = 0.25; PF.pos.copy(lineAt(i)); }
+  document.getElementById('pre').classList.toggle('on', mode === 'pre');
+  document.getElementById('preDone').style.display = 'none';
+  COP.once = {}; COP.missed = 0;
+  if (typeof camPos !== 'undefined') { camPos.copy(S.pos).add(new THREE.Vector3(0, 14, 40)); CAM_TRACK.row = S.row; }
+}
+const keys = {};
+addEventListener('keydown', e => {
+  keys[e.key.toLowerCase()] = true;
+  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(e.key.toLowerCase())) e.preventDefault();
+  if (e.key === 'r' || e.key === 'R') reset('run');
+  if (e.key === 'Enter' && (S.mode === 'pre' || S.mode === 'recon')) reset('run');
+  if (e.key === 'g' || e.key === 'G') { glowOn = !glowOn; try { localStorage.setItem('moonracer.glow', glowOn ? 'on' : 'off'); } catch (err) {}
+    console.log('[moon-racer] glow ' + (glowOn ? 'ON' : 'OFF')); }
+});
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+/* P or Escape pauses; the clock stops with it */
+let paused = false;
+addEventListener('keydown', e => { if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && S.started && !S.over) { paused = !paused; if (!paused) msgEl.classList.remove('on'); } });
+function copilotPaused() { return paused; }
+function copilotPause(on) { paused = on && !S.over ? true : on ? paused : false; if (!paused) msgEl.classList.remove('on'); }
+/* ================================================================ the copilot
+   It speaks through the pathfinder. It watches the craft and calls out what
+   matters, one thing at a time — highest priority first, never the same
+   thing twice in a short while — on screen and, unless muted (V), aloud in
+   the browser's own voice. / asks it a question, answered from the manual.
+   M opens the manual and pauses the flight. */
+const COP = { voice: true, last: {}, busyUntil: 0, pri: 0, once: {}, cutWas: 0 };
+try { COP.voice = localStorage.getItem('moonracer.voice') !== 'off'; } catch (e) {}
+const copEl = document.getElementById('copilot'), copText = document.getElementById('copText');
+let copVoice = null;
+function pickVoice() {
+  if (!('speechSynthesis' in window)) return;
+  const vs = speechSynthesis.getVoices();
+  copVoice = vs.find(v => /en-GB/i.test(v.lang) && /Daniel|Arthur|Serena|Kate|Google UK/i.test(v.name))
+          || vs.find(v => /en-GB/i.test(v.lang)) || vs.find(v => /^en/i.test(v.lang)) || null;
+}
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function copNow() { return performance.now() / 1000; }
+/* say something: key throttles repeats (cool seconds), pri decides interrupts */
+function copSay(text, key, pri, cool) {
+  pri = pri || 1; cool = cool === undefined ? 20 : cool;
+  const now = copNow();
+  if (key && (key.startsWith('!') ? COP.once[key] : now - (COP.last[key] || -1e9) < cool)) return false;
+  if (now < COP.busyUntil && pri <= COP.pri) return false;      // busy: try again next frame, nothing spent
+  if (key) { if (key.startsWith('!')) COP.once[key] = true; COP.last[key] = now; }
+  COP.pri = pri; COP.busyUntil = now + Math.max(3.5, text.length * 0.065);
+  copText.textContent = text; copEl.classList.add('on');
+  clearTimeout(COP.hide); COP.hide = setTimeout(() => copEl.classList.remove('on'), (COP.busyUntil - now + 2.5) * 1000);
+  if (COP.voice && 'speechSynthesis' in window) {
+    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text.replace(/·/g, ',').replace(/—/g, ','));
+      if (copVoice) u.voice = copVoice; u.rate = 1.04; u.pitch = 0.95; speechSynthesis.speak(u); } catch (e) {}
+  }
+  console.log('[moon-racer] copilot: ' + text);
+  return true;
+}
+function copVoiceToggle() {
+  COP.voice = !COP.voice;
+  try { localStorage.setItem('moonracer.voice', COP.voice ? 'on' : 'off'); } catch (e) {}
+  if (!COP.voice && 'speechSynthesis' in window) speechSynthesis.cancel();
+  document.getElementById('copVoice').setAttribute('aria-pressed', COP.voice ? 'true' : 'false');
+  copSay(COP.voice ? 'Voice on.' : 'Voice off — I\u2019ll keep writing.', null, 4);
+}
+document.getElementById('copVoice').setAttribute('aria-pressed', COP.voice ? 'true' : 'false');
+document.getElementById('copVoice').addEventListener('click', copVoiceToggle);
+
+/* ASKING: answers from the manual, matched by the words in the question */
+const COP_KB = [
+  { k: ['refuel', 'fuel', 'drink', 'water', 'tank', 'empty', 'deck'], a: 'Fly on the deck — five hundred feet over any open water — and the intakes draw water and humid air at full rate. Above the deck it fades, to nothing by fifteen hundred feet. There is no need to go lower: below the deck are rocks, trees and debris. Dense cloud gives a steady drink, rain a moderate one.' },
+  { k: ['cut', 'cutting', 'overheat', 'hot', 'heat', 'stop', 'engines'], a: 'The engines cut out at a hundred percent heat, and come back at fifty-five. Heat comes from speed and thick air. Watch the green tick on the heat bar: if it is past the end, ease off, climb, or hold space to vent.' },
+  { k: ['broke', 'breakdown', 'broken'], a: 'Push past a hundred and twenty percent heat and the engines break down. They stay out until heat falls to thirty percent. Glide, keep off the walls, and let the air cool you.' },
+  { k: ['vent', 'space', 'vortex', 'cool', 'cooling'], a: 'Hold space to vent. The wake vortex spins up and sheds heat three times as fast, but its drag costs speed. It needs air: in a vacuum it does almost nothing.' },
+  { k: ['cold', 'core', 'bank'], a: 'Venting also banks cold in the vortex core. Let go of space and the banked cold soaks up engine heat until it is spent. Vent in a calm stretch, then run hard on the cold you saved.' },
+  { k: ['ice', 'iced', 'frost', 'choke', 'power'], a: 'Past two-thirds cold, ice forms, fast in wet air. It steals up to sixty percent of your power and weighs you down; full ice chokes the intakes. Stop venting, leave the wet air, or run warmer. Heat melts it.' },
+  { k: ['stardust', 'karman', 'space', 'vacuum', 'moon'], a: 'The stardust engine idles inside the atmosphere and wakes past the Kármán line, a hundred kilometres up. One kilogram of water carries the craft to the Moon in a day. Faster costs more, as the square of the speed.' },
+  { k: ['brake', 'slow', 'braking', 'overshoot', 'reserve'], a: 'In space there is no air to slow you: pull the throttle back and the engines brake, which burns fuel. About thirteen hundred kilometres out, brake, then dive. A three hundred gram reserve is kept for the brakes alone.' },
+  { k: ['climb', 'launch', 'take', 'off', 'altitude', 'up'], a: 'Hold the up arrow to climb out. The craft lifts itself off for the first few seconds. Open the throttle once the air has thinned — near the ground, speed cooks the engines.' },
+  { k: ['lane', 'orbit', 'great', 'circle', 'route'], a: 'A lane is the great circle through two places, lifted into orbit. It passes straight over both ends. Below the lane you are held to sixty percent of full speed; in it you have everything.' },
+  { k: ['jump', 'jumping', 'flood', 'j', 'hogback', 'shortcut', 'bend', 'bends', 'loop'], a: 'On the deck over the water, hold J to flood the engines. The charge builds, and so does the heat. Let go and the energy dumps into the river as a steam blast that throws you over the ridge between two loops. You come out cool. Fly through the cyan jump gate at the top and the gold gates on the loop you jumped are cleared. The first stretch below the dam is river only.' },
+  { k: ['gate', 'gates', 'ring', 'rings', 'missed'], a: 'Gates are the gold rings over the water. Fly through them. A missed gate costs three seconds, a wall two seconds and a jolt of heat.' },
+  { k: ['land', 'landing', 'pyramid', 'beacon', 'finish', 'field', 'end'], a: 'A leg ends only when you land. After the last gate, follow the beacon to the pyramid and set down inside the gold ring, below about ninety speed.' },
+  { k: ['pathfinder', 'companion', 'guide', 'trace', 'line', 'probe', 'vapour', 'vapor'], a: 'I am a forward probe. I fly ahead of you at your pace, venting air and water from my tanks, and the vapour trail I leave is the route. At a jump point I jump it first so you can see the arc. If you get into trouble I come back, show you the way to water, and can call in rain.' },
+  { k: ['rain', 'cloud', 'clouds'], a: 'Fly into a dense cloud to drink steadily. If you are low on fuel and far from water, I can call in rain over you for fifteen seconds.' },
+  { k: ['turn', 'steer', 'wall', 'walls', 'bend', 'crash'], a: 'Left and right turn. Turning gets weaker the faster you go, so take tight bends slower, or you will clip the wall.' },
+  { k: ['pause', 'stop', 'manual', 'help', 'keys', 'controls'], a: 'P or Escape pauses. M opens the manual. V turns my voice on or off. Slash asks me something. E and Q throttle, arrows climb, dive and turn, space vents.' },
+  { k: ['speed', 'c', 'light', 'fast'], a: 'Speed is shown as a fraction of the speed of light, scaled for play. Near light speed inside the air cooks the engines; in the vacuum it costs nothing but fuel.' }
+];
+function copAnswer(q) {
+  const words = q.toLowerCase().replace(/[^a-z\u00e1 ]/g, ' ').split(/\s+/).filter(Boolean);
+  let best = null, score = 0;
+  for (const e of COP_KB) { const sc = e.k.reduce((n, k) => n + (words.some(w => w === k || (k.length > 3 && w.startsWith(k))) ? 1 : 0), 0);
+    if (sc > score) { score = sc; best = e; } }
+  return best ? best.a : 'I don\u2019t have that one. Press M for the manual — it covers the engines, navigation and landing.';
+}
+const askBox = document.getElementById('askBox'), askIn = document.getElementById('askIn');
+function openAsk() { askBox.classList.add('on'); askIn.value = ''; askIn.focus(); }
+function closeAsk() { askBox.classList.remove('on'); askIn.blur(); }
+['keydown', 'keyup'].forEach(t => askIn.addEventListener(t, e => {
+  e.stopPropagation();                                       // typing a question never flies the craft
+  if (t === 'keydown' && e.key === 'Enter') { const q = askIn.value.trim(); closeAsk(); if (q) copSay(copAnswer(q), null, 9); }   // an answer always shows
+  if (t === 'keydown' && e.key === 'Escape') closeAsk();
+}));
+document.getElementById('copAsk').addEventListener('click', openAsk);
+
+/* THE MANUAL over the game; pauses while it is open */
+const manualBox = document.getElementById('manualBox'), manualFrame = document.getElementById('manualFrame');
+function manualURL() { return location.hostname === 'ianingram.github.io' || /^(localhost|127\.)/.test(location.hostname) ? 'manual.html'
+  : 'https://ianingram.github.io/moon-racer/manual.html'; }
+function openManual() {
+  if (!manualFrame.src) manualFrame.src = manualURL();
+  COP.wasPaused = copilotPaused(); copilotPause(true);
+  manualBox.classList.add('on'); document.getElementById('manualClose').focus();
+}
+function closeManual() { manualBox.classList.remove('on'); if (!COP.wasPaused) copilotPause(false); }
+document.getElementById('copManual').addEventListener('click', openManual);
+document.getElementById('manualClose').addEventListener('click', closeManual);
+addEventListener('keydown', e => {
+  if (e.target === askIn) return;
+  /* while the question box is open, no key reaches the craft */
+  if (askBox.classList.contains('on')) { e.stopImmediatePropagation(); if (e.key === 'Escape') closeAsk(); else askIn.focus(); return; }
+  if (manualBox.classList.contains('on')) { if (e.key === 'Escape' || e.key === 'm' || e.key === 'M') { e.stopImmediatePropagation(); closeManual(); } return; }
+  if (e.key === 'm' || e.key === 'M') openManual();
+  if (e.key === 'v' || e.key === 'V') copVoiceToggle();
+  if (e.key === '/' || e.key === '?') { e.preventDefault(); openAsk(); }
+}, true);
+
+/* what the copilot watches in the canyon */
+function copRules() {
+  if (S.mode === 'pre') { copSay('Hells Canyon Dam. Before the run, I can lead you over the course from above — or start straight away.', '!pre', 2); return; }
+  if (S.mode === 'recon') {
+    if (S.reconDone) { copSay('That\u2019s the course. After the last gate you land on Craig Mountain, by the beacon. Press Enter and we\u2019ll start the run from the dam.', '!rdone', 5); return; }
+    copSay('Follow me. We\u2019ll fly the course from above, about fifteen hundred feet over the high ground. The race is flown down there, in the canyon. Nothing\u2019s timed; fuel and heat are held.', '!rgo', 4);
+    if (S.row > 60 && S.row < FIRST_JUMP_ROW - 30) copSay('This first stretch is river only. In the run you\u2019ll stay low over the water, through the gold rings.', '!rriver', 2);
+    for (const g of gates) if (g.name && g.row - S.row > 0 && g.row - S.row < 40) copSay((g.finish ? 'The last gate — the Grande Ronde. ' : g.name.charAt(0) + g.name.slice(1).toLowerCase() + ' gate below. ') + (g.finish ? 'After it, you land.' : 'A named gate: never skippable.'), '!rg' + g.k, 3);
+    for (const jp of jumpPoints) if (jp.i0 - S.row > 0 && jp.i0 - S.row < 35) copSay('Jump point below. The river bends round this ridge — from the water you can flood, jump the bend, and take the cyan ring on the way over.', '!rj' + jp.k, 3);
+    return;
+  }
+  if (!S.started) { copSay('Canyon entry, Hells Canyon Dam. Stand by — the run starts on go.', '!entry', 2); return; }
+  if (S.over) { copSay('Down. Well flown.', '!down', 5); return; }
+  copSay('Ease the throttle up with E and fly the deck — five hundred feet over the river. The gates are the gold rings; follow my vapour.', '!go', 3);
+  if (S.cut !== COP.cutWas) {                    // engine states: said once, when they change
+    COP.cutWas = S.cut;
+    if (S.cut === 2) copSay('Engines broken down — too hot. Glide, keep off the walls; they come back at thirty percent.', null, 4);
+    else if (S.cut === 3) copSay('Intakes iced. Let go of space and get out of the wet air — heat melts it.', null, 4);
+    else if (S.cut === 1) copSay('Engines cut — heat. When they come back, ease off or vent.', null, 3);
+    else copSay('Engines back.', null, 2);
+  }
+  if (S.phase === 'land') {
+    copSay('That\u2019s the last gate. Find the beacon on Craig Mountain and land inside the ring, slowly.', '!land', 4);
+    const f = FIELD.finish, d = Math.hypot(S.pos.x - f.c.x, S.pos.z - f.c.z);
+    if (d < 450 && S.v > 90) copSay('Too fast to land. Under ninety, inside the ring.', 'landfast', 3, 10);
+  }
+  if (S.cut <= 0 && (S.heatEq || 0) > 1.02 && S.heat > 0.55 && !S.venting) copSay('Heat will settle over the limit. Ease off, or hold space to vent.', 'heatEq', 2, 18);
+  if (S.fuel < 0.3 && !S.skim && S.phase === 'river') copSay('Fuel under thirty percent. Drop to the deck — five hundred feet over the water — to drink.', 'fuel', 2, 25);
+  if (S.skim && S.heat > 0.7) copSay('You\u2019re drinking hot. Ease the throttle while you drink.', 'skimhot', 1, 25);
+  if (S.overWater && S.pos.y < DECK * 0.6 && S.v > 120 && !S.jump && S.phase !== 'land') copSay('Below the deck — rocks and debris down here. Back up to five hundred feet; you drink just as well.', 'deck', 2, 20);
+  if (S.venting && S.cold > 0.6) copSay('Core\u2019s nearly full cold. Let go of space before ice forms.', 'cold', 2, 20);
+  if (S.ice > 0.3 && S.cut !== 3) copSay('Ice on the intakes — power\u2019s dropping. Climb out of the spray or run warmer.', 'ice', 2, 20);
+  /* teaching the river, then the jump */
+  if (S.row > 40 && S.row < FIRST_JUMP_ROW - 60) copSay('This first stretch is river only. Learn the line: low, over the water, through the gold.', '!riveronly', 2);
+  const nextJ = jumpPoints.find(jp => !jp.cleared && jp.i0 - S.row > 0 && jp.i0 - S.row < 70);
+  if (nextJ && nextJ.k === 1) copSay('Jump point ahead. Watch me jump it first. Then: on the deck over the water, hold J to flood the engines, let go when the gauge is full, and fly through the cyan ring at the top.', '!jump1', 4);
+  else if (nextJ && nextJ.k === 2) copSay('Another jump point. Same again — flood on the deck, let go full, take the cyan ring.', '!jump2', 3);
+  else if (nextJ) copSay('Jump point.', '!jump' + nextJ.k, 2);
+  if (S.charge > 0.2 && S.heat > 0.95) copSay('Flooding hot — let go now.', 'floodhot', 3, 10);
+  if (S.missed > (COP.missed || 0)) { COP.missed = S.missed; copSay('Missed a gate — three seconds. Keep over the river.', 'miss', 1, 6); }
+  if (clock - S.hitT < 0.2) copSay('Wall. Take the bends slower — turning\u2019s weaker at speed.', 'wall', 2, 20);
+}
+document.getElementById('again').addEventListener('click', () => reset('run'));
+document.getElementById('reconBtn').addEventListener('click', () => reset('recon'));
+document.getElementById('runBtn').addEventListener('click', () => reset('run'));
+
+/* where the craft is over the land: row, and distance across from the river */
+/* where a point is over the land: row, and distance across from the river.
+   Each thing that asks keeps its own row to walk from (the craft uses S,
+   the camera CAM_TRACK), so asking about the camera never moves the craft */
+const CAM_TRACK = { row: 0 };
+function locate(p, tr) {
+  tr = tr || S;
+  let i = tr.row;
+  for (let n = 0; n < 60; n++) {
+    const d = p.clone().sub(A[i]).dot(T[i]);
+    if (d > STEP / 2 && i < ROWS - 1) i++; else if (d < -STEP / 2 && i > 0) i--; else break;
+  }
+  tr.row = i;
+  return { i, u: unsqueeze(i, p.clone().sub(A[i]).dot(N[i])) - OFF[i] };
+}
+
+const msgEl = document.getElementById('msg');
+let msgUntil = 0;
+function say(t, secs) { msgEl.textContent = t; msgEl.classList.add('on'); msgUntil = clock + (secs || 1.8); }
+
+let best = null; try { best = parseFloat(localStorage.getItem('moonracer.best.hells')) || null; } catch (e) {}
+const fmt = s => Math.floor(s / 60) + ':' + (s % 60).toFixed(1).padStart(4, '0');
+
+let clock = 0, last = performance.now();
+const fwd = new THREE.Vector3(), camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+reset('pre');
+camPos.copy(S.pos).add(new THREE.Vector3(0, 14, 40));
+
+function step(dt) {
+  /* the count-down */
+  if (!S.started && S.mode === 'run') {
+    S.count -= dt;
+    if (S.count <= 0) { S.started = true; say('GO', 1); }
+    else say(String(Math.ceil(S.count)), 0.3);
+  }
+  const turn = (keys['arrowleft'] || keys['a'] ? 1 : 0) - (keys['arrowright'] || keys['d'] ? 1 : 0);
+  const climb = (keys['arrowup'] || keys['w'] ? 1 : 0) - (keys['arrowdown'] || keys['s'] ? 1 : 0);
+  if (keys['e']) S.throttle = Math.min(1, S.throttle + dt * 0.6);
+  if (keys['q']) S.throttle = Math.max(0, S.throttle - dt * 0.6);
+
+  const alt = S.pos.y;
+  const rho = Math.exp(-Math.max(0, alt) / ATMO_H);           // how thick the air is
+  const at = locate(S.pos);
+  const overWater = Math.abs(at.u) < RIVER_W / 2 + 2;
+  const DECK_TOP = DECK * 1.25;                                         // the deck is a band, up to ~600 ft
+  const drinkK = overWater ? Math.min(1, Math.max(0, 1 - (alt - DECK_TOP) / (3 * DECK - DECK_TOP))) : 0;   // full on the deck, none by 1,500 ft
+  const skimming = overWater && alt <= DECK_TOP;                          // on (or below) the deck over water
+  S.overWater = overWater;
+  let inCloud = null;
+  for (const c of clouds) if (c.at.distanceTo(S.pos) < c.r) { inCloud = c; break; }
+
+  /* engines: they stop when the tank is dry, and cut out when they cook */
+  /* while flooding, the heat is going into the charge, not the engines: no cut-out until you let go */
+  if (S.flooding) {}
+  else if (S.heat >= 1.2 && S.cut < 2) { S.cut = 2; say('BREAKDOWN — ENGINES OUT', 2.6);
+    console.log('[moon-racer] breakdown at heat ' + S.heat.toFixed(2)); }
+  else if (S.heat >= 1 && S.cut <= 0) { S.cut = 1; say('OVERHEAT — ENGINES CUT', 2.2); }
+  if (S.cut === 1 && S.heat < 0.55) { S.cut = 0; say('ENGINES BACK', 1.2); }
+  if (S.cut === 2 && S.heat < 0.3) { S.cut = 0; say('ENGINES RESTORED', 1.4); }
+  /* ice: the other edge. Choked intakes stop the engines like heat does */
+  if (S.ice >= 1 && S.cut !== 3) { S.cut = 3; say('ICED — INTAKES CHOKED', 2.6); console.log('[moon-racer] intakes iced'); }
+  if (S.cut === 3 && S.ice < 0.4) { S.cut = 0; say('ICE CLEARED', 1.4); }
+  /* ice on the intakes starves them: up to 60% of the power gone */
+  const power = S.started && S.cut <= 0 && S.fuel > 0 ? S.throttle * (1 - 0.6 * Math.min(1, S.ice)) : 0;
+
+  /* speed eases to what the throttle asks; drag bleeds it in thick air */
+  const want = power * VMAX;
+  const venting = !!keys[' '] && S.started;
+  if (S.jump) {}                                                // in the arc the blast carries you; the throttle waits
+  else if (S.v < want) S.v += (want - S.v) * Math.min(1, dt * 0.55);
+  else S.v -= (S.v - want) * Math.min(1, dt * (0.25 + 0.6 * rho));
+  if (venting) S.v -= S.v * Math.min(1, dt * 0.45 * rho);     // the spun-up vortex drags, in proportion to the air it grips
+
+  /* heat: the molecules round the craft, burnt and torn apart. Speed
+     squared times the air's thickness; then throttle times how rich the
+     intake is — water fullest, cloud next, damp air least. In a vacuum
+     (rho → 0) both go to nothing. Cooling grows as the air thins and
+     colds. */
+  const wet = underRain(S.pos);
+  const rich = drinkK + (inCloud ? 0.5 * inCloud.dens : 0) + (wet ? 0.35 : 0) + 0.15 * rho;
+  let gain = 0.25 * Math.pow(S.v / 400, 2) * rho + power * rich * 0.2 * rho;
+  if (S.jump) gain *= 0.1;                                      // in the arc the engines are flooded and idle: the steam carries you
+  /* the vortex sheds it: in proportion to the air (rho) and better the
+     colder that air is; a trickle of radiation always. Venting spins it
+     up three times as hard. Where heat will settle = gain / shed rate. */
+  const coldAir = Math.min(1, S.pos.y * 4.85 / 11000);               // colder with height, to the tropopause
+  const shedRate = (0.02 + 0.14 * rho * (1 + 1.5 * coldAir)) * (venting ? 3 : 1);
+  S.heat = Math.min(1.5, Math.max(0, S.heat + (gain - S.heat * shedRate) * dt));   // a ceiling, however hard it is pushed
+  S.heatEq = gain / shedRate; S.venting = venting;
+
+  /* THE COLD CORE. Like a vortex tube, the spun-up vortex splits the air:
+     the rim goes hot and is thrown off, the core goes cold — and the harder
+     and longer it spins, the colder it gets. Venting charges it, faster in
+     thicker and colder air (it needs air to spin). Stop venting and the
+     banked cold soaks up heat until it is spent. It warms slowly on its
+     own. */
+  if (venting) S.cold = Math.min(1, S.cold + dt * 0.12 * rho * (1 + coldAir));   // ~8 s to full at sea level
+  else if (S.cold > 0 && S.heat > 0) {
+    const soak = Math.min(S.heat, S.cold) * 0.6 * dt;
+    S.heat -= soak; S.cold -= soak * 0.8;
+  }
+  S.cold = Math.max(0, S.cold - (0.015 + (power > 0 ? 0 : 0.08)) * dt);   // with the engines stopped the vortex dies and the core warms
+  /* ICE. Drive the core past two-thirds and ice forms on the intakes and
+     hull — fast in wet air (spray off the river, cloud, rain), slowly in
+     dry. It weighs the craft down and starves the intakes. Heat melts it;
+     easing off the vent and leaving the wet air stops it growing. */
+  const wetAir = skimming || inCloud || wet ? 1.5 : 0.3 * rho;
+  if (S.cold > 0.66) S.ice = Math.min(1.1, S.ice + dt * (S.cold - 0.66) * 1.4 * wetAir);
+  S.ice = Math.max(0, S.ice - dt * (0.05 + S.heat * 0.25));
+
+  /* fuel: thrust and speed burn it; water, cloud and damp air give it */
+  const burn = S.started ? (0.004 + power * 0.018 + (S.v / VMAX) * 0.01) : 0;
+  S.skim = skimming; S.inCloud = !!inCloud;
+  const drink = 0.3 * drinkK + (inCloud ? 0.15 * inCloud.dens : 0) + (wet ? 0.1 : 0) + rho * 0.003;
+  S.fuel = Math.min(1, Math.max(0, S.fuel + (drink - burn) * dt));
+  if (S.mode === 'recon') { S.fuel = 1; S.heat = Math.min(S.heat, 0.35); S.ice = 0; S.cold = Math.min(S.cold, 0.5); }   // practice: nothing runs out
+  if (skimming && S.fuel < 0.999 && Math.random() < 0.6) {            // spray drawn up off the water to the intakes
+    const lift = Math.max(6, S.pos.y) * 0.9;
+    puff(S.pos.clone().setY(1).add(new THREE.Vector3((Math.random() - 0.5) * 8, 0, (Math.random() - 0.5) * 8)),
+         new THREE.Vector3((Math.random() - 0.5) * 4, lift, (Math.random() - 0.5) * 4), 0xe8f4f6);
+  }
+
+  /* below the deck, over the water, fast: rocks, trees and debris */
+  if (S.mode === 'run' && S.started && !S.over && !S.jump && overWater && S.pos.y < DECK * 0.35 && S.v > 150 && S.phase !== 'land'
+      && clock - (S.debT || -9) > 1.5) {
+    S.debT = clock;
+    if (Math.random() < 0.5) { S.heat = Math.min(1.5, S.heat + 0.08); S.v *= 0.85; say('DEBRIS', 0.9); }
+  }
+
+  /* flooding and jumping */
+  const floodKey = !!keys['j'] && S.started && !S.over && !S.jump;
+  S.flooding = false;
+  if (floodKey) {
+    if (!S.skim) { if (clock - (S.jHint || -9) > 3) { S.jHint = clock; say('GET DOWN TO THE DECK OVER THE WATER TO FLOOD', 1.8); } }
+    else if (S.row < FIRST_JUMP_ROW) { if (clock - (S.jHint || -9) > 3) { S.jHint = clock; say('RIVER ONLY HERE — LEARN THE LINE', 1.8); } }
+    else if (S.fuel > 0.05) {
+      S.flooding = true;
+      S.charge = Math.min(1, S.charge + dt / 2.5);                     // 2.5 s to full
+      S.heat = Math.min(1.5, S.heat + dt * 0.22);                       // flooded engines run hot
+      S.fuel = Math.max(0, S.fuel - dt * 0.05);                          // the water flashed to steam
+    }
+  } else if (S.charge > 0.08 && !S.jump) {
+    /* release: the blast. Heat dumped into the river; the arc begins */
+    /* river water is fast and cold: the energy dumped into it comes back as thrust */
+    const c = S.charge;
+    S.jump = { vy: JUMP_VY * c, jp: jumpPoints.find(jp => Math.abs(S.row - jp.i0) < 45 && !jp.cleared) || null };
+    S.v = Math.max(S.v, 200 + JUMP_VF * c);
+    S.heat *= 0.3; S.charge = 0; S.jumps++;
+    if (S.jump.jp) for (const g of S.jump.jp.loopGates) g.skip = true;
+    for (let k = 0; k < 24; k++) puff(S.pos.clone().setY(1).add(new THREE.Vector3((Math.random() - 0.5) * 20, 0, (Math.random() - 0.5) * 20)),
+      new THREE.Vector3((Math.random() - 0.5) * 30, 20 + Math.random() * 40, (Math.random() - 0.5) * 30), 0xf2f7ff);
+    say(c > 0.9 ? 'FULL JUMP' : 'JUMP', 1.2);
+    console.log('[moon-racer] jump at row ' + S.row + ', charge ' + Math.round(c * 100) + '%' + (S.jump.jp ? ' — jump point ' + S.jump.jp.k : ''));
+  } else if (!floodKey) S.charge = Math.max(0, S.charge - dt * 0.5);
+
+  /* steering */
+  S.yaw -= turn * dt * (1.15 - 0.4 * Math.min(1, S.v / 900));   // yaw runs clockwise from north, so left takes it down
+  S.pitch += (climb * 0.55 - S.pitch) * Math.min(1, dt * 2.5);
+  S.roll += (turn * 0.55 - S.roll) * Math.min(1, dt * 3);     // bank into the turn
+  fwd.set(Math.sin(S.yaw) * Math.cos(S.pitch), Math.sin(S.pitch), -Math.cos(S.yaw) * Math.cos(S.pitch));
+  if (S.jump) {
+    /* in the arc: carried on, rising then falling; the nose follows the arc */
+    const flat = fwd.clone().setY(0).normalize();
+    S.pos.addScaledVector(flat, S.v * dt);
+    S.pos.y += S.jump.vy * dt; S.jump.vy -= JUMP_G * dt;
+    S.pitch = Math.atan2(S.jump.vy, Math.max(50, S.v)) * 0.8;
+    S.v -= S.v * 0.04 * dt;
+  } else S.pos.addScaledVector(fwd, S.v * dt);
+  if (S.v < 70 && !S.jump) S.pos.y -= (70 - S.v) * 0.35 * dt;           // too slow to hold the air
+  if (S.ice > 0.05) S.pos.y -= S.ice * 6 * dt;                // and ice is weight
+  if (!S.started) { S.pos.y = S.startY; }
+
+  /* the ground and the water */
+  const at2 = locate(S.pos);
+  const ground = Math.max(0, height(at2.i, at2.u), pyramidTop(S.pos));
+  /* ON THE FIELD. After the last gate, touch down inside the finish ring,
+     slowly, to finish */
+  if (S.phase === 'land' && !S.over) {
+    const f = FIELD.finish, d = Math.hypot(S.pos.x - f.c.x, S.pos.z - f.c.z);
+    if (d < FIELD_SIZE.ringR && S.pos.y - f.y < 14 && S.v < 90) { say('DOWN · ' + f.name, 2.4); finish(); }
+  }
+  const soft = S.v < 90 && fieldPull(S.pos)[0] >= 1;            // setting down on a field costs nothing
+  /* the end of a jump: down on the water is a splashdown; on land it is a wall */
+  if (S.jump && S.jump.vy < 0 && S.pos.y < ground + 18) {
+    const onWater = Math.abs(at2.u) < RIVER_W / 2 + 6;
+    const jp = S.jump.jp;
+    if (jp) {
+      for (const g of jp.loopGates) {
+        g.skip = false;
+        if (!g.done) { g.done = true; g.mesh.visible = false;
+          if (jp.cleared) {} else { S.missed++; S.t += 3; } }
+      }
+      if (!jp.cleared) say('LOOP SKIPPED WITHOUT THE JUMP GATE · +' + (3 * jp.loopGates.length) + ' s', 2.2);
+    }
+    S.jump = null;
+    if (onWater) { say('SPLASHDOWN', 1.2); S.pos.y = Math.max(S.pos.y, 10); }
+  }
+  /* on the finish field too early: say why it will not count */
+  if (S.phase === 'river' && S.started && !S.over && soft && S.pos.y - FIELD.finish.y < 30 && clock - (S.earlyT || -9) > 4) {
+    S.earlyT = clock; say('FLY THE GRANDE RONDE GATE FIRST', 2.6);
+  }
+  if (S.pos.y < ground + 3) {
+    /* a wall at speed costs time and heat, and glances the craft back
+       towards the line of the river so it is never pinned; drifting onto
+       a slope slowly costs nothing */
+    if (ground > 1 && S.v > 40 && !soft && clock - S.hitT > 1.0) {
+      S.hitT = clock; S.v *= 0.4; S.heat = Math.min(1.2, S.heat + 0.15);
+      if (S.started && !S.over && S.mode === 'run') { S.t += 2; say('WALL — +2 s', 1.4); }
+      const along = Math.atan2(T[at2.i].x, -T[at2.i].z);
+      let d = along - S.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+      S.yaw += d * 0.6;
+      S.pos.addScaledVector(N[at2.i], -Math.sign(at2.u) * 8);
+    }
+    S.pos.y = ground + 3;
+    if (S.pitch < 0) S.pitch *= 0.3;
+  }
+  if (S.pos.y > 7000) S.pos.y = 7000;                         // the top of the stage
+  if (Math.abs(at2.u) > HALF - 200) {                          // the edge of the map
+    S.pos.addScaledVector(N[at2.i], -Math.sign(at2.u) * (Math.abs(at2.u) - (HALF - 200)));
+  }
+
+  if (S.mode === 'recon' && !S.reconDone && S.row > (gates.length ? gates[gates.length - 1].row : ROWS - 30) - 5) {
+    S.reconDone = true; PF.mode = 'field';
+    document.getElementById('pre').classList.add('on'); document.getElementById('preDone').style.display = 'block';
+    console.log('[moon-racer] recon complete');
+  }
+  if (S.phase === 'depart' && Math.abs(at2.u) < 300 && S.pos.y < 200) { S.phase = 'river'; say('INTO THE CANYON', 1.6); }
+
+  /* the jump gates: fly through one mid-arc and the loop below is cleared */
+  if (S.started && !S.over && S.mode === 'run') for (const jp of jumpPoints) {
+    const g = jp.gate; if (g.done) continue;
+    const d = S.pos.clone().sub(g.at).dot(g.n);
+    if (d > 0 && d < S.v * dt + 6) {
+      if (S.pos.distanceTo(g.at) < 75) {
+        g.done = true; g.mesh.visible = false; jp.cleared = true;
+        for (const lg of jp.loopGates) if (!lg.done) { lg.done = true; lg.mesh.visible = false; S.gatesDone++; }
+        say('JUMP GATE · LOOP CLEARED', 1.8);
+      }
+    }
+  }
+
+  /* the gates: crossing a gate's plane counts, through it or not */
+  if (S.started && !S.over && S.mode === 'run') {
+    S.t += dt;
+    for (const g of gates) {
+      if (g.done || g.skip) continue;
+      const d = S.pos.clone().sub(g.at).dot(g.n);
+      if (d > 0 && d < S.v * dt + 6) {
+        g.done = true;
+        const miss = S.pos.distanceTo(g.at) > 40;
+        if (miss) { S.missed++; S.t += 3; say('MISSED GATE ' + g.k + ' — +3 s', 1.6); g.mesh.visible = false; }
+        else { S.gatesDone++; g.mesh.visible = false; say(g.name ? 'GATE ' + g.k + ' · ' + g.name : 'GATE ' + g.k, 1.4); }
+        if (g.finish) {
+          S.phase = 'land';
+          say('GRANDE RONDE · NOW LAND ON ' + FIELD.finish.name, 3);
+          console.log('[moon-racer] last gate — landing at ' + FIELD.finish.name);
+        }
+      } else if (d > 0 && !g.done && d < 400 && gates.indexOf(g) < gates.length - 1) {
+        /* flown past it well to the side: counts as missed */
+        const lateral = S.pos.clone().sub(g.at); lateral.addScaledVector(g.n, -d);
+        if (lateral.length() > 400) { g.done = true; S.missed++; S.t += 3; g.mesh.visible = false; say('MISSED GATE ' + g.k + ' — +3 s', 1.6); }
+      }
+    }
+  }
+
+  /* ------------------------------------------------ the pathfinder
+     LEAD: locked to the craft's own pace down the river — it moves at the
+     craft's speed along the course, plus whatever closes the gap to its
+     lead — so slow down and it slows with you; stop and it waits.
+     ASSIST: when the craft is in trouble it turns back, comes alongside
+     and circles it, draws the way to the nearest water, and if the tank
+     is low and the river is far, calls in rain. When the trouble is over
+     it goes back on point. */
+  {
+    const finishRow = gates.length ? gates[gates.length - 1].row : ROWS - 1;
+    const rs = (S.row - PF.lastRow) / Math.max(dt, 1e-3);            // the craft's pace, in rows a second
+    PF.rowSpeed += (rs - PF.rowSpeed) * Math.min(1, dt * 2); PF.lastRow = S.row;
+
+    /* is the craft in trouble? */
+    const off = S.phase === 'river' && Math.abs(at2.u) > RIVER_W / 2 + 260 && S.pos.y < 900;
+    const back = S.phase === 'river' && S.v > 30 && fwd.clone().setY(0).normalize().dot(T[at2.i]) < -0.5;
+    const stalled = S.started && S.t > 5 && S.v < 40 && !S.over;          // not in the first seconds off the line
+    const why = S.jump ? '' : S.cut === 2 ? 'ENGINES DOWN' : S.cut === 3 ? 'ICED UP' : S.fuel < 0.18 ? 'LOW ON FUEL' : off ? 'OFF COURSE' : back ? 'WRONG WAY' : stalled ? 'STALLED' : '';
+    if (why && S.started && !S.over) { PF.since += dt; PF.calm = 0; } else { PF.since = 0; PF.calm += dt; }
+    if (PF.mode === 'lead' && PF.since > 1.5) {
+      PF.mode = 'assist'; PF.why = why;
+      say('PATHFINDER · COMING BACK · ' + why, 2.2);
+      console.log('[moon-racer] pathfinder assisting: ' + why);
+    }
+    if (PF.mode === 'assist' && PF.calm > 2) {
+      PF.mode = 'lead'; toWater.visible = waterMark.visible = false;
+      PF.row = Math.max(PF.row, S.row + 4);
+      say('PATHFINDER · BACK ON POINT', 1.6);
+    }
+
+    if (S.mode === 'recon' && S.reconDone) {}
+    else if (S.phase === 'land' && PF.mode !== 'field') { PF.mode = 'field'; toWater.visible = waterMark.visible = false; }
+    if (PF.mode === 'field') {
+      /* over the finish pyramid, a beacon to land by; and the line to it */
+      const f = FIELD.finish, target = new THREE.Vector3(f.c.x, f.y + FIELD_SIZE.pyH + 30, f.c.z);
+      const step = Math.max(500, S.v * 1.8) * dt, gap = target.clone().sub(PF.pos);
+      PF.pos.add(gap.length() > step ? gap.setLength(step) : gap);
+      toField.geometry.setFromPoints([S.pos.clone(), new THREE.Vector3(f.c.x, f.y + 2, f.c.z)]); toField.computeLineDistances();
+      toField.visible = true;
+    } else if (PF.mode === 'lead') {
+      toField.visible = S.phase === 'depart';
+      if (S.phase === 'depart') {                  // the way down into the canyon
+        const g0 = gates[0].at;
+        toField.geometry.setFromPoints([S.pos.clone(), g0.clone()]); toField.computeLineDistances();
+      }
+      /* DEMONSTRATING: at a jump point the probe jumps it first, a few
+         seconds ahead of you — dumps into the river, flies the arc through
+         the cyan gate, vapour marking the path — and marks the river line
+         round the bend more faintly, so both ways are shown */
+      if (S.mode === 'run' && !PF.arc) {
+        const jp = jumpPoints.find(j => !j.demo && PF.row >= j.i0 && PF.row < j.i1);
+        if (jp) {
+          jp.demo = true; PF.arc = { jp, t: 0, dur: Math.max(3.5, jp.d / 650), lay: 0 };
+          for (let r = PF.laid + 1; r <= jp.i1; r++) layTrace(lineAt(r), r, 0.45);
+          PF.laid = jp.i1;
+          const w = riverAt(jp.i0);
+          for (let k = 0; k < 18; k++) puff(w.clone().setY(1).add(new THREE.Vector3((Math.random() - 0.5) * 20, 0, (Math.random() - 0.5) * 20)),
+            new THREE.Vector3((Math.random() - 0.5) * 20, 20 + Math.random() * 30, (Math.random() - 0.5) * 20), 0xf2f7ff);
+        }
+      }
+      if (PF.arc) {
+        const A2 = PF.arc, jp = A2.jp, a = lineAt(jp.i0), b = lineAt(jp.i1);
+        A2.t += dt; const f = Math.min(1, A2.t / A2.dur);
+        const p = a.clone().lerp(b, f); p.y = a.y + (jp.gate.at.y - a.y) * Math.sin(Math.PI * f) + (b.y - a.y) * f * 0;
+        PF.pos.copy(p);
+        A2.lay += dt; if (A2.lay > 0.06) { A2.lay = 0; layTrace(p, jp.i0 + (jp.i1 - jp.i0) * f, 1); }
+        if (f >= 1) { PF.row = jp.i1; PF.arc = null; }
+      } else {
+        const want = Math.min(finishRow + 20, S.row + LEAD_ROWS);
+        /* the craft's pace, plus a pull to close the gap; never backwards */
+        const rate = Math.max(0, PF.rowSpeed) + (want - PF.row) * 1.2;
+        PF.row = Math.min(ROWS - 2, Math.max(PF.row, PF.row + dt * Math.max(0, rate)));
+        while (PF.laid < Math.floor(PF.row)) { PF.laid++; layTrace(lineAt(PF.laid), PF.laid, 1); }
+        const target = lineAt(PF.row);
+        PF.pos.lerp(target, 1 - Math.exp(-dt * 3));
+      }
+    } else {
+      /* circle the craft, just above and to the side */
+      const ang = clock * 1.4, rad = 26;
+      const target = S.pos.clone().add(new THREE.Vector3(Math.cos(ang) * rad, 9, Math.sin(ang) * rad));
+      const step = Math.max(400, S.v * 1.6) * dt, gap = target.clone().sub(PF.pos);
+      PF.pos.add(gap.length() > step ? gap.setLength(step) : gap);
+      /* the way to water: the nearest river point */
+      const w = riverAt(at2.i); w.y = 0.6;
+      toWater.geometry.setFromPoints([S.pos.clone(), w]); toWater.computeLineDistances();
+      waterMark.position.copy(w); waterMark.scale.setScalar(1 + 0.25 * Math.sin(clock * 4));
+      toWater.visible = waterMark.visible = true;
+      /* rain, if the tank is low and the water far, at most every 30 s */
+      const farFromWater = Math.abs(at2.u) > RIVER_W / 2 + 120 || S.pos.y > 150;
+      if (S.fuel < 0.3 && farFromWater && !RAIN.on && clock - PF.lastRain > 30 && PF.pos.distanceTo(S.pos) < 60) callRain(S.pos);
+    }
+    for (let k = 0; k < PF.n; k++) {              // fresh and bright ahead of you; rising, drifting and thinning with age
+      const d = traceRow[k] - S.row, age = clock - traceBorn[k], i3 = k * 3;
+      tracePos[i3] = traceBase[i3] + Math.min(40, age * 0.9);
+      tracePos[i3 + 1] = traceBase[i3 + 1] + Math.min(25, age * 1.1);
+      tracePos[i3 + 2] = traceBase[i3 + 2];
+      const f = d >= 0 ? 0.55 + 0.45 * Math.min(1, d / LEAD_ROWS) : Math.max(0, 1 + d / 12) * 0.55;
+      const v = f * traceStr[k] * (age < 25 ? 1 : Math.max(0, 1 - (age - 25) / 35));
+      traceCol[i3] = 1.25 * v; traceCol[i3 + 1] = 1.3 * v; traceCol[i3 + 2] = 1.42 * v;
+    }
+    traceGeo.attributes.position.needsUpdate = true; traceGeo.attributes.color.needsUpdate = true;
+    traceGeo.setDrawRange(0, PF.n);
+    const ahead = PF.mode === 'lead' ? lineAt(Math.min(ROWS - 2, PF.row + 2)) : S.pos;
+    pathfinder.position.copy(PF.pos); pathfinder.position.y += Math.sin(clock * 2.2) * 1.2;
+    pathfinder.lookAt(ahead.x, pathfinder.position.y, ahead.z);
+
+    /* the rain itself */
+    if (RAIN.on) {
+      if (clock > RAIN.until) { RAIN.on = false; rain.visible = rainCloud.visible = false; }
+      else {
+        const fade = Math.min(1, (RAIN.until - clock) / 2);
+        rain.material.opacity = 0.55 * fade;
+        for (let k = 0; k < RAIN_N; k++) {
+          const a = rainSeed[k * 3] * Math.PI * 2, r = Math.sqrt(rainSeed[k * 3 + 1]) * RAIN_R;
+          const fall = (rainSeed[k * 3 + 2] + clock * 0.9) % 1;
+          const y = RAIN.top - fall * (RAIN.top + 10), x = RAIN.at.x + Math.cos(a) * r, z = RAIN.at.z + Math.sin(a) * r;
+          rainPos.set([x, y, z, x + 0.4, y - 9, z], k * 6);
+        }
+        rainGeo.attributes.position.needsUpdate = true;
+      }
+    }
+  }
+
+  /* the wake vortex: spun up while venting, fading after; it needs air */
+  wakeLevel += ((S.venting ? 1 : 0) - wakeLevel) * Math.min(1, dt * 4);
+  const airFor = Math.exp(-Math.max(0, S.pos.y) / ATMO_H);
+  WAKE.forEach(m => {
+    m.position.copy(S.pos).addScaledVector(fwd, -m.userData.back);
+    m.lookAt(S.pos.clone().addScaledVector(fwd, -m.userData.back - 10));
+    m.rotateZ(clock * m.userData.spin);
+    m.scale.setScalar(m.userData.size * (0.7 + 0.3 * wakeLevel));
+    m.material.opacity = 0.34 * wakeLevel * airFor;
+  });
+  const lowOver = Math.max(0, 1 - S.pos.y / 40) * (Math.abs(at2.u) < RIVER_W ? 1 : 0.35);
+  riverSwirl.position.set(S.pos.x, 0.8, S.pos.z);
+  riverSwirl.rotation.z = -clock * 3;
+  riverSwirl.scale.setScalar(40 + 30 * wakeLevel);
+  riverSwirl.material.opacity = 0.3 * wakeLevel * lowOver;
+
+  /* frost: the hull whitens with ice; the wake spirals go blue as the core colds */
+  { const hm = craft.getObjectByName('hull').material, ic = Math.min(1, S.ice);
+    hm.color.setRGB(0.105 + 0.75 * ic, 0.1 + 0.78 * ic, 0.114 + 0.82 * ic); hm.roughness = 0.5 + 0.4 * ic; }
+  WAKE.forEach(m => m.material.color.setRGB(1 - 0.45 * S.cold, 1 - 0.2 * S.cold, 1));
+
+  /* the look of it */
+  craft.position.copy(S.pos);
+  craft.rotation.set(0, 0, 0);
+  craft.rotateY(-S.yaw);
+  craft.rotateX(S.pitch);
+  craft.rotateZ(S.roll);
+  const h = Math.min(1, S.heat);
+  plume.material.color.setRGB(1.2 + 2.2 * h, 1.4 + 0.8 * (1 - h), 1.8 * (1 - h) + 0.3);
+  const ps = 2 + power * 6 + h * 4;
+  plume.scale.set(ps, ps, 1);
+  if (h > 0.75 && Math.random() < 0.5)                        // outgassing when hot
+    puff(S.pos.clone().addScaledVector(fwd, -7), fwd.clone().multiplyScalar(-S.v * 0.1).add(new THREE.Vector3(0, 4, 0)), 0xdfe6ea);
+
+  /* the sky darkens as the air goes */
+  scene.background.copy(SKY).lerp(SPACE, Math.min(1, Math.max(0, (alt - 800) / 5200)));
+  scene.fog.color.copy(scene.background);
+  scene.fog.far = 11000 + Math.max(0, alt - 600) * 6;
+
+  /* the chase view: behind and above, eased */
+  const back = new THREE.Vector3(Math.sin(S.yaw), 0, -Math.cos(S.yaw));
+  const want2 = S.pos.clone().addScaledVector(back, -34 - S.v * 0.012).add(new THREE.Vector3(0, 10 + S.v * 0.004, 0));
+  camPos.lerp(want2, Math.min(1, dt * 5));
+  const gAt = locate(camPos, CAM_TRACK), gy = Math.max(0, height(gAt.i, gAt.u)) + 4;
+  if (camPos.y < gy) camPos.y = gy;
+  camLook.lerp(S.pos.clone().addScaledVector(fwd, 30), Math.min(1, dt * 8));
+  camera.position.copy(camPos);
+  camera.lookAt(camLook);
+
+  /* the HUD */
+  hud(rho, skimming, inCloud);
+}
+
+function finish() {
+  S.over = true;
+  const total = S.t;
+  if (best === null || total < best) { best = total; try { localStorage.setItem('moonracer.best.hells', String(best)); } catch (e) {} }
+  document.getElementById('endTime').textContent = fmt(total);
+  document.getElementById('endGates').textContent = S.gatesDone + ' / ' + gates.length;
+  document.getElementById('endPen').textContent = S.missed ? S.missed + ' · +' + (S.missed * 3) + ' s' : 'none';
+  document.getElementById('endBest').textContent = fmt(best);
+  document.getElementById('endRace').textContent = race ? fmt(raceT0 + total) + '  (lane ' + fmt(race.laneT || race.t) + ' + canyon ' + fmt(total) + ')' : 'practice';
+  if (race) {
+    try { localStorage.setItem(RACE_KEY, JSON.stringify(Object.assign({}, race, { at: 'done', t: raceT0 + total, canyonT: total, stamp: Date.now() }))); } catch (e) {}
+    console.log('[moon-racer] leg one complete: ' + fmt(raceT0 + total));
+  }
+  document.getElementById('end').style.display = 'flex';
+  S.throttle = 0.2;
+  console.log('[moon-racer] Hells Canyon finished: ' + fmt(total) + ', missed ' + S.missed);
+}
+
+const fuelBar = document.getElementById('fuelBar'), heatBar = document.getElementById('heatBar');
+const mapC = document.getElementById('map'), mx = mapC.getContext('2d');
+let mapBox = null;
+function hud(rho, skimming, inCloud) {
+  fuelBar.style.width = (S.fuel * 100).toFixed(1) + '%';
+  fuelBar.style.background = S.fuel < 0.2 ? '#ff7a5c' : skimming || inCloud ? '#8fe6a8' : '#f2efe6';
+  document.getElementById('fuelTxt').textContent = skimming ? 'WATER' : inCloud ? 'CLOUD' : Math.round(S.fuel * 100) + '%';
+  const h = Math.min(1, S.heat);
+  heatBar.style.width = (h * 100).toFixed(1) + '%';
+  document.getElementById('heatEq').style.left = Math.min(100, (S.heatEq || 0) * 100).toFixed(1) + '%';
+  heatBar.style.background = S.cut === 2 ? '#c0392b' : S.cut === 1 ? '#ff5a3c' : h > 0.75 ? '#ffb347' : '#ffd070';
+  document.getElementById('heatTxt').textContent = S.cut === 2 ? 'BROKEN' : S.cut === 1 ? 'CUT' : S.venting ? 'VENTING' : rho < 0.05 ? 'NO AIR' : Math.round(h * 100) + '%';
+  const cb = document.getElementById('coldBar');
+  cb.style.width = (S.cold * 100).toFixed(1) + '%';
+  cb.style.background = S.cold > 0.66 ? '#bfe6ff' : '#6fb7e6';
+  const ib = document.getElementById('iceBar');                          // the ice, as a white band from the left
+  ib.style.left = '0'; ib.style.top = '0'; ib.style.height = '100%'; ib.style.width = Math.min(100, S.ice * 100).toFixed(1) + '%';
+  ib.style.opacity = S.ice > 0.02 ? 0.85 : 0;
+  document.getElementById('coldTxt').textContent = S.cut === 3 ? 'ICED' : S.ice > 0.05 ? 'ICE ' + Math.round(S.ice * 100) + '%' : Math.round(S.cold * 100) + '%';
+  document.getElementById('jumpBar').style.width = (S.charge * 100).toFixed(1) + '%';
+  document.getElementById('jumpTxt').textContent = S.jump ? 'IN THE ARC' : S.charge > 0 ? Math.round(S.charge * 100) + '%' : S.row < FIRST_JUMP_ROW ? 'RIVER ONLY' : 'J';
+  document.getElementById('spd').textContent = (S.v / VMAX * 0.97).toFixed(2) + ' c';
+  document.getElementById('alt').textContent = S.pos.y * 4.85 >= 1000 ? (S.pos.y * 4.85 / 1000).toFixed(1) + ' km' : Math.round(S.pos.y * 4.85) + ' m';
+  if (S.overWater && S.pos.y >= DECK * 0.75 && S.pos.y <= DECK * 1.25) document.getElementById('alt').textContent += ' · DECK';
+  else if (S.overWater && S.pos.y < DECK * 0.6) document.getElementById('alt').textContent += ' · LOW';
+  document.getElementById('time').textContent = fmt(S.t);
+  document.getElementById('gates').textContent = S.mode === 'recon' ? 'RECON · PRACTICE · ENTER TO START THE RUN'
+    : S.mode === 'pre' ? 'BEFORE THE RUN'
+    : S.phase === 'land'
+    ? 'LAND · ' + FIELD.finish.name + ' ' + (Math.hypot(S.pos.x - FIELD.finish.c.x, S.pos.z - FIELD.finish.c.z) * M_PER_UNIT / 1000).toFixed(1) + ' km'
+    : 'GATES ' + S.gatesDone + ' / ' + gates.length;
+  document.getElementById('best').textContent = (race ? 'RACE ' + fmt(raceT0 + S.t) + ' · ' : '') + (best !== null ? 'BEST ' + fmt(best) : '');
+  if (clock > msgUntil) msgEl.classList.remove('on');
+
+  /* the route map: the river, the gates, you */
+  if (!mapBox) {
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (let i = 0; i < ROWS; i += 5) { const p = riverAt(i); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
+    for (const f of FIELDS) { x0 = Math.min(x0, f.c.x - 300); x1 = Math.max(x1, f.c.x + 300); z0 = Math.min(z0, f.c.z - 300); z1 = Math.max(z1, f.c.z + 300); }
+    const s = Math.min((mapC.width - 24) / (x1 - x0), (mapC.height - 24) / (z1 - z0));
+    mapBox = { x0, z0, s, ox: (mapC.width - (x1 - x0) * s) / 2, oz: (mapC.height - (z1 - z0) * s) / 2 };
+  }
+  const M = p => [mapBox.ox + (p.x - mapBox.x0) * mapBox.s, mapBox.oz + (p.z - mapBox.z0) * mapBox.s];
+  mx.clearRect(0, 0, mapC.width, mapC.height);
+  mx.strokeStyle = 'rgba(143,196,216,.9)'; mx.lineWidth = 2; mx.beginPath();
+  for (let i = 0; i < ROWS; i += 5) { const [x, y] = M(riverAt(i)); i ? mx.lineTo(x, y) : mx.moveTo(x, y); }
+  mx.stroke();
+  for (const g of gates) { const [x, y] = M(g.at); mx.fillStyle = g.done ? 'rgba(159,179,194,.35)' : g.finish ? '#8fe6a8' : '#ffd070';
+    mx.fillRect(x - 2, y - 2, 4, 4); }
+  for (const f of FIELDS) { const [fx, fy] = M(f.c); mx.strokeStyle = '#ffd070'; mx.lineWidth = 1.5; mx.beginPath(); mx.arc(fx, fy, 5, 0, Math.PI * 2); mx.stroke(); mx.fillStyle = '#ffd070'; mx.fillRect(fx - 1.5, fy - 1.5, 3, 3); }
+  { const [gx, gy] = M(pathfinder.position); mx.fillStyle = '#ffd070'; mx.beginPath(); mx.arc(gx, gy, 3, 0, Math.PI * 2); mx.fill(); }
+  const [px, py] = M(S.pos); mx.fillStyle = '#7cff4f'; mx.beginPath(); mx.arc(px, py, 4, 0, Math.PI * 2); mx.fill();
+  mx.fillStyle = 'rgba(242,239,230,.7)'; mx.font = '9px ui-monospace, Menlo, monospace'; mx.fillText('N', mapC.width - 14, 14);
+}
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight);
+});
+
+let fpsF = 0, fpsFrom = performance.now(), fpsUntil = performance.now() + 20000;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
+  if (!paused) { step(dt); copRules(); } else { msgEl.textContent = 'PAUSED · P TO GO ON'; msgEl.classList.add('on'); msgUntil = clock + 0.2; }
+  for (const p of spray) {
+    if (!p.s.visible) continue;
+    const age = clock - p.born;
+    if (age > 1.2) { p.s.visible = false; continue; }
+    p.s.position.addScaledVector(p.v, dt); p.v.y -= 9 * dt;
+    p.s.material.opacity = 0.55 * (1 - age / 1.2);
+    const sc = 2 + age * 7; p.s.scale.set(sc, sc, 1);
+  }
+  if (glowOn) composer.render(); else renderer.render(scene, camera);
+  fpsF++;
+  if (now - fpsFrom >= 5000) { if (now < fpsUntil) console.log('[moon-racer] ' + (fpsF * 1000 / (now - fpsFrom)).toFixed(1) + ' fps'); fpsF = 0; fpsFrom = now; }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body></html>
