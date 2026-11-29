@@ -827,6 +827,31 @@ PIECES.forEach(([k, g, n], i) => { const b = document.createElement('button'); b
 bar.appendChild(Object.assign(document.createElement('span'), { className: 'gap' }));
 for (const s of ['w', 'b']) { const b = document.createElement('button'); b.type = 'button'; b.textContent = SIDES[s].label; b.onclick = () => { if (run) endRun(); side = s; show(at); }; bar.appendChild(b); btn[s] = b; }
 bar.appendChild(Object.assign(document.createElement('span'), { className: 'gap' }));
+/* ==== missions (29 Nov): every stage starts here, out through the bay. A mission launches as the run does, and out of
+   the cloud's white its stage page opens (with ?bay=1, so it fades in from that white). A stage page opened on its
+   own sends you back here with ?mission=<its name>, and the launch begins by itself. */
+const MISSIONS = {
+  'cape':         { n: '◎  THE CAPE RING', page: 'cape.html', about: 'Off the board and down to the deck: round the ring through the gold gates, Port Canaveral to Walker\'s Cay and home. About 790 km.' },
+  'globe':        { n: '▲  GIZA · THE LANE', page: 'globe.html', about: 'Leg one: up out of Giza and along the lane, 2,000 km up, to Hells Canyon.' },
+  'hells-canyon': { n: '≈  HELLS CANYON', page: 'hells-canyon.html', about: 'Stage one: down the Snake River through Hells Canyon, low and fast, to the pyramid on Craig Mountain.' },
+};
+const misPanel = Object.assign(document.createElement('div'), { id: 'missions' });
+misPanel.style.cssText = 'position:fixed;right:18px;top:120px;z-index:5;display:none;flex-direction:column;gap:6px;min-width:300px;padding:12px;background:rgba(20,16,12,.88);border:1px solid rgba(212,175,80,.5)';
+misPanel.innerHTML = '<div style="font:11px ui-monospace,Menlo,monospace;letter-spacing:.3em;color:#9fb3c2;margin-bottom:4px">MISSIONS · FROM THE BAY</div>';
+const misBtn = (label, sub, fn) => { const b = document.createElement('button'); b.type = 'button'; b.style.cssText = 'text-align:left;white-space:normal;line-height:1.5';
+  b.innerHTML = label + '<br><span style="font-size:10px;letter-spacing:.12em;color:#9fb3c2">' + sub + '</span>'; b.onclick = () => { misPanel.style.display = 'none'; fn(); }; misPanel.appendChild(b); };
+misBtn('✈  TEST FLIGHT', 'Learn to fly her: four gates over the Cape, and land back aboard.', () => startFlight());
+misBtn('▲  THE GIZA RACE', 'Choose your route from Giza; each flown leg starts from the bay.', () => { location.href = 'start.html'; });
+for (const [id, M] of Object.entries(MISSIONS)) if (id !== 'globe') misBtn(M.n, M.about, () => launchMission(id));
+document.body.appendChild(misPanel);
+{ const b = document.createElement('button'); b.type = 'button'; b.textContent = '☰ MISSIONS'; b.onclick = () => { if (!drop && !flight && !run) misPanel.style.display = misPanel.style.display === 'none' ? 'flex' : 'none'; }; bar.appendChild(b); }
+function launchMission(id) {
+  const M = MISSIONS[id]; if (!M || drop || flight || run) return;
+  startRun(false, id);
+  say(M.n, 'MISSION · OUT THROUGH THE BAY', M.about + ' Any key skips the launch; Esc stays in the hangar.');
+}
+function goMission(id) { whiteout.style.transition = 'opacity .35s'; whiteout.style.opacity = '1'; setTimeout(() => { location.href = missionURL(id); }, 380); }
+function missionURL(id) { const q = new URLSearchParams(location.search).get('q'); return MISSIONS[id].page + '?bay=1' + (q ? '&' + q : ''); }
 { const b = document.createElement('button'); b.type = 'button'; b.textContent = '✈ TEST FLIGHT'; b.onclick = () => flight || (drop && drop.flight) ? endFlight(false) : startFlight(); bar.appendChild(b); btn.flight = b; }
 { const b = document.createElement('button'); b.type = 'button'; b.textContent = '▶ HYPERSONIC RUN'; b.onclick = () => startRun(); bar.appendChild(b); btn.run = b; }
 { const b = document.createElement('button'); b.type = 'button'; const lab = () => { b.textContent = SND.on ? '♪ SOUND' : '♪ OFF'; b.classList.toggle('on', SND.on); };
@@ -846,6 +871,7 @@ function show(i) {
 }
 show(at);
 addEventListener('keydown', e => {
+  if (drop && drop.mission) { if (e.key === 'Escape') location.href = 'hangar.html'; else if (!drop.gone) { drop.gone = true; goMission(drop.mission); } return; }
   if (flight || (drop && drop.flight)) { if (e.key === 'Escape') endFlight(false); return; }
   if (e.key === 'r' || e.key === 'R') { startRun(); return; }
   if (e.key === 't' || e.key === 'T') { startFlight(); return; }
@@ -995,10 +1021,10 @@ const DROP = { clear: 1.6, fall: 3.2, under: 5.6, cloud: 7.0 };
 const whiteout = Object.assign(document.createElement('div'), { id: 'whiteout' });
 whiteout.style.cssText = 'position:fixed;inset:0;background:#f4f7fb;opacity:0;pointer-events:none;z-index:2'; document.body.appendChild(whiteout);
 const easeIO = x => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
-function startRun(asFlight) {
+function startRun(asFlight, mission) {
   if (run) return endRun();
   if (drop || rise || flight || !turn.children[0]) return;
-  drop = { t: 0, snd: {}, flight: !!asFlight, yaw0: turn.rotation.y, cam0: camera.position.clone(), tgt0: controls.target.clone(), pos: new THREE.Vector3(), under: false };
+  drop = { t: 0, snd: {}, flight: !!asFlight, mission: mission || null, yaw0: turn.rotation.y, cam0: camera.position.clone(), tgt0: controls.target.clone(), pos: new THREE.Vector3(), under: false };
   controls.enabled = false; spin = false;
   (asFlight ? btn.flight : btn.run).textContent = '▼ OUT THROUGH THE BAY'; (asFlight ? btn.flight : btn.run).classList.add('on');
   if (asFlight) { document.getElementById('name').textContent = '✈  TEST FLIGHT'; document.getElementById('about').textContent = 'Hands off for now: the deck lets her go, and she drops out through the bay. You will have her once the engines are lit.'; }
@@ -1057,7 +1083,8 @@ function stepDrop(dt) {
       if (t > DROP.cloud - 0.7 && once('whoosh')) SND.whoosh();
     }
   }
-  if (D.flight && t >= 5.0) return beginFlight(D, c);               // a test flight: she is clear and lit, and yours
+  if (D.flight && t >= 5.0) return beginFlight(D, c);
+  if (D.mission && t >= DROP.cloud) { if (!D.gone) { D.gone = true; location.href = missionURL(D.mission); } return; }   // out of the white: the stage               // a test flight: she is clear and lit, and yours
   if (t >= DROP.cloud) {                                             // out of the white: the run
     if (doorBoard && doorBoard.userData.was !== undefined) { doorBoard.visible = doorBoard.userData.was; delete doorBoard.userData.was; }
     earthShine.visible = false; belowFog(false);
@@ -1251,5 +1278,9 @@ function frame() {
 }
 requestAnimationFrame(frame);
 console.log('[moon-racer] the hangar: ' + PIECES.map(p => p[2]).join(', '));
+{ const id = new URLSearchParams(location.search).get('mission');
+  if (id && MISSIONS[id]) { const M = MISSIONS[id]; spin = false;
+    setTimeout(() => say(M.n, 'MISSION · CLEARING THE BAY', M.about + ' Any key skips the launch; Esc stays in the hangar.'), 300);
+    setTimeout(() => launchMission(id), 2600); } }
 window.__hangar = { show, scene, camera, runT: () => run ? run.t : -1, dropT: () => drop ? drop.t : -1, flight: () => flight, keyDown, GATES, APPROACH, controls };
 </script></body></html>

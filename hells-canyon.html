@@ -66,6 +66,24 @@
    ==========================================================================
 -->
 <html lang="en-GB"><head><meta charset="utf-8">
+<script>
+/* ==== the bay (29 Nov): every stage starts from the hangar bay. Opened directly, this page sends you to the hangar,
+   which launches you out through the bay and brings you back here with ?bay=1; the page then fades in out of the
+   cloud's white. (?nobay=1 skips it, for testing; inside a frame it never redirects.) */
+(function () {
+  var id = (location.pathname.match(/([\w-]+)\.html$/) || [])[1] || 'index', q = new URLSearchParams(location.search);
+  if (!q.has('bay') && !q.has('nobay') && window.top === window) { location.replace('hangar.html?mission=' + id + (location.search.length > 1 ? '&q=' + encodeURIComponent(location.search.slice(1)) : '')); return; }   // (its own parameters ride along and come back)
+  if (!q.has('bay')) return;
+  document.documentElement.style.background = '#f4f7fb';
+  addEventListener('DOMContentLoaded', function () {
+    var w = document.createElement('div');
+    w.style.cssText = 'position:fixed;inset:0;background:#f4f7fb;z-index:99999;pointer-events:none;transition:opacity 1.6s ease .4s';
+    document.body.appendChild(w);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { w.style.opacity = '0'; }); });
+    setTimeout(function () { w.remove(); document.documentElement.style.background = ''; }, 2400);
+  });
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Moon Racer — Hells Canyon</title>
 <script type="importmap">
@@ -182,7 +200,7 @@ canvas#gl{display:block;position:fixed;inset:0}
   <div class="row">BEST <b id="endBest"></b></div>
   <div class="row">LEG ONE, GIZA TO HERE <b id="endRace"></b></div>
   <button type="button" id="again">FLY IT AGAIN · R</button>
-  <div style="display:flex;gap:8px"><a class="endlink" href="start.html">NEW RACE</a><a class="endlink" href="index.html">HOME</a></div>
+  <div style="display:flex;gap:8px"><a class="endlink" href="start.html">NEW RACE</a><a class="endlink" href="hangar.html">HANGAR</a><a class="endlink" href="index.html">HOME</a></div>
 </div></div>
 <div id="copilot" role="status" aria-live="polite"><span class="who">COPILOT · PATHFINDER</span><span id="copText"></span></div>
 <div id="copBar"><button type="button" id="copManual" title="Manual (M) — pauses">MANUAL</button><button type="button" id="copAsk" title="Ask (/)">ASK</button><button type="button" id="copVoice" aria-pressed="true" title="Voice (V)">VOICE</button></div>

@@ -43,6 +43,24 @@
    ==========================================================================
 -->
 <html lang="en-GB"><head><meta charset="utf-8">
+<script>
+/* ==== the bay (29 Nov): every stage starts from the hangar bay. Opened directly, this page sends you to the hangar,
+   which launches you out through the bay and brings you back here with ?bay=1; the page then fades in out of the
+   cloud's white. (?nobay=1 skips it, for testing; inside a frame it never redirects.) */
+(function () {
+  var id = (location.pathname.match(/([\w-]+)\.html$/) || [])[1] || 'index', q = new URLSearchParams(location.search);
+  if (!q.has('bay') && !q.has('nobay') && window.top === window) { location.replace('hangar.html?mission=' + id + (location.search.length > 1 ? '&q=' + encodeURIComponent(location.search.slice(1)) : '')); return; }   // (its own parameters ride along and come back)
+  if (!q.has('bay')) return;
+  document.documentElement.style.background = '#f4f7fb';
+  addEventListener('DOMContentLoaded', function () {
+    var w = document.createElement('div');
+    w.style.cssText = 'position:fixed;inset:0;background:#f4f7fb;z-index:99999;pointer-events:none;transition:opacity 1.6s ease .4s';
+    document.body.appendChild(w);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { w.style.opacity = '0'; }); });
+    setTimeout(function () { w.remove(); document.documentElement.style.background = ''; }, 2400);
+  });
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Moon Racer — the globe</title>
 <script type="importmap">
@@ -150,7 +168,7 @@ canvas#gl{display:block;position:fixed;inset:0;touch-action:none}
     over Poland, the Greenland Sea and Hudson Bay · 2,000 km up</div>
   <div class="keys" id="keys">E / Q THROTTLE · ↑ ↓ CLIMB / DIVE · SPACE VENT · P PAUSE<br>hold ↑ to climb out · open up in the vacuum · brake before you come down</div>
   <button type="button" id="launch">LAUNCH</button>
-  <a class="go" id="go" href="hells-canyon.html">FLY STAGE ONE →</a>
+  <a class="go" id="go" href="hangar.html?mission=hells-canyon">FLY STAGE ONE →</a>
 </div>
 <div id="msg"></div>
 <div class="hud" id="hint">drag to turn · scroll to zoom · I imagery · G glow</div>
