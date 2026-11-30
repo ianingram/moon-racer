@@ -680,6 +680,22 @@ function canvasTex(w, h, draw, rep) { const c = document.createElement('canvas')
 }
 /* ==== below the airship: the Cape from high up (Sentinel-2 cloudless by EOX, CC BY 4.0, Copernicus data 2016), two decks
    of cloud drifting under the hull, and the blue of the air between */
+/* ---- the ship's plans (30 Nov): the side view and the engineering deck on two big thin display monitors, standing
+   on the starboard side of the hall by the stand (plans/*.png, beside the page first, then the live site). */
+{ const { R, floor } = HALL, L = new THREE.TextureLoader(); L.setCrossOrigin('anonymous');
+  const dark = new THREE.MeshStandardMaterial({ color: 0x0b0d11, roughness: .18, metalness: .7 }), steelB = new THREE.MeshStandardMaterial({ color: 0x2a2f37, roughness: .35, metalness: .85 });
+  for (const [file, z, w, h] of [['plans/airship-side-view.png', -6, 15, 15 * 1300 / 2400], ['plans/engineering-floor-plan.png', 12, 13, 13 * 1560 / 2400]]) {
+    const b = new THREE.Group(); b.position.set(R - 6.5, floor, z); b.rotation.y = -Math.PI / 2; hall.add(b);
+    const y0 = 3.4, m = new THREE.MeshBasicMaterial({ color: 0x0d1218, toneMapped: false });
+    const bez = new THREE.Mesh(new THREE.BoxGeometry(w + .36, h + .36, .16), dark); bez.position.set(0, y0 + h / 2, 0); b.add(bez);   // a thin black slab
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); scr.position.set(0, y0 + h / 2, .085); b.add(scr);
+    const edge = new THREE.Mesh(new THREE.BoxGeometry(w + .36, .05, .17), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.25, .5), toneMapped: false })); edge.position.set(0, y0 - .02, 0); b.add(edge);
+    const col = new THREE.Mesh(new THREE.BoxGeometry(.7, y0, .3), steelB); col.position.set(0, y0 / 2, -.25); b.add(col);              // one pedestal, centred
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(3.2, .1, 1.6), steelB); foot.position.set(0, .05, -.25); b.add(foot);
+    const ok = t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; m.map = t; m.color.setScalar(.92); m.needsUpdate = true; };
+    L.load(file, ok, undefined, () => L.load('https://ianingram.github.io/moon-racer/' + file, ok, undefined, () => console.log('[moon-racer] could not load ' + file))); }
+}
+
 const below = new THREE.Group(); hall.add(below);
 const BELOW_MATS = [], UNDER_FOG = new THREE.Fog(0xb9cde0, 2200, 15000);
 /* under the airship the far Earth goes into haze; seen down the bay from the hangar it stays clear */

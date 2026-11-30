@@ -188,6 +188,17 @@ function buildCorridor(depts) {
     const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2.5), glowMat(0xffc98a, 1.1)); sg.rotation.y = Math.PI / 2; sg.position.y = 1.25; stair.add(sg);
     const sSign = signPlate('↑', 'BRIEFING ROOM', 'UP THE STAIR · THE LOUNGE', '#ffd070'); sSign.rotation.y = Math.PI / 2; sSign.position.set(.04, 2.85, 0); stair.add(sSign);
     hittable(stair, { kind: 'stair' });
+    /* the ship's plans (30 Nov): on two thin wall monitors by the stair, the side view to port, the engineering
+       deck to starboard; click one to see it full size */
+    for (const [file, title, side, x, w, h] of [['plans/airship-side-view.png', 'The airship · side view', -1, 2.1, 2.8, 2.8 * 1300 / 2400],
+                                                ['plans/engineering-floor-plan.png', 'The engineering deck · floor plan', 1, 3.2, 2.6, 2.6 * 1560 / 2400]]) {
+      const f = new THREE.Group(); f.position.set(x, 1.8, side * (CW / 2 - .05)); f.rotation.y = side > 0 ? Math.PI : 0; corridor.add(f);
+      const bez = new THREE.Mesh(new THREE.BoxGeometry(w + .1, h + .1, .05), M.dark); f.add(bez);
+      const pic = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: 0x1a2028, toneMapped: false })); pic.position.z = .027; f.add(pic);
+      const edge = new THREE.Mesh(new THREE.BoxGeometry(w + .1, .02, .06), glowMat(0xd4af50, 1.3)); edge.position.y = -h / 2 - .07; f.add(edge);
+      loadTex(file, t => { pic.material.map = t; pic.material.color.setScalar(.92); pic.material.needsUpdate = true; });
+      const cap = signPlate('▤', title.toUpperCase(), 'THE SHIP’S PLANS · CLICK TO OPEN', '#d4af50', 1.6); cap.position.set(0, -h / 2 - .3, .03); f.add(cap);
+      hittable(f, { kind: 'print', file, title }); }
     const bay = signPlate('⚙', 'THE ENGINEERING BAY', 'AMENTI · DEPARTMENT BY DEPARTMENT', '#7fe6ff', 1.9); bay.rotation.y = -Math.PI / 2; bay.position.set(L + 1.95, 2.3, 0); corridor.add(bay); }
   depts.forEach((d, i) => buildDoor(d, i));
   console.log('[moon-racer] engineering bay: ' + depts.length + ' departments, corridor ' + Math.round(DOOR_X0 + depts.length * DOOR_STEP + 4) + ' m');
@@ -1523,6 +1534,7 @@ function click(ref) {
   if (ref.kind === 'door') { const here = state.at && state.at.kind === 'door' && state.at.D === ref.D && !cam.walk;
     if (here && ref.D.d.status === 'open' && ref.D.d.room) enterRoom(ref.D.d); else goDoor(ref.D); }
   else if (ref.kind === 'stair') goStair();
+  else if (ref.kind === 'print') openLive(ref.title, ref.file);
   else if (ref.kind === 'exit') leaveRoom();
   else if (ref.kind === 'officer') goOfficer(ref.O);
   else if (ref.kind === 'quiz') goQuiz();
