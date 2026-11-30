@@ -1,0 +1,60 @@
+# .github/workflows/bay-photos.yml
+#
+# THE BAY'S CAMERA, every night. Photographs every room monitor's page for the
+# engineering bay (engineering.html) by following each monitor's "shot" in
+# departments.json — src/bay-photos.py does the work — and commits the pictures
+# in bay/ that have really changed. One commit, or none.
+#
+# Runs at 02:23 New York time (07:23 UTC), and by hand: Actions → bay photos →
+# Run workflow (name departments, e.g. "harbor gannlab", or leave blank for all).
+name: bay photos
+
+on:
+  schedule:
+    - cron: '23 7 * * *'
+  workflow_dispatch:
+    inputs:
+      depts:
+        description: 'departments to photograph (blank = all)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bay-photos
+  cancel-in-progress: false
+
+jobs:
+  photos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install the camera
+        run: |
+          pip install playwright pillow
+          python -m playwright install --with-deps chromium
+
+      - name: Photograph the pages
+        env:
+          BAY_WORKERS: '3'
+        run: python src/bay-photos.py ${{ github.event.inputs.depts }}
+
+      - name: Commit what changed
+        run: |
+          set -euo pipefail
+          git config user.name  "bay-photos"
+          git config user.email "bay-photos@users.noreply.github.com"
+          git add bay/*.jpg
+          if git diff --cached --quiet; then echo "No picture changed."; exit 0; fi
+          git diff --cached --stat
+          git commit -m "bay: the night's photographs"
+          git pull --rebase
+          git push
