@@ -1251,6 +1251,8 @@ function seatModel(site, L) {
   L.group.position.y = h - (site.elev || 0) + (e.lift || 0); L.seated = true;
 }
 /* the primitive monuments of a site stand on one level: the lowest scanned ground within 150 m of the site's middle */
+/* the circling height: 1,500 m over the site, or the site's own `orbit` (metres above the sea) where the ground round it rises higher (Hells Canyon's rims) */
+function orbitH(s) { return s.orbit ?? (s.elev || 0) + 1500; }
 function siteDatum(site) { const h = groundMin(site, ...aim(site), 150); return h === null ? null : h - (site.elev || 0); }
 function creditLine() {
   const shown = []; for (const site of SITES) if (site._layers && site._d < 80000) for (const L of site._layers) if (L.model && L.ready && L.group.visible) shown.push(L.model);
@@ -1302,7 +1304,7 @@ function stepSim(dt) {
     turnIn = Math.max(-1, Math.min(1, off * 3));
     /* her height follows the distance: cruise far out, down to 1,500 m over the site; the clock runs fast once she is
        on her heading, slowing as the distance closes (about fifteen seconds of flight from wherever she is) */
-    const want = Math.min(CRUISE, (T.elev || 0) + 1500 + dT * .012), far = dT > 150000;
+    const want = Math.min(CRUISE, orbitH(T) + dT * .012), far = dT > 150000;
     climbIn = Math.max(-1, Math.min(1, (want - HELM.h) / 600)); thrWant = far ? 1 : .45;
     const wWant = Math.abs(off) < .08 ? Math.max(1, Math.min(WARP_MAX, (dT - 6500) / (HELM.v * 15))) : 1;
     HELM.warp += (Math.max(1, wWant) - HELM.warp) * Math.min(1, dt * (wWant > HELM.warp ? .6 : 2.5));
@@ -1311,7 +1313,7 @@ function stepSim(dt) {
     /* circle the site 4 km out, clockwise, 1,500 m over it */
     const brg = gcBearing(HELM.lat, HELM.lon, Tla, Tlo), r = dT, want = brg - Math.PI / 2 + Math.max(-.7, Math.min(.7, (r - 4000) / 2500));
     let off = want - HELM.psi; off = Math.atan2(Math.sin(off), Math.cos(off)); turnIn = Math.max(-1, Math.min(1, off * 2.5));
-    climbIn = Math.max(-1, Math.min(1, ((T.elev || 0) + 1500 - HELM.h) / 300)); thrWant = .25;
+    climbIn = Math.max(-1, Math.min(1, (orbitH(T) - HELM.h) / 300)); thrWant = .25;
   } else {                                                   /* hold: the height she has, a slow wander */
     turnIn = Math.sin(t * .021) * .12; climbIn = Math.max(-1, Math.min(1, (HELM.hold - HELM.h) / 400));
   }
@@ -1351,7 +1353,7 @@ function arrive(site) {
   try { localStorage.setItem('moonracer.at', site.id); } catch (e) {}
 }
 function placeAt(site) {   /* start circling a site at once (?site=giza) */
-  const [fla, flo] = aim(site); HELM.lat = fla - 4000 / M_LAT; HELM.lon = flo; HELM.h = (site.elev || 0) + 1500; HELM.hold = HELM.h; HELM.psi = Math.PI / 2;
+  const [fla, flo] = aim(site); HELM.lat = fla - 4000 / M_LAT; HELM.lon = flo; HELM.h = orbitH(site); HELM.hold = HELM.h; HELM.psi = Math.PI / 2;
   HELM.target = site; HELM.mode = 'orbit'; site._arrived = false; setTimeout(() => arrive(site), 2500);
 }
 function crewSay(who, text) {

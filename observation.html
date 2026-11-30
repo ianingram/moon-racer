@@ -560,7 +560,7 @@ function stepOrbit(dt) {
   const T = HELM.target; if (!T) return; const [la, lo] = aim(T);
   HELM.beta += ORBIT_V / ORBIT_R * dt;
   HELM.lat = la + ORBIT_R * Math.cos(HELM.beta) / M_LAT; HELM.lon = lo + ORBIT_R * Math.sin(HELM.beta) / (M_LON * Math.cos(la * D2R));
-  HELM.psi = HELM.beta + Math.PI / 2; HELM.h = (T.elev || 0) + 1500;
+  HELM.psi = HELM.beta + Math.PI / 2; HELM.h = T.orbit ?? (T.elev || 0) + 1500;
 }
 
 /* ==== looking: the gallery, or down through the glass floor */

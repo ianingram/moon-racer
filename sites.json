@@ -79,7 +79,12 @@
    "focus": [
     28.585,
     -80.625
-   ]
+   ],
+   "sky": {
+    "file": "cape-sky-afternoon.jpg",
+    "sunAz": 245,
+    "sunEl": 9.4
+   }
   },
   {
    "id": "giza",
@@ -463,7 +468,12 @@
      "onMound": 14.3
     }
    ],
-   "ready": true
+   "ready": true,
+   "sky": {
+    "file": "sites/gobekli/sky.jpg",
+    "sunAz": 250,
+    "sunEl": 1.5
+   }
   },
   {
    "id": "baalbek",
@@ -472,7 +482,7 @@
    "region": "NEAR EAST",
    "lat": 34.00634,
    "lon": 36.20732,
-   "elev": 0,
+   "elev": 1152,
    "glyph": "Π",
    "kind": "Roman temple and megaliths",
    "age": "Roman era",
@@ -527,7 +537,12 @@
      "credit": "Jan Hilgers · CC BY-SA 3.0 · Wikimedia Commons",
      "src": "https://commons.wikimedia.org/wiki/File:Baalbek_Baccustempel.jpg"
     }
-   ]
+   ],
+   "sky": {
+    "file": "sites/baalbek/sky.jpg",
+    "sunAz": 255,
+    "sunEl": 4.9
+   }
   },
   {
    "id": "aksum",
@@ -536,7 +551,7 @@
    "region": "AFRICA",
    "lat": 14.13222,
    "lon": 38.71972,
-   "elev": 0,
+   "elev": 2153,
    "glyph": "▮",
    "kind": "stelae field",
    "age": "3rd–4th century AD",
@@ -591,7 +606,12 @@
      "credit": "Jim Williams · CC BY-SA 3.0 igo · Wikimedia Commons",
      "src": "https://commons.wikimedia.org/wiki/File:Aksum-107529.jpg"
     }
-   ]
+   ],
+   "sky": {
+    "file": "sites/aksum/sky.jpg",
+    "sunAz": 200,
+    "sunEl": 55
+   }
   },
   {
    "id": "zimbabwe",
@@ -600,7 +620,7 @@
    "region": "AFRICA",
    "lat": -20.26667,
    "lon": 30.93333,
-   "elev": 0,
+   "elev": 1158,
    "glyph": "◯",
    "kind": "dry-stone city",
    "age": "11th–15th century",
@@ -645,7 +665,12 @@
      "credit": "Andrew Moore from Johannesburg, South Africa · CC BY-SA 2.0 · Wikimedia Commons",
      "src": "https://commons.wikimedia.org/wiki/File:Conical_Tower_-_Great_Enclosure_III_%2833736918448%29.jpg"
     }
-   ]
+   ],
+   "sky": {
+    "file": "sites/zimbabwe/sky.jpg",
+    "sunAz": 330,
+    "sunEl": 55
+   }
   },
   {
    "id": "xian",
@@ -654,7 +679,7 @@
    "region": "ASIA",
    "lat": 34.38167,
    "lon": 109.25389,
-   "elev": 0,
+   "elev": 513,
    "glyph": "秦",
    "kind": "imperial mausoleum",
    "age": "246–208 BC",
@@ -709,7 +734,12 @@
      "credit": "Aaron Zhu · CC BY-SA 3.0 · Wikimedia Commons",
      "src": "https://commons.wikimedia.org/wiki/File:Tomb_of_the_First_Emperor_Qin_Shi_Huang_Di%2C_Xi%27an%2C_China_-_panoramio.jpg"
     }
-   ]
+   ],
+   "sky": {
+    "file": "sites/xian/sky.jpg",
+    "sunAz": 245,
+    "sunEl": 10.2
+   }
   },
   {
    "id": "stonehenge",
@@ -886,7 +916,7 @@
    "region": "NORTH AMERICA",
    "lat": 19.6925,
    "lon": -98.84389,
-   "elev": 0,
+   "elev": 2321,
    "glyph": "△",
    "kind": "city of pyramids",
    "age": "c. 100–250 AD",
@@ -941,7 +971,12 @@
      "credit": "Hdlrosa · CC BY-SA 4.0 · Wikimedia Commons",
      "src": "https://commons.wikimedia.org/wiki/File:ZA77_Teotihuac%C3%A1n_edo_de_mex_Herberto_de_la_rosa.jpg"
     }
-   ]
+   ],
+   "sky": {
+    "file": "sites/teotihuacan/sky.jpg",
+    "sunAz": 210,
+    "sunEl": 60
+   }
   },
   {
    "id": "cahokia",
@@ -950,7 +985,7 @@
    "region": "NORTH AMERICA",
    "lat": 38.660667,
    "lon": -90.0620444,
-   "elev": 0,
+   "elev": 148,
    "glyph": "▭",
    "kind": "earthwork city",
    "age": "c. 900–1200 AD",
@@ -1005,7 +1040,12 @@
      "credit": "U.S. National Archives (NARA 7718947) · Public domain · Wikimedia Commons",
      "src": "https://commons.wikimedia.org/wiki/File:Great_River_Road_-_An_Aerial_View_of_Monks_Mound_-_NARA_-_7718947.jpg"
     }
-   ]
+   ],
+   "sky": {
+    "file": "sites/cahokia/sky.jpg",
+    "sunAz": 250,
+    "sunEl": 3.1
+   }
   },
   {
    "id": "hells",
@@ -1014,7 +1054,7 @@
    "region": "NORTH AMERICA",
    "lat": 45.37139,
    "lon": -116.63833,
-   "elev": 0,
+   "elev": 426,
    "glyph": "≈",
    "stage": "hells-canyon.html",
    "kind": "race stage",
@@ -1046,7 +1086,13 @@
      "hmin": 377.0,
      "hmax": 2866.5
     }
-   ]
+   ],
+   "sky": {
+    "file": "sites/hells/sky.jpg",
+    "sunAz": 225,
+    "sunEl": 36
+   },
+   "orbit": 2800
   },
   {
    "id": "sacsayhuaman",
@@ -1104,7 +1150,12 @@
      "credit": "Diego Delso · CC BY-SA 4.0 · Wikimedia Commons",
      "src": "https://commons.wikimedia.org/wiki/File:Sacsayhuam%C3%A1n%2C_Cusco%2C_Per%C3%BA%2C_2015-07-31%2C_DD_27.JPG"
     }
-   ]
+   ],
+   "sky": {
+    "file": "sites/sacsayhuaman/sky.jpg",
+    "sunAz": 330,
+    "sunEl": 55
+   }
   },
   {
    "id": "tiwanaku",
@@ -1168,7 +1219,12 @@
      "credit": "Brattarb · CC BY-SA 3.0 · Wikimedia Commons",
      "src": "https://commons.wikimedia.org/wiki/File:Puma_Punku14.JPG"
     }
-   ]
+   ],
+   "sky": {
+    "file": "sites/tiwanaku/sky.jpg",
+    "sunAz": 255,
+    "sunEl": 1.0
+   }
   },
   {
    "id": "athens",
