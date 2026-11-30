@@ -1,0 +1,170 @@
+{
+ "_about": "THE STRUCTURES — 3D models from Sketchfab placed on the scanned ground of each site, for cockpit.html. Hand-chosen: uid (the Sketchfab model), site, name, lat/lon where it stands, heading (degrees the model's +x axis is turned from east, anticlockwise seen from above; 0 until aligned), span (metres its longest horizontal side becomes), height (metres it stands) or scale (its units to metres), seat ('min': its lowest point on the lowest ground under it; 'centre': on the ground at its centre), lift (metres), replaces (sites.json monument ids it stands in for), maxTris/tex (budget overrides). Filled in by src/sketchfab.mjs (the sketchfab workflow): file, kb, triangles, from, bbox, credit, status, fetched. Only CC0, CC BY and CC BY-SA models are taken.",
+ "budget": {
+  "tris": 60000,
+  "tex": 1024
+ },
+ "models": [
+  {
+   "id": "cape-vab",
+   "site": "cape",
+   "uid": "3b37036c698548a48f727f8c8f21c01b",
+   "name": "Vehicle Assembly Building",
+   "lat": 28.58639,
+   "lon": -80.65139,
+   "heading": 0,
+   "seat": "centre",
+   "span": 218,
+   "status": "wanted"
+  },
+  {
+   "id": "cape-pad39a",
+   "site": "cape",
+   "uid": "61b48e7a6c384e17ae1681c50d8e67b6",
+   "name": "Saturn V on Pad 39A",
+   "lat": 28.60833,
+   "lon": -80.60444,
+   "heading": 0,
+   "seat": "centre",
+   "height": 111,
+   "era": "as on 16 July 1969, Apollo 11",
+   "status": "wanted"
+  },
+  {
+   "id": "giza-khufu",
+   "site": "giza",
+   "uid": "4a251113722f4d969b6cf2ca5f35c502",
+   "name": "Great Pyramid of Khufu",
+   "lat": 29.97917,
+   "lon": 31.13416,
+   "heading": 0,
+   "seat": "min",
+   "span": 230.33,
+   "replaces": [
+    "khufu"
+   ],
+   "status": "wanted"
+  },
+  {
+   "id": "giza-khafre",
+   "site": "giza",
+   "uid": "3417cf251498446a92cc5ee2eea12de5",
+   "name": "Pyramid of Khafre",
+   "lat": 29.97611,
+   "lon": 31.13083,
+   "heading": 0,
+   "seat": "min",
+   "span": 215.25,
+   "replaces": [
+    "khafre"
+   ],
+   "status": "wanted"
+  },
+  {
+   "id": "giza-menkaure",
+   "site": "giza",
+   "uid": "b03835b1723c4395a50d0a8c54861c6b",
+   "name": "Pyramid of Menkaure",
+   "lat": 29.9725,
+   "lon": 31.12833,
+   "heading": 0,
+   "seat": "min",
+   "span": 103.4,
+   "replaces": [
+    "menkaure"
+   ],
+   "status": "wanted"
+  },
+  {
+   "id": "stonehenge-circle",
+   "site": "stonehenge",
+   "uid": "7e7febabef2045a68755cc39c8c7c91f",
+   "name": "Stonehenge",
+   "lat": 51.17889,
+   "lon": -1.82611,
+   "heading": 0,
+   "seat": "min",
+   "span": 110,
+   "replaces": [
+    "stonehenge"
+   ],
+   "status": "wanted"
+  },
+  {
+   "id": "athens-parthenon",
+   "site": "athens",
+   "uid": "d5cc54ccd57a4bdeb3c164a96c677b59",
+   "name": "The Parthenon on the Acropolis",
+   "lat": 37.9715,
+   "lon": 23.7266,
+   "heading": 0,
+   "seat": "min",
+   "span": 300,
+   "tex": 2048,
+   "maxTris": 90000,
+   "status": "wanted"
+  },
+  {
+   "id": "athens-hephaestus",
+   "site": "athens",
+   "uid": "c555606679524519b69e31394fd5299b",
+   "name": "Temple of Hephaestus",
+   "lat": 37.9756167,
+   "lon": 23.7213917,
+   "heading": 0,
+   "seat": "min",
+   "span": 120,
+   "status": "wanted"
+  },
+  {
+   "id": "rome-colosseum",
+   "site": "rome",
+   "uid": "73c497e1f4954da0aaa54bf2918bc3c9",
+   "name": "Colosseum",
+   "lat": 41.8903,
+   "lon": 12.4922,
+   "heading": 0,
+   "seat": "min",
+   "span": 189,
+   "tex": 2048,
+   "status": "wanted"
+  },
+  {
+   "id": "rome-pantheon",
+   "site": "rome",
+   "uid": "074e9fe9154f41169cb2e79f5330e58f",
+   "name": "Pantheon",
+   "lat": 41.8986,
+   "lon": 12.4768,
+   "heading": 0,
+   "seat": "min",
+   "span": 140,
+   "status": "wanted"
+  },
+  {
+   "id": "constantinople-hagia-sophia",
+   "site": "constantinople",
+   "uid": "04b270ff57b34b10a787eadb7081366e",
+   "name": "Hagia Sophia",
+   "lat": 41.00833,
+   "lon": 28.98,
+   "heading": 0,
+   "seat": "min",
+   "scale": 1,
+   "status": "wanted"
+  },
+  {
+   "id": "jerusalem-temple",
+   "site": "jerusalem",
+   "uid": "a7f30ea386d14efc9ed91acd2f4c6e84",
+   "name": "The Temple Mount as Herod rebuilt it (a reconstruction)",
+   "lat": 31.77806,
+   "lon": 35.23583,
+   "heading": 0,
+   "seat": "min",
+   "span": 488,
+   "era": "reconstruction, c. 19 BC – AD 70",
+   "status": "wanted"
+  }
+ ]
+}

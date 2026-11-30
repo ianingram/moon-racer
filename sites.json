@@ -16,9 +16,23 @@
    "line": "Home waters: the chess board floats over the sea off Cape Canaveral, and the Cape Ring race starts here.",
    "brief": [
     "The airship's home waters. Amenti's chess board floats over the sea off Cape Canaveral; the Cape Ring runs from it round Florida and the Bahamas, about 790 km.",
-    "The test flight is flown here, out of the bay and back in through the stern doors."
+    "The test flight is flown here, out of the bay and back in through the stern doors.",
+    "Across the lagoon on Merritt Island stands Launch Complex 39: the Vehicle Assembly Building, finished in 1966, 160 m high, 218 m long and 158 m wide, where the Saturn V, the Space Shuttle and the Space Launch System were stacked; and Pad 39A, from which Apollo 4 flew on 9 November 1967, Apollo 11 on 16 July 1969, the first and last Shuttles (STS-1, 1981; STS-135, 2011), and SpaceX since its lease of 2014."
    ],
-   "sources": [],
+   "sources": [
+    [
+     "Vehicle Assembly Building (Wikipedia)",
+     "https://en.wikipedia.org/wiki/Vehicle_Assembly_Building"
+    ],
+    [
+     "Launch Complex 39A (Wikipedia)",
+     "https://en.wikipedia.org/wiki/Kennedy_Space_Center_Launch_Complex_39A"
+    ],
+    [
+     "Saturn V (Wikipedia)",
+     "https://en.wikipedia.org/wiki/Saturn_V"
+    ]
+   ],
    "ground": [
     {
      "file": "sites/cape/wide.jpg",
@@ -32,14 +46,26 @@
     {
      "file": "sites/cape/near.jpg",
      "bounds": [
-      28.652031,
-      28.343065,
-      -80.639648,
-      -80.288086
+      28.72913,
+      28.420391,
+      -80.81543,
+      -80.463867
      ],
      "height": "sites/cape/near-h.png",
-     "hmin": -14.0,
+     "hmin": -21.2,
      "hmax": 24.5
+    },
+    {
+     "file": "sites/cape/close.jpg",
+     "bounds": [
+      28.671311,
+      28.516969,
+      -80.705566,
+      -80.529785
+     ],
+     "height": "sites/cape/close-h.png",
+     "hmin": -21.5,
+     "hmax": 21.0
     }
    ],
    "photos": [
@@ -49,6 +75,10 @@
      "credit": "NASA/Jamie Peer · Public domain · Wikimedia Commons",
      "src": "https://commons.wikimedia.org/wiki/File:NASA%E2%80%99s_SLS_and_SpaceX%E2%80%99s_Falcon_9_at_Launch_Complex_39A_%26_39B_%28KSC-20220406-PH-JBP01-0001%29.jpg"
     }
+   ],
+   "focus": [
+    28.585,
+    -80.625
    ]
   },
   {
@@ -1127,6 +1157,265 @@
      "title": "Puma Punku, Tiwanaku",
      "credit": "Brattarb · CC BY-SA 3.0 · Wikimedia Commons",
      "src": "https://commons.wikimedia.org/wiki/File:Puma_Punku14.JPG"
+    }
+   ]
+  },
+  {
+   "id": "athens",
+   "name": "ATHENS",
+   "place": "Athens, Greece",
+   "region": "EUROPE",
+   "lat": 37.97167,
+   "lon": 23.72611,
+   "elev": 142,
+   "glyph": "Λ",
+   "kind": "acropolis and classical city",
+   "age": "Parthenon 447–432 BC",
+   "line": "The Acropolis: a citadel on a rock 150 m above the sea, crowned by the Parthenon, with the Agora and the Temple of Hephaestus below.",
+   "brief": [
+    "The Acropolis is an ancient citadel on a rocky outcrop above the city, about 3 hectares across, rising 150 m above sea level. Its buildings were raised under Pericles: the Parthenon, the Propylaia (begun c. 437 BC), the Temple of Athena Nike and the Erechtheion (c. 421–406 BC).",
+    "The Parthenon was begun in 447 BC and substantially completed by 432 BC, designed by Iktinos and Callicrates, its sculpture under the supervision of Phidias. It measures about 69.5 by 30.9 m.",
+    "Below the rock to the north-west, beside the Agora, the Temple of Hephaestus (begun 449 BC, 31.78 by 13.71 m) is among the best-preserved Greek temples standing."
+   ],
+   "sources": [
+    [
+     "Acropolis of Athens (Wikipedia)",
+     "https://en.wikipedia.org/wiki/Acropolis_of_Athens"
+    ],
+    [
+     "Parthenon (Wikipedia)",
+     "https://en.wikipedia.org/wiki/Parthenon"
+    ],
+    [
+     "Temple of Hephaestus (Wikipedia)",
+     "https://en.wikipedia.org/wiki/Temple_of_Hephaestus"
+    ]
+   ],
+   "ground": [
+    {
+     "file": "sites/athens/wide.jpg",
+     "bounds": [
+      38.822591,
+      37.160317,
+      22.5,
+      24.609375
+     ]
+    },
+    {
+     "file": "sites/athens/near.jpg",
+     "bounds": [
+      38.099983,
+      37.822802,
+      23.554688,
+      23.90625
+     ],
+     "height": "sites/athens/near-h.png",
+     "hmin": -4.6,
+     "hmax": 1092.7
+    },
+    {
+     "file": "sites/athens/close.jpg",
+     "bounds": [
+      38.048091,
+      37.909534,
+      23.642578,
+      23.818359
+     ],
+     "height": "sites/athens/close-h.png",
+     "hmin": -4.8,
+     "hmax": 1017.3
+    }
+   ]
+  },
+  {
+   "id": "rome",
+   "name": "ROME",
+   "place": "Rome, Italy",
+   "region": "EUROPE",
+   "lat": 41.8922,
+   "lon": 12.4852,
+   "elev": 22,
+   "glyph": "◎",
+   "kind": "imperial capital",
+   "age": "Forum from c. 600 BC; Colosseum AD 72–80",
+   "line": "The Forum in its valley between the Palatine and Capitoline hills, the Colosseum to the east, the Pantheon to the north-west.",
+   "brief": [
+    "The Roman Forum lies in a small valley between the Palatine and Capitoline hills. It was once a marshy lake; in the 7th century BC the Tarquins drained it with the first works of the Cloaca Maxima, and it was first paved around 600 BC. It became the centre of Roman public life — the Senate House, the basilicas, the temples of Saturn and of Castor and Pollux, the Rostra.",
+    "The Colosseum was begun under Vespasian about AD 72 and completed under Titus in AD 80: 189 by 156 m, its outer wall 48 m high, holding perhaps 50,000 to 80,000 spectators.",
+    "The Pantheon, rebuilt under Hadrian and probably dedicated about AD 126, has a dome 43 m across over its rotunda."
+   ],
+   "sources": [
+    [
+     "Roman Forum (Wikipedia)",
+     "https://en.wikipedia.org/wiki/Roman_Forum"
+    ],
+    [
+     "Colosseum (Wikipedia)",
+     "https://en.wikipedia.org/wiki/Colosseum"
+    ],
+    [
+     "Pantheon, Rome (Wikipedia)",
+     "https://en.wikipedia.org/wiki/Pantheon,_Rome"
+    ]
+   ],
+   "ground": [
+    {
+     "file": "sites/rome/wide.jpg",
+     "bounds": [
+      42.55308,
+      40.979898,
+      11.601562,
+      13.710938
+     ]
+    },
+    {
+     "file": "sites/rome/near.jpg",
+     "bounds": [
+      42.032974,
+      41.771312,
+      12.304688,
+      12.65625
+     ],
+     "height": "sites/rome/near-h.png",
+     "hmin": -4.9,
+     "hmax": 334.5
+    },
+    {
+     "file": "sites/rome/close.jpg",
+     "bounds": [
+      41.95132,
+      41.820455,
+      12.392578,
+      12.568359
+     ],
+     "height": "sites/rome/close-h.png",
+     "hmin": 4.3,
+     "hmax": 144.7
+    }
+   ]
+  },
+  {
+   "id": "constantinople",
+   "name": "CONSTANTINOPLE",
+   "place": "Istanbul, Turkey",
+   "region": "EUROPE",
+   "lat": 41.00833,
+   "lon": 28.98,
+   "elev": 45,
+   "glyph": "◓",
+   "kind": "Byzantine capital",
+   "age": "AD 330; Hagia Sophia 532–537",
+   "line": "New Rome on the Bosporus: Hagia Sophia, and the Theodosian land walls that held for a thousand years.",
+   "brief": [
+    "Constantine the Great inaugurated the rebuilt city as New Rome on 11 May 330.",
+    "Hagia Sophia, the present building, was raised for Justinian I by Isidore of Miletus and Anthemius of Tralles between 532 and 537: 82 by 73 m, its dome about 33 m across. It remained the world's largest church for more than five hundred years. It became a mosque in 1453, a museum in 1935, and a mosque again in 2020.",
+    "The Theodosian land walls, about 5.7 km long, were finished in 413 under Theodosius II and protected the city until the Ottoman conquest on 29 May 1453."
+   ],
+   "sources": [
+    [
+     "Hagia Sophia (Wikipedia)",
+     "https://en.wikipedia.org/wiki/Hagia_Sophia"
+    ],
+    [
+     "Walls of Constantinople (Wikipedia)",
+     "https://en.wikipedia.org/wiki/Walls_of_Constantinople"
+    ]
+   ],
+   "ground": [
+    {
+     "file": "sites/constantinople/wide.jpg",
+     "bounds": [
+      41.771312,
+      40.178873,
+      27.773438,
+      29.882812
+     ]
+    },
+    {
+     "file": "sites/constantinople/near.jpg",
+     "bounds": [
+      41.14557,
+      40.880295,
+      28.78418,
+      29.135742
+     ],
+     "height": "sites/constantinople/near-h.png",
+     "hmin": -3.3,
+     "hmax": 301.6
+    },
+    {
+     "file": "sites/constantinople/close.jpg",
+     "bounds": [
+      41.079351,
+      40.946714,
+      28.894043,
+      29.069824
+     ],
+     "height": "sites/constantinople/close-h.png",
+     "hmin": -4.4,
+     "hmax": 260.3
+    }
+   ]
+  },
+  {
+   "id": "jerusalem",
+   "name": "JERUSALEM",
+   "place": "Jerusalem, the Old City",
+   "region": "NEAR EAST",
+   "lat": 31.77806,
+   "lon": 35.23583,
+   "elev": 740,
+   "glyph": "▣",
+   "kind": "ancient walled city",
+   "age": "Temple platform c. 19 BC; Dome of the Rock 692",
+   "line": "The Old City within Suleiman's walls, and the great platform of the Temple Mount (al-Haram al-Sharif) at its east side.",
+   "brief": [
+    "The Old City covers 0.9 km² inside walls about 4.5 km long, built by the Ottoman sultan Suleiman the Magnificent in 1535–1542; it has been a World Heritage site since 1981. Its core quarters are the Muslim, Christian, Armenian and Jewish quarters.",
+    "The Temple Mount platform covers about 150,000 m²: its walls run 488 m on the west, 470 m on the east, 315 m on the north and 280 m on the south. Herod enlarged it around 19 BC. It is the holiest site in Judaism, where both ancient Temples stood, and the third holiest in Islam; the Dome of the Rock was completed in 692."
+   ],
+   "sources": [
+    [
+     "Old City of Jerusalem (Wikipedia)",
+     "https://en.wikipedia.org/wiki/Old_City_(Jerusalem)"
+    ],
+    [
+     "Temple Mount (Wikipedia)",
+     "https://en.wikipedia.org/wiki/Temple_Mount"
+    ]
+   ],
+   "ground": [
+    {
+     "file": "sites/jerusalem/wide.jpg",
+     "bounds": [
+      32.546813,
+      30.751278,
+      34.101562,
+      36.210938
+     ]
+    },
+    {
+     "file": "sites/jerusalem/near.jpg",
+     "bounds": [
+      31.914868,
+      31.615966,
+      35.068359,
+      35.419922
+     ],
+     "height": "sites/jerusalem/near-h.png",
+     "hmin": -100.0,
+     "hmax": 996.0
+    },
+    {
+     "file": "sites/jerusalem/close.jpg",
+     "bounds": [
+      31.858897,
+      31.709476,
+      35.15625,
+      35.332031
+     ],
+     "height": "sites/jerusalem/close-h.png",
+     "hmin": 148.1,
+     "hmax": 926.0
     }
    ]
   }

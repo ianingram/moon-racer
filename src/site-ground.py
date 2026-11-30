@@ -7,7 +7,8 @@ For every site in sites.json, stitches two pictures of the ground from the Senti
 (the 2016 layer: CC BY 4.0, contains modified Copernicus Sentinel data 2016):
   sites/<id>/wide.jpg   zoom 10, 6 x 6 tiles (1536 px, about 230 km across at the equator)
   sites/<id>/near.jpg   zoom 13, 8 x 8 tiles (2048 px, about 39 km across at the equator)
-  sites/<id>/close.jpg  zoom 14, 8 x 8 tiles (2048 px, about 20 km) — only for sites with a full briefing ("ready")
+  sites/<id>/close.jpg  zoom 14, 8 x 8 tiles (2048 px, about 20 km) — for sites with a full briefing ("ready") or 3D structures (models.json)
+(near and close centred on the site's 'focus' [lat, lon] when it has one — the Cape's is on Launch Complex 39)
 and writes their bounds [north, south, west, east] into the site's "ground" in sites.json. The cockpit lays them
 under the airship, wide first, near on top, over the Blue Marble everywhere else.
 
@@ -39,8 +40,9 @@ def fetch(z, x, y):
 
 def build(site):
     out = []; os.makedirs(os.path.join(ROOT, 'sites', site['id']), exist_ok=True)
-    for name, z, n, q in LAYERS + ([('close', 14, 8, 80)] if site.get('ready') else []):
-        fx, fy = tile_xy(site['lat'], site['lon'], z); x0 = int(round(fx - n / 2)); y0 = int(round(fy - n / 2))
+    for name, z, n, q in LAYERS + ([('close', 14, 8, 80)] if site.get('ready') or site['id'] in MODEL_SITES else []):
+        clat, clon = site.get('focus', [site['lat'], site['lon']]) if name != 'wide' else (site['lat'], site['lon'])   # near and close centre on the site's focus if it has one
+        fx, fy = tile_xy(clat, clon, z); x0 = int(round(fx - n / 2)); y0 = int(round(fy - n / 2))
         im = Image.new('RGB', (256 * n, 256 * n))
         for j in range(n):
             for i in range(n): im.paste(fetch(z, x0 + i, y0 + j), (256 * i, 256 * j))
@@ -51,6 +53,9 @@ def build(site):
     return out
 
 data = json.load(open(os.path.join(ROOT, 'sites.json')))
+# sites with 3D structures (models.json) get the close layer too, so the structures stand on fine ground
+try: MODEL_SITES = {m['site'] for m in json.load(open(os.path.join(ROOT, 'models.json')))['models']}
+except FileNotFoundError: MODEL_SITES = set()
 want = sys.argv[1:]
 for s in data['sites']:
     if want and s['id'] not in want: continue

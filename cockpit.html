@@ -28,11 +28,15 @@
    back (the autopilot holds the height you left her at).
    Keys: H helm, V voices, N sound, G glow, Esc close; drag to look.
    ==========================================================================
-  THE TOUR (30 Nov): the atlas is sites.json (13 places, shared with briefing.html). The Earth below is a real
+  THE TOUR (30 Nov): the atlas is sites.json (17 places, shared with briefing.html). The Earth below is a real
   globe: NASA Blue Marble far out, Sentinel-2 cloudless by EOX (2016, CC BY 4.0) at each site in three layers
   (sites/<id>/wide|near|close.jpg, baked by src/site-ground.py), Giza's monuments at true size. C / ⌖ SET COURSE
   flies the great circle with time compressed (up to ×600), then orbits the site and opens its briefing
   (B). ?site=<id> starts circling a site; ?course=<id> sets course on arrival (the briefing room's FLY THERE).
+  THE SCANNED GROUND AND THE STRUCTURES (30 Nov): near and close layers with a height map (sites/<id>/*-h.png,
+  src/site-height.py) are shaped to the real ground; 3D structures from Sketchfab (models.json, fetched and slimmed
+  by the sketchfab workflow into models/<site>/*.glb, CC licences, every author credited) stand on it at true size.
+  Athens, Rome, Constantinople and Jerusalem join the atlas (17 places). Below the keel, Z zooms (×1, ×3, ×8).
 -->
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Moon Racer — The Cockpit</title>
@@ -102,6 +106,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 /* ==== the renderer: as the briefing room (ACES, sRGB, a room environment for the metal, bloom on G) */
@@ -964,7 +969,8 @@ function buildDeck() {
 }
 /* ---- outside: the sky, the haze on the horizon, the Earth below (the Cape: Sentinel-2 cloudless by EOX, CC BY 4.0,
    Copernicus data 2016), two decks of cloud drifting under her, and her own white nose under the sill */
-const OUT = { clouds: [], earth: null, ground: new THREE.Group() };   // ground: the Earth and the clouds, turned and slid under her as she flies
+const OUT = { clouds: [], earth: null, ground: new THREE.Group(), credit: null, creditKey: '' };
+const GROUND_CREDIT = 'Below: Sentinel-2 cloudless by EOX (Copernicus data 2016)';   // ground: the Earth and the clouds, turned and slid under her as she flies
 function buildOutside() {
   scene.fog = new THREE.Fog(0xb9cde0, 3000, 26000); scene.add(OUT.ground);
   { const g = new THREE.SphereGeometry(30000, 48, 24), col = [], p = g.attributes.position, a = new THREE.Color(0x2c5a9c), h = new THREE.Color(0xc4d6e6), lo = new THREE.Color(0x9cb3c6);
@@ -992,7 +998,7 @@ function buildOutside() {
     /* a gold line down her spine */
     const pts = []; for (let i = 0; i <= 24; i++) { const a = i / 24 * Math.PI / 2; pts.push(new THREE.Vector3(0, -1.95 + 1.85 * Math.cos(a) + .01, -2 - 13 * Math.sin(a))); }
     mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, .03, 6, false), glowMat(0xd4af50, 1.2), deck); }
-  const cr = document.createElement('div'); cr.textContent = 'Below: Sentinel-2 cloudless by EOX (Copernicus data 2016)';
+  const cr = document.createElement('div'); cr.textContent = GROUND_CREDIT; OUT.credit = cr;
   cr.style.cssText = 'position:fixed;left:12px;bottom:4px;font:9px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;color:rgba(242,239,230,.35);pointer-events:none;z-index:3'; document.body.appendChild(cr);
 }
 
@@ -1020,6 +1026,8 @@ function buildGlobe() {
 }
 /* metres east and south of her (the ground group's frame before it is turned) for a latitude and longitude */
 function localXZ(lat, lon) { let dl = lon - HELM.lon; dl -= 360 * Math.round(dl / 360); return [dl * M_LON * Math.cos(HELM.lat * D2R), -(lat - HELM.lat) * M_LAT]; }
+/* where she flies to and circles at a site: its focus if it has one (the Cape's is Launch Complex 39), else the site */
+const aim = site => site.focus || [site.lat, site.lon];
 function gcDist(a1, o1, a2, o2) { const p1 = a1 * D2R, p2 = a2 * D2R, dp = p2 - p1, dl = (o2 - o1) * D2R;
   const h = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2; return 2 * R_EARTH * Math.asin(Math.min(1, Math.sqrt(h))); }
 function gcBearing(a1, o1, a2, o2) { const p1 = a1 * D2R, p2 = a2 * D2R, dl = (o2 - o1) * D2R;
@@ -1040,9 +1048,13 @@ function siteLayers(site) {
     const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, alphaMap: EDGE, opacity: 0 });
     const mesh_ = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); mesh_.rotation.x = -Math.PI / 2; mesh_.renderOrder = -9 + i; mesh_.visible = false; OUT.ground.add(mesh_);
     loadTex(g.file, t => { t.anisotropy = 8; m.map = t; m.needsUpdate = true; m.userData.ready = true; });
-    site._layers.push({ mesh: mesh_, m, lat, lon: (W + E) / 2, y: 1 + i });
+    const L = { mesh: mesh_, m, g, lat, lon: (W + E) / 2, y: 1 + i }; site._layers.push(L);
+    if (g.height) loadHeight(g.height).then(H => { L.H = H; shapeLayer(L, site); site._seatAgain = true; })
+      .catch(e => console.log('[moon-racer] ' + e.message));
   });
-  for (const mo of site.monuments || []) site._layers.push({ monument: buildMonument(mo), lat: mo.lat, lon: mo.lon });
+  for (const mo of site.monuments || []) { const M = buildMonument(mo); afterGround(M); site._layers.push({ monument: M, y0: M.position.y, lat: mo.lat, lon: mo.lon, id: mo.id }); }
+  for (const e of site._models || []) { const grp = new THREE.Group(); grp.visible = false; OUT.ground.add(grp);
+    site._layers.push({ model: e, group: grp, lat: e.lat, lon: e.lon }); }
   return site._layers;
 }
 const STONE = new THREE.MeshStandardMaterial({ color: 0xbfa274, roughness: .85, metalness: 0 });
@@ -1076,6 +1088,110 @@ function buildMonument(mo) {
   }
   return g;
 }
+/* ==== THE SCANNED GROUND (30 Nov). A layer with a height map (sites/<id>/near-h.png, close-h.png from
+   src/site-height.py — AWS Terrain Tiles, red = high byte and green = low byte of metres + 100, the stage packs' own
+   encoding) is rebuilt as a grid shaped to the real ground, its picture laid on it in Web Mercator as the tiles were
+   cut. Heights are metres above the sea; the grid stands at (height − the site's elev), because the ground group is
+   already dropped to the site's elev. The ground writes no depth (the camera's near plane is 5 cm, for the deck, so
+   depth at kilometres is coarse); instead each grid keeps four index orders and draws its far rows first for the way
+   the camera faces — a painter's sort that is right for a height field seen from above. */
+const HMAP = {};
+function loadHeight(file) {
+  return HMAP[file] || (HMAP[file] = (async () => {
+    let blob = null;
+    for (const u of [file, LIVE + file]) { try { const r = await fetch(u); if (r.ok) { blob = await r.blob(); break; } } catch (e) {} }
+    if (!blob) throw new Error('could not load ' + file);
+    let img; try { img = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); }
+    catch (e) { img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(blob); }); }
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height).data, a = new Float32Array(c.width * c.height);
+    for (let i = 0; i < a.length; i++) a[i] = d[i * 4] * 256 + d[i * 4 + 1] - 100;
+    return { w: c.width, h: c.height, a };
+  })());
+}
+const mercY = lat => Math.log(Math.tan(Math.PI / 4 + lat * D2R / 2));
+/* where a place falls in a layer's picture: u across (linear in longitude), v up (linear in Mercator y), 0..1 */
+function layerUV(g, lat, lon) { const [N, S, W, E] = g.bounds; return [(lon - W) / (E - W), (mercY(lat) - mercY(S)) / (mercY(N) - mercY(S))]; }
+function sampleH(H, u, v) {
+  const x = Math.max(0, Math.min(H.w - 1.001, u * H.w - .5)), y = Math.max(0, Math.min(H.h - 1.001, (1 - v) * H.h - .5));
+  const i = x | 0, j = y | 0, fx = x - i, fy = y - j, a = H.a, w = H.w;
+  return (a[j * w + i] * (1 - fx) + a[j * w + i + 1] * fx) * (1 - fy) + (a[(j + 1) * w + i] * (1 - fx) + a[(j + 1) * w + i + 1] * fx) * fy;
+}
+/* the ground's height above the sea at a place, from the finest scanned layer that covers it (null until one has) */
+function groundAt(site, lat, lon) {
+  const Ls = site._layers || []; for (let k = Ls.length - 1; k >= 0; k--) { const L = Ls[k]; if (!L.H) continue;
+    const [u, v] = layerUV(L.g, lat, lon); if (u > .01 && u < .99 && v > .01 && v < .99) return sampleH(L.H, u, v); }
+  return null;
+}
+/* the lowest ground within r metres of a place (a ring of samples and the middle) */
+function groundMin(site, lat, lon, r) {
+  let lo = groundAt(site, lat, lon); if (lo === null) return null;
+  for (const f of [.35, .7, 1]) for (let a = 0; a < 12; a++) { const q = a / 12 * Math.PI * 2;
+    const h = groundAt(site, lat + Math.sin(q) * r * f / M_LAT, lon + Math.cos(q) * r * f / (M_LON * Math.cos(lat * D2R))); if (h !== null) lo = Math.min(lo, h); }
+  return lo;
+}
+const TERRAIN = [];
+function shapeLayer(L, site) {
+  const g = L.g, H = L.H, [N, S, W, E] = g.bounds, seg = /close/.test(g.file) ? 192 : 144, n = seg + 1;
+  const lat0 = (N + S) / 2, lon0 = (W + E) / 2, cx = M_LON * Math.cos(lat0 * D2R), base = site.elev || 0;
+  const pos = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const lat = N - (N - S) * j / seg, lon = W + (E - W) * i / seg, k = j * n + i, [u, v] = layerUV(g, lat, lon);
+    pos[k * 3] = (lon - lon0) * cx; pos[k * 3 + 1] = sampleH(H, u, v) - base; pos[k * 3 + 2] = (lat0 - lat) * M_LAT; uv[k * 2] = u; uv[k * 2 + 1] = v;
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  /* far rows first: facing north (−z) the north rows (small j) are farthest, and so on round the compass */
+  const order = { n: (a, b) => [a, b], s: (a, b) => [seg - 1 - a, b], e: (a, b) => [b, seg - 1 - a], w: (a, b) => [b, a] }, idx = {};
+  for (const key in order) { const ix = new Uint16Array(seg * seg * 6); let p = 0;
+    for (let a = 0; a < seg; a++) for (let b = 0; b < seg; b++) { const [j, i] = order[key](a, b), k = j * n + i;
+      ix[p++] = k; ix[p++] = k + n; ix[p++] = k + 1; ix[p++] = k + 1; ix[p++] = k + n; ix[p++] = k + n + 1; }
+    idx[key] = new THREE.BufferAttribute(ix, 1); }
+  geo.setIndex(idx.n); geo.computeBoundingSphere();
+  const old = L.mesh.geometry; L.mesh.geometry = geo; old.dispose(); L.mesh.rotation.x = 0; L.y = 0; L.idx = idx; L.ord = 'n'; TERRAIN.push(L);
+  console.log('[moon-racer] ground scanned: ' + g.height + ' (' + n + '×' + n + ', ' + Math.round(g.hmin ?? 0) + '–' + Math.round(g.hmax ?? 0) + ' m)');
+}
+const VD = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+function orderTerrain() {
+  if (!TERRAIN.length) return;
+  camera.getWorldDirection(VD); VD.applyAxisAngle(UP, -OUT.ground.rotation.y);
+  const key = Math.abs(VD.x) > Math.abs(VD.z) ? (VD.x > 0 ? 'e' : 'w') : (VD.z < 0 ? 'n' : 's');
+  for (const L of TERRAIN) if (L.mesh.visible && L.ord !== key) { L.ord = key; L.mesh.geometry.setIndex(L.idx[key]); }
+}
+
+/* ==== THE STRUCTURES (30 Nov). 3D models from Sketchfab, listed in models.json and fetched, licence-checked, slimmed
+   and credited by src/sketchfab.mjs (the sketchfab workflow) into models/<site>/<id>.glb, packed with meshopt. Each is
+   loaded when she comes within 60 km of its site, centred on its own footprint, scaled to its true size (span: metres
+   across its longest side; or scale), turned by its heading, and seated on the scanned ground: 'min' sets its lowest
+   point on the lowest ground under it (scans carry their own ground), 'centre' on the ground at its middle. A model
+   stands in for the primitive monuments it 'replaces'. The authors are named on screen and in the briefing (B). */
+const GLTF = new GLTFLoader(); GLTF.setMeshoptDecoder(MeshoptDecoder); GLTF.setCrossOrigin('anonymous');
+function loadModel(L, site) {
+  const e = L.model; L.asked = true;
+  const done = gl => { const s = gl.scene, box = new THREE.Box3().setFromObject(s), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+    const k = e.scale || (e.span ? e.span / Math.max(size.x, size.z, 1e-6) : e.height ? e.height / Math.max(size.y, 1e-6) : 1), inner = new THREE.Group();
+    s.position.set(-c.x, -box.min.y, -c.z); inner.add(s); inner.scale.setScalar(k); inner.rotation.y = (e.heading || 0) * D2R; L.group.add(inner);
+    s.traverse(o => { if (o.isMesh && o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { m.fog = true; if (m.map) m.map.anisotropy = 4; }); } });
+    afterGround(s); L.foot = Math.hypot(size.x, size.z) * k / 2; L.ready = true; L.seated = false;
+    for (const id of e.replaces || []) site._layers.forEach(M => { if (M.monument && M.id === id) M.replaced = true; });
+    console.log('[moon-racer] structure: ' + e.id + ' (' + (e.triangles || '?') + ' triangles, ' + Math.round(size.x * k) + ' × ' + Math.round(size.z * k) + ' × ' + Math.round(size.y * k) + ' m)'); };
+  GLTF.load(e.file, done, undefined, () => GLTF.load(LIVE + e.file, done, undefined, () => console.log('[moon-racer] could not load ' + e.file)));
+}
+/* The ground is drawn in the transparent pass (its soft edges), writing no depth. Anything standing on it must be drawn
+   after it, or the ground paints over its foot: so structures and monuments join that pass at renderOrder 1, still
+   writing depth among themselves (fully opaque; the flag only moves them in the queue). */
+function afterGround(root) { root.traverse(o => { if (o.isMesh) { o.renderOrder = 1; (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m && m.opacity >= 1 && !m.transparent) { m.transparent = true; m.depthWrite = true; } }); } }); }
+function seatModel(site, L) {
+  const e = L.model; let h = e.seat === 'centre' ? groundAt(site, e.lat, e.lon) : groundMin(site, e.lat, e.lon, L.foot * .8);
+  if (h === null) { if (site._layers.some(G => G.g && G.g.height && !G.H)) return; h = site.elev || 0; }   // off every scan: on the site's level L.group.position.y = h - (site.elev || 0) + (e.lift || 0); L.seated = true;
+}
+/* the primitive monuments of a site stand on one level: the lowest scanned ground within 150 m of the site's middle */
+function siteDatum(site) { const h = groundMin(site, ...aim(site), 150); return h === null ? null : h - (site.elev || 0); }
+function creditLine() {
+  const shown = []; for (const site of SITES) if (site._layers && site._d < 80000) for (const L of site._layers) if (L.model && L.ready && L.group.visible) shown.push(L.model);
+  const key = shown.map(e => e.id).join(); if (key === OUT.creditKey || !OUT.credit) return; OUT.creditKey = key;
+  OUT.credit.textContent = GROUND_CREDIT + (shown.length ? ' · 3D (Sketchfab): ' + shown.map(e => '“' + e.credit.title + '” by ' + e.credit.author + ' (' + e.credit.licence + ')').join(', ') : '');
+}
 function stepGlobe() {
   const G = OUT.ground; let elev = 0, best = 1e12;
   /* the Blue Marble, slid so the right place is under her */
@@ -1085,13 +1201,18 @@ function stepGlobe() {
     const d = gcDist(HELM.lat, HELM.lon, site.lat, site.lon); site._d = d;
     if (d < 250000) { const k = Math.max(0, Math.min(1, (250000 - d) / 150000)); if (d < best) { best = d; elev = (site.elev || 0) * k; } }
     const near = d < 700000;
-    if (!near && site._layers) { for (const L of site._layers) { if (L.mesh) L.mesh.visible = false; if (L.monument) L.monument.visible = false; } continue; }
+    if (!near && site._layers) { for (const L of site._layers) { if (L.mesh) L.mesh.visible = false; if (L.monument) L.monument.visible = false; if (L.group) L.group.visible = false; } continue; }
     if (!near) continue;
-    for (const L of siteLayers(site)) { const [x, z] = localXZ(L.lat, L.lon);
+    const Ls = siteLayers(site);
+    if (site._seatAgain) { site._seatAgain = false; const dt_ = siteDatum(site); if (dt_ !== null) site._datum = dt_; Ls.forEach(L => { if (L.model) L.seated = false; }); }
+    for (const L of Ls) { const [x, z] = localXZ(L.lat, L.lon);
       if (L.mesh) { L.mesh.position.set(x, L.y, z); L.mesh.visible = true; L.m.opacity = L.m.userData.ready ? Math.min(1, L.m.opacity + .02) : 0; }
-      if (L.monument) { L.monument.position.x = x; L.monument.position.z = z; L.monument.visible = d < 80000; } }
+      if (L.monument) { L.monument.position.set(x, L.y0 + (site._datum || 0), z); L.monument.visible = d < 80000 && !L.replaced; }
+      if (L.model) { if (!L.asked && d < 60000) loadModel(L, site); if (L.ready && !L.seated) seatModel(site, L);
+        L.group.position.x = x; L.group.position.z = z; L.group.visible = L.ready && d < 80000; } }
   }
   GLOBE.elev = elev; G.position.y = elev - HELM.h; G.rotation.y = HELM.psi;
+  orderTerrain(); creditLine();
 }
 
 /* ==== the flight. The airship flies from her own state — where she is, her height, heading, speed and throttle —
@@ -1106,13 +1227,13 @@ const V_MAX = 250, H_MIN = 150, H_MAX = 12000, WARP_MAX = 600, CRUISE = 11000;
 function stepSim(dt) {
   const t = (SIM.t += dt), K = HELM.keys;
   let turnIn = 0, climbIn = 0, thrWant = .45;
-  const T = HELM.target, dT = T ? gcDist(HELM.lat, HELM.lon, T.lat, T.lon) : 0; SIM.dist = dT;
+  const T = HELM.target, [Tla, Tlo] = T ? aim(T) : [0, 0], dT = T ? gcDist(HELM.lat, HELM.lon, Tla, Tlo) : 0; SIM.dist = dT;
   if (HELM.on) {
     if (K.e) HELM.thr = Math.min(1, HELM.thr + dt * .35); if (K.q) HELM.thr = Math.max(0, HELM.thr - dt * .35);
     turnIn = (K.right ? 1 : 0) - (K.left ? 1 : 0); climbIn = (K.up ? 1 : 0) - (K.down ? 1 : 0);
   } else if (HELM.mode === 'course' && T) {
     /* steer onto the great circle; climb to cruise; warp while established; slow and descend over the last 150 km */
-    const brg = gcBearing(HELM.lat, HELM.lon, T.lat, T.lon); let off = brg - HELM.psi; off = Math.atan2(Math.sin(off), Math.cos(off));
+    const brg = gcBearing(HELM.lat, HELM.lon, Tla, Tlo); let off = brg - HELM.psi; off = Math.atan2(Math.sin(off), Math.cos(off));
     turnIn = Math.max(-1, Math.min(1, off * 3));
     /* her height follows the distance: cruise far out, down to 1,500 m over the site; the clock runs fast once she is
        on her heading, slowing as the distance closes (about fifteen seconds of flight from wherever she is) */
@@ -1123,7 +1244,7 @@ function stepSim(dt) {
     if (dT < 7000) { HELM.mode = 'orbit'; HELM.warp = 1; arrive(T); }
   } else if (HELM.mode === 'orbit' && T) {
     /* circle the site 4 km out, clockwise, 1,500 m over it */
-    const brg = gcBearing(HELM.lat, HELM.lon, T.lat, T.lon), r = dT, want = brg - Math.PI / 2 + Math.max(-.7, Math.min(.7, (r - 4000) / 2500));
+    const brg = gcBearing(HELM.lat, HELM.lon, Tla, Tlo), r = dT, want = brg - Math.PI / 2 + Math.max(-.7, Math.min(.7, (r - 4000) / 2500));
     let off = want - HELM.psi; off = Math.atan2(Math.sin(off), Math.cos(off)); turnIn = Math.max(-1, Math.min(1, off * 2.5));
     climbIn = Math.max(-1, Math.min(1, ((T.elev || 0) + 1500 - HELM.h) / 300)); thrWant = .25;
   } else {                                                   /* hold: the height she has, a slow wander */
@@ -1165,7 +1286,7 @@ function arrive(site) {
   try { localStorage.setItem('moonracer.at', site.id); } catch (e) {}
 }
 function placeAt(site) {   /* start circling a site at once (?site=giza) */
-  HELM.lat = site.lat - 4000 / M_LAT; HELM.lon = site.lon; HELM.h = (site.elev || 0) + 1500; HELM.hold = HELM.h; HELM.psi = Math.PI / 2;
+  const [fla, flo] = aim(site); HELM.lat = fla - 4000 / M_LAT; HELM.lon = flo; HELM.h = (site.elev || 0) + 1500; HELM.hold = HELM.h; HELM.psi = Math.PI / 2;
   HELM.target = site; HELM.mode = 'orbit'; site._arrived = false; setTimeout(() => arrive(site), 2500);
 }
 function crewSay(who, text) {
@@ -1173,7 +1294,10 @@ function crewSay(who, text) {
   if (O) speakText(text, O.voice, () => { O.speaking = true; }, () => { O.speaking = false; }); else speakText(text, { sex: 'guide', k: 0 });
 }
 async function loadSites() {
-  try { const j = await loadJSON('sites.json'); SITES.push(...(j.sites || [])); SITES.forEach(s => SITE_BY[s.id] = s); console.log('[moon-racer] tour: ' + SITES.length + ' sites');
+  try { const [j, mj] = await Promise.all([loadJSON('sites.json'), loadJSON('models.json').catch(() => ({ models: [] }))]);
+    SITES.push(...(j.sites || [])); SITES.forEach(s => SITE_BY[s.id] = s); console.log('[moon-racer] tour: ' + SITES.length + ' sites');
+    for (const e of mj.models || []) { const s = SITE_BY[e.site]; if (!s) continue; (s._wanted ||= []).push(e); if (e.status === 'ok' && e.file && e.credit) (s._models ||= []).push(e); }
+    console.log('[moon-racer] structures: ' + (mj.models || []).filter(e => e.status === 'ok').length + ' of ' + (mj.models || []).length + ' fetched');
     const q = new URLSearchParams(location.search), sq = SITE_BY[q.get('site')];
     if (sq) placeAt(sq); else { const st = SITE_BY[j.start]; if (st) { HELM.lat = st.lat; HELM.lon = st.lon; } }
     const cq = SITE_BY[q.get('course')];                       /* ?course=<id>: from the briefing room's FLY THERE */
@@ -1470,6 +1594,7 @@ const PANEL_WORDS = {
 /* ==== walking about the deck: to a view along a short curve, the look turning with you */
 const cam = { pos: new THREE.Vector3(0, 1.72, 2.1), look: new THREE.Vector3(0, 1.45, -6), walk: null, yaw: 0, pitch: 0 };
 let at = 'deck';
+const KEEL_ZOOM = [1, 3, 8]; let keelZoom = 0;   /* below the keel, Z steps the camera in */
 function goView(id, then) {
   const v = VIEWS[id], was = at; at = id; const to = new THREE.Vector3(...v.pos), look = new THREE.Vector3(...v.look);
   if (id === 'below' || was === 'below') {   /* the keel camera: a cut, not a walk */
@@ -1486,7 +1611,8 @@ function stepCam(dt) {
     if (w.t >= 1) { cam.walk = null; w.then && w.then(); } }
   if (!drag && !cam.walk) { cam.yaw *= 1 - Math.min(1, dt * .2); cam.pitch *= 1 - Math.min(1, dt * .2); }
   if (at === 'below' && HELM.target && HELM.target._d < 60000) {   /* the keel camera keeps the site in frame */
-    const [x, z] = localXZ(HELM.target.lat, HELM.target.lon); OUT.ground.updateMatrixWorld(); cam.look.copy(OUT.ground.localToWorld(new THREE.Vector3(x, 40, z))); }
+    const [x, z] = localXZ(...aim(HELM.target)); OUT.ground.updateMatrixWorld(); cam.look.copy(OUT.ground.localToWorld(new THREE.Vector3(x, 40 + (HELM.target._datum || 0), z))); }
+  { const fov = at === 'below' ? 58 / KEEL_ZOOM[keelZoom] : 58; if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); } }
   camera.position.copy(cam.pos);
   const d = cam.look.clone().sub(cam.pos), r = d.length(); let yaw = Math.atan2(d.x, d.z), pit = Math.asin(d.y / r);
   yaw += cam.yaw; pit = Math.max(-1.3, Math.min(1.3, pit + cam.pitch));
@@ -1688,7 +1814,12 @@ function panelSite(st) {
   row.appendChild(btn('⌖ ANOTHER PLACE', panelCourse));
   pBody.appendChild(row);
   if (st.sources && st.sources.length) { pBody.appendChild(el('h3', {}, 'SOURCES')); st.sources.forEach(([t, u]) => pBody.appendChild(el('p', { style: 'margin:0 0 4px;font-size:10.5px' }, '<a href="' + u + '" target="_blank" rel="noopener" style="color:#d4af50">' + esc(t) + '</a>'))); }
-  pBody.appendChild(el('p', { style: 'color:#9fb3c2;font-size:10px;margin-top:10px' }, 'The ground: Sentinel-2 cloudless by EOX (Copernicus data 2016), CC BY 4.0 · the Earth: NASA Blue Marble.'));
+  if (st._wanted && st._wanted.length) { pBody.appendChild(el('h3', {}, 'THE STRUCTURES'));
+    for (const e of st._wanted) { const c = e.credit;
+      pBody.appendChild(el('p', { style: 'margin:0 0 6px;font-size:10.5px' }, e.status === 'ok' && c
+        ? esc(e.name) + (e.era ? ' <span style="color:#9fb3c2">(' + esc(e.era) + ')</span>' : '') + '<br>“<a href="' + c.url + '" target="_blank" rel="noopener" style="color:#d4af50">' + esc(c.title) + '</a>” by <a href="' + (c.authorUrl || c.url) + '" target="_blank" rel="noopener" style="color:#d4af50">' + esc(c.author) + '</a> · ' + (c.licenceUrl ? '<a href="' + c.licenceUrl + '" target="_blank" rel="noopener" style="color:#d4af50">' + esc(c.licence) + '</a>' : esc(c.licence)) + ' · simplified for Moon Racer'
+        : esc(e.name) + ' <span style="color:#9fb3c2">— ' + (/^refused|^failed/.test(e.status || '') ? esc(e.status) : 'on order from Sketchfab') + '</span>')); } }
+  pBody.appendChild(el('p', { style: 'color:#9fb3c2;font-size:10px;margin-top:10px' }, 'The ground: Sentinel-2 cloudless by EOX (Copernicus data 2016), CC BY 4.0; its shape from AWS Terrain Tiles (SRTM and others) · the Earth: NASA Blue Marble.'));
 }
 
 /* ==== the bar, the hint, the line at the bottom, keys */
@@ -1696,7 +1827,7 @@ const bar = document.getElementById('bar'), whereEl = document.getElementById('w
 function setWhere(s) { whereEl.textContent = 'THE COCKPIT · ' + s; }
 function refreshBar() {
   bar.innerHTML = '';
-  document.getElementById('hint').innerHTML = (HELM.on ? 'YOUR HELM · E/Q THROTTLE · ← → TURN · ↑ ↓ CLIMB / DIVE · H HAND BACK' : 'CLICK THE CREW, A PANEL OR THE GLASS · C SET COURSE · L LOOK BELOW · H TAKE THE HELM · DRAG TO LOOK') + '<br>V VOICES ' + (VOICE.on ? 'ON' : 'OFF') + ' · N SOUND ' + (SND.on ? 'ON' : 'OFF') + ' · G GLOW · ESC CLOSE';
+  document.getElementById('hint').innerHTML = (HELM.on ? 'YOUR HELM · E/Q THROTTLE · ← → TURN · ↑ ↓ CLIMB / DIVE · H HAND BACK' : (at === 'below' ? 'BELOW THE KEEL · Z ZOOM ×' + KEEL_ZOOM[keelZoom] + ' · L THE VIEW AHEAD · B THE BRIEFING · DRAG TO LOOK' : 'CLICK THE CREW, A PANEL OR THE GLASS · C SET COURSE · L LOOK BELOW · H TAKE THE HELM · DRAG TO LOOK')) + '<br>V VOICES ' + (VOICE.on ? 'ON' : 'OFF') + ' · N SOUND ' + (SND.on ? 'ON' : 'OFF') + ' · G GLOW · ESC CLOSE';
   for (const [id, label, fn] of [['deck', '◉ THE DECK', () => goView('deck', panelDeck)], ['view', '✈ THE VIEW', () => goView('view', panelView)], ['below', '⬇ BELOW', () => goView('below', null)], ['pilot', 'PILOT', () => goCrew('pilot')],
     ['copilot', 'CO-PILOT', () => goCrew('copilot')], ['engineer', 'ENGINEER', () => goCrew('engineer')]]) bar.appendChild(btn(label, fn, at === id ? 'on' : ''));
   bar.appendChild(btn('⌖ SET COURSE', panelCourse));
@@ -1716,6 +1847,7 @@ addEventListener('keydown', e => {
   if (e.key === 'h' || e.key === 'H') { HELM.on ? handBack() : takeHelm(); return; }
   if (e.key === 'c' || e.key === 'C') { panelCourse(); return; }
   if (e.key === 'l' || e.key === 'L') { goView(at === 'below' ? 'view' : 'below', null); return; }
+  if ((e.key === 'z' || e.key === 'Z') && at === 'below') { keelZoom = (keelZoom + 1) % KEEL_ZOOM.length; say('Keel camera ×' + KEEL_ZOOM[keelZoom] + '.', 2); refreshBar(); return; }
   if ((e.key === 'b' || e.key === 'B') && HELM.target) { panelSite(HELM.target); return; }
   if (e.key === 'Escape') { closePanel(); stopSpeech(); return; }
   if (e.key === 'g' || e.key === 'G') { glowOn = !glowOn; try { localStorage.setItem('moonracer.glow', glowOn ? 'on' : 'off'); } catch (err) {} }
