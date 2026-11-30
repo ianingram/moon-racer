@@ -1,0 +1,732 @@
+{
+ "_about": "THE TOUR — the places the Amenti Studios airship flies to, for cockpit.html (SET COURSE) and briefing.html (the map table). One entry per site: where it is (lat, lon in degrees; elev the ground's height in metres), what it is, and a briefing. 'ground' lists the pictures laid under her near the site (Sentinel-2 cloudless by EOX, made by src/site-ground.py), each with its bounds [north, south, west, east]. 'ready': the briefing is full (photographs, plan, monuments); otherwise the site is charted (facts, ground) and its full briefing is to come. Facts are from the sources named in each entry; coordinates from Wikipedia unless noted.",
+ "start": "cape",
+ "sites": [
+  {
+   "id": "cape",
+   "name": "THE CAPE",
+   "place": "Cape Canaveral, Florida, USA",
+   "region": "NORTH AMERICA",
+   "lat": 28.5,
+   "lon": -80.45,
+   "elev": 0,
+   "glyph": "◎",
+   "kind": "home waters",
+   "age": "—",
+   "line": "Home waters: the chess board floats over the sea off Cape Canaveral, and the Cape Ring race starts here.",
+   "brief": [
+    "The airship's home waters. Amenti's chess board floats over the sea off Cape Canaveral; the Cape Ring runs from it round Florida and the Bahamas, about 790 km.",
+    "The test flight is flown here, out of the bay and back in through the stern doors."
+   ],
+   "sources": [],
+   "ground": [
+    {
+     "file": "sites/cape/wide.jpg",
+     "bounds": [
+      29.53523,
+      27.683528,
+      -81.5625,
+      -79.453125
+     ]
+    },
+    {
+     "file": "sites/cape/near.jpg",
+     "bounds": [
+      28.652031,
+      28.343065,
+      -80.639648,
+      -80.288086
+     ]
+    }
+   ]
+  },
+  {
+   "id": "giza",
+   "name": "GIZA",
+   "place": "Giza, Egypt",
+   "region": "AFRICA",
+   "lat": 29.97917,
+   "lon": 31.13417,
+   "elev": 66,
+   "glyph": "▲",
+   "ready": true,
+   "kind": "pyramid complex",
+   "age": "c. 2600–2500 BC",
+   "line": "The Great Pyramid of Khufu, the pyramids of Khafre and Menkaure, and the Sphinx, on the west bank of the Nile. Home.",
+   "brief": [
+    "The Giza plateau, on the west bank of the Nile at the edge of modern Cairo: the Great Pyramid of Khufu, the somewhat smaller pyramid of his son Khafre a few hundred metres to the south-west, and the modest pyramid of Menkaure farther south-west, each with its temples and causeway — and the Great Sphinx.",
+    "The Great Pyramid was built as Khufu's tomb, in the Fourth Dynasty of the Old Kingdom, over ten to twenty years ending around 2560 BC. It stood 146.6 m tall when its smooth white casing was on; with most of the casing stripped away it stands 138.5 m today. Its base is about 230.3 m on a side, and it was built from an estimated 2.3 million blocks.",
+    "Khafre's pyramid stood 143.5 m on a base of 215.25 m. It sits on bedrock 10 m higher than Khufu's, which makes it look the taller of the two, and it is the only one that still keeps some of its casing at the top. Menkaure's, the smallest, rose about 65.5 m.",
+    "The Sphinx is carved from the bedrock: 73 m from paw to tail, 20 m high, facing due east. Most scholars date it to the Fourth Dynasty and give it Khafre's face; some argue for his elder brother Djedefre.",
+    "Who built them: not slaves, as Herodotus had it. Mark Lehner found the town of the builders south of the Sphinx — bakeries, workshops, rations — and Zahi Hawass the cemetery above it: some sixty large tombs for the overseers and around six hundred small mud-brick tombs for the workers, with titles like Overseer of tomb builders.",
+    "Flinders Petrie surveyed the whole plateau from 1880 to 1882, living nine months in a tomb, and published The Pyramids and Temples of Gizeh in 1883. His measurements are still the reference, and they disproved the claim that the Great Pyramid was a flawless product of divine revelation."
+   ],
+   "debates": [
+    "How old is the Sphinx? The mainstream answer is Khafre's reign, about 2500 BC. John Anthony West and the geologist Robert Schoch argued that its weathering looks like water erosion, and so much older; critics point out the damage done by the last century's pollution, and the debate goes on.",
+    "Whose face? Khafre, by most accounts; some say Djedefre, honouring their father Khufu.",
+    "Who did the work? The workers' town and cemetery point to an organised, fed and honoured workforce — a crew on site all year, with many more at times — not a slave army."
+   ],
+   "numbers": [
+    [
+     "GREAT PYRAMID",
+     "146.6 m tall (138.5 today) · base 230.3 m · c. 2.3 million blocks"
+    ],
+    [
+     "KHAFRE",
+     "143.5 m · base 215.25 m · on bedrock 10 m higher"
+    ],
+    [
+     "MENKAURE",
+     "about 65.5 m"
+    ],
+    [
+     "SPHINX",
+     "73 m long · 20 m high · faces due east"
+    ],
+    [
+     "COMPLETED",
+     "Great Pyramid c. 2560 BC (Fourth Dynasty)"
+    ],
+    [
+     "SURVEYED",
+     "Flinders Petrie, 1880–82; published 1883"
+    ]
+   ],
+   "monuments": [
+    {
+     "id": "khufu",
+     "name": "Great Pyramid of Khufu",
+     "lat": 29.97917,
+     "lon": 31.13416,
+     "base": 230.33,
+     "height": 146.6,
+     "slope": 51.84
+    },
+    {
+     "id": "khafre",
+     "name": "Pyramid of Khafre",
+     "lat": 29.97611,
+     "lon": 31.13083,
+     "base": 215.25,
+     "height": 143.5,
+     "rise": 10
+    },
+    {
+     "id": "menkaure",
+     "name": "Pyramid of Menkaure",
+     "lat": 29.9725,
+     "lon": 31.12833,
+     "base": 103.4,
+     "height": 65.5
+    },
+    {
+     "id": "sphinx",
+     "name": "Great Sphinx",
+     "lat": 29.97528,
+     "lon": 31.13778,
+     "length": 73,
+     "height": 20,
+     "width": 19,
+     "faces": 90
+    }
+   ],
+   "photos": [
+    {
+     "file": "sites/giza/spelterini-1904.jpg",
+     "title": "The pyramids from a balloon, 21 November 1904",
+     "credit": "Eduard Spelterini · public domain · Wikimedia Commons",
+     "src": "https://commons.wikimedia.org/wiki/File:Spelterini_Pyramids.jpg"
+    },
+    {
+     "file": "sites/giza/all-pyramids.jpg",
+     "title": "All the Giza pyramids",
+     "credit": "Ricardo Liberato · CC BY-SA 2.0 · Wikimedia Commons",
+     "src": "https://commons.wikimedia.org/wiki/File:All_Gizah_Pyramids.jpg"
+    },
+    {
+     "file": "sites/giza/great-pyramid.jpg",
+     "title": "The Great Pyramid of Khufu",
+     "credit": "Nina · CC BY 2.5 · Wikimedia Commons",
+     "src": "https://commons.wikimedia.org/wiki/File:Kheops-Pyramid.jpg"
+    },
+    {
+     "file": "sites/giza/sphinx.jpg",
+     "title": "The Great Sphinx",
+     "credit": "Petar Milošević · CC BY-SA 4.0 · Wikimedia Commons",
+     "src": "https://commons.wikimedia.org/wiki/File:Great_Sphinx_of_Giza_(أبو_الهول).jpg"
+    },
+    {
+     "file": "sites/giza/sphinx-bonfils.jpg",
+     "title": "The Sphinx half buried in sand, 1867–99",
+     "credit": "Maison Bonfils · public domain · Wikimedia Commons",
+     "src": "https://commons.wikimedia.org/wiki/File:Sphinx_partially_excavated2.jpg"
+    }
+   ],
+   "plan": {
+    "file": "sites/giza/plan.png",
+    "title": "The Giza pyramid complex",
+    "credit": "MesserWoland · CC BY-SA 3.0 · Wikimedia Commons",
+    "src": "https://commons.wikimedia.org/wiki/File:Giza_pyramid_complex_(map).svg"
+   },
+   "sources": [
+    [
+     "Great Pyramid of Giza (Wikipedia)",
+     "https://en.wikipedia.org/wiki/Great_Pyramid_of_Giza"
+    ],
+    [
+     "Pyramid of Khafre (Wikipedia)",
+     "https://en.wikipedia.org/wiki/Pyramid_of_Khafre"
+    ],
+    [
+     "Great Sphinx of Giza (Britannica)",
+     "https://www.britannica.com/place/Great-Sphinx"
+    ],
+    [
+     "The Mystery of the Great Sphinx (World History Encyclopedia)",
+     "https://www.worldhistory.org/article/236/the-mystery-of-the-great-sphinx/"
+    ],
+    [
+     "Who Built the Pyramids? (NOVA, PBS)",
+     "https://www.pbs.org/wgbh/nova/article/who-built-the-pyramids/"
+    ],
+    [
+     "The Pyramids and Temples of Gizeh (Cambridge)",
+     "https://www.cambridge.org/core/books/the-pyramids-and-temples-of-gizeh/893DC2B99E6FCBB8868250DAD2E122BB"
+    ]
+   ],
+   "ground": [
+    {
+     "file": "sites/giza/wide.jpg",
+     "bounds": [
+      30.751278,
+      28.921631,
+      30.234375,
+      32.34375
+     ]
+    },
+    {
+     "file": "sites/giza/near.jpg",
+     "bounds": [
+      30.145127,
+      29.840644,
+      30.9375,
+      31.289062
+     ]
+    },
+    {
+     "file": "sites/giza/close.jpg",
+     "bounds": [
+      30.050077,
+      29.897806,
+      31.047363,
+      31.223145
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gobekli",
+   "name": "GÖBEKLI TEPE",
+   "place": "Şanlıurfa Province, Turkey",
+   "region": "NEAR EAST",
+   "lat": 37.22361,
+   "lon": 38.92167,
+   "elev": 0,
+   "glyph": "⊤",
+   "kind": "Neolithic enclosures",
+   "age": "c. 9500–8000 BC",
+   "line": "Carved T-shaped pillars in great stone circles, founded about 9500 BC — some six thousand years before Stonehenge.",
+   "brief": [
+    "A Neolithic site near Şanlıurfa, founded about 9500 BC, with a broader chronology of about 9500–8000 BC: carved T-shaped pillars set in round enclosures on a rocky hilltop.",
+    "Its date puts it roughly six thousand years before the other famous Neolithic megastructures, Stonehenge among them. It was long called a sanctuary with no settlement; current excavators interpret it as a settlement, with houses, water installations and domestic tools."
+   ],
+   "sources": [
+    [
+     "Göbekli Tepe (Wikipedia)",
+     "https://en.wikipedia.org/wiki/G%C3%B6bekli_Tepe"
+    ],
+    [
+     "Göbekli Tepe (Britannica)",
+     "https://www.britannica.com/place/Gobekli-Tepe"
+    ]
+   ],
+   "ground": [
+    {
+     "file": "sites/gobekli/wide.jpg",
+     "bounds": [
+      37.996163,
+      36.315125,
+      37.96875,
+      40.078125
+     ]
+    },
+    {
+     "file": "sites/gobekli/near.jpg",
+     "bounds": [
+      37.370157,
+      37.09024,
+      38.759766,
+      39.111328
+     ]
+    }
+   ]
+  },
+  {
+   "id": "baalbek",
+   "name": "BAALBEK",
+   "place": "Beqaa Valley, Lebanon",
+   "region": "NEAR EAST",
+   "lat": 34.00634,
+   "lon": 36.20732,
+   "elev": 0,
+   "glyph": "Π",
+   "kind": "Roman temple and megaliths",
+   "age": "Roman era",
+   "line": "The Temple of Jupiter on its Trilithon, and the largest stones ever quarried, still lying in the quarry.",
+   "brief": [
+    "The Roman complex of the Temple of Jupiter at Baalbek stands on the Trilithon: three stones in its podium, each estimated at 750–800 tonnes.",
+    "In the quarry about 900 m away lies the Stone of the Pregnant Woman, about 1,000 tonnes — and a block found beneath it in 2014, estimated at 1,650 tons, the largest known megalith. They never left the quarry."
+   ],
+   "sources": [
+    [
+     "Baalbek Stones (Wikipedia)",
+     "https://en.wikipedia.org/wiki/Baalbek_Stones"
+    ],
+    [
+     "Archaeology magazine",
+     "https://archaeology.org/issues/online/collection/lebanon-baalbek-quarry-megalith"
+    ]
+   ],
+   "ground": [
+    {
+     "file": "sites/baalbek/wide.jpg",
+     "bounds": [
+      34.885931,
+      33.137551,
+      35.15625,
+      37.265625
+     ]
+    },
+    {
+     "file": "sites/baalbek/near.jpg",
+     "bounds": [
+      34.161818,
+      33.870416,
+      36.035156,
+      36.386719
+     ]
+    }
+   ]
+  },
+  {
+   "id": "aksum",
+   "name": "AKSUM",
+   "place": "Tigray, Ethiopia",
+   "region": "AFRICA",
+   "lat": 14.13222,
+   "lon": 38.71972,
+   "elev": 0,
+   "glyph": "▮",
+   "kind": "stelae field",
+   "age": "3rd–4th century AD",
+   "line": "The stelae of the kingdom of Aksum — the Great Stele, 33 m and over 500 tons, the largest the ancient world raised.",
+   "brief": [
+    "The capital of the kingdom of Aksum, a trading empire of the first to eighth centuries AD. Its stelae, mostly of the third and fourth centuries, are single stones carved as many-storeyed towers.",
+    "Stela 1, the Great Stele — about 32–33 m and over 550 tons — was the largest obelisk the ancient world made; it lies broken. The Obelisk of Aksum, 24 m, was taken to Rome in 1937 and returned; King Ezana's Stele, 21 m, still stands."
+   ],
+   "sources": [
+    [
+     "Monumental architecture and stelae of the Aksumite Empire (The Met)",
+     "https://www.metmuseum.org/essays/monumental-architecture-and-stelae-of-the-aksumite-empire"
+    ],
+    [
+     "Obelisk of Axum (Wikipedia)",
+     "https://en.wikipedia.org/wiki/Obelisk_of_Axum"
+    ]
+   ],
+   "ground": [
+    {
+     "file": "sites/aksum/wide.jpg",
+     "bounds": [
+      15.284185,
+      13.239945,
+      37.617188,
+      39.726562
+     ]
+    },
+    {
+     "file": "sites/aksum/near.jpg",
+     "bounds": [
+      14.306969,
+      13.966054,
+      38.540039,
+      38.891602
+     ]
+    }
+   ]
+  },
+  {
+   "id": "zimbabwe",
+   "name": "GREAT ZIMBABWE",
+   "place": "Masvingo, Zimbabwe",
+   "region": "AFRICA",
+   "lat": -20.26667,
+   "lon": 30.93333,
+   "elev": 0,
+   "glyph": "◯",
+   "kind": "dry-stone city",
+   "age": "11th–15th century",
+   "line": "The Great Enclosure: dry-stone walls up to 11 m high, the largest precolonial structure south of the Sahara.",
+   "brief": [
+    "Begun in the eleventh century by Bantu-speaking ancestors of the Shona and built over more than three hundred years: the Hill Complex, the Valley, and the Great Enclosure.",
+    "The Great Enclosure's outer wall runs about 252 m round and rises to 11 m, laid without mortar — the single largest precolonial structure in sub-Saharan Africa. The city traded gold and ivory to the Indian Ocean coast."
+   ],
+   "sources": [
+    [
+     "Great Zimbabwe (The Met)",
+     "https://www.metmuseum.org/essays/great-zimbabwe"
+    ]
+   ],
+   "ground": [
+    {
+     "file": "sites/zimbabwe/wide.jpg",
+     "bounds": [
+      -19.311143,
+      -21.289374,
+      29.882812,
+      31.992188
+     ]
+    },
+    {
+     "file": "sites/zimbabwe/near.jpg",
+     "bounds": [
+      -20.097206,
+      -20.427013,
+      30.761719,
+      31.113281
+     ]
+    }
+   ]
+  },
+  {
+   "id": "xian",
+   "name": "XI'AN · THE FIRST EMPEROR",
+   "place": "Lintong, Xi'an, China",
+   "region": "ASIA",
+   "lat": 34.38167,
+   "lon": 109.25389,
+   "elev": 0,
+   "glyph": "秦",
+   "kind": "imperial mausoleum",
+   "age": "246–208 BC",
+   "line": "The mausoleum of Qin Shi Huang under its pyramid mound, guarded by the Terracotta Army.",
+   "brief": [
+    "The tomb of Qin Shi Huang, who unified China in 221 BC. It was built over 38 years, from 246 to 208 BC, under a tomb mound shaped like a truncated pyramid — 76 m in the records, surviving to 51.3 m by UNESCO's measure.",
+    "The Terracotta Army stands guard to the east of the mound. The central tomb has never been excavated."
+   ],
+   "sources": [
+    [
+     "Mausoleum of Qin Shi Huang (Wikipedia)",
+     "https://en.wikipedia.org/wiki/Mausoleum_of_Qin_Shi_Huang"
+    ],
+    [
+     "UNESCO World Heritage List 441",
+     "https://whc.unesco.org/en/list/441"
+    ]
+   ],
+   "ground": [
+    {
+     "file": "sites/xian/wide.jpg",
+     "bounds": [
+      35.173808,
+      33.431441,
+      108.28125,
+      110.390625
+     ]
+    },
+    {
+     "file": "sites/xian/near.jpg",
+     "bounds": [
+      34.524661,
+      34.234512,
+      109.072266,
+      109.423828
+     ]
+    }
+   ]
+  },
+  {
+   "id": "stonehenge",
+   "name": "STONEHENGE",
+   "place": "Wiltshire, England",
+   "region": "EUROPE",
+   "lat": 51.17889,
+   "lon": -1.82611,
+   "elev": 0,
+   "glyph": "Ⅱ",
+   "kind": "stone circle",
+   "age": "c. 3000–1500 BC",
+   "line": "The sarsen circle and trilithons, raised about 2500 BC — the same century as the Great Pyramid.",
+   "brief": [
+    "Built in stages: an earthwork henge about 3000 BC, then, about 2500 BC, the great sarsen circle and the trilithons in the late Neolithic.",
+    "The sarsens came from near Avebury, about 20 miles north; the smaller bluestones came with them into the circle. The uprights of the outer circle weigh about 25 tons and stand about 5.5 m."
+   ],
+   "sources": [
+    [
+     "History of Stonehenge (English Heritage)",
+     "https://www.english-heritage.org.uk/visit/places/stonehenge/history-and-stories/history"
+    ],
+    [
+     "Stonehenge (Britannica)",
+     "https://www.britannica.com/topic/Stonehenge"
+    ]
+   ],
+   "ground": [
+    {
+     "file": "sites/stonehenge/wide.jpg",
+     "bounds": [
+      51.835778,
+      50.513427,
+      -2.8125,
+      -0.703125
+     ]
+    },
+    {
+     "file": "sites/stonehenge/near.jpg",
+     "bounds": [
+      51.289406,
+      51.069017,
+      -2.021484,
+      -1.669922
+     ]
+    }
+   ]
+  },
+  {
+   "id": "teotihuacan",
+   "name": "TEOTIHUACAN",
+   "place": "State of México, Mexico",
+   "region": "NORTH AMERICA",
+   "lat": 19.6925,
+   "lon": -98.84389,
+   "elev": 0,
+   "glyph": "△",
+   "kind": "city of pyramids",
+   "age": "c. 100–250 AD",
+   "line": "The Pyramid of the Sun and the Avenue of the Dead — once the largest city in the Americas.",
+   "brief": [
+    "A great city about 50 km north-east of modern Mexico City. Its Pyramid of the Sun, completed about 100–200 AD, is some 225 m across and about 65–75 m high, one of the largest structures of the pre-Columbian New World.",
+    "The Pyramid of the Moon closes the north end of the Avenue of the Dead. Who built the city is still not known."
+   ],
+   "sources": [
+    [
+     "Pyramid of the Sun (Britannica)",
+     "https://www.britannica.com/place/Pyramid-of-the-Sun"
+    ],
+    [
+     "Teotihuacan (The Met)",
+     "https://www.metmuseum.org/toah/hd/teot2/hd_teot2.htm"
+    ]
+   ],
+   "ground": [
+    {
+     "file": "sites/teotihuacan/wide.jpg",
+     "bounds": [
+      20.632784,
+      18.646245,
+      -99.84375,
+      -97.734375
+     ]
+    },
+    {
+     "file": "sites/teotihuacan/near.jpg",
+     "bounds": [
+      19.849394,
+      19.518375,
+      -99.008789,
+      -98.657227
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cahokia",
+   "name": "CAHOKIA",
+   "place": "Collinsville, Illinois, USA",
+   "region": "NORTH AMERICA",
+   "lat": 38.660667,
+   "lon": -90.0620444,
+   "elev": 0,
+   "glyph": "▭",
+   "kind": "earthwork city",
+   "age": "c. 900–1200 AD",
+   "line": "Monks Mound, the largest pre-Columbian earthwork in the Americas, by the Mississippi.",
+   "brief": [
+    "The largest city north of Mexico before Europeans came, by the Mississippi near St Louis.",
+    "Monks Mound, built between about 900 and 1200 in fourteen phases, is about 30 m high and covers more than 5 hectares — 22 million cubic feet of earth carried in baskets. Its base is roughly the size of the Great Pyramid's."
+   ],
+   "sources": [
+    [
+     "Cahokia Mounds (Britannica)",
+     "https://www.britannica.com/place/Cahokia-Mounds"
+    ],
+    [
+     "Monks Mound (Wikipedia)",
+     "https://en.wikipedia.org/wiki/Monks_Mound"
+    ]
+   ],
+   "ground": [
+    {
+     "file": "sites/cahokia/wide.jpg",
+     "bounds": [
+      39.368279,
+      37.71859,
+      -91.054688,
+      -88.945312
+     ]
+    },
+    {
+     "file": "sites/cahokia/near.jpg",
+     "bounds": [
+      38.788345,
+      38.513788,
+      -90.219727,
+      -89.868164
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hells",
+   "name": "HELLS CANYON",
+   "place": "Idaho · Oregon, USA",
+   "region": "NORTH AMERICA",
+   "lat": 45.37139,
+   "lon": -116.63833,
+   "elev": 0,
+   "glyph": "≈",
+   "stage": "hells-canyon.html",
+   "kind": "race stage",
+   "age": "—",
+   "line": "Stage one of the race: the Snake River through Hells Canyon, on the real terrain.",
+   "brief": [
+    "Stage one of the Giza race: down the Snake River from the dam through Hells Canyon, five hundred feet over the water, and land at the pyramid on Craig Mountain."
+   ],
+   "sources": [],
+   "ground": [
+    {
+     "file": "sites/hells/wide.jpg",
+     "bounds": [
+      46.073231,
+      44.590467,
+      -117.773438,
+      -115.664062
+     ]
+    },
+    {
+     "file": "sites/hells/near.jpg",
+     "bounds": [
+      45.490946,
+      45.243953,
+      -116.806641,
+      -116.455078
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sacsayhuaman",
+   "name": "SACSAYHUAMÁN",
+   "place": "Cusco, Peru",
+   "region": "SOUTH AMERICA",
+   "lat": -13.50778,
+   "lon": -71.98222,
+   "elev": 3701,
+   "glyph": "⊿",
+   "kind": "Inca citadel",
+   "age": "15th century",
+   "line": "The Inca citadel over Cusco: zigzag walls of huge fitted stones, 3,701 m up.",
+   "brief": [
+    "The citadel on the northern edge of Cusco, the Inca capital, at 3,701 m. Begun under Pachacuti in the mid-fifteenth century, it was the largest structure the Incas built.",
+    "Its walls rise to 18 m in a zigzag over 540 m, of stones fitted without mortar — one is said to weigh more than 300 tons. Manco Inca later retook it and laid siege from it to the Spanish in Cusco."
+   ],
+   "sources": [
+    [
+     "Sacsayhuaman (World History Encyclopedia)",
+     "https://www.worldhistory.org/Sacsayhuaman/"
+    ],
+    [
+     "Sacsayhuamán (Wikipedia)",
+     "https://en.wikipedia.org/wiki/Sacsayhuam%C3%A1n"
+    ]
+   ],
+   "ground": [
+    {
+     "file": "sites/sacsayhuaman/wide.jpg",
+     "bounds": [
+      -12.554564,
+      -14.604847,
+      -73.125,
+      -71.015625
+     ]
+    },
+    {
+     "file": "sites/sacsayhuaman/near.jpg",
+     "bounds": [
+      -13.325485,
+      -13.667338,
+      -72.158203,
+      -71.806641
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tiwanaku",
+   "name": "TIWANAKU · PUMA PUNKU",
+   "place": "La Paz, Bolivia",
+   "region": "SOUTH AMERICA",
+   "lat": -16.55472,
+   "lon": -68.67333,
+   "elev": 3850,
+   "glyph": "⊞",
+   "kind": "Andean ceremonial city",
+   "age": "c. 500–1000 AD",
+   "line": "The precise andesite blocks of Puma Punku, by Lake Titicaca at 3,850 m.",
+   "brief": [
+    "The centre of one of the great Andean cultures, near the southern shore of Lake Titicaca at about 3,850 m.",
+    "Puma Punku, its most important platform after the Akapana, was built after about 536 AD; its red sandstone came from about 10 km away and its finely cut andesite from across the lake, 90 km by water. The later Inca brought masons from the Titicaca basin in homage."
+   ],
+   "sources": [
+    [
+     "Pumapunku (Wikipedia)",
+     "https://en.wikipedia.org/wiki/Pumapunku"
+    ],
+    [
+     "Tiwanaku (World History Encyclopedia)",
+     "https://www.worldhistory.org/tiwanaku/"
+    ]
+   ],
+   "ground": [
+    {
+     "file": "sites/tiwanaku/wide.jpg",
+     "bounds": [
+      -15.623037,
+      -17.644022,
+      -69.609375,
+      -67.5
+     ]
+    },
+    {
+     "file": "sites/tiwanaku/near.jpg",
+     "bounds": [
+      -16.383391,
+      -16.720385,
+      -68.862305,
+      -68.510742
+     ]
+    }
+   ]
+  }
+ ]
+}

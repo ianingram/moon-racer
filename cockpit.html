@@ -28,6 +28,11 @@
    back (the autopilot holds the height you left her at).
    Keys: H helm, V voices, N sound, G glow, Esc close; drag to look.
    ==========================================================================
+  THE TOUR (30 Nov): the atlas is sites.json (13 places, shared with briefing.html). The Earth below is a real
+  globe: NASA Blue Marble far out, Sentinel-2 cloudless by EOX (2016, CC BY 4.0) at each site in three layers
+  (sites/<id>/wide|near|close.jpg, baked by src/site-ground.py), Giza's monuments at true size. C / ⌖ SET COURSE
+  flies the great circle with time compressed (up to ×600), then orbits the site and opens its briefing
+  (B). ?site=<id> starts circling a site; ?course=<id> sets course on arrival (the briefing room's FLY THERE).
 -->
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Moon Racer — The Cockpit</title>
@@ -108,7 +113,7 @@ renderer.setPixelRatio(Math.min(2, devicePixelRatio));
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1; renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x07090c);
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.05, 70000);
+const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.05, 200000);
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.5, 0.5, 0.9));
@@ -972,11 +977,8 @@ function buildOutside() {
     const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: c, color: new THREE.Color(2.2, 2.1, 1.9), fog: false, depthWrite: false, transparent: true, toneMapped: false })); sun.scale.set(5200, 5200, 1); sun.position.copy(sunDir).multiplyScalar(26000); scene.add(sun); }
   const sunL = new THREE.DirectionalLight(0xfff1dc, 1.1); sunL.position.copy(sunDir).multiplyScalar(10); scene.add(sunL);
   scene.add(new THREE.HemisphereLight(0xcfe0f2, 0x3a4a5a, .35));
-  /* the Earth, three kilometres down */
-  { const L = new THREE.TextureLoader(); L.setCrossOrigin('anonymous'); const m = new THREE.MeshBasicMaterial({ color: 0xc4ccd4 });
-    const earth = new THREE.Mesh(new THREE.PlaneGeometry(90000, 90000), m); earth.rotation.x = -Math.PI / 2; OUT.ground.add(earth); OUT.earth = m; OUT.earthSize = 90000; OUT.earthRep = 9;
-    const load = (u, next) => L.load(u, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.repeat.set(9, 9); t.offset.set(-4, -4); m.map = t; m.needsUpdate = true; }, undefined, next);
-    load('hangar-earth.jpg', () => load(LIVE + 'hangar-earth.jpg', () => m.color.set(0x2d5a7a))); }
+  /* the Earth: the Blue Marble everywhere, the sites' own pictures laid over it near them (see THE GLOBE) */
+  buildGlobe();
   /* cloud decks between, drifting aft as she flies */
   const ct = canvasTex(512, 512, (x, w, h) => { x.clearRect(0, 0, w, h);
     for (let i = 0; i < 18; i++) { const cx = Math.random() * w, cy = Math.random() * h, r = 12 + Math.random() * 40;
@@ -984,7 +986,7 @@ function buildOutside() {
         g.addColorStop(0, 'rgba(255,255,255,.6)'); g.addColorStop(.6, 'rgba(250,252,255,.24)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(cx + dx - r, cy + dy - r, 2 * r, 2 * r); } } });
   /* two decks, 1,100 m and 2,300 m up (heights above the ground) */
   for (const [y, o, rep, size] of [[1100, .5, 10, 30000], [2300, .22, 5, 12000]]) { const t = ct.clone(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.needsUpdate = true;
-    const c = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide })); c.rotation.x = -Math.PI / 2; c.position.y = y; OUT.ground.add(c); OUT.clouds.push({ t, size, rep }); }
+    const c = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide })); c.rotation.x = -Math.PI / 2; c.position.y = y; OUT.ground.add(c); OUT.clouds.push({ t, size, rep, mesh: c }); }
   /* her nose, under the sill: the top of the bow running forward and down, a gold line along it */
   { const g = new THREE.SphereGeometry(1, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2); const n = new THREE.Mesh(g, FD.nose); n.scale.set(4.6, 1.85, 13); n.position.set(0, -1.95, -2); deck.add(n);
     /* a gold line down her spine */
@@ -994,51 +996,182 @@ function buildOutside() {
   cr.style.cssText = 'position:fixed;left:12px;bottom:4px;font:9px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;color:rgba(242,239,230,.35);pointer-events:none;z-index:3'; document.body.appendChild(cr);
 }
 
-/* ==== the flight. The airship flies from her own state — position, height, heading, speed, throttle — whether the
-   autopilot has her (a level cruise with a slow wander) or you have the helm (E/Q throttle, ←→ turn, ↑↓ climb and
-   dive, as in the race). The Earth and the clouds are turned and slid under her to match; the instruments read it.
-   The engines burn water as the race's do; low over the sea (under 300 m) the intakes drink it back in. Heat comes
-   from speed through thick air and from the burn. */
-const HELM = { on: false, x: 0, z: 0, h: 3000, psi: 96 * Math.PI / 180, v: 73, thr: .45, turn: 0, climb: 0, keys: {}, said: {} };
-const SIM = { t: 0, alt: 9840, ias: 142, hdg: 96, roll: 0, pitch: 1.2, vs: 0, n1: [72, 71], water: 812, heat: .31, cold: .18, lift: [97, 98, 96, 97, 98, 97], gust: 0 };
-const V_MAX = 250, H_MIN = 150, H_MAX = 12000;
+/* ==== THE GLOBE (30 Nov). She flies over the real Earth now: her position is a latitude and longitude, her height in
+   metres above the sea. Under her, everything in the ground group, which is turned to her heading and dropped by her
+   height above the ground: the Blue Marble (earth-bluemarble.jpg, NASA) on a plane 2,000 km across, slid so the
+   right place is under her; near a site, its own pictures from the Sentinel-2 cloudless mosaic (EOX, 2016, CC BY 4.0)
+   — wide (about 230 km) and near (about 39 km) — laid over it with soft edges; at Giza, the pyramids and the Sphinx
+   at their true size. The world is flat under her (no curve) — at these heights the haze hides the difference. */
+const R_EARTH = 6371000, D2R = Math.PI / 180, M_LAT = 110574, M_LON = 111320;
+const GLOBE = { bm: null, bmSize: 2000000, layers: [], monuments: [], elev: 0 };
+const SITES = [], SITE_BY = {};
+function edgeTex() {   /* an alpha map: solid in the middle, fading at the edges, so a picture sits softly on the one under it */
+  return canvasTex(256, 256, (x, w, h) => { const img = x.createImageData(w, h);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const e = Math.min(i, j, w - 1 - i, h - 1 - j) / (w * .12), a = Math.max(0, Math.min(1, e)); const k = (j * w + i) * 4;
+      img.data[k] = img.data[k + 1] = img.data[k + 2] = Math.round(255 * a * a * (3 - 2 * a)); img.data[k + 3] = 255; }
+    x.putImageData(img, 0, 0); });
+}
+let EDGE = null;
+function buildGlobe() {
+  EDGE = edgeTex(); EDGE.colorSpace = THREE.NoColorSpace;
+  const m = new THREE.MeshBasicMaterial({ color: 0x9fb2c4, transparent: true, depthWrite: false });
+  const bm = new THREE.Mesh(new THREE.PlaneGeometry(GLOBE.bmSize, GLOBE.bmSize), m); bm.rotation.x = -Math.PI / 2; bm.renderOrder = -10; OUT.ground.add(bm); GLOBE.bm = m;
+  loadTex('earth-bluemarble.jpg', t => { t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 8; m.map = t; m.color.set(0xffffff); m.needsUpdate = true; OUT.bmImage = t.image; });
+}
+/* metres east and south of her (the ground group's frame before it is turned) for a latitude and longitude */
+function localXZ(lat, lon) { let dl = lon - HELM.lon; dl -= 360 * Math.round(dl / 360); return [dl * M_LON * Math.cos(HELM.lat * D2R), -(lat - HELM.lat) * M_LAT]; }
+function gcDist(a1, o1, a2, o2) { const p1 = a1 * D2R, p2 = a2 * D2R, dp = p2 - p1, dl = (o2 - o1) * D2R;
+  const h = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2; return 2 * R_EARTH * Math.asin(Math.min(1, Math.sqrt(h))); }
+function gcBearing(a1, o1, a2, o2) { const p1 = a1 * D2R, p2 = a2 * D2R, dl = (o2 - o1) * D2R;
+  return Math.atan2(Math.sin(dl) * Math.cos(p2), Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl)); }
+function moveAlong(dist) {   /* fly dist metres along her heading on the sphere */
+  const d = dist / R_EARTH, p1 = HELM.lat * D2R, l1 = HELM.lon * D2R, th = HELM.psi;
+  const p2 = Math.asin(Math.sin(p1) * Math.cos(d) + Math.cos(p1) * Math.sin(d) * Math.cos(th));
+  const l2 = l1 + Math.atan2(Math.sin(th) * Math.sin(d) * Math.cos(p1), Math.cos(d) - Math.sin(p1) * Math.sin(p2));
+  /* the heading turns as she follows the great circle */
+  const back = gcBearing(p2 / D2R, l2 / D2R, p1 / D2R, l1 / D2R); HELM.psi = back + Math.PI;
+  HELM.lat = p2 / D2R; HELM.lon = ((l2 / D2R + 540) % 360) - 180;
+}
+/* a site's pictures: made when she comes within 700 km, put away when she leaves */
+function siteLayers(site) {
+  if (site._layers) return site._layers; site._layers = [];
+  (site.ground || []).forEach((g, i) => {
+    const [N, S, W, E] = g.bounds, lat = (N + S) / 2, w = (E - W) * M_LON * Math.cos(lat * D2R), h = (N - S) * M_LAT;
+    const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, alphaMap: EDGE, opacity: 0 });
+    const mesh_ = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); mesh_.rotation.x = -Math.PI / 2; mesh_.renderOrder = -9 + i; mesh_.visible = false; OUT.ground.add(mesh_);
+    loadTex(g.file, t => { t.anisotropy = 8; m.map = t; m.needsUpdate = true; m.userData.ready = true; });
+    site._layers.push({ mesh: mesh_, m, lat, lon: (W + E) / 2, y: 1 + i });
+  });
+  for (const mo of site.monuments || []) site._layers.push({ monument: buildMonument(mo), lat: mo.lat, lon: mo.lon });
+  return site._layers;
+}
+const STONE = new THREE.MeshStandardMaterial({ color: 0xbfa274, roughness: .85, metalness: 0 });
+function buildMonument(mo) {
+  const g = new THREE.Group(); OUT.ground.add(g); g.visible = false;
+  if (mo.base) {          /* a pyramid at its true size: a four-sided cone turned square to the compass */
+    const geo = new THREE.ConeGeometry(mo.base / Math.SQRT2, mo.height, 4, 1); geo.rotateY(Math.PI / 4); geo.translate(0, mo.height / 2 + (mo.rise || 0), 0);
+    g.add(new THREE.Mesh(geo, STONE));
+    if (mo.id === 'khafre') { const cap = new THREE.ConeGeometry(mo.base / Math.SQRT2 * .2, mo.height * .2, 4, 1); cap.rotateY(Math.PI / 4); cap.translate(0, mo.height * .9 + (mo.rise || 0) + .2, 0);
+      g.add(new THREE.Mesh(cap, new THREE.MeshStandardMaterial({ color: 0xe8dcc0, roughness: .6 }))); }   // the casing still at its top
+  } else if (mo.length) { /* the Sphinx: a lion's body lying east, the head raised at the front */
+    const L = mo.length, H = mo.height, W = mo.width, body = new THREE.Mesh(RB(L * .82, H * .45, W * .8, 2), STONE); body.position.set(-L * .05, H * .22, 0); g.add(body);
+    const chest = new THREE.Mesh(RB(L * .18, H * .7, W * .7, 2), STONE); chest.position.set(L * .3, H * .35, 0); g.add(chest);
+    const head = new THREE.Mesh(RB(L * .1, H * .32, W * .45, 1.5), STONE); head.position.set(L * .36, H * .84, 0); g.add(head);
+    for (const s of [-1, 1]) { const paw = new THREE.Mesh(RB(L * .22, H * .12, W * .16, 1), STONE); paw.position.set(L * .5, H * .06, s * W * .22); g.add(paw); }
+    g.rotation.y = -(mo.faces - 90) * D2R;   // facing east (+x)
+  }
+  return g;
+}
+function stepGlobe() {
+  const G = OUT.ground; let elev = 0, best = 1e12;
+  /* the Blue Marble, slid so the right place is under her */
+  if (GLOBE.bm && GLOBE.bm.map) { const S = GLOBE.bmSize, rx = S / (M_LON * Math.cos(HELM.lat * D2R)) / 360, ry = S / M_LAT / 180;
+    GLOBE.bm.map.repeat.set(rx, ry); GLOBE.bm.map.offset.set((HELM.lon + 180) / 360 - rx / 2, (HELM.lat + 90) / 180 - ry / 2); }
+  for (const site of SITES) {
+    const d = gcDist(HELM.lat, HELM.lon, site.lat, site.lon); site._d = d;
+    if (d < 250000) { const k = Math.max(0, Math.min(1, (250000 - d) / 150000)); if (d < best) { best = d; elev = (site.elev || 0) * k; } }
+    const near = d < 700000;
+    if (!near && site._layers) { for (const L of site._layers) { if (L.mesh) L.mesh.visible = false; if (L.monument) L.monument.visible = false; } continue; }
+    if (!near) continue;
+    for (const L of siteLayers(site)) { const [x, z] = localXZ(L.lat, L.lon);
+      if (L.mesh) { L.mesh.position.set(x, L.y, z); L.mesh.visible = true; L.m.opacity = L.m.userData.ready ? Math.min(1, L.m.opacity + .02) : 0; }
+      if (L.monument) { L.monument.position.set(x, 0, z); L.monument.visible = d < 80000; } }
+  }
+  GLOBE.elev = elev; G.position.y = elev - HELM.h; G.rotation.y = HELM.psi;
+}
+
+/* ==== the flight. The airship flies from her own state — where she is, her height, heading, speed and throttle —
+   whether the autopilot has her or you have the helm (E/Q throttle, ←→ turn, ↑↓ climb and dive, as in the race).
+   The autopilot holds a height with a slow wander; given a course it climbs to cruise, turns onto the great circle,
+   and — with the time compressed, up to ×600 — carries her there, slowing and coming down as the distance closes
+   (a few minutes for any leg), and circles the site 4 km out and 1,500 m over it, where the approach briefing opens. The engines burn water;
+   low over the sea (under 300 m) the intakes drink it back. Heat comes from speed in thick air and from the burn. */
+const HELM = { on: false, lat: 28.50, lon: -80.45, h: 3000, psi: 96 * D2R, v: 73, thr: .45, turn: 0, climb: 0, keys: {}, said: {}, warp: 1, mode: 'hold', target: null, hold: 3000, mx: 0, mz: 0 };
+const SIM = { t: 0, alt: 9840, ias: 142, hdg: 96, roll: 0, pitch: 1.2, vs: 0, n1: [72, 71], water: 812, heat: .31, cold: .18, lift: [97, 98, 96, 97, 98, 97], gust: 0, dist: 0 };
+const V_MAX = 250, H_MIN = 150, H_MAX = 12000, WARP_MAX = 600, CRUISE = 11000;
 function stepSim(dt) {
   const t = (SIM.t += dt), K = HELM.keys;
-  let turnIn = 0, climbIn = 0;
+  let turnIn = 0, climbIn = 0, thrWant = .45;
+  const T = HELM.target, dT = T ? gcDist(HELM.lat, HELM.lon, T.lat, T.lon) : 0; SIM.dist = dT;
   if (HELM.on) {
     if (K.e) HELM.thr = Math.min(1, HELM.thr + dt * .35); if (K.q) HELM.thr = Math.max(0, HELM.thr - dt * .35);
     turnIn = (K.right ? 1 : 0) - (K.left ? 1 : 0); climbIn = (K.up ? 1 : 0) - (K.down ? 1 : 0);
-  } else {                                                   /* the autopilot: hold the height she has, a slow wander */
+  } else if (HELM.mode === 'course' && T) {
+    /* steer onto the great circle; climb to cruise; warp while established; slow and descend over the last 150 km */
+    const brg = gcBearing(HELM.lat, HELM.lon, T.lat, T.lon); let off = brg - HELM.psi; off = Math.atan2(Math.sin(off), Math.cos(off));
+    turnIn = Math.max(-1, Math.min(1, off * 3));
+    /* her height follows the distance: cruise far out, down to 1,500 m over the site; the clock runs fast once she is
+       on her heading, slowing as the distance closes (about fifteen seconds of flight from wherever she is) */
+    const want = Math.min(CRUISE, (T.elev || 0) + 1500 + dT * .012), far = dT > 150000;
+    climbIn = Math.max(-1, Math.min(1, (want - HELM.h) / 600)); thrWant = far ? 1 : .45;
+    const wWant = Math.abs(off) < .08 ? Math.max(1, Math.min(WARP_MAX, (dT - 6500) / (HELM.v * 15))) : 1;
+    HELM.warp += (Math.max(1, wWant) - HELM.warp) * Math.min(1, dt * (wWant > HELM.warp ? .6 : 2.5));
+    if (dT < 7000) { HELM.mode = 'orbit'; HELM.warp = 1; arrive(T); }
+  } else if (HELM.mode === 'orbit' && T) {
+    /* circle the site 4 km out, clockwise, 1,500 m over it */
+    const brg = gcBearing(HELM.lat, HELM.lon, T.lat, T.lon), r = dT, want = brg - Math.PI / 2 + Math.max(-.7, Math.min(.7, (r - 4000) / 2500));
+    let off = want - HELM.psi; off = Math.atan2(Math.sin(off), Math.cos(off)); turnIn = Math.max(-1, Math.min(1, off * 2.5));
+    climbIn = Math.max(-1, Math.min(1, ((T.elev || 0) + 1500 - HELM.h) / 300)); thrWant = .25;
+  } else {                                                   /* hold: the height she has, a slow wander */
     turnIn = Math.sin(t * .021) * .12; climbIn = Math.max(-1, Math.min(1, (HELM.hold - HELM.h) / 400));
-    HELM.thr += (.45 - HELM.thr) * Math.min(1, dt * .2);
   }
+  if (!HELM.on) { HELM.thr += (thrWant - HELM.thr) * Math.min(1, dt * .4); if (HELM.mode !== 'course') HELM.warp += (1 - HELM.warp) * Math.min(1, dt * 2); }
+  else HELM.warp = 1;
   HELM.turn += (turnIn - HELM.turn) * Math.min(1, dt * 1.4); HELM.climb += (climbIn - HELM.climb) * Math.min(1, dt * 1.2);
   const vWant = 30 + HELM.thr * (V_MAX - 30); HELM.v += Math.sign(vWant - HELM.v) * Math.min(Math.abs(vWant - HELM.v), dt * 4);
-  HELM.psi += HELM.turn * dt * 5 * Math.PI / 180 * (.6 + .4 * Math.min(1, HELM.v / 120));
-  const vs = HELM.climb * 25; HELM.h = Math.max(H_MIN, Math.min(H_MAX, HELM.h + vs * dt));
-  HELM.x += Math.sin(HELM.psi) * HELM.v * dt; HELM.z -= Math.cos(HELM.psi) * HELM.v * dt;
-  const air = Math.exp(-HELM.h / 8500);                      // how thick the air is
-  /* the instruments' numbers */
-  SIM.alt = HELM.h * 3.281; SIM.ias = HELM.v * 1.944 * Math.sqrt(air); SIM.hdg = ((HELM.psi * 180 / Math.PI) % 360 + 360) % 360; SIM.vs = vs * 196.85;
+  HELM.psi += HELM.turn * dt * 5 * D2R * (.6 + .4 * Math.min(1, HELM.v / 120));
+  const vs = HELM.climb * (HELM.on ? 25 : 70) * (1 + HELM.warp / 20); HELM.h = Math.max(GLOBE.elev + H_MIN, Math.min(H_MAX, HELM.h + vs * dt));
+  const step = HELM.v * dt * HELM.warp; moveAlong(step);
+  HELM.mx += Math.sin(HELM.psi) * step; HELM.mz -= Math.cos(HELM.psi) * step;
+  const air = Math.exp(-HELM.h / 8500);
+  SIM.alt = HELM.h * 3.281; SIM.ias = HELM.v * 1.944 * Math.sqrt(air); SIM.hdg = ((HELM.psi / D2R) % 360 + 360) % 360; SIM.vs = vs * 196.85;
   SIM.roll = HELM.turn * 14 + Math.sin(t * .71) * .5; SIM.pitch = 1.2 + HELM.climb * 5 + Math.sin(t * .17) * .2;
   const n = 38 + HELM.thr * 60; SIM.n1 = [n + Math.sin(t * .13) * .8, n - .8 + Math.sin(t * .11 + 1) * .8];
-  SIM.water = Math.max(0, Math.min(1000, SIM.water - HELM.thr * .35 * dt + (HELM.h < 300 ? 6 * dt : 0)));
+  SIM.water = Math.max(0, Math.min(1000, SIM.water - HELM.thr * .35 * dt + (HELM.h - GLOBE.elev < 300 ? 6 * dt : 0)));
   const heatWant = Math.min(1.2, .12 + (HELM.v / V_MAX) ** 2 * air * .7 + HELM.thr * air * .25);
   SIM.heat += (heatWant - SIM.heat) * Math.min(1, dt * .15); SIM.cold = .18 + Math.sin(t * .04) * .02;
   SIM.lift = SIM.lift.map((v, i) => 97 + Math.sin(t * .03 + i) * 1.2);
-  /* the world under her: turned to her heading, slid by where she is, dropped by her height */
-  const G = OUT.ground; G.position.y = -HELM.h; G.rotation.y = HELM.psi;
-  if (OUT.earth && OUT.earth.map) { const k = OUT.earthRep / OUT.earthSize; OUT.earth.map.offset.set(-4 + HELM.x * k, -4 - HELM.z * k); }
-  OUT.clouds.forEach((c, i) => { const k = c.rep / c.size; c.t.offset.set(HELM.x * k + t * .0004 * (i + 1), -HELM.z * k); });
-  scene.fog.far = 26000 + HELM.h * 2; scene.fog.near = 2000 + HELM.h * .5;
+  /* the world under her */
+  stepGlobe();
+  OUT.clouds.forEach((c, i) => { const k = c.rep / c.size; c.t.offset.set(HELM.mx * k + t * .0004 * (i + 1), -HELM.mz * k); c.mesh.visible = HELM.warp < 3 && !(HELM.mode === 'orbit' && HELM.target && HELM.target._d < 30000); });
+  { const agl = HELM.h - GLOBE.elev; scene.fog.far = 30000 + agl * 9; scene.fog.near = 2500 + agl * 1.6; }   // see farther the higher she is
 }
-HELM.hold = HELM.h;
+/* ---- the tour: set a course to a site; arriving, the approach briefing */
+function setCourse(site) {
+  if (!site) return; HELM.target = site; HELM.mode = 'course'; if (HELM.on) handBack(true); site._arrived = false;
+  const d = gcDist(HELM.lat, HELM.lon, site.lat, site.lon), brg = (gcBearing(HELM.lat, HELM.lon, site.lat, site.lon) / D2R + 360) % 360;
+  const text = 'Course laid in for ' + tc(site.name) + ': ' + Math.round(d / 1000).toLocaleString('en-GB') + ' kilometres, bearing ' + String(Math.round(brg)).padStart(3, '0').split('').join(' ') + '. Climbing to cruise.';
+  crewSay('copilot', text); console.log('[moon-racer] course: ' + site.id + ' ' + Math.round(d / 1000) + ' km');
+  try { localStorage.setItem('moonracer.course', site.id); } catch (e) {}
+}
+function arrive(site) {
+  if (site._arrived) return; site._arrived = true;
+  crewSay('copilot', tc(site.name) + ' below. We will circle four kilometres out while you look her over — the camera under the keel is on, and the briefing is up.');
+  setTimeout(() => { goView('below', null); panelSite(site); }, 600);
+  try { localStorage.setItem('moonracer.at', site.id); } catch (e) {}
+}
+function placeAt(site) {   /* start circling a site at once (?site=giza) */
+  HELM.lat = site.lat - 4000 / M_LAT; HELM.lon = site.lon; HELM.h = (site.elev || 0) + 1500; HELM.hold = HELM.h; HELM.psi = Math.PI / 2;
+  HELM.target = site; HELM.mode = 'orbit'; site._arrived = false; setTimeout(() => arrive(site), 2500);
+}
+function crewSay(who, text) {
+  const O = CREWS.find(o => o.c.id === who); say((O ? RANK_SHORT[O.c.rank] + ' ' + O.c.name : who.toUpperCase()) + ': ' + text, 7);
+  if (O) speakText(text, O.voice, () => { O.speaking = true; }, () => { O.speaking = false; }); else speakText(text, { sex: 'guide', k: 0 });
+}
+async function loadSites() {
+  try { const j = await loadJSON('sites.json'); SITES.push(...(j.sites || [])); SITES.forEach(s => SITE_BY[s.id] = s); console.log('[moon-racer] tour: ' + SITES.length + ' sites');
+    const q = new URLSearchParams(location.search), sq = SITE_BY[q.get('site')];
+    if (sq) placeAt(sq); else { const st = SITE_BY[j.start]; if (st) { HELM.lat = st.lat; HELM.lon = st.lon; } }
+    const cq = SITE_BY[q.get('course')];                       /* ?course=<id>: from the briefing room's FLY THERE */
+    if (cq && !sq) setTimeout(() => { setCourse(cq); console.log('[moon-racer] course from the briefing room: ' + cq.id); }, 1800);
+  } catch (e) { console.log('[moon-racer] sites.json: ' + e.message); }
+}
 /* the crew call out as you fly */
 function helmCalls() {
   const S = HELM.said, call = (key, who, text, again = 30) => { const now = SIM.t; if (S[key] && now - S[key] < again) return; S[key] = now;
     const O = CREWS.find(o => o.c.id === who); say(RANK_SHORT[O ? O.c.rank : 'LIEUTENANT'] + ' ' + (O ? O.c.name : '') + ': ' + text, 5); if (O) speakText(text, O.voice, () => { O.speaking = true; }, () => { O.speaking = false; }); };
   const ft = SIM.alt;
-  if (HELM.h <= 300 && HELM.climb < -.1) call('low', 'copilot', 'Low over the water — under a thousand feet. The intakes are drinking.', 25);
+  if (HELM.h - GLOBE.elev <= 300 && HELM.climb < -.1) call('low', 'copilot', 'Low over the water — under a thousand feet. The intakes are drinking.', 25);
   if (ft > 30000) call('high', 'copilot', 'Passing thirty thousand feet. The air is thin up here — she will be slow to answer.', 40);
   if (SIM.water < 150) call('water', 'engineer', 'Water is low — ' + Math.round(SIM.water) + ' kilos. Take her down over the sea to drink.', 30);
   if (SIM.heat > .8) call('heat', 'engineer', 'Heat is high. Ease the throttle, or climb into thinner air.', 25);
@@ -1084,13 +1217,14 @@ function drawND(x, X, Y, W, H) {
     if (!(d % 30)) { x.save(); x.rotate(a); x.fillText(d === 0 ? 'N' : d === 90 ? 'E' : d === 180 ? 'S' : d === 270 ? 'W' : String(d / 10), 0, -r + 40); x.restore(); } }
   /* the route: the Cape behind, Giza ahead to the east-north-east */
   const wp = (brg, dist) => [Math.sin(brg * Math.PI / 180) * dist, -Math.cos(brg * Math.PI / 180) * dist];
-  x.strokeStyle = MAGENTA; x.lineWidth = 3; x.beginPath(); x.moveTo(0, 0); const g = wp(62, 150); x.lineTo(g[0], g[1]); x.stroke();
-  x.fillStyle = MAGENTA; x.beginPath(); x.arc(g[0], g[1], 6, 0, 7); x.fill(); x.save(); x.translate(g[0], g[1]); x.rotate(SIM.hdg * Math.PI / 180); x.fillText('GIZA', 0, -14); x.restore();
-  const c = wp(250, 70); x.fillStyle = CYAN; x.beginPath(); x.arc(c[0], c[1], 5, 0, 7); x.fill(); x.save(); x.translate(c[0], c[1]); x.rotate(SIM.hdg * Math.PI / 180); x.fillText('CAPE', 0, -12); x.restore();
+  if (HELM.target) { const b = (gcBearing(HELM.lat, HELM.lon, HELM.target.lat, HELM.target.lon) / D2R + 360) % 360, g = wp(b, Math.min(150, 40 + SIM.dist / 2000));
+    x.strokeStyle = MAGENTA; x.lineWidth = 3; x.beginPath(); x.moveTo(0, 0); x.lineTo(g[0], g[1]); x.stroke();
+    x.fillStyle = MAGENTA; x.beginPath(); x.arc(g[0], g[1], 6, 0, 7); x.fill(); x.save(); x.translate(g[0], g[1]); x.rotate(SIM.hdg * Math.PI / 180); x.fillText(HELM.target.name.split(' ·')[0], 0, -14); x.restore(); }
   x.restore();
   x.fillStyle = AMBER; x.beginPath(); x.moveTo(cx, cy - 18); x.lineTo(cx - 12, cy + 14); x.lineTo(cx + 12, cy + 14); x.closePath(); x.fill();
   x.fillStyle = GREEN; x.font = 'bold 22px Menlo,monospace'; x.textAlign = 'center'; x.fillText('HDG ' + String(Math.round(SIM.hdg)).padStart(3, '0'), cx, Y + 60);
-  x.fillStyle = MAGENTA; x.font = '16px Menlo,monospace'; x.textAlign = 'left'; x.fillText('GIZA 8,972 KM', X + 22, Y + H - 26);
+  x.fillStyle = MAGENTA; x.font = '16px Menlo,monospace'; x.textAlign = 'left'; x.fillText(HELM.target ? HELM.target.name.split(' ·')[0] + ' ' + Math.round(SIM.dist / 1000).toLocaleString('en-GB') + ' KM' : 'NO COURSE', X + 22, Y + H - 26);
+  if (HELM.warp > 1.5) { x.fillStyle = AMBER; x.textAlign = 'right'; x.fillText('TIME ×' + Math.round(HELM.warp), X + W - 22, Y + H - 26); }
 }
 function gbar(x, X, Y, W, H, v, col, label, val) { x.fillStyle = '#1a222c'; x.fillRect(X, Y, W, H); x.fillStyle = col; x.fillRect(X, Y + H * (1 - v), W, H * v);
   x.strokeStyle = '#3a4656'; x.lineWidth = 2; x.strokeRect(X, Y, W, H); x.fillStyle = '#8aa0b4'; x.font = '14px Menlo,monospace'; x.textAlign = 'center'; x.fillText(label, X + W / 2, Y + H + 20);
@@ -1125,15 +1259,23 @@ function drawCopilot(x, X, Y, W, H) {
   frameBox(x, X, Y, W, H, 'NAVIGATION · RADIO · WEATHER');
   /* the map: the Cape below, the track ahead */
   const mx = X + 30, my = Y + 50, mw = 440, mh = 330; x.fillStyle = '#0a1a2a'; x.fillRect(mx, my, mw, mh);
-  if (OUT.earth && OUT.earth.map && OUT.earth.map.image) { try { x.globalAlpha = .75; x.drawImage(OUT.earth.map.image, mx, my, mw, mh); x.globalAlpha = 1; } catch (e) {} }
-  x.strokeStyle = MAGENTA; x.lineWidth = 3; x.beginPath(); x.moveTo(mx + mw / 2, my + mh / 2); x.lineTo(mx + mw - 10, my + 40); x.stroke();
-  x.fillStyle = AMBER; x.beginPath(); x.arc(mx + mw / 2, my + mh / 2, 7, 0, 7); x.fill();
-  x.fillStyle = WHITE; x.font = '14px Menlo,monospace'; x.textAlign = 'left'; x.fillText('THE CAPE · 9,800 FT', mx + 10, my + mh - 12);
+  /* the map: 60° of longitude round her, from the Blue Marble, north up; her course in magenta, the sites in gold */
+  const span = 60, px = mw / span, toM = (lat, lon) => { let dl = lon - HELM.lon; dl -= 360 * Math.round(dl / 360); return [mx + mw / 2 + dl * px, my + mh / 2 - (lat - HELM.lat) * px]; };
+  if (OUT.bmImage) { try { const I = OUT.bmImage, sx = (HELM.lon - span / 2 + 180) / 360 * I.width, sy = (90 - HELM.lat - span * mh / mw / 2) / 180 * I.height;
+    x.globalAlpha = .85; x.drawImage(I, sx, sy, span / 360 * I.width, span * mh / mw / 180 * I.height, mx, my, mw, mh); x.globalAlpha = 1; } catch (e) {} }
+  x.save(); x.beginPath(); x.rect(mx, my, mw, mh); x.clip();
+  for (const st of SITES) { const [sx, sy] = toM(st.lat, st.lon); x.fillStyle = GOLD; x.beginPath(); x.arc(sx, sy, 4, 0, 7); x.fill(); x.font = '12px Menlo,monospace'; x.fillText(st.name.split(' ·')[0], sx + 6, sy - 4); }
+  if (HELM.target) { const [tx, ty] = toM(HELM.target.lat, HELM.target.lon); x.strokeStyle = MAGENTA; x.lineWidth = 3; x.beginPath(); x.moveTo(mx + mw / 2, my + mh / 2); x.lineTo(tx, ty); x.stroke(); }
+  x.restore();
+  x.save(); x.translate(mx + mw / 2, my + mh / 2); x.rotate(HELM.psi); x.fillStyle = AMBER; x.beginPath(); x.moveTo(0, -10); x.lineTo(-7, 8); x.lineTo(7, 8); x.closePath(); x.fill(); x.restore();
+  x.fillStyle = WHITE; x.font = '14px Menlo,monospace'; x.textAlign = 'left';
+  x.fillText(Math.abs(HELM.lat).toFixed(2) + (HELM.lat >= 0 ? 'N ' : 'S ') + Math.abs(HELM.lon).toFixed(2) + (HELM.lon >= 0 ? 'E' : 'W') + ' · ' + Math.round(SIM.alt / 100) * 100 + ' FT', mx + 10, my + mh - 12);
   /* the radio */
   const rx = X + 500; x.fillStyle = CYAN; x.font = '16px Menlo,monospace'; x.fillText('COM 1  121.500  GUARD', rx, Y + 80); x.fillText('COM 2  118.250  HANGAR BAY', rx, Y + 108);
   x.fillStyle = GREEN; x.fillText('XPDR 4471  ALT', rx, Y + 136);
   x.fillStyle = '#8aa0b4'; x.fillText('ROUTE', rx, Y + 180); x.fillStyle = WHITE;
-  ['CAPE RING ........ DEPARTED', 'OUTER MARKER ..... 12 KM', 'GIZA ............. 8,972 KM'].forEach((l, i) => x.fillText(l, rx, Y + 206 + i * 26));
+  (HELM.target ? [(HELM.mode === 'orbit' ? 'CIRCLING ' : 'TO ') + HELM.target.name.split(' ·')[0], Math.round(SIM.dist / 1000).toLocaleString('en-GB') + ' KM · BRG ' + String(Math.round((gcBearing(HELM.lat, HELM.lon, HELM.target.lat, HELM.target.lon) / D2R + 360) % 360)).padStart(3, '0'), HELM.warp > 1.5 ? 'TIME ×' + Math.round(HELM.warp) : 'TIME ×1']
+    : ['NO COURSE SET', 'SET COURSE: THE CO-PILOT', '']).forEach((l, i) => x.fillText(l, rx, Y + 206 + i * 26));
   /* weather radar: a sweep */
   const wx = rx + 240, wy = Y + 340, wr = 90, a = (SIM.t * 1.4) % (Math.PI * 2);
   x.strokeStyle = '#2a3a2a'; x.lineWidth = 2; x.beginPath(); x.arc(wx, wy, wr, Math.PI, 0); x.stroke();
@@ -1234,10 +1376,19 @@ const CREW = [
     gear: { kind: 'helmet', base: '#4a5240', stripe: '#ffb347', trim: '#14170f', call: 'FORGE', num: '03', visor: 'up', visorTint: 0x1a2230 },
     glasses: { style: 'aviator', frame: 'gunmetal', tint: 0x1f5a22, opacity: .9, metal: .05, grad: .5 } },
 ];
+/* where she is, in words: over a site, near one, or by latitude */
+function whereWords() {
+  let best = null; for (const st of SITES) if (st._d != null && (!best || st._d < best._d)) best = st;
+  if (best && best._d < 40000) return 'over ' + tc(best.name);
+  if (best && best._d < 400000) return Math.round(best._d / 1000) + ' kilometres from ' + tc(best.name);
+  return 'at ' + Math.abs(HELM.lat).toFixed(0) + ' degrees ' + (HELM.lat >= 0 ? 'north' : 'south') + ', ' + Math.abs(HELM.lon).toFixed(0) + ' ' + (HELM.lon >= 0 ? 'east' : 'west');
+}
 function crewWords(c) {
   const ft = n => Math.round(n / 10) * 10, alt = ft(SIM.alt).toLocaleString('en-GB'), hdg = String(Math.round(SIM.hdg)).padStart(3, '0');
-  if (c.id === 'pilot') return 'Commander Vance, pilot. We are holding ' + alt + ' feet over the Cape, heading ' + hdg.split('').join(' ') + ', ' + Math.round(SIM.ias) + ' knots. She all but flies herself in this air — I keep the horizon level and the nose where the navigator wants it.';
-  if (c.id === 'copilot') return 'Lieutenant Commander Ashby, co-pilot. I run the navigation and the radio. The Cape is below us, the hangar bay is clear, and the route home to Giza is laid in — eight thousand nine hundred kilometres, whenever the commander wants it.';
+  if (c.id === 'pilot') return 'Commander Vance, pilot. We are holding ' + alt + ' feet ' + whereWords() + ', heading ' + hdg.split('').join(' ') + ', ' + Math.round(SIM.ias) + ' knots. She all but flies herself in this air — I keep the horizon level and the nose where the navigator wants it.';
+  if (c.id === 'copilot') { const T = HELM.target;
+    return 'Lieutenant Commander Ashby, co-pilot. I run the navigation and the radio. ' + (T ? (HELM.mode === 'orbit' ? 'We are circling ' + tc(T.name) + '.' : 'Course is laid in for ' + tc(T.name) + ', ' + Math.round(SIM.dist / 1000).toLocaleString('en-GB') + ' kilometres to go.')
+      : 'No course is set — tell me where, and I will lay in the great circle.') + ' The tour runs to ' + SITES.length + ' places, Giza to Tiwanaku.'; }
   return 'Lieutenant Okonjo, flight engineer. Two engines at ' + Math.round(SIM.n1[0]) + ' per cent, ' + Math.round(SIM.water) + ' kilos of water in the tanks, and the heat in the green. The vortex vents are shut, the cold core is banked, the lift cells are full, and the stardust engine is idle — we are well inside the air.';
 }
 const CREWS = [];
@@ -1284,6 +1435,7 @@ function crewTalk(O) {
 const VIEWS = {
   deck: { pos: [0, 1.72, 2.1], look: [0, 1.45, -6], name: 'THE FLIGHT DECK' },
   view: { pos: [.78, 1.86, -.95], look: [.25, 1.05, -30], name: 'THE VIEW' },
+  below: { pos: [0, -7, 1], look: [0, -1000, -120], name: 'THE VIEW BELOW · THE KEEL CAMERA' },
   pilot: { pos: [1.15, 1.6, -2.1], look: [0, 1.5, -1.55], name: 'THE PILOT' },
   copilot: { pos: [.95, 1.9, .05], look: [2.1, 1.7, .75], name: 'THE CO-PILOT' },
   engineer: { pos: [-.95, 1.9, .05], look: [-2.1, 1.7, .75], name: 'THE FLIGHT ENGINEER' },
@@ -1305,7 +1457,9 @@ const PANEL_WORDS = {
 const cam = { pos: new THREE.Vector3(0, 1.72, 2.1), look: new THREE.Vector3(0, 1.45, -6), walk: null, yaw: 0, pitch: 0 };
 let at = 'deck';
 function goView(id, then) {
-  const v = VIEWS[id]; at = id; const to = new THREE.Vector3(...v.pos), look = new THREE.Vector3(...v.look);
+  const v = VIEWS[id], was = at; at = id; const to = new THREE.Vector3(...v.pos), look = new THREE.Vector3(...v.look);
+  if (id === 'below' || was === 'below') {   /* the keel camera: a cut, not a walk */
+    cam.pos.copy(to); cam.look.copy(look); cam.walk = null; cam.yaw = cam.pitch = 0; setWhere(v.name); refreshBar(); SND.fx('tick'); then && then(); return; }
   const mid = cam.pos.clone().lerp(to, .5); mid.y = Math.max(mid.y, 1.7); if (Math.abs(mid.x) < 1.2 && mid.z < -.2 && mid.z > -2.4) mid.x = mid.x < 0 ? -1.2 : 1.2;   // round the pilot's seat
   const curve = new THREE.CatmullRomCurve3([cam.pos.clone(), mid, to]);
   cam.walk = { curve, t: 0, dur: Math.max(.6, curve.getLength() / 2.4), lookFrom: cam.look.clone(), lookTo: look, then }; cam.yaw = cam.pitch = 0;
@@ -1317,6 +1471,8 @@ function stepCam(dt) {
     const ph = Math.floor(k * w.dur * 3.2); if (ph !== w.ph) { w.ph = ph; if (k > .05 && k < .95) SND.fx('step'); }
     if (w.t >= 1) { cam.walk = null; w.then && w.then(); } }
   if (!drag && !cam.walk) { cam.yaw *= 1 - Math.min(1, dt * .2); cam.pitch *= 1 - Math.min(1, dt * .2); }
+  if (at === 'below' && HELM.target && HELM.target._d < 60000) {   /* the keel camera keeps the site in frame */
+    const [x, z] = localXZ(HELM.target.lat, HELM.target.lon); OUT.ground.updateMatrixWorld(); cam.look.copy(OUT.ground.localToWorld(new THREE.Vector3(x, 40, z))); }
   camera.position.copy(cam.pos);
   const d = cam.look.clone().sub(cam.pos), r = d.length(); let yaw = Math.atan2(d.x, d.z), pit = Math.asin(d.y / r);
   yaw += cam.yaw; pit = Math.max(-1.3, Math.min(1.3, pit + cam.pitch));
@@ -1366,7 +1522,7 @@ function panelDeck() {
 function panelView() {
   openPanel('✈ THE VIEW', 'OVER THE CAPE · ' + Math.round(SIM.alt / 10) * 10 + ' FT');
   pBody.appendChild(el('p', {}, 'Straight out over the glass: the horizon, the haze along it, and the Earth below — the Cape, the cloud decks drifting under her, and her own white nose under the sill. Drag to look round; the glass wraps right round the front of the deck.'));
-  const row = el('div', { className: 'row' }); row.appendChild(btn('✈ TAKE THE HELM', takeHelm, 'primary')); row.appendChild(btn('◉ THE DECK', () => goView('deck', panelDeck))); pBody.appendChild(row);
+  const row = el('div', { className: 'row' }); row.appendChild(btn('✈ TAKE THE HELM', takeHelm, 'primary')); row.appendChild(btn('⬇ THE VIEW BELOW', () => goView('below', null))); row.appendChild(btn('◉ THE DECK', () => goView('deck', panelDeck))); pBody.appendChild(row);
 }
 function panelCrew(O) {
   const c = O.c; openPanel(RANK_SHORT[c.rank] + ' ' + c.name, c.title + ' · THE FLIGHT DECK');
@@ -1401,7 +1557,7 @@ function addMsg(box, cls, text, tag) { const m = el('div', { className: cls }); 
 async function ask(O, q, box) {
   const c = O.c; chats[c.id].push(['q', q, '']); addMsg(box, 'q', q); const wait = addMsg(box, 'a', '…', 'ASK AMENTI · THINKING');
   const system = ['You are ' + tc(c.rank) + ' ' + tc(c.name) + ', ' + c.title.toLowerCase() + ' of the Amenti Studios airship in the game Moon Racer, on her flight deck. Answer in the first person, brisk and warm, as aircrew. One short paragraph under 80 words, plain prose, no lists or markdown, British spelling.',
-    'THE FLIGHT NOW: ' + Math.round(SIM.alt) + ' ft over the Cape, heading ' + Math.round(SIM.hdg) + ', ' + Math.round(SIM.ias) + ' kt; engines N1 ' + SIM.n1.map(n => n.toFixed(0)).join('/') + '%; water ' + Math.round(SIM.water) + ' kg; heat ' + Math.round(SIM.heat * 100) + '%; cold core ' + Math.round(SIM.cold * 100) + '%; lift cells full; stardust engine idle; vortex vent shut; bay and stern doors shut.',
+    'THE FLIGHT NOW: ' + Math.round(SIM.alt) + ' ft ' + whereWords() + (HELM.target ? ' (course: ' + HELM.target.name + ', ' + Math.round(SIM.dist / 1000) + ' km)' : '') + ', heading ' + Math.round(SIM.hdg) + ', ' + Math.round(SIM.ias) + ' kt; engines N1 ' + SIM.n1.map(n => n.toFixed(0)).join('/') + '%; water ' + Math.round(SIM.water) + ' kg; heat ' + Math.round(SIM.heat * 100) + '%; cold core ' + Math.round(SIM.cold * 100) + '%; lift cells full; stardust engine idle; vortex vent shut; bay and stern doors shut.',
     'THE CREW: Commander Vance, pilot (forward, centre); Lieutenant Commander Ashby, co-pilot (raised right wing: navigation, radio, weather); Lieutenant Okonjo, flight engineer (raised left wing: engines, water, heat, lift cells).',
     'THE RULES OF MOON RACER: the engines burn water drawn in low over water, from cloud or rain; heat comes from speed through thick air and from the burn, and is shed into the craft\'s own wake vortex (venting sheds faster and banks cold in the core; too much cold makes ice); past 100 km the stardust engine takes over — one kilogram of water to the Moon in a day. The airship carries the racing fleet in her hangar, drops them through the bay in her keel, and takes them back through the stern doors. She travels between the world\'s ancient sites; Giza is home.',
     'If asked something outside this, say so plainly in character.'].join('\n');
@@ -1449,17 +1605,18 @@ const helmBox = document.createElement('div'); helmBox.id = 'helm';
 helmBox.style.cssText = 'position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:5;display:none;gap:18px;background:rgba(7,9,12,.8);border:1px solid rgba(93,255,154,.45);padding:8px 16px;font-size:12px;letter-spacing:.16em;color:#c8ffe0';
 document.body.appendChild(helmBox);
 function showHelm() { helmBox.style.display = HELM.on ? 'flex' : 'none'; if (!HELM.on) return;
-  helmBox.innerHTML = ['THR ' + Math.round(HELM.thr * 100) + '%', Math.round(SIM.ias) + ' KT', Math.round(SIM.alt / 10) * 10 + ' FT', 'HDG ' + String(Math.round(SIM.hdg)).padStart(3, '0'), (SIM.vs >= 0 ? '↑ ' : '↓ ') + Math.abs(Math.round(SIM.vs / 10) * 10) + ' FPM', 'WATER ' + Math.round(SIM.water) + ' KG']
+  helmBox.innerHTML = (HELM.target ? ['TO ' + HELM.target.name.split(' ·')[0] + ' ' + Math.round(SIM.dist / 1000).toLocaleString('en-GB') + ' KM'] : []).concat(['THR ' + Math.round(HELM.thr * 100) + '%', Math.round(SIM.ias) + ' KT', Math.round(SIM.alt / 10) * 10 + ' FT', 'HDG ' + String(Math.round(SIM.hdg)).padStart(3, '0'), (SIM.vs >= 0 ? '↑ ' : '↓ ') + Math.abs(Math.round(SIM.vs / 10) * 10) + ' FPM', 'WATER ' + Math.round(SIM.water) + ' KG'])
     .map(t => '<span>' + t + '</span>').join(''); }
 function takeHelm() {
-  if (HELM.on) return; HELM.on = true; HELM.keys = {}; for (const o of CREWS) o.chat = false;
+  if (HELM.on) return; HELM.on = true; courseBox.style.display = 'none'; if (HELM.mode === 'course') { HELM.mode = 'hold'; HELM.warp = 1; } HELM.keys = {}; for (const o of CREWS) o.chat = false;
   closePanel(); goView('view', null); refreshBar(); showHelm();
   const P = CREWS.find(o => o.c.id === 'pilot'), text = 'You have the helm. Throttle on E and Q, the arrows to turn, climb and dive. I am right here.';
   say('CDR VANCE: ' + text, 6); if (P) speakText(text, P.voice, () => { P.speaking = true; }, () => { P.speaking = false; });
   console.log('[moon-racer] helm: yours');
 }
-function handBack() {
-  if (!HELM.on) return; HELM.on = false; HELM.keys = {}; HELM.hold = HELM.h; refreshBar(); showHelm();
+function handBack(quiet) {
+  if (!HELM.on) return; HELM.on = false; HELM.keys = {}; HELM.hold = HELM.h; if (HELM.mode === 'orbit') HELM.mode = 'hold'; refreshBar(); showHelm();
+  if (quiet === true) return;
   const P = CREWS.find(o => o.c.id === 'pilot'), text = 'My helm. Holding ' + Math.round(SIM.alt / 100) * 100 + ' feet.';
   say('CDR VANCE: ' + text, 4); if (P) speakText(text, P.voice, () => { P.speaking = true; }, () => { P.speaking = false; });
   console.log('[moon-racer] helm: the pilot\'s');
@@ -1472,14 +1629,63 @@ function panelHelm() {
   const row = el('div', { className: 'row' }); row.appendChild(btn('■ HAND HER BACK', handBack, 'primary')); row.appendChild(btn('CLOSE', closePanel)); pBody.appendChild(row);
 }
 
+/* ==== the tour: SET COURSE (the co-pilot lays in the great circle), and the approach briefing at each site */
+const courseBox = document.createElement('div');
+courseBox.style.cssText = 'position:fixed;left:20px;top:70px;z-index:5;display:none;gap:16px;background:rgba(7,9,12,.8);border:1px solid rgba(255,122,224,.45);padding:7px 16px;font-size:12px;letter-spacing:.16em;color:#ffd6f4';
+document.body.appendChild(courseBox);
+function showCourse() { const T = HELM.target; courseBox.style.display = T ? 'flex' : 'none'; if (!T) return;
+  courseBox.innerHTML = [(HELM.mode === 'orbit' ? '◎ CIRCLING ' : '⌖ ') + T.name.split(' ·')[0], HELM.mode === 'orbit' ? 'THE BRIEFING: B' : Math.round(SIM.dist / 1000).toLocaleString('en-GB') + ' KM', Math.round(SIM.alt / 100) * 100 + ' FT', HELM.warp > 1.5 ? 'TIME ×' + Math.round(HELM.warp) : 'TIME ×1']
+    .map(t => '<span>' + t + '</span>').join(''); }
+function panelCourse() {
+  openPanel('⌖ SET COURSE', 'THE TOUR · ' + SITES.length + ' PLACES · LT CDR ASHBY');
+  pBody.appendChild(el('p', {}, 'Choose where. The co-pilot lays in the great circle; she climbs to cruise and the clock runs fast — up to six hundred times — slowing as she closes. Over the site she comes down to fifteen hundred metres and circles it, the camera under the keel comes on, and the briefing opens.'));
+  if (HELM.target) { const row = el('div', { className: 'row' });
+    row.appendChild(btn('◎ BRIEFING: ' + esc(HELM.target.name.split(' ·')[0]), () => panelSite(HELM.target), 'primary'));
+    row.appendChild(btn('■ CANCEL COURSE', () => { HELM.mode = 'hold'; HELM.hold = HELM.h; HELM.target = null; HELM.warp = 1; crewSay('copilot', 'Course cancelled. Holding here.'); panelCourse(); }));
+    pBody.appendChild(row); }
+  const regions = [...new Set(SITES.map(s => s.region))];
+  for (const rg of regions) { pBody.appendChild(el('h3', {}, rg)); const list = el('div', { className: 'list' });
+    for (const st of SITES.filter(s => s.region === rg)) {
+      const d = gcDist(HELM.lat, HELM.lon, st.lat, st.lon), b = (gcBearing(HELM.lat, HELM.lon, st.lat, st.lon) / D2R + 360) % 360;
+      const here = d < 20000, on = HELM.target === st;
+      list.appendChild(btn(st.glyph + '  ' + esc(st.name) + (st.ready ? ' <span class="tag" style="color:#5dff9a">BRIEFING</span>' : '') + '<small>' + esc(st.place) + ' · ' + esc(st.age) + ' · ' + (here ? 'HERE' : Math.round(d / 1000).toLocaleString('en-GB') + ' KM · ' + String(Math.round(b)).padStart(3, '0') + '°') + '<br>' + esc(st.line) + '</small>',
+        () => { if (here) { HELM.target = st; HELM.mode = 'orbit'; panelSite(st); } else { setCourse(st); closePanel(); goView('view', null); } }, on ? 'on' : '')); }
+    pBody.appendChild(list); }
+}
+function panelSite(st) {
+  openPanel(st.glyph + '  ' + st.name, (HELM.mode === 'orbit' && HELM.target === st ? 'THE APPROACH · ' : '') + st.place.toUpperCase() + ' · ' + st.age.toUpperCase());
+  const ph = st.photos || []; let pi = 0;
+  if (ph.length) { const img = el('img', { className: 'shot', alt: '' }), cap = el('p', { style: 'color:#9fb3c2;font-size:10.5px;margin-top:-6px' });
+    const show = () => { const p = ph[pi]; img.src = p.file; img.onerror = () => { img.onerror = null; img.src = LIVE + p.file; }; img.alt = p.title; cap.innerHTML = esc(p.title) + '<br>' + esc(p.credit) + ' · <a href="' + p.src + '" target="_blank" rel="noopener" style="color:#d4af50">source</a>'; };
+    show(); pBody.appendChild(img); pBody.appendChild(cap);
+    if (ph.length > 1) { const row = el('div', { className: 'row' }); row.appendChild(btn('◀', () => { pi = (pi + ph.length - 1) % ph.length; show(); })); row.appendChild(el('span', { style: 'align-self:center;color:#9fb3c2;font-size:10px' }, ph.length + ' PHOTOGRAPHS')); row.appendChild(btn('▶', () => { pi = (pi + 1) % ph.length; show(); })); pBody.appendChild(row); } }
+  (st.brief || []).forEach(t => pBody.appendChild(el('p', {}, esc(t))));
+  if (st.numbers) { pBody.appendChild(el('h3', {}, 'THE NUMBERS')); st.numbers.forEach(([k, v]) => pBody.appendChild(el('p', { style: 'margin:0 0 6px' }, '<span style="color:#d4af50;font-size:10px;letter-spacing:.2em">' + esc(k) + '</span><br>' + esc(v)))); }
+  if (st.debates) { pBody.appendChild(el('h3', {}, 'THE DEBATES')); st.debates.forEach(t => pBody.appendChild(el('p', {}, esc(t)))); }
+  if (st.plan) { pBody.appendChild(el('h3', {}, 'THE GROUND PLAN')); const img = el('img', { className: 'shot', alt: st.plan.title, src: st.plan.file }); img.onerror = () => { img.onerror = null; img.src = LIVE + st.plan.file; }; pBody.appendChild(img);
+    pBody.appendChild(el('p', { style: 'color:#9fb3c2;font-size:10.5px' }, esc(st.plan.title) + ' · ' + esc(st.plan.credit) + ' · <a href="' + st.plan.src + '" target="_blank" rel="noopener" style="color:#d4af50">source</a>')); }
+  if (!st.ready) pBody.appendChild(el('p', { style: 'color:#9fb3c2' }, 'Charted: the ground and the facts are in. The full briefing — photographs, plans and the debates — is still being written.'));
+  const row = el('div', { className: 'row' });
+  row.appendChild(btn('▶ READ IT TO ME', () => crewSay('copilot', (st.brief || []).slice(0, 2).join(' ')), 'primary'));
+  row.appendChild(btn(at === 'below' ? '✈ THE VIEW AHEAD' : '⬇ THE VIEW BELOW', () => goView(at === 'below' ? 'view' : 'below', null)));
+  if (HELM.target !== st || HELM.mode !== 'orbit') row.appendChild(btn('⌖ FLY THERE', () => { setCourse(st); closePanel(); goView('view', null); }));
+  row.appendChild(btn('◉ IN THE BRIEFING ROOM', () => { location.href = 'briefing.html?site=' + st.id; }));
+  if (st.stage) row.appendChild(btn('≈ FLY THE STAGE', () => { location.href = 'hangar.html?mission=hells-canyon'; }));
+  row.appendChild(btn('⌖ ANOTHER PLACE', panelCourse));
+  pBody.appendChild(row);
+  if (st.sources && st.sources.length) { pBody.appendChild(el('h3', {}, 'SOURCES')); st.sources.forEach(([t, u]) => pBody.appendChild(el('p', { style: 'margin:0 0 4px;font-size:10.5px' }, '<a href="' + u + '" target="_blank" rel="noopener" style="color:#d4af50">' + esc(t) + '</a>'))); }
+  pBody.appendChild(el('p', { style: 'color:#9fb3c2;font-size:10px;margin-top:10px' }, 'The ground: Sentinel-2 cloudless by EOX (Copernicus data 2016), CC BY 4.0 · the Earth: NASA Blue Marble.'));
+}
+
 /* ==== the bar, the hint, the line at the bottom, keys */
 const bar = document.getElementById('bar'), whereEl = document.getElementById('where');
 function setWhere(s) { whereEl.textContent = 'THE COCKPIT · ' + s; }
 function refreshBar() {
   bar.innerHTML = '';
-  document.getElementById('hint').innerHTML = (HELM.on ? 'YOUR HELM · E/Q THROTTLE · ← → TURN · ↑ ↓ CLIMB / DIVE · H HAND BACK' : 'CLICK THE CREW, A PANEL OR THE GLASS · H TAKE THE HELM · DRAG TO LOOK') + '<br>V VOICES ' + (VOICE.on ? 'ON' : 'OFF') + ' · N SOUND ' + (SND.on ? 'ON' : 'OFF') + ' · G GLOW · ESC CLOSE';
-  for (const [id, label, fn] of [['deck', '◉ THE DECK', () => goView('deck', panelDeck)], ['view', '✈ THE VIEW', () => goView('view', panelView)], ['pilot', 'PILOT', () => goCrew('pilot')],
+  document.getElementById('hint').innerHTML = (HELM.on ? 'YOUR HELM · E/Q THROTTLE · ← → TURN · ↑ ↓ CLIMB / DIVE · H HAND BACK' : 'CLICK THE CREW, A PANEL OR THE GLASS · C SET COURSE · L LOOK BELOW · H TAKE THE HELM · DRAG TO LOOK') + '<br>V VOICES ' + (VOICE.on ? 'ON' : 'OFF') + ' · N SOUND ' + (SND.on ? 'ON' : 'OFF') + ' · G GLOW · ESC CLOSE';
+  for (const [id, label, fn] of [['deck', '◉ THE DECK', () => goView('deck', panelDeck)], ['view', '✈ THE VIEW', () => goView('view', panelView)], ['below', '⬇ BELOW', () => goView('below', null)], ['pilot', 'PILOT', () => goCrew('pilot')],
     ['copilot', 'CO-PILOT', () => goCrew('copilot')], ['engineer', 'ENGINEER', () => goCrew('engineer')]]) bar.appendChild(btn(label, fn, at === id ? 'on' : ''));
+  bar.appendChild(btn('⌖ SET COURSE', panelCourse));
   bar.appendChild(btn(HELM.on ? '■ HAND BACK' : '✈ TAKE THE HELM', () => HELM.on ? handBack() : takeHelm(), HELM.on ? 'on' : 'primary'));
   bar.appendChild(btn('↓ BRIEFING ROOM', down));
   bar.appendChild(btn('⚙ ENGINEERING', () => { say('Down to the engineering bay…'); setTimeout(() => { location.href = 'engineering.html'; }, 400); }));
@@ -1494,6 +1700,9 @@ addEventListener('keydown', e => {
   if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
   if (HELM.on && HELM_KEYS[e.key]) { HELM.keys[HELM_KEYS[e.key]] = true; e.preventDefault(); return; }
   if (e.key === 'h' || e.key === 'H') { HELM.on ? handBack() : takeHelm(); return; }
+  if (e.key === 'c' || e.key === 'C') { panelCourse(); return; }
+  if (e.key === 'l' || e.key === 'L') { goView(at === 'below' ? 'view' : 'below', null); return; }
+  if ((e.key === 'b' || e.key === 'B') && HELM.target) { panelSite(HELM.target); return; }
   if (e.key === 'Escape') { closePanel(); stopSpeech(); return; }
   if (e.key === 'g' || e.key === 'G') { glowOn = !glowOn; try { localStorage.setItem('moonracer.glow', glowOn ? 'on' : 'off'); } catch (err) {} }
   if (e.key === 'v' || e.key === 'V') { VOICE.on = !VOICE.on; try { localStorage.setItem('moonracer.voice', VOICE.on ? 'on' : 'off'); } catch (err) {} if (!VOICE.on) stopSpeech(); say(VOICE.on ? 'Voices on.' : 'Voices off.', 2); refreshBar(); }
@@ -1513,7 +1722,7 @@ function frame() {
     if (Math.abs(want - viewShift) > .5) { viewShift += (want - viewShift) * Math.min(1, dt * 4); applyView(); } else if (viewShift !== want) { viewShift = want; applyView(); } }
   if ((drawT -= dt) <= 0 && ST.pilot) { drawT = .16; drawPanels(); }
   /* she flies on: the clouds and the ground slide aft, and the deck rolls a hair with the air */
-  if (HELM.on) { helmCalls(); showHelm(); }
+  if (HELM.on) { helmCalls(); showHelm(); } else showCourse();
   deck.rotation.z = SIM.roll * Math.PI / 180 * .25; deck.rotation.x = (SIM.pitch - 1.2) * Math.PI / 180 * .3;
   if (CREWS.length) stepCrew(dt, t);
   SND.ambient(dt);
@@ -1525,11 +1734,11 @@ function frame() {
 }
 
 /* ==== start */
-buildDeck(); buildOutside(); buildStations(); drawPanels(); refreshBar(); setWhere('THE FLIGHT DECK');
+buildDeck(); buildOutside(); buildStations(); drawPanels(); refreshBar(); setWhere('THE FLIGHT DECK'); loadSites();
 camera.position.copy(cam.pos);
 loadCrew().then(() => { seatCrew(); });
 setTimeout(() => panelDeck(), 300);
 say('The flight deck. Click one of the crew to talk, or the glass for the view.', 6);
 requestAnimationFrame(frame);
-window.__cockpit = { CREWS, ST, SIM, HELM, goView, goCrew, goPanel, cam, VIEWS, takeHelm, handBack };
+window.__cockpit = { sim: (n, dt = .05) => { for (let i = 0; i < n; i++) stepSim(dt); }, SITES, SITE_BY, setCourse, placeAt, panelSite, panelCourse, GLOBE, CREWS, ST, SIM, HELM, goView, goCrew, goPanel, cam, VIEWS, takeHelm, handBack };
 </script></body></html>

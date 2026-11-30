@@ -55,6 +55,8 @@ button.primary{color:#1c140b;background:var(--gold);border-color:var(--gold)}
 #panel .list button small{display:block;font-size:10px;letter-spacing:.1em;color:var(--dim)}
 #panel .list button.on small{color:#2a1d12}
 #panel .row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+#panel h3{margin:14px 0 6px;font-size:10px;letter-spacing:.26em;color:var(--gold);font-weight:400}
+#panel .shot{width:100%;border:1px solid rgba(212,175,80,.3);display:block;margin:0 0 10px}
 #panel table{width:100%;border-collapse:collapse;margin:4px 0 12px;font-size:11px;letter-spacing:.06em}
 #panel td{padding:5px 4px;border-bottom:1px solid rgba(212,175,80,.18);vertical-align:top;line-height:1.45}
 #panel td:first-child{color:var(--gold);letter-spacing:.18em;font-size:10px;white-space:nowrap;padding-right:10px}
@@ -1018,6 +1020,7 @@ function openPanel(id) {
   ({ map: panelMap, fleet: panelFleet, manual: panelManual, instructor: panelInstructor, chess: panelChess, trophies: panelTrophies, lounge: panelLounge }[id] || closePanel)();
 }
 function panelMap() {
+  mapTabs(); if (mapTab === 'tour') { panelTour(); return; }
   pTitle.textContent = '◉ THE MAP TABLE'; pSub.textContent = 'MISSIONS · CHOOSE ONE FOR ITS BRIEFING';
   const list = el('div', { className: 'list' });
   for (const [id, m] of Object.entries(MISSIONS)) { const b = btn(m.n + '<small>' + m.sub + '</small>', () => { pickMission(id); panelMap(); }, mission === id ? 'on' : ''); list.appendChild(b); }
@@ -1033,7 +1036,8 @@ function panelMap() {
   pBody.appendChild(row);
 }
 function pickMission(id) {
-  mission = id; const m = MISSIONS[id], s = SITES[m.site];
+  mission = id; mapTab = 'missions'; const m = MISSIONS[id], s = SITES[m.site];
+  for (const mk of Object.values(TMARK)) if (mk.tour) { mk.dot.scale.setScalar(1); mk.lab.material.opacity = 0; }
   /* turn the globe so the site faces the map-table view */
   const c = new THREE.Vector3(...ST.map.pos).sub(TABLE); const az = Math.atan2(c.z, c.x);
   GLOBE.target = -s.lon * Math.PI / 180 - az; GLOBE.spin = false;
@@ -1047,6 +1051,100 @@ function pickMission(id) {
 }
 function launch(id) { const m = MISSIONS[id]; say(m.goLabel + ' — ' + m.n); if ('speechSynthesis' in window) speechSynthesis.cancel();
   setTimeout(() => { location.href = m.go; }, 450); }
+/* ==== THE TOUR (30 Nov): the places on the atlas (sites.json, shared with the cockpit). Choose one at the map
+   table: the globe turns to it, and its briefing opens — photographs (credited), the story, the numbers, the
+   debates, the ground plan and the sources. ✈ FLY THERE takes you up to the cockpit with the course set. */
+let TOUR = [], TOUR_BY = {}, tourSite = null, mapTab = 'missions';
+const TMARK = {};
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function loadJSON(file) {
+  return fetch(file, { cache: 'no-cache' }).then(r => { if (!r.ok) throw 0; return r.json(); })
+    .catch(() => fetch(LIVE + file, { cache: 'no-cache' }).then(r => r.json()));
+}
+const tourDotMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(.6, 1.8, 2.2), toneMapped: false });
+function addTourMarks() {
+  for (const s of TOUR) {
+    if (MARK[s.id]) { TMARK[s.id] = MARK[s.id]; continue; }
+    const g = new THREE.Group(), p = onGlobe(s.lat, s.lon);
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(.013, 10, 8), tourDotMat); dot.position.copy(p); g.add(dot);
+    const lab = textSprite(s.name.toUpperCase(), '#9fefff', .07); lab.position.copy(p.clone().multiplyScalar(1 + .16 / GLOBE_R)); lab.material.opacity = 0; g.add(lab);
+    globe.add(g); TMARK[s.id] = { g, dot, lab, p, tour: true };
+  }
+}
+let tourP = null;
+function loadTour() {
+  if (tourP) return tourP;
+  return tourP = loadJSON('sites.json').then(j => {
+    TOUR = j.sites || []; TOUR_BY = {}; TOUR.forEach(s => TOUR_BY[s.id] = s); addTourMarks();
+    console.log('[moon-racer] the tour: ' + TOUR.length + ' places (' + TOUR.filter(s => s.ready).length + ' with full briefings)');
+  }).catch(e => console.log('[moon-racer] could not load sites.json', e));
+}
+function turnGlobeTo(lon) {
+  const c = new THREE.Vector3(...ST.map.pos).sub(TABLE); const az = Math.atan2(c.z, c.x);
+  GLOBE.target = -lon * Math.PI / 180 - az; GLOBE.spin = false;
+}
+function pickSite(id, quiet) {
+  const s = TOUR_BY[id]; if (!s) return; tourSite = s; mapTab = 'tour';
+  turnGlobeTo(s.lon);
+  for (const [k, mk] of Object.entries(MARK)) { mk.dot.scale.setScalar(k === id ? 1.8 : 1); mk.lab.material.opacity = k === id ? 1 : .45; }
+  for (const [k, mk] of Object.entries(TMARK)) if (mk.tour) { mk.dot.scale.setScalar(k === id ? 2 : 1); mk.lab.material.opacity = k === id ? 1 : 0; }
+  laneLine.material.opacity = .35; ringLine.visible = id === 'cape'; flightRing.visible = false;
+  try { localStorage.setItem('moonracer.tour', id); } catch (e) {}
+  if (!quiet) speak(s.name + '. ' + (s.line || ''));
+  console.log('[moon-racer] the tour: ' + id);
+}
+function mapTabs() {
+  const row = el('div', { className: 'row', style: 'margin:0 0 10px' });
+  row.appendChild(btn('◎ MISSIONS', () => { mapTab = 'missions'; pBody.innerHTML = ''; panelMap(); }, mapTab === 'missions' ? 'on' : ''));
+  row.appendChild(btn('◉ THE TOUR · ' + (TOUR.length || '…') + ' PLACES', () => { mapTab = 'tour'; pBody.innerHTML = ''; panelMap(); }, mapTab === 'tour' ? 'on' : ''));
+  pBody.appendChild(row);
+}
+function panelTour() {
+  pTitle.textContent = '◉ THE MAP TABLE'; pSub.textContent = 'THE TOUR · THE ANCIENT WORLD · CHOOSE A PLACE';
+  if (!TOUR.length) { pBody.appendChild(el('p', {}, 'Laying out the atlas…')); loadTour().then(() => { if (mapTab === 'tour' && panel.classList.contains('on')) { pBody.innerHTML = ''; panelMap(); } }); return; }
+  if (tourSite) { panelTourSite(tourSite); return; }
+  pBody.appendChild(el('p', {}, 'The places Moon Racer flies to. Choose one and the table turns to it; its briefing opens here. The airship carries you there from the cockpit.'));
+  const regions = []; TOUR.forEach(s => { if (!regions.includes(s.region)) regions.push(s.region); });
+  for (const r of regions) {
+    pBody.appendChild(el('h3', {}, esc(r).toUpperCase()));
+    const list = el('div', { className: 'list' });
+    TOUR.filter(s => s.region === r).forEach(s => list.appendChild(btn(esc(s.glyph || '◉') + ' ' + esc(s.name).toUpperCase() + (s.ready ? ' <span style="color:var(--gold)">✦</span>' : '') + '<small>' + esc(s.place) + ' · ' + esc(s.age) + '</small>',
+      () => { pickSite(s.id); pBody.innerHTML = ''; panelMap(); })));
+    pBody.appendChild(list);
+  }
+  pBody.appendChild(el('p', { style: 'color:var(--dim);font-size:10.5px' }, '✦ a full briefing: photographs, plans and the debates.'));
+}
+function panelTourSite(st) {
+  pTitle.textContent = (st.glyph || '◉') + '  ' + st.name.toUpperCase(); pSub.textContent = (st.place + ' · ' + st.age).toUpperCase();
+  const back = el('div', { className: 'row', style: 'margin:0 0 10px' });
+  back.appendChild(btn('◀ THE TOUR', () => { tourSite = null; pBody.innerHTML = ''; panelMap(); }));
+  const i = TOUR.indexOf(st);
+  back.appendChild(btn('▶ NEXT PLACE', () => { pickSite(TOUR[(i + 1) % TOUR.length].id); pBody.innerHTML = ''; panelMap(); }));
+  pBody.appendChild(back);
+  const ph = st.photos || []; let pi = 0;
+  if (ph.length) { const img = el('img', { className: 'shot', alt: '' }), cap = el('p', { style: 'color:var(--dim);font-size:10.5px;margin-top:-6px' });
+    const show = () => { const p = ph[pi]; img.onerror = () => { img.onerror = null; img.src = LIVE + p.file; }; img.src = p.file; img.alt = p.title;
+      cap.innerHTML = esc(p.title) + '<br>' + esc(p.credit) + ' · <a href="' + esc(p.src) + '" target="_blank" rel="noopener" style="color:var(--gold)">source</a>'; };
+    show(); pBody.appendChild(img); pBody.appendChild(cap);
+    if (ph.length > 1) { const row = el('div', { className: 'row' }); row.appendChild(btn('◀', () => { pi = (pi + ph.length - 1) % ph.length; show(); }));
+      row.appendChild(el('span', { style: 'align-self:center;color:var(--dim);font-size:10px' }, ph.length + ' PHOTOGRAPHS')); row.appendChild(btn('▶', () => { pi = (pi + 1) % ph.length; show(); })); pBody.appendChild(row); } }
+  (st.brief || []).forEach(t => pBody.appendChild(el('p', {}, esc(t))));
+  if (st.numbers) { const t = el('table'); st.numbers.forEach(([k, v]) => t.appendChild(el('tr', {}, '<td>' + esc(k) + '</td><td>' + esc(v) + '</td>'))); pBody.appendChild(el('h3', {}, 'THE NUMBERS')); pBody.appendChild(t); }
+  else { const t = el('table'); [['WHERE', st.place], ['AGE', st.age], ['POSITION', Math.abs(st.lat).toFixed(2) + (st.lat >= 0 ? ' N ' : ' S ') + Math.abs(st.lon).toFixed(2) + (st.lon >= 0 ? ' E' : ' W')], ['GROUND', Math.round(st.elev || 0).toLocaleString('en-US') + ' m above the sea']]
+      .forEach(([k, v]) => t.appendChild(el('tr', {}, '<td>' + k + '</td><td>' + esc(v) + '</td>'))); pBody.appendChild(t); }
+  if (st.debates) { pBody.appendChild(el('h3', {}, 'THE DEBATES')); st.debates.forEach(t => pBody.appendChild(el('p', {}, esc(t)))); }
+  if (st.plan) { pBody.appendChild(el('h3', {}, 'THE GROUND PLAN')); const img = el('img', { className: 'shot', alt: st.plan.title }); img.onerror = () => { img.onerror = null; img.src = LIVE + st.plan.file; }; img.src = st.plan.file; pBody.appendChild(img);
+    pBody.appendChild(el('p', { style: 'color:var(--dim);font-size:10.5px' }, esc(st.plan.title) + ' · ' + esc(st.plan.credit) + ' · <a href="' + esc(st.plan.src) + '" target="_blank" rel="noopener" style="color:var(--gold)">source</a>')); }
+  if (!st.ready) pBody.appendChild(el('p', { style: 'color:var(--dim)' }, 'Charted: the ground and the facts are in. The full briefing (photographs, plans and the debates) is still being written.'));
+  const row = el('div', { className: 'row' });
+  row.appendChild(btn('▶ BRIEF ME', () => speak((st.brief || [st.line]).join(' ')), 'primary'));
+  row.appendChild(btn('? ASK ABOUT IT', () => goTo('instructor')));
+  row.appendChild(btn('✈ FLY THERE', () => { say('Up to the cockpit. Course for ' + st.name + '…'); if ('speechSynthesis' in window) speechSynthesis.cancel(); setTimeout(() => { location.href = 'cockpit.html?course=' + st.id; }, 450); }));
+  if (st.stage) row.appendChild(btn('≈ FLY THE STAGE', () => launch('hells-canyon')));
+  pBody.appendChild(row);
+  if (st.sources && st.sources.length) { pBody.appendChild(el('h3', {}, 'SOURCES')); st.sources.forEach(([t, u]) => pBody.appendChild(el('p', { style: 'margin:0 0 4px;font-size:10.5px' }, '<a href="' + esc(u) + '" target="_blank" rel="noopener" style="color:var(--gold)">' + esc(t) + '</a>'))); }
+}
+loadTour();
 function selectModel(m) {
   fleetPick = m; if (!m) return;
   /* step along the case to stand in front of her (the case is wider than the view beside the panel) */
@@ -1290,9 +1388,11 @@ requestAnimationFrame(frame);
 /* ==== arrival: up the stair from the hangar, then walk to the map table (or ?at=<station>, ?mission=<id>) */
 { const q = new URLSearchParams(location.search), m = q.get('mission'), at = q.get('at');
   let saved = null; try { saved = localStorage.getItem('moonracer.briefing'); } catch (e) {}
-  if (MISSIONS[m]) pickMission(m); else if (MISSIONS[saved]) { mission = saved; pickMission(saved); if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+  const sq = q.get('site');
+  if (sq) { mapTab = 'tour'; loadTour().then(() => { if (TOUR_BY[sq]) { pickSite(sq, true); if (cam.at === 'map') { pBody.innerHTML = ''; panelMap(); } } }); }
+  else if (MISSIONS[m]) pickMission(m); else if (MISSIONS[saved]) { mission = saved; pickMission(saved); if ('speechSynthesis' in window) speechSynthesis.cancel(); }
   setTimeout(() => goTo(ST[at] ? at : 'map'), 700);
   say('The briefing room. Choose a mission at the map table, ask the instructor, or take a seat by the windows.', 6); }
 console.log('[moon-racer] the briefing room: ' + STATIONS.map(s => s.id).join(', '));
-window.__briefing = { goTo, ask, kbMatch, pickMission, MISSIONS, camera, scene, cam, MODELS, selectModel };
+window.__briefing = { pickSite, panelTour, get TOUR() { return TOUR; }, goTo, ask, kbMatch, pickMission, MISSIONS, camera, scene, cam, MODELS, selectModel };
 </script></body></html>
