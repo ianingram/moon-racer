@@ -11,17 +11,26 @@
    Chess, Moon Racer, GannLab, the Harbor, the Archives. Beside each door a
    screen shows the department's page; the door's panel lists its pages,
    each of which opens live over the corridor.
-   A department with a 'room' in departments.json can be entered: a floor
-   of crew at workstations and wall monitors, one for each facet of its
-   work. Click a monitor to stand before it; click again (or OPEN LIVE) for
-   the real page over the room. The guide answers from Ask Amenti.
+   Every department's room is open (30 Nov): a floor of six crew at their
+   stations round the pyramid, and wall monitors, one for each facet of its
+   work, drifting slowly down photographs of the live pages. Click a monitor
+   to stand before it; again (or OPEN LIVE) for the real page over the room.
+   Click one of the crew (their names are on the brass plates) and they turn
+   and tell you what they keep — ask them anything after (Ask Amenti). Each
+   room has a quiz podium (five questions from this file's own words) and a
+   terminal desk (help · ls · cd · stations · show · open · crew · talk ·
+   ask · tour). ▶ TOUR walks the whole bay for you; a room's panel tours
+   just that room. Sound and voices are made in the browser (N, V).
+   The photographs are retaken every night by src/bay-photos.py (run by
+   .github/workflows/bay-photos.yml), following each monitor's 'shot'.
 
    Content lives in departments.json (one entry per department; the page
    draws what it says). Pictures in bay/ are photographs of the live pages.
    Each room is built when you first walk into it (for the 2014 iMac).
    Move: click a door or a monitor, ← → the next, ☰ the department list,
    drag to look about. Esc closes. ?dept=<id> walks straight into a room,
-   ?door=<id> stops at a door. G glow.
+   ?door=<id> stops at a door. G glow, N sound, V voices; on the tour,
+   SPACE pauses and → skips on. Three rooms are kept built at a time.
    ==========================================================================
 -->
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -62,6 +71,10 @@ button:disabled{opacity:.45;cursor:default}
 #askIn{flex:1;min-width:0;background:rgba(0,0,0,.4);color:var(--ink);border:1px solid rgba(212,175,80,.4);font:inherit;letter-spacing:.06em;padding:8px}
 #hint{position:fixed;left:20px;bottom:20px;z-index:3;color:var(--ink);background:rgba(7,9,12,.55);padding:6px 10px;font-size:10px;letter-spacing:.18em;line-height:1.6}
 #say{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:4;max-width:min(560px,calc(100vw - 480px));background:rgba(7,9,12,.75);border:1px solid rgba(127,230,255,.3);padding:8px 12px;letter-spacing:.06em;line-height:1.5;display:none}
+#tourBar{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:5;display:none;gap:6px;align-items:center;background:rgba(7,9,12,.8);border:1px solid rgba(212,175,80,.45);padding:6px 8px}
+#tourBar span{color:var(--brass);font-size:10.5px;letter-spacing:.22em;padding:0 8px}
+#term{flex:1;min-height:180px;max-height:52vh;overflow:auto;background:#020806;border:1px solid rgba(93,255,154,.3);padding:8px 10px;color:#7dffb0;font-size:11.5px;letter-spacing:.04em;line-height:1.55;white-space:pre-wrap}
+#term .cmd{color:#d4af50}
 #fade{position:fixed;inset:0;z-index:9;background:#000;opacity:0;pointer-events:none;transition:opacity .45s}
 #over{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;background:rgba(3,5,8,.88)}
 #over.on{display:flex}
@@ -78,6 +91,7 @@ button:disabled{opacity:.45;cursor:default}
 <div id="say"></div>
 <div id="hint">CLICK A DOOR · ← → NEXT · ☰ DEPARTMENTS · DRAG TO LOOK<br>G GLOW · ESC CLOSE</div>
 <div id="fade"></div>
+<div id="tourBar"></div>
 <div id="over"><div class="bar"><span id="overTitle"></span><span><button type="button" id="overTab">NEW TAB</button> <button type="button" id="overClose" class="primary">CLOSE · ESC</button></span></div><iframe id="overFrame" title="live page" allow="autoplay; fullscreen; microphone"></iframe></div>
 <div id="nogl"><h1 style="font-weight:400;letter-spacing:.3em">MOON RACER</h1><p>The engineering bay needs WebGL, which this browser has turned off.</p><p><a href="https://amenti.live/Page1.html" style="color:#d4af50">AMENTI.LIVE</a> · <a href="briefing.html" style="color:#d4af50">THE BRIEFING ROOM</a></p></div>
 <script type="module">
@@ -250,7 +264,7 @@ function arcBand(r, h, a, flipU) {                         // an open cylinder s
   const g = new THREE.CylinderGeometry(r, r, h, 32, 1, true, Math.PI - a / 2, a);
   if (flipU) { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i)); }
   return g; }
-function buildStation(col, title, k) {
+function buildStation(col, title, k, who) {
   const st = new THREE.Group(), live = new THREE.Group();
   /* the plinth: each post an island, lit at the rim */
   const pl = mesh(new THREE.CylinderGeometry(1.25, 1.3, .1, 48), CM.plinth, st, 0, .05, -.25); pl.scale.z = .82;
@@ -278,7 +292,7 @@ function buildStation(col, title, k) {
   const arm = mesh(new THREE.CylinderGeometry(.008, .008, .4, 8), CM.stitch, st, lx, .97, lz); arm.rotation.z = .2;
   mesh(new THREE.SphereGeometry(.035, 12, 8), glowMat(0xffd8a0, 1.6), live, lx - .03, 1.16, lz);
   /* the brass plate on the fascia, outside, for the room to read */
-  const plate = signPlate(String(k + 1).padStart(2, '0'), title, 'STATION', '#d4af50', .62); plate.position.set(0, .58, -.99); plate.rotation.y = Math.PI; live.add(plate);
+  const plate = signPlate(String(k + 1).padStart(2, '0'), title, who || 'STATION', '#d4af50', .62); plate.position.set(0, .58, -.99); plate.rotation.y = Math.PI; live.add(plate);
   mergeStatic(st); const g = new THREE.Group(); g.add(st, live);
   return { g, scr, touch };
 }
@@ -857,6 +871,10 @@ function makeOfficer(post, k, roomG) {
   const hips = bone.Hips.getWorldPosition(V()); model.position.set(0, .53 - hips.y, -hips.z);   // the hips over the column
   const O = { k, sex, root, model, mixer, act, bone, post, roomG, harness, mouth, eyes: eyesG, back: 1, cur: 'Sitting_Idle_Loop', state: 'work', t: 0, until: 8 + rnd(3) * 30, ik: 1, swivel: 0,
     tapPh: rnd(4) * 10, path: null, target: null };
+  O.who = post.who; O.voice = pickCrewVoice(sex, k);
+  /* something to click: an unseen box round the officer (cheaper to hit than the skinned body) */
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(.62, 1.15, .62), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
+  hit.position.set(0, .95, -.05); root.add(hit); hittable(hit, { kind: 'officer', O });
   post.sw.add(root); harness.set(true); if (post.stowed) post.stowed.visible = false; OFFICERS.push(O); return O;
 }
 function play(O, name, fade = .35, timeScale = 1) {
@@ -930,7 +948,8 @@ function stepOfficers(room, dt, t) {
     switch (O.state) {
       case 'work':
         play(O, 'Sitting_Idle_Loop'); O.ik = Math.min(1, O.ik + dt * 1.2);
-        if (O.t > O.until && away < 2) { O.state = 'turn'; O.t = 0; O.harness.set(false); O.post.stowed.visible = true; }   // unbuckle
+        if (O.wantChat) { O.wantChat = false; O.state = 'chat'; O.t = 0; break; }
+        if (O.t > O.until && away < 2 && !O.hold) { O.state = 'turn'; O.t = 0; O.harness.set(false); O.post.stowed.visible = true; }   // unbuckle
         break;
       case 'turn':                                           // hands off the panel, then the chair comes round
         O.ik = Math.max(0, O.ik - dt * 1.5);
@@ -945,6 +964,7 @@ function stepOfficers(room, dt, t) {
         if (walkPath(O, dt)) { O.state = 'study'; O.t = 0; O.studyFor = 6 + Math.random() * 6; play(O, Math.random() < .5 ? 'Idle_Talking_Loop' : 'Idle_Loop', .5); O.pointed = false; }
         break;
       case 'study': {
+        if (O.wantChat) { O.wantChat = false; O.state = 'studyChat'; O.t = 0; break; }
         const L = O.trip.look; faceToward(O, L.x - O.root.position.x, L.z - O.root.position.z, dt, 3);
         if (!O.pointed && O.t > 2 && Math.random() < .4) { O.pointed = true; play(O, 'Interact', .3); }
         if (O.cur === 'Interact' && O.t > 2 + O.act.Interact.getClip().duration) play(O, 'Idle_Loop', .4);
@@ -961,6 +981,19 @@ function stepOfficers(room, dt, t) {
       case 'sit':
         if (O.t > O.act.Sitting_Enter.getClip().duration - .05) { play(O, 'Sitting_Idle_Loop', .3); O.state = 'return'; O.t = 0; O.harness.set(true); O.post.stowed.visible = false; }   // buckle in
         break;
+      case 'chat':                                           /* hands off the panel, the chair comes round to the visitor, and talk */
+        O.ik = Math.max(0, O.ik - dt * 1.8);
+        if (O.ik <= .3) { O.swivel = Math.min(1, O.swivel + dt / 1.3); sw.rotation.y = Math.PI * sstep(0, 1, O.swivel); }
+        if (O.swivel >= .98 && !O.said) { O.said = true; crewSpeak(O); }
+        play(O, O.speaking ? 'Sitting_Talking_Loop' : 'Sitting_Idle_Loop', .4);
+        if (O.said && !O.speaking && O.t > 2 && (O.done || O.t > 40)) { O.said = false; O.done = false; O.state = 'return'; O.t = 0; }
+        break;
+      case 'studyChat': {                                    /* on their feet at a monitor: turn to the visitor and talk */
+        const c = camera.position.clone(); O.roomG.worldToLocal(c); faceToward(O, c.x - O.root.position.x, c.z - O.root.position.z, dt, 4);
+        if (O.t > .6 && !O.said) { O.said = true; crewSpeak(O); }
+        play(O, O.speaking ? 'Idle_Talking_Loop' : 'Idle_Loop', .4);
+        if (O.said && !O.speaking && O.t > 2 && (O.done || O.t > 40)) { O.said = false; O.done = false; O.state = 'study'; O.t = O.studyFor - 2; }
+        break; }
       case 'return':
         O.swivel = Math.max(0, O.swivel - dt / 1.8); sw.rotation.y = Math.PI * sstep(0, 1, O.swivel);
         if (O.swivel <= 0) { O.state = 'work'; O.t = 0; O.until = 20 + Math.random() * 40; }
@@ -973,19 +1006,349 @@ function stepOfficers(room, dt, t) {
     if (O.saved) MOD.forEach((b, i) => b.quaternion.copy(O.saved[i]));
     O.mixer.update(dt);
     if (O.eyes) { const bl = Math.max(0, Math.sin(t * 1.9 + O.k * 1.3)) ** 60, close = 1 + bl * .9; O.eyes.userData.lids.forEach(l => { l.scale.y = .74 * close; l.rotation.x = bl * .35; }); }
-    if (O.mouth) { const talk = /Talking/.test(O.cur) ? Math.max(0, Math.sin(t * 9 + O.k) * Math.sin(t * 2.3 + O.k * 2)) : 0;
+    if (O.mouth) { const talk = /Talking/.test(O.cur) || O.speaking ? Math.max(0, Math.sin(t * 9 + O.k) * Math.sin(t * 2.3 + O.k * 2)) : 0;
       O.mouth.userData.lower.position.y = O.mouth.userData.lowerY - talk * .004; }
     if (!O.saved) O.saved = MOD.map(b => b.quaternion.clone()); else MOD.forEach((b, i) => O.saved[i].copy(b.quaternion));
     /* sitting back into the shell when seated; the head pad comes to the head; then the hands to the panel */
-    const seated = O.state === 'work' || O.state === 'turn' || O.state === 'return';
+    const seated = O.state === 'work' || O.state === 'turn' || O.state === 'return' || O.state === 'chat';
     O.back += ((seated ? 1 : 0) - O.back) * Math.min(1, dt * 2.5);
     sitBack(O.model, O.bone, O.back);
     { const hr = O.post.hr, rest = hr.userData.rest; let ty = rest.y, tz = rest.z;
       if (O.back > .3 && O.root.parent === O.post.sw) { const hb = O.post.sw.worldToLocal(O.bone.Head.getWorldPosition(V())); ty = hb.y + .1; tz = Math.min(.13, Math.max(.05, hb.z + .13)); }
       hr.position.y += (ty - hr.position.y) * Math.min(1, dt * 3); hr.position.z += (tz - hr.position.z) * Math.min(1, dt * 3); }
-    if (O.ik > 0 && (O.state === 'work' || O.state === 'turn')) { O.model.updateMatrixWorld(true);
+    if (O.state === 'chat' || O.state === 'studyChat') lookAtVisitor(O, dt);   // the head turns to the visitor
+    else O.lookW = Math.max(0, (O.lookW || 0) - dt * 2);
+    if (O.ik > 0 && (O.state === 'work' || O.state === 'turn' || O.state === 'chat')) { O.model.updateMatrixWorld(true);
       const pf = O.post.panel; for (const [s, x] of [['L', -.13], ['R', .13]]) { const T = pf.localToWorld(new THREE.Vector3(x, -.08, .03)); reach(O, s, T, sstep(0, 1, O.ik), t + O.tapPh); } }
   }
+}
+
+/* ==== the crew's names, voices and words (30 Nov). Generic crew for now: six to a room, the commander at post 1.
+   Their names are on the brass plates outside the stations. Click one and they turn from the console (or, on their
+   feet, from the monitor) and tell you what they keep; ask them anything after. Voices are the browser's own (Web
+   Speech, en-GB first): V turns them off, and the words stay on the panel. */
+const RANKS = ['COMMANDER', 'LIEUTENANT COMMANDER', 'LIEUTENANT', 'LIEUTENANT', 'ENSIGN', 'CHIEF PETTY OFFICER'];
+const RANK_SHORT = { COMMANDER: 'CDR', 'LIEUTENANT COMMANDER': 'LT CDR', LIEUTENANT: 'LT', ENSIGN: 'ENS', 'CHIEF PETTY OFFICER': 'CPO' };
+const SURNAMES = ['OKAFOR', 'HALE', 'MORENO', 'LINDQVIST', 'ADEYEMI', 'CHEN', 'RAMSAY', 'KOWALSKI', 'DUBOIS', 'NAKAMURA', 'O’BRIEN', 'SANTOS',
+  'VARGA', 'MENSAH', 'PETROV', 'ABBOTT', 'IBARRA', 'FAIRWEATHER', 'QUINN', 'HOLLIS', 'DRAKE', 'ASANTE', 'MERCER', 'TALBOT', 'WREN', 'KAPOOR',
+  'HALVORSEN', 'NWOSU', 'BELL', 'CARVER', 'SOTO', 'RENNIE', 'ACHTERBERG', 'LOWE', 'FINCH', 'MBATHA', 'ORTEGA', 'STROM', 'AVERY', 'KENDRICK',
+  'LAMBERT', 'DIAZ', 'NORTHCOTE', 'REYES', 'SHAW', 'TAN', 'VOSS', 'YARDLEY', 'ZAMORA', 'PIKE', 'ROWE', 'SEVERN', 'TOLLAND', 'UPTON', 'WARDE',
+  'BRANDT', 'CALLOWAY', 'DUNMORE', 'ELLERY', 'FROST', 'GRAVES', 'HARGROVE', 'IVES', 'JUDD', 'KERR', 'LYLE'];
+const tc = s => String(s).toLowerCase().replace(/(^|[\s'’(-])\S/g, c => c.toUpperCase()).replace(/\b(Of|The|And|A|In|At)\b(?!$)/g, (w, _, i) => i ? w.toLowerCase() : w);
+const firstSentence = s => (String(s).match(/^.*?[.!?](\s|$)/) || [s])[0].trim();
+const VOICE = { on: (() => { try { return localStorage.getItem('moonracer.voice') !== 'off'; } catch (e) { return true; } })(), list: [], cur: null };
+function loadVoices() { if ('speechSynthesis' in window) VOICE.list = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)); }
+if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+const FEMALE = /female|samantha|victoria|karen|moira|tessa|fiona|serena|kate|susan|zira|hazel|allison|ava|libby|sonia|martha|catherine|veena|nicky|stephanie|kathy|vicki/i;
+const MALE = /\bmale|daniel|alex|fred|oliver|arthur|rishi|aaron|tom|gordon|george|james|david|mark|ryan|thomas|lee|bruce|ralph|junior/i;
+function pickCrewVoice(sex, k) { return { sex, k, pitch: .9 + ((k * 37) % 9) / 40, rate: .98 + ((k * 13) % 5) / 60 }; }
+function voiceFor(spec) {
+  const vs = VOICE.list; if (!vs.length) return null;
+  const isF = v => FEMALE.test(v.name), isM = v => !isF(v) && MALE.test(v.name);
+  let pool = spec.sex === 'guide' ? vs.filter(v => /en-GB/i.test(v.lang)) : vs.filter(spec.sex === 'w' ? isF : isM);
+  const gb = pool.filter(v => /en-GB/i.test(v.lang)); if (gb.length && spec.sex !== 'guide') pool = gb.concat(pool.filter(v => !/en-GB/i.test(v.lang)));
+  if (!pool.length) pool = vs; return pool[spec.k % pool.length];
+}
+/* say something aloud (or, voices off, just take as long as it would take): onend always comes, once */
+function speakText(text, spec, onstart, onend) {
+  stopSpeech(); let ended = false; const clean = String(text).replace(/[◉▸✦◈◇▲⌕⌖⬢◐⚖♞◎◬⚓▤·]/g, ' ').replace(/\s+/g, ' ').trim();
+  const fin = () => { if (ended) return; ended = true; clearTimeout(VOICE.timer); if (VOICE.cur && VOICE.cur.fin === fin) VOICE.cur = null; onend && onend(); };
+  VOICE.cur = { fin }; onstart && onstart();
+  if (!VOICE.on || !('speechSynthesis' in window)) { VOICE.timer = setTimeout(fin, Math.min(30000, Math.max(2500, clean.length * 55))); return; }
+  const u = new SpeechSynthesisUtterance(clean), v = voiceFor(spec || { sex: 'guide', k: 0 }); if (v) u.voice = v;
+  /* a voice that ends almost at once did not really speak (no voices installed, or refused): take the reading time */
+  const t0 = performance.now(), want = Math.max(2500, clean.length * 55);
+  const ended_ = () => { const el_ = performance.now() - t0; if (el_ < want * .3) { clearTimeout(VOICE.timer); VOICE.timer = setTimeout(fin, want - el_); } else fin(); };
+  u.pitch = spec && spec.pitch || 1; u.rate = spec && spec.rate || 1; u.onend = ended_; u.onerror = ended_;
+  VOICE.timer = setTimeout(fin, Math.max(4000, clean.length * 95) + 3000);   // Safari sometimes forgets onend
+  speechSynthesis.speak(u);
+}
+function stopSpeech() { if ('speechSynthesis' in window) speechSynthesis.cancel(); const c = VOICE.cur; VOICE.cur = null; if (c) c.fin(); }
+function roomOf(O) { return Object.values(ROOMS).find(r => r.g === O.roomG); }
+function crewLine(O, short) {
+  const room = roomOf(O), mA = room.MON[O.post.mA], mB = room.MON[O.post.mB];
+  const me = tc(O.who.rank) + ' ' + tc(O.who.name) + '. I keep ' + tc(mA.m.title) + '.';
+  if (short) return me + ' ' + firstSentence(mA.m.about);
+  return me + ' ' + mA.m.about + (mB && mB !== mA ? ' And on my panel: ' + tc(mB.m.title) + '.' : '');
+}
+function crewSpeak(O) {
+  const text = crewLine(O, O.short);
+  speakText(text, O.voice, () => { O.speaking = true; }, () => { O.speaking = false; O.done = true; const f = O.onDone; O.onDone = null; f && f(); });
+}
+/* the head turns toward the visitor: a world-space turn from the body's facing to the camera, shared neck and head */
+function lookAtVisitor(O, dt) {
+  O.lookW = Math.min(1, (O.lookW || 0) + dt * 2); const w = sstep(0, 1, O.lookW), H_ = O.bone.Head, N_ = O.bone.Neck; if (!H_ || !N_) return;
+  O.model.updateMatrixWorld(true);
+  const f = new THREE.Vector3(0, 0, 1).applyQuaternion(O.model.getWorldQuaternion(Q())), to = camera.position.clone().sub(H_.getWorldPosition(V())).normalize();
+  let q = Q().setFromUnitVectors(f, to); const ang = 2 * Math.acos(Math.min(1, Math.abs(q.w))); if (ang > .85) q = Q().slerp(q, .85 / ang);
+  for (const [b, part] of [[N_, .4], [H_, .6]]) { const qd = Q().slerp(q, part * w), wq = b.getWorldQuaternion(Q());
+    b.quaternion.copy(b.parent.getWorldQuaternion(Q()).invert().multiply(qd.multiply(wq))); b.updateMatrixWorld(true); }
+}
+function officerView(O) {
+  const g = roomOf(O).g;
+  if (O.root.parent === O.post.sw) { const p = O.post.ws.position.clone(), inward = p.clone().setY(0).normalize().negate();
+    const pos = p.clone().add(inward.multiplyScalar(2.05)).setY(1.45); return { pos: g.localToWorld(pos), look: g.localToWorld(p.clone().setY(1.12)) }; }
+  const p = O.root.position.clone(), away = O.trip ? p.clone().sub(O.trip.look).setY(0).normalize() : new THREE.Vector3(0, 0, 1);
+  return { pos: g.localToWorld(p.clone().add(away.multiplyScalar(1.8)).setY(1.55)), look: g.localToWorld(p.clone().setY(1.5)) };
+}
+function goOfficer(O, short, onDone) {
+  if (O.state === 'chat' || O.state === 'studyChat') { stopSpeech(); O.said = false; O.done = false; }
+  O.short = !!short; O.onDone = onDone || null; O.wantChat = true;
+  state.at = { kind: 'officer', O }; walkTo(officerView(O), () => panelOfficer(O));
+}
+function panelOfficer(O) {
+  const room = roomOf(O), d = room.d, mA = room.MON[O.post.mA];
+  openPanel(RANK_SHORT[O.who.rank] + ' ' + O.who.name, 'STATION ' + String(O.k + 1).padStart(2, '0') + ' · ' + mA.m.title + ' · ' + d.name);
+  pBody.appendChild(el('p', {}, esc(crewLine(O, false))));
+  const row = el('div', { className: 'row' });
+  row.appendChild(btn('▶ SHOW ME THE STATION', () => goMonitor(mA), 'primary'));
+  row.appendChild(btn('↻ SAY AGAIN', () => { stopSpeech(); if (O.state === 'chat' || O.state === 'studyChat') { O.said = false; O.done = false; O.t = 0; } else O.wantChat = true; }));
+  row.appendChild(btn('THE FLOOR', goOverview));
+  pBody.appendChild(row);
+  pBody.appendChild(el('p', { style: 'color:#9fb3c2;font-size:10.5px' }, 'V turns the voices off; the words stay here.'));
+  askBox(d, O);
+}
+
+/* ==== the quiz podium: five questions built from this file's own words — which station a line describes, which
+   department keeps a monitor. Best score kept per room (moonracer.bayquiz). */
+function buildQuizPodium(col) {
+  const g = new THREE.Group();
+  mesh(new THREE.CylinderGeometry(.5, .54, .06, 32), CM.plinth, g, 0, .03, 0);
+  mesh(RB(.72, .98, .48, .04), CM.console, g, 0, .55, 0);
+  const rimT = mesh(new THREE.BoxGeometry(.76, .02, .52), glowMat(col, 1.3), g, 0, 1.05, 0);
+  const plate = signPlate('◇', 'THE QUIZ', 'FIVE QUESTIONS · CLICK TO PLAY', '#5dff9a', .66); plate.position.set(0, .66, .245); g.add(plate);
+  const board = mesh(RB(.84, .05, .6, .02), CM.shell, g, 0, 1.09, .02); board.rotation.x = .38;
+  const c = document.createElement('canvas'); c.width = 512; c.height = 320; const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(.72, .45), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+  scr.rotation.x = -Math.PI / 2 + .38; scr.position.set(0, 1.12, .03); g.add(scr);
+  const draw = (l1, l2, l3) => { const x = c.getContext('2d'); x.fillStyle = '#04100a'; x.fillRect(0, 0, 512, 320); x.strokeStyle = '#5dff9a'; x.lineWidth = 3; x.strokeRect(8, 8, 496, 304);
+    x.fillStyle = '#5dff9a'; x.textAlign = 'center'; x.font = 'bold 54px Menlo,monospace'; x.fillText(l1, 256, 120);
+    x.font = '26px Menlo,monospace'; x.fillStyle = '#c8ffe0'; x.fillText(l2, 256, 190); x.fillStyle = '#d4af50'; x.fillText(l3 || '', 256, 250); tex.needsUpdate = true; };
+  const gem = new THREE.Mesh(new THREE.OctahedronGeometry(.085), new THREE.MeshStandardMaterial({ color: 0x1fbf6a, emissive: 0x0d8a46, emissiveIntensity: 1.6, metalness: .3, roughness: .15 }));
+  gem.position.set(0, 1.5, 0); g.add(gem);
+  return { g, gem, draw };
+}
+const QUIZ = { best: (() => { try { return JSON.parse(localStorage.getItem('moonracer.bayquiz') || '{}'); } catch (e) { return {}; } })() };
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function maskTitle(text, title) {
+  let out = text; for (const w of title.split(/[\s·-]+/)) if (w.length > 3 && !/^(THE|AND|WITH|FROM)$/i.test(w)) out = out.replace(new RegExp(w.replace(/[^\wÀ-ž]/g, '.'), 'gi'), '▢▢▢');
+  return out;
+}
+function makeQuiz(room) {
+  const d = room.d, mine = room.MON.map(M_ => M_.m), others = DEPTS.filter(x => x.room && x !== d), Q_ = [];
+  for (const m of shuffle(mine.slice()).slice(0, 3)) {
+    const wrong = shuffle(mine.filter(x => x !== m).map(x => x.title)); while (wrong.length < 3) wrong.push(...shuffle(others.flatMap(o => o.room.monitors.map(x => x.title))).slice(0, 3 - wrong.length));
+    Q_.push({ q: 'Which station is this? “' + maskTitle(firstSentence(m.about), m.title) + '”', right: m.title, opts: shuffle([m.title, ...wrong.slice(0, 3)]) });
+  }
+  for (const o of shuffle(others.slice()).slice(0, 2)) { const m = o.room.monitors[Math.floor(Math.random() * o.room.monitors.length)];
+    const wrong = shuffle(DEPTS.filter(x => x !== o).map(x => x.name)).slice(0, 3);
+    Q_.push({ q: 'Which department keeps the monitor “' + m.title + '”?', right: o.name, opts: shuffle([o.name, ...wrong]) }); }
+  return Q_;
+}
+function quizScreen(room) { const b = QUIZ.best[room.d.id]; room.quiz.draw('THE QUIZ', 'FIVE QUESTIONS', b != null ? 'BEST ' + b + ' OF 5' : 'CLICK TO PLAY'); }
+function goQuiz() { const room = state.room; state.at = { kind: 'quiz' }; walkTo(objView(room.quiz.g, 1.9), () => panelQuiz(room)); }
+function panelQuiz(room) {
+  const Q_ = makeQuiz(room); let i = 0, score = 0;
+  const next = () => {
+    openPanel('◇ THE QUIZ', room.d.name + ' · QUESTION ' + (i + 1) + ' OF ' + Q_.length + ' · ' + score + ' RIGHT');
+    const q = Q_[i]; pBody.appendChild(el('p', {}, esc(q.q))); const list = el('div', { className: 'list' }); pBody.appendChild(list);
+    room.quiz.draw('Q ' + (i + 1) + ' / ' + Q_.length, score + ' RIGHT SO FAR', '');
+    q.opts.forEach(o => { const b = btn(esc(o), () => {
+      if (list.dataset.done) return; list.dataset.done = 1; const ok = o === q.right; if (ok) score++; SND.fx(ok ? 'good' : 'bad');
+      [...list.children].forEach(c => { if (c.textContent === q.right) c.classList.add('on'); });
+      pBody.appendChild(el('p', { style: 'color:' + (ok ? '#5dff9a' : '#ff8a6a') }, ok ? 'Right.' : 'Not quite — it was ' + esc(q.right) + '.'));
+      const row = el('div', { className: 'row' }); pBody.appendChild(row);
+      row.appendChild(btn(i + 1 < Q_.length ? 'NEXT ▶' : 'THE SCORE', () => { i++; i < Q_.length ? next() : end(); }, 'primary')); }); list.appendChild(b); });
+  };
+  const end = () => {
+    const best = Math.max(score, QUIZ.best[room.d.id] || 0); QUIZ.best[room.d.id] = best; try { localStorage.setItem('moonracer.bayquiz', JSON.stringify(QUIZ.best)); } catch (e) {}
+    openPanel('◇ THE QUIZ', room.d.name + ' · DONE'); room.quiz.draw(score + ' OF 5', score === 5 ? 'A CLEAN SWEEP' : score >= 3 ? 'WELL DONE' : 'TRY THE MONITORS', 'BEST ' + best + ' OF 5');
+    pBody.appendChild(el('p', {}, score + ' of ' + Q_.length + ' right. Best here: ' + best + '.'));
+    const done = DEPTS.filter(x => QUIZ.best[x.id] != null).length; pBody.appendChild(el('p', { style: 'color:#9fb3c2' }, 'Quizzes taken: ' + done + ' of ' + DEPTS.length + ' rooms.'));
+    const row = el('div', { className: 'row' }); row.appendChild(btn('↻ AGAIN', () => panelQuiz(room), 'primary')); row.appendChild(btn('THE FLOOR', goOverview)); pBody.appendChild(row);
+  };
+  next();
+}
+
+/* ==== the terminal desk: the bay at the command line. help · ls · cd · stations · show · open · crew · ask · tour */
+function buildTerminalDesk(col) {
+  const g = new THREE.Group();
+  mesh(RB(1.3, .05, .66, .015), CM.console, g, 0, .74, 0);
+  for (const s of [-1, 1]) mesh(RB(.06, .72, .58, .015), CM.shell, g, s * .6, .36, 0);
+  mesh(new THREE.BoxGeometry(1.24, .015, .02), glowMat(col, 1.3), g, 0, .766, .33);
+  mesh(RB(.62, .46, .34, .03), CM.shell, g, 0, 1.03, -.13);
+  mesh(RB(.48, .022, .16, .008), CM.inlay, g, 0, .775, .14);
+  mesh(new THREE.BoxGeometry(.44, .004, .12), glowMat(0x35e6ff, .18), g, 0, .788, .14);
+  const c = document.createElement('canvas'); c.width = 512; c.height = 352; const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(.54, .37), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); scr.position.set(0, 1.04, .042); g.add(scr);
+  const draw = lines => { const x = c.getContext('2d'); x.fillStyle = '#020806'; x.fillRect(0, 0, 512, 352); x.font = '17px Menlo,monospace'; x.fillStyle = '#7dffb0';
+    lines.slice(-15).forEach((l, i) => x.fillText(String(l).slice(0, 46), 14, 28 + i * 21));
+    x.fillStyle = 'rgba(125,255,176,.06)'; for (let y = 0; y < 352; y += 4) x.fillRect(0, y, 512, 1); tex.needsUpdate = true; };
+  draw(['AMENTI STUDIOS AIRSHIP · ENGINEERING', 'BAY TERMINAL v1.0', '', 'type help', '> _']);
+  return { g, draw };
+}
+const TERM = { lines: [] };
+function goTerminal() { const room = state.room; state.at = { kind: 'terminal' }; walkTo(objView(room.term.g, 1.7), () => panelTerminal()); }
+function panelTerminal() {
+  const room = state.room; openPanel('⌨ THE BAY TERMINAL', (room ? room.d.name : 'THE CORRIDOR') + ' · TYPE help');
+  const out = el('div', { id: 'term' }); pBody.appendChild(out);
+  const row = el('div', { id: 'askRow' }), inp = el('input', { id: 'askIn', type: 'text', placeholder: '> help', autocomplete: 'off', spellcheck: false });
+  row.appendChild(inp); row.appendChild(btn('⏎', () => run(), 'primary')); pBody.appendChild(row);
+  const put = (t, cls) => { TERM.lines.push(t); const L = el('div', { className: cls || '' }); L.textContent = t; out.appendChild(L); L.scrollIntoView({ block: 'end' }); if (state.room) state.room.term.draw(TERM.lines.concat(['> _'])); };
+  if (!TERM.lines.length) ['AMENTI STUDIOS AIRSHIP · ENGINEERING BAY TERMINAL', 'type help for the commands', ''].forEach(t => put(t));
+  else TERM.lines.slice(-40).forEach(t => { const L = el('div'); L.textContent = t; out.appendChild(L); });
+  const run = () => { const cmd = inp.value.trim(); inp.value = ''; if (!cmd) return; SND.fx('key'); put('> ' + cmd, 'cmd'); termRun(cmd, put); };
+  inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') run(); if (e.key === 'Escape') inp.blur(); });
+  setTimeout(() => inp.focus(), 50);
+}
+function termRun(cmd, put) {
+  const [c0, ...rest] = cmd.split(/\s+/), c = c0.toLowerCase(), arg = rest.join(' '), room = state.room;
+  const findDept = a => DEPTS.find(x => x.id === a.toLowerCase()) || DEPTS.find(x => x.name.toLowerCase().includes(a.toLowerCase()));
+  const findMon = a => room && (room.MON[parseInt(a, 10) - 1] || room.MON.find(M_ => M_.m.id === a.toLowerCase() || M_.m.title.toLowerCase().includes(a.toLowerCase())));
+  switch (c) {
+    case 'help': ['help              this list', 'ls                the departments', 'cd <dept>         walk to a room (cd .. back out)', 'stations          the monitors in this room',
+      'show <n|name>     stand before a monitor', 'open <n|name>     open its page live', 'crew              who is on duty here', 'talk <n|name>     go and talk to them',
+      'ask <question>    ask Amenti', 'quiz              the quiz podium', 'tour              the guided tour', 'clear · exit'].forEach(t => put(t)); break;
+    case 'ls': DEPTS.forEach(x => put(x.glyph + ' ' + x.id.padEnd(10) + x.name)); break;
+    case 'cd': { if (!arg || arg === '..' || arg === '~') { put('back to the corridor'); leaveRoom(); break; }
+      const x = findDept(arg); if (!x) { put('no such department: ' + arg + ' (try ls)'); break; }
+      if (!x.room) { put(x.name + ': the room is not fitted out yet'); break; } put('walking to ' + x.name + '…'); state.place === 'room' ? leaveRoom(() => enterRoom(x)) : enterRoom(x); break; }
+    case 'stations': case 'mon': if (!room) { put('not in a room — cd <dept> first'); break; } room.MON.forEach(M_ => put(String(M_.i + 1).padStart(2, '0') + '  ' + M_.m.title)); break;
+    case 'show': { const M_ = findMon(arg); if (!M_) { put('no such monitor here (try stations)'); break; } put('→ ' + M_.m.title); goMonitor(M_); break; }
+    case 'open': { const M_ = findMon(arg); if (!M_) { put('no such monitor here (try stations)'); break; } put('opening ' + M_.m.url); openLive(M_.m.title, M_.m.url); break; }
+    case 'crew': if (!room) { put('not in a room'); break; } room.crew.forEach((w, k) => put(String(k + 1).padStart(2, '0') + '  ' + (RANK_SHORT[w.rank] + ' ' + w.name).padEnd(18) + room.MON[room.posts[k].mA].m.title)); break;
+    case 'talk': { if (!room) { put('not in a room'); break; } const n = parseInt(arg, 10), O = OFFICERS.find(o => o.roomG === room.g && (n ? o.k === n - 1 : o.who.name.toLowerCase().includes(arg.toLowerCase())));
+      if (!O) { put('nobody by that name here (try crew)'); break; } put('→ ' + RANK_SHORT[O.who.rank] + ' ' + O.who.name); goOfficer(O); break; }
+    case 'ask': { if (!arg) { put('ask what?'); break; } const d = room ? room.d : (state.at && state.at.D ? state.at.D.d : DEPTS[0]); put('asking Amenti…');
+      amentiReply(d, [{ role: 'user', content: arg }]).then(r => wrap(r).forEach(t => put(t)), e => put('Amenti cannot be reached from here: ' + e.message)); break; }
+    case 'quiz': if (!room) { put('the quiz podiums are in the rooms'); break; } goQuiz(); break;
+    case 'tour': put('starting the tour…'); startTour(room ? 'room' : 'all'); break;
+    case 'clear': TERM.lines = []; panelTerminal(); break;
+    case 'exit': closePanel(); break;
+    case 'whoami': put('a visitor aboard the Amenti Studios airship'); break;
+    case 'date': put(new Date().toString().slice(0, 24)); break;
+    default: put(c + ': command not found (type help)');
+  }
+}
+function wrap(t, n = 60) { const out = []; String(t).split(/\n/).forEach(p => { let l = ''; p.split(' ').forEach(w => { if ((l + ' ' + w).trim().length > n) { out.push(l); l = w; } else l = (l + ' ' + w).trim(); }); out.push(l); }); return out; }
+function objView(obj, dist) { const p = obj.getWorldPosition(V()), ry = obj.rotation.y, f = new THREE.Vector3(Math.sin(ry), 0, Math.cos(ry));
+  return { pos: p.clone().add(f.multiplyScalar(dist)).setY(1.6), look: p.clone().setY(1.0) }; }
+
+/* ==== the moving monitors: a wall screen with a tall photograph drifts slowly down the page, rests, and comes back
+   up; a screen with only a still leans in a little and wanders over it. The desk screens share the pictures. */
+function stepMonitors(room, t) {
+  for (const M_ of room.MON) {
+    if (M_.tall) { const f = M_.tall.f, T = 8 + (1 - f) / f * 9, P = 2 * (T + 5), p = (t + M_.ph * 3) % P;
+      const s = p < 5 ? 0 : p < 5 + T ? sstep(0, 1, (p - 5) / T) : p < 10 + T ? 1 : 1 - sstep(0, 1, (p - 10 - T) / T);
+      M_.tall.tex.offset.y = (1 - f) * (1 - s); }
+    else if (M_.tex) { const tx = M_.tex; if (tx.repeat.x !== .93) tx.repeat.set(.93, .93);
+      tx.offset.set(.035 + .035 * Math.sin(t * .11 + M_.ph), .035 + .035 * Math.cos(t * .083 + M_.ph)); }
+  }
+  if (room.quiz) { room.quiz.gem.rotation.y = t * 1.2; room.quiz.gem.position.y = 1.5 + Math.sin(t * 1.7) * .03; }
+}
+
+/* ==== sound: all made here with Web Audio, nothing to load. The deck's hum and air; in a room, the consoles' ticks and
+   blips and the crew's keys; footsteps on the grating, the doors, a chime at a monitor. Starts on the first click or key
+   (Safari's rule). N turns it off (moonracer.sound, shared with the hangar). */
+const SND = (() => {
+  let ctx = null, out = null, air = null, hum = null, noise = null, on = (() => { try { return localStorage.getItem('moonracer.sound') !== 'off'; } catch (e) { return true; } })();
+  function init() {
+    if (ctx) return; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    try { ctx = new AC(); } catch (e) { return; }
+    out = ctx.createGain(); out.gain.value = on ? .9 : 0; out.connect(ctx.destination);
+    noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const nd = noise.getChannelData(0); let b = 0;
+    for (let i = 0; i < nd.length; i++) { const w = Math.random() * 2 - 1; b = (b + .02 * w) / 1.02; nd[i] = i % 2 ? w : b * 3.5; }
+    /* the hum: two low tones and a slow beat; the air: brown noise through a low filter */
+    hum = ctx.createGain(); hum.gain.value = .05; hum.connect(out);
+    for (const [f, a] of [[49.7, 1], [99.6, .45], [150.2, .12]]) { const o = ctx.createOscillator(); o.frequency.value = f; const g = ctx.createGain(); g.gain.value = a; o.connect(g); g.connect(hum); o.start(); }
+    const src = ctx.createBufferSource(); src.buffer = noise; src.loop = true; const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
+    air = ctx.createGain(); air.gain.value = .06; src.connect(lp); lp.connect(air); air.connect(out); src.start();
+    console.log('[moon-racer] sound on (N to mute)');
+  }
+  function env(g, t0, a, peak, d) { g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(.0001, t0 + a + d); }
+  function tone(f, dur, peak, type = 'sine', when = 0, f2) { if (!ctx || !on) return; const t0 = ctx.currentTime + when, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur); env(g, t0, .005, peak, dur); o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + dur + .05); }
+  function burst(dur, peak, type, f, q = 1, when = 0, f2) { if (!ctx || !on) return; const t0 = ctx.currentTime + when, s = ctx.createBufferSource(); s.buffer = noise;
+    const bf = ctx.createBiquadFilter(); bf.type = type; bf.frequency.setValueAtTime(f, t0); if (f2) bf.frequency.exponentialRampToValueAtTime(f2, t0 + dur); bf.Q.value = q;
+    const g = ctx.createGain(); env(g, t0, Math.min(.02, dur / 4), peak, dur); s.connect(bf); bf.connect(g); g.connect(out); s.start(t0, Math.random() * 1.5); s.stop(t0 + dur + .1); }
+  const FX = {
+    tick: () => burst(.025, .05, 'highpass', 3500, .7),
+    key: () => { burst(.03, .09, 'bandpass', 2400, 2); tone(180, .03, .03, 'square'); },
+    blip: () => { const f = [880, 1175, 1320, 1568, 1760][Math.floor(Math.random() * 5)]; tone(f, .09, .018); if (Math.random() < .4) tone(f * 1.5, .07, .012, 'sine', .1); },
+    step: () => { burst(.07, .12, 'lowpass', 380, 1); tone(1900 + Math.random() * 400, .05, .006, 'triangle'); },
+    door: () => { burst(.9, .22, 'bandpass', 300, 1.4, 0, 1400); tone(70, .5, .06, 'sine', 0, 45); },
+    chime: () => { tone(988, .5, .05); tone(1480, .7, .04, 'sine', .12); },
+    good: () => { tone(784, .18, .07); tone(1175, .35, .07, 'sine', .14); },
+    bad: () => { tone(220, .3, .07, 'triangle', 0, 180); },
+    talk: () => tone(1320, .06, .02),
+  };
+  return {
+    init, get on() { return on; },
+    fx: k => { if (ctx && on && FX[k]) FX[k](); },
+    set(v) { on = v; try { localStorage.setItem('moonracer.sound', on ? 'on' : 'off'); } catch (e) {} if (out) out.gain.setTargetAtTime(on ? .9 : 0, ctx.currentTime, .05); },
+    room(inRoom) { if (!ctx) return; hum.gain.setTargetAtTime(inRoom ? .035 : .05, ctx.currentTime, .4); air.gain.setTargetAtTime(inRoom ? .045 : .06, ctx.currentTime, .4); },
+    ambient(dt, room) {   /* the room's own small sounds: keys under working hands, now and then a console blip */
+      if (!ctx || !on || !room) return;
+      for (const O of OFFICERS) if (O.roomG === room.g && O.state === 'work' && O.ik > .8 && Math.random() < dt * .9) FX.tick();
+      if (Math.random() < dt * .22) FX.blip();
+    },
+  };
+})();
+addEventListener('pointerdown', () => SND.init(), { once: false });
+addEventListener('keydown', () => SND.init());
+
+/* ==== the guided tour: the bay walked for you, door by door — the department at its door, then in: the floor,
+   two of its monitors, and one of the crew. Or just the room you are in. SPACE pauses, → skips on, Esc ends. */
+const TOUR = { on: false, paused: false, skip: false, stop: false, n: 0, of: 0 };
+const tourBar = document.getElementById('tourBar');
+function tourWait(ms) { return new Promise(res => { let t = 0; const iv = setInterval(() => { if (!TOUR.paused) t += 100; if (t >= ms || TOUR.skip || TOUR.stop) { clearInterval(iv); res(); } }, 100); }); }
+function tourUntil(cond, max = 20000) { return new Promise(res => { let t = 0; const iv = setInterval(() => { t += 100; if (cond() || TOUR.stop || t > max) { clearInterval(iv); res(); } }, 100); }); }
+function narrate(text) { return new Promise(res => { if (TOUR.stop) return res(); say(text, 600); let iv = null;
+  speakText(text, { sex: 'guide', k: 0, rate: 1.0 }, null, async () => { clearInterval(iv); while (TOUR.paused && !TOUR.stop && !TOUR.skip) await new Promise(r => setTimeout(r, 150)); say(''); res(); });
+  iv = setInterval(() => { if (TOUR.skip || TOUR.stop) { clearInterval(iv); stopSpeech(); } }, 100); }); }
+const arrived = () => !cam.walk;
+function tourStops(scope) {
+  const S = [];
+  const roomStops = (d, first) => {
+    S.push(async () => { if (!(state.place === 'room' && state.room && state.room.d === d)) { enterRoom(d); await tourUntil(() => state.place === 'room' && state.room && state.room.d === d && arrived()); }
+      else { goOverview(); await tourUntil(arrived); }
+      await narrate((first ? '' : 'Inside: ') + tc(d.room.title || 'the floor') + '. ' + d.room.monitors.length + ' monitors round the walls, six stations round the pyramid.'); });
+    const R = ROOMS[d.id], n = d.room.monitors.length, pick = scope === 'room' ? [...Array(n).keys()] : [0, Math.floor(n / 2)];
+    for (const i of pick) S.push(async () => { const M_ = ROOMS[d.id].MON[i]; goMonitor(M_); await tourUntil(arrived); await narrate(titled(M_.m.title, M_.m.about)); });
+    S.push(async () => { await tourUntil(() => OFFICERS.some(o => o.roomG === ROOMS[d.id].g), 8000);
+      const crew = OFFICERS.filter(o => o.roomG === ROOMS[d.id].g && (o.state === 'work' || o.state === 'study')); const O = crew[DEPTS.indexOf(d) % Math.max(1, crew.length)];
+      if (!O) return; say(''); await new Promise(res => { let t = 0; const fin = () => { clearInterval(iv); res(); };
+        goOfficer(O, true, fin); const iv = setInterval(() => { t += 100; if (TOUR.skip || TOUR.stop || t > 45000) { stopSpeech(); fin(); } }, 100); }); });
+  };
+  if (scope === 'room' && state.room) { roomStops(state.room.d, true); return S; }
+  S.push(async () => { if (state.place === 'room') { leaveRoom(); await tourUntil(() => state.place === 'corridor'); }
+    await narrate('Welcome to the engineering bay of the Amenti Studios airship. Every door along this corridor is a department of Amenti. We will look in on each.'); });
+  for (const D of DOORS) {
+    S.push(async () => { if (state.place === 'room') { leaveRoom(); await tourUntil(() => state.place === 'corridor' && arrived()); }
+      goDoor(D); await tourUntil(arrived); await narrate(titled(D.d.name, (D.d.about.match(/[^.!?]+[.!?]+/g) || [D.d.about]).slice(0, 2).join(' ').trim())); });
+    if (D.d.status === 'open' && D.d.room) roomStops(D.d, false);
+  }
+  S.push(async () => { if (state.place === 'room') { leaveRoom(); await tourUntil(() => state.place === 'corridor'); }
+    goStairView(); await tourUntil(arrived); await narrate('That is the bay. Every monitor opens its page live, the crew will answer questions, and each room has a quiz and a terminal. The stair goes up to the briefing room.'); });
+  return S;
+}
+/* a title, then its words — unless the words already begin with it */
+function titled(title, about) { const k = title.toLowerCase().replace(/^the\s+/, '').split(/[\s·]+/)[0];
+  return about.slice(0, 40).toLowerCase().includes(k) ? about : tc(title) + '. ' + about; }
+function goStairView() { state.at = { kind: 'stair' }; walkTo({ pos: new THREE.Vector3(1.2, EYE, 0), look: new THREE.Vector3(-2, 1.7, 0) }, null, true); }
+async function startTour(scope) {
+  if (TOUR.on) endTour(); const stops = tourStops(scope); Object.assign(TOUR, { on: true, paused: false, skip: false, stop: false, n: 0, of: stops.length, scope });
+  closeOver(); refreshBar(); showTourBar(); console.log('[moon-racer] tour: ' + stops.length + ' stops');
+  for (let i = 0; i < stops.length && !TOUR.stop; i++) { TOUR.n = i + 1; TOUR.skip = false; showTourBar(); await stops[i](); if (!TOUR.stop && !TOUR.skip) await tourWait(900); }
+  if (!TOUR.stop) say('The tour is over. Click anything to look about.', 5); TOUR.on = false; TOUR.stop = false; showTourBar(); refreshBar();
+}
+function endTour() { if (!TOUR.on) return; TOUR.stop = true; TOUR.paused = false; stopSpeech(); sayBox.style.display = 'none'; }
+function pauseTour() { if (!TOUR.on) return; TOUR.paused = !TOUR.paused; if ('speechSynthesis' in window) TOUR.paused ? speechSynthesis.pause() : speechSynthesis.resume(); showTourBar(); }
+function showTourBar() {
+  tourBar.style.display = TOUR.on && !TOUR.stop ? 'flex' : 'none'; if (!TOUR.on) return; tourBar.innerHTML = '';
+  tourBar.appendChild(el('span', {}, '▶ THE TOUR · ' + TOUR.n + ' OF ' + TOUR.of));
+  tourBar.appendChild(btn(TOUR.paused ? '▶ GO ON' : '❚❚ PAUSE', pauseTour)); tourBar.appendChild(btn('▶▶ NEXT', () => { TOUR.skip = true; stopSpeech(); }));
+  tourBar.appendChild(btn('■ END', endTour, 'primary'));
 }
 
 /* ==== a department's room: built when first entered. Laid out from its 'room' in departments.json: wall monitors
@@ -1028,8 +1391,12 @@ function buildRoom(d) {
     const edge = new THREE.Mesh(new THREE.BoxGeometry(SW + .2, .025, .07), glowMat(col, 1.3)); edge.position.y = -SH / 2 - .1; mg.add(edge);
     const scr = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH), new THREE.MeshBasicMaterial({ color: 0x1a2430, toneMapped: false })); scr.position.z = .015; mg.add(scr);
     const cap = signPlate(String(i + 1).padStart(2, '0'), m.title, d.name, d.color || '#d4af50', 1.9); cap.position.set(0, -SH / 2 - .34, .02); mg.add(cap);
-    const M_ = { m, i, mg, scr, tex: null, normal: new THREE.Vector3(Math.sin(s.ry), 0, Math.cos(s.ry)) };
-    loadTex(m.img, t => { scr.material.map = t; scr.material.color.setScalar(.92); scr.material.needsUpdate = true; M_.tex = t; deskScreens.forEach(ds => { if (ds.i === i) { ds.mesh.material.map = t; ds.mesh.material.color.setScalar(ds.dim || .85); ds.mesh.material.needsUpdate = true; } }); });
+    const M_ = { m, i, mg, scr, tex: null, normal: new THREE.Vector3(Math.sin(s.ry), 0, Math.cos(s.ry)), ph: i * 7.3 };
+    const show = t => { scr.material.map = t; scr.material.color.setScalar(.92); scr.material.needsUpdate = true; M_.tex = t; deskScreens.forEach(ds => { if (ds.i === i) { ds.mesh.material.map = t; ds.mesh.material.color.setScalar(ds.dim || .85); ds.mesh.material.needsUpdate = true; } }); };
+    loadTex(m.img, t => { if (!M_.tall) show(t);
+      /* then the scroll, if there is one: the screen drifts down the page and back (see stepMonitors) */
+      if (m.tall) loadTex(m.tall, tt => { const f = (tt.image.width / 1.6) / tt.image.height; if (f > .92) return;
+        tt.repeat.set(1, f); tt.offset.y = 1 - f; M_.tall = { tex: tt, f }; show(tt); }); });
     MON.push(M_); hittable(mg, { kind: 'monitor', M: M_ }); });
   /* the dais and the pyramid turning over it */
   const dais = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.8, .25, 48), M.desk); dais.position.y = .125; g.add(dais);
@@ -1044,19 +1411,23 @@ function buildRoom(d) {
   /* the six posts: the same ring as before (radius 4.2, facing out), each a bridge station with its officer. The
      curved display shows one facet, the touch panel the next. */
   const deskScreens = [], posts = [];
-  const N = Math.min(6, Math.ceil(R.monitors.length / 2));
+  const N = 6, di = Math.max(0, DEPTS.indexOf(d)), crew = [];
   for (let k = 0; k < N; k++) {
     const a = (k + .5) / N * Math.PI * 2, ws = new THREE.Group(); ws.position.set(Math.sin(a) * 4.2, 0, Math.cos(a) * 4.2); ws.rotation.y = a + Math.PI; g.add(ws);
     const mA = (k * 2) % R.monitors.length, mB = (k * 2 + 1) % R.monitors.length;
-    const S = buildStation(col, R.monitors[mA].title, k); S.g.position.z = .05; ws.add(S.g);
+    const who = { rank: RANKS[k], name: SURNAMES[(di * 6 + k) % SURNAMES.length] }; crew.push(who);
+    const S = buildStation(col, R.monitors[mA].title, k, RANK_SHORT[who.rank] + ' ' + who.name + ' · STATION'); S.g.position.z = .05; ws.add(S.g);
     for (const [mi, sc, dim] of [[mA, S.scr, .9], [mB, S.touch, .75]]) {
       const done = MON.find(x => x.i === mi && x.tex); if (done) { sc.material.map = done.tex; sc.material.color.setScalar(dim); }
       deskScreens.push({ i: mi, mesh: sc, dim }); }
     const ch = chairCommand(); ws.add(ch.base, ch.sw); const stowed = stowedStraps(); ch.sw.add(stowed);
-    posts.push({ ws, sw: ch.sw, hr: ch.hr, stowed, panel: S.touch });
+    posts.push({ ws, sw: ch.sw, hr: ch.hr, stowed, panel: S.touch, who, mA, mB });
     hittable(ws, { kind: 'monitor', M: MON[mA] });
   }
-  const room = { d, g, MON, pyr, posts }; ROOMS[d.id] = room;
+  /* the quiz podium (front left, by the door) and the terminal desk (front right) */
+  const quiz = buildQuizPodium(col); quiz.g.position.set(-7.1, 0, 5.2); quiz.g.rotation.y = Math.atan2(7.1, -5.2); g.add(quiz.g); hittable(quiz.g, { kind: 'quiz' });
+  const term = buildTerminalDesk(col); term.g.position.set(7.1, 0, 5.2); term.g.rotation.y = Math.atan2(-7.1, -5.2); g.add(term.g); hittable(term.g, { kind: 'terminal' });
+  const room = { d, g, MON, pyr, posts, quiz, term, crew }; ROOMS[d.id] = room;
   loadCrew().then(() => posts.forEach((p, k) => makeOfficer(p, k, g)));
   console.log('[moon-racer] built the ' + d.name + ' room: ' + MON.length + ' monitors, ' + N + ' workstations');
   return room;
@@ -1067,7 +1438,7 @@ function buildRoom(d) {
 const cam = { pos: new THREE.Vector3(.5, EYE, 0), look: new THREE.Vector3(8, 1.6, 0), walk: null, yaw: 0, pitch: 0 };
 const state = { place: 'corridor', at: null, room: null };   // at: { kind, D | M } or 'stair' / 'overview'
 function doorView(D) { const s = D.side, cx = D.x - s * .8; return { pos: new THREE.Vector3(cx, EYE, -s * 1.7), look: new THREE.Vector3(cx, 1.85, s * CW / 2) }; }   // across the corridor, door and screen in view
-function monitorView(M_) { const p = M_.mg.getWorldPosition(new THREE.Vector3()); return { pos: p.clone().add(M_.normal.clone().multiplyScalar(4.3)).setY(1.7), look: p.clone().setY(2.2) }; }
+function monitorView(M_) { const p = M_.mg.getWorldPosition(new THREE.Vector3()); return { pos: p.clone().add(M_.normal.clone().multiplyScalar(2.35)).setY(1.85), look: p.clone().setY(2.25) }; }   // in front of the ring of stations
 function overView() { return { pos: ROOM_AT.clone().add(new THREE.Vector3(0, 2.1, RD / 2 - 1.2)), look: ROOM_AT.clone().add(new THREE.Vector3(0, 1.4, -2)) }; }
 function walkTo(v, then, viaAisle) {
   const from = cam.pos.clone(), pts = [from];
@@ -1082,6 +1453,7 @@ function walkTo(v, then, viaAisle) {
 function stepCam(dt) {
   if (cam.walk) { const w = cam.walk; w.t = Math.min(1, w.t + dt / w.dur); const k = w.t * w.t * (3 - 2 * w.t);
     cam.pos.copy(w.curve.getPoint(k)); cam.pos.y += Math.sin(k * w.dur * 9) * .02 * Math.sin(k * Math.PI);
+    const ph = Math.floor(k * w.dur * 9 / Math.PI); if (ph !== w.ph) { w.ph = ph; if (k > .03 && k < .97) SND.fx('step'); }
     cam.look.lerpVectors(w.lookFrom, w.lookTo, Math.min(1, k * 1.3));
     if (w.t >= 1) { cam.walk = null; w.then && w.then(); } }
   if (!drag && !cam.walk) { cam.yaw *= 1 - Math.min(1, dt * .25); cam.pitch *= 1 - Math.min(1, dt * .25); }
@@ -1100,19 +1472,29 @@ function goStair() { closeOver(); state.at = { kind: 'stair' }; walkTo({ pos: ne
 const fade = document.getElementById('fade');
 function enterRoom(d) {
   const D = DOORS.find(x => x.d.id === d.id); if (D) D.want = 1;
-  say('Into ' + d.name + '…', 2); closePanel();
+  say('Into ' + d.name + '…', 2); closePanel(); SND.fx('door');
   setTimeout(() => { fade.style.opacity = '1';
     setTimeout(() => {
-      const room = ROOMS[d.id] || buildRoom(d);
-      corridor.visible = false; room.g.visible = true; state.place = 'room'; state.room = room; state.at = { kind: 'overview' };
+      const room = ROOMS[d.id] || (evictRooms(d.id), buildRoom(d)); room.used = performance.now();
+      corridor.visible = false; room.g.visible = true; state.place = 'room'; state.room = room; state.at = { kind: 'overview' }; quizScreen(room); SND.room(true);
       const v = overView(); cam.pos.copy(v.pos); cam.look.copy(v.look); cam.walk = null; cam.yaw = cam.pitch = 0;
       fade.style.opacity = '0'; panelRoom(room); setWhere(d.name + ' · ' + (d.room.title || 'THE FLOOR')); refreshBar();
       try { history.replaceState(null, '', '?dept=' + d.id); } catch (e) {}
     }, 480); }, D ? 650 : 0);
 }
+function evictRooms(keep) {
+  const built = Object.values(ROOMS).filter(r => r.d.id !== keep).sort((a, b) => (a.used || 0) - (b.used || 0));
+  while (built.length >= 3) { const r = built.shift(); scene.remove(r.g);
+    for (let i = OFFICERS.length - 1; i >= 0; i--) if (OFFICERS[i].roomG === r.g) { OFFICERS[i].mixer.stopAllAction(); OFFICERS.splice(i, 1); }
+    const gone = new Set(); r.g.traverse(o => gone.add(o));
+    for (let i = HIT.length - 1; i >= 0; i--) if (gone.has(HIT[i])) HIT.splice(i, 1);
+    r.g.traverse(o => { if (o.geometry) o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+      ms.forEach(m => { if (m.map && m.map !== steelTex && m.map !== gratTex) m.map.dispose(); m.dispose(); }); });
+    delete ROOMS[r.d.id]; console.log('[moon-racer] put away the ' + r.d.name + ' room (three are kept)'); }
+}
 function leaveRoom(then) {
   const room = state.room; if (!room) { then && then(); return; }
-  closeOver(); closePanel(); fade.style.opacity = '1';
+  closeOver(); closePanel(); stopSpeech(); SND.fx('door'); SND.room(false); fade.style.opacity = '1';
   setTimeout(() => { room.g.visible = false; corridor.visible = true; state.place = 'corridor'; state.room = null;
     const D = DOORS.find(x => x.d.id === room.d.id); if (D) { D.want = 0; const v = doorView(D); cam.pos.copy(v.pos); cam.look.copy(v.look); state.at = { kind: 'door', D }; }
     cam.walk = null; fade.style.opacity = '0'; refreshBar(); setWhere(room.d.name);
@@ -1136,10 +1518,15 @@ function pick(e) { ptr.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHei
   const h = ray.intersectObjects(vis, false)[0]; return h && h.distance < 40 ? h.object.userData.ref : null; }
 function click(ref) {
   if (!ref || over.classList.contains('on')) return;
+  if (TOUR.on) endTour();                                    // the visitor takes over
+  SND.fx('talk');
   if (ref.kind === 'door') { const here = state.at && state.at.kind === 'door' && state.at.D === ref.D && !cam.walk;
     if (here && ref.D.d.status === 'open' && ref.D.d.room) enterRoom(ref.D.d); else goDoor(ref.D); }
   else if (ref.kind === 'stair') goStair();
   else if (ref.kind === 'exit') leaveRoom();
+  else if (ref.kind === 'officer') goOfficer(ref.O);
+  else if (ref.kind === 'quiz') goQuiz();
+  else if (ref.kind === 'terminal') goTerminal();
   else if (ref.kind === 'monitor' && ref.M) { const here = state.at && state.at.kind === 'monitor' && state.at.M === ref.M && !cam.walk;
     if (here) openLive(ref.M.m.title, ref.M.m.url); else goMonitor(ref.M); }
 }
@@ -1171,6 +1558,11 @@ function panelDoor(D) {
 function panelRoom(room) {
   const d = room.d; openPanel(d.glyph + '  ' + d.name, (d.room.title || '') + ' · ' + room.MON.length + ' STATIONS');
   pBody.appendChild(el('p', {}, esc(d.about || '')));
+  { const row = el('div', { className: 'row' }); row.appendChild(btn('▶ TOUR THIS ROOM', () => startTour('room'), 'primary'));
+    row.appendChild(btn('◇ THE QUIZ', goQuiz)); row.appendChild(btn('⌨ TERMINAL', goTerminal)); pBody.appendChild(row); }
+  pBody.appendChild(el('h3', {}, 'THE CREW · CLICK ONE TO TALK'));
+  { const list = el('div', { className: 'list' }); room.crew.forEach((w, k) => list.appendChild(btn(RANK_SHORT[w.rank] + ' ' + esc(w.name) + '<small>STATION ' + String(k + 1).padStart(2, '0') + ' · ' + esc(room.MON[room.posts[k].mA].m.title) + '</small>',
+      () => { const O = OFFICERS.find(o => o.roomG === room.g && o.k === k); if (O) goOfficer(O); }))); pBody.appendChild(list); }
   pBody.appendChild(el('h3', {}, 'THE MONITORS · CLICK ONE TO STAND BEFORE IT'));
   const list = el('div', { className: 'list' });
   room.MON.forEach(M_ => list.appendChild(btn(String(M_.i + 1).padStart(2, '0') + '  ' + esc(M_.m.title) + '<small>' + esc(M_.m.about.split('. ')[0]) + '.</small>', () => goMonitor(M_))));
@@ -1180,7 +1572,7 @@ function panelRoom(room) {
   askBox(d);
 }
 function panelMonitor(M_) {
-  const d = state.room.d, m = M_.m, n = state.room.MON.length;
+  const d = state.room.d, m = M_.m, n = state.room.MON.length; SND.fx('chime');
   openPanel(String(M_.i + 1).padStart(2, '0') + '  ' + m.title, d.name + ' · ' + (M_.i + 1) + ' OF ' + n);
   const img = el('img', { className: 'shot', alt: m.title, src: m.img }); img.onerror = () => { img.onerror = null; img.src = LIVE + m.img; }; pBody.appendChild(img);
   pBody.appendChild(el('p', {}, esc(m.about)));
@@ -1203,34 +1595,43 @@ function panelDepartments() {
 /* ==== the guide: Ask Amenti, briefed on the department you are in or at */
 const PROXY = 'https://amenti-proxy.ingram-ian.workers.dev', AMENTI_MODEL = 'claude-haiku-4-5-20251001';
 const chats = {};
-function askBox(d) {
-  pBody.appendChild(el('h3', {}, 'ASK THE GUIDE'));
-  const box = el('div', { id: 'chat' }); (chats[d.id] = chats[d.id] || []).forEach(([c, t, tag]) => addMsg(box, c, t, tag)); pBody.appendChild(box);
-  const row = el('div', { id: 'askRow' }), inp = el('input', { id: 'askIn', type: 'text', placeholder: 'Ask about ' + d.name.toLowerCase() + '…', autocomplete: 'off' });
-  const go = () => { const q = inp.value.trim(); inp.value = ''; if (q) ask(d, q, box); };
+function askBox(d, O) {
+  pBody.appendChild(el('h3', {}, O ? 'ASK ' + RANK_SHORT[O.who.rank] + ' ' + O.who.name : 'ASK THE GUIDE'));
+  const key = O ? d.id + ':' + O.k : d.id;
+  const box = el('div', { id: 'chat' }); (chats[key] = chats[key] || []).forEach(([c, t, tag]) => addMsg(box, c, t, tag)); pBody.appendChild(box);
+  const row = el('div', { id: 'askRow' }), inp = el('input', { id: 'askIn', type: 'text', placeholder: O ? 'Ask the ' + tc(O.who.rank).toLowerCase() + '…' : 'Ask about ' + d.name.toLowerCase() + '…', autocomplete: 'off' });
+  const go = () => { const q = inp.value.trim(); inp.value = ''; if (q) ask(d, q, box, O); };
   inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') go(); if (e.key === 'Escape') inp.blur(); });
   row.appendChild(inp); row.appendChild(btn('ASK', go, 'primary')); pBody.appendChild(row);
 }
 function addMsg(box, cls, text, tag) { const m = el('div', { className: cls }); if (tag) m.appendChild(el('span', { className: 't' }, tag)); m.appendChild(document.createTextNode(text)); box.appendChild(m); m.scrollIntoView({ block: 'end' }); return m; }
-async function ask(d, q, box) {
-  chats[d.id].push(['q', q, '']); addMsg(box, 'q', q);
-  const wait = addMsg(box, 'a', '…', 'ASK AMENTI · THINKING');
+async function amentiReply(d, msgs, O) {
   const facets = d.room ? d.room.monitors.map(m => '- ' + m.title + ': ' + m.about).join('\n') : '';
-  const system = ['You are the guide in the engineering bay of the Amenti Studios airship, a tour of the Amenti ecosystem (amenti.live and its sister sites, by Ingram Manor LLC). The visitor is at the ' + d.name + ' department.',
+  const who = O ? 'You are ' + tc(O.who.rank) + ' ' + tc(O.who.name) + ', crew in the ' + d.name + ' department of the engineering bay aboard the Amenti Studios airship, at the station that keeps ' + roomOf(O).MON[O.post.mA].m.title + '. Answer in the first person as that crew member, warm and brisk.'
+    : 'You are the guide in the engineering bay of the Amenti Studios airship, a tour of the Amenti ecosystem (amenti.live and its sister sites, by Ingram Manor LLC). The visitor is at the ' + d.name + ' department.';
+  const system = [who,
     'Answer in plain prose, one short paragraph under 90 words, no lists or markdown. British spelling. Describe only what the notes below say the department does; if they do not cover it, say so and point to the pages.',
     '', 'DEPARTMENT: ' + d.name + ' (' + (d.sub || '') + ')', d.about, facets ? 'FACETS:\n' + facets : '',
     'PAGES: ' + (d.pages || []).map(p => p.title + ' <' + p.url + '>').join('; '),
     'OTHER DEPARTMENTS: ' + DEPTS.map(x => x.name).join(', ')].join('\n');
-  const msgs = chats[d.id].filter(c => c[0] !== 'note').slice(-7).map(([c, t]) => ({ role: c === 'q' ? 'user' : 'assistant', content: t }));
+  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, timer = ctl && setTimeout(() => ctl.abort(), 25000);
+  const r = await fetch(PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl ? ctl.signal : undefined,
+    body: JSON.stringify({ model: AMENTI_MODEL, system, messages: msgs, max_tokens: 300 }) });
+  if (timer) clearTimeout(timer);
+  const j = await r.json(); if (!r.ok || !j.reply) throw new Error(j.error || 'HTTP ' + r.status);
+  return j.reply.trim();
+}
+async function ask(d, q, box, O) {
+  const key = O ? d.id + ':' + O.k : d.id;
+  chats[key].push(['q', q, '']); addMsg(box, 'q', q);
+  const wait = addMsg(box, 'a', '…', 'ASK AMENTI · THINKING');
+  const msgs = chats[key].filter(c => c[0] !== 'note').slice(-7).map(([c, t]) => ({ role: c === 'q' ? 'user' : 'assistant', content: t }));
   try {
-    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, timer = ctl && setTimeout(() => ctl.abort(), 25000);
-    const r = await fetch(PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl ? ctl.signal : undefined,
-      body: JSON.stringify({ model: AMENTI_MODEL, system, messages: msgs, max_tokens: 300 }) });
-    if (timer) clearTimeout(timer);
-    const j = await r.json(); if (!r.ok || !j.reply) throw new Error(j.error || 'HTTP ' + r.status);
-    wait.lastChild.textContent = j.reply.trim(); wait.firstChild.textContent = 'ASK AMENTI · HAIKU'; chats[d.id].push(['a', j.reply.trim(), 'ASK AMENTI · HAIKU']);
+    const reply = await amentiReply(d, msgs, O), tag = O ? RANK_SHORT[O.who.rank] + ' ' + O.who.name + ' · ASK AMENTI' : 'ASK AMENTI · HAIKU';
+    wait.lastChild.textContent = reply; wait.firstChild.textContent = tag; chats[key].push(['a', reply, tag]);
+    if (O) { O.short = false; speakText(reply, O.voice, () => { O.speaking = true; }, () => { O.speaking = false; }); }
   } catch (err) {
-    console.log('[moon-racer] Ask Amenti failed: ' + err.message); chats[d.id].pop();
+    console.log('[moon-racer] Ask Amenti failed: ' + err.message); chats[key].pop();
     wait.lastChild.textContent = 'Amenti can’t be reached from here just now (it answers on the live site). Meanwhile: ' + d.about;
     wait.firstChild.textContent = 'AMENTI UNREACHABLE';
   }
@@ -1249,19 +1650,25 @@ const bar = document.getElementById('bar'), whereEl = document.getElementById('w
 function setWhere(s) { whereEl.textContent = 'THE ENGINEERING BAY · ' + s; }
 function refreshBar() {
   bar.innerHTML = '';
-  document.getElementById('hint').innerHTML = state.place === 'room' ? 'CLICK A MONITOR · AGAIN TO OPEN IT LIVE · ← → NEXT<br>DRAG TO LOOK · G GLOW · ESC CLOSE' : 'CLICK A DOOR · AGAIN TO ENTER · ← → NEXT · ☰ DEPARTMENTS<br>DRAG TO LOOK · G GLOW · ESC CLOSE';
+  document.getElementById('hint').innerHTML = (state.place === 'room' ? 'CLICK A MONITOR, THE CREW, THE QUIZ OR THE TERMINAL · ← → NEXT' : 'CLICK A DOOR · AGAIN TO ENTER · ← → NEXT · ☰ DEPARTMENTS')
+    + '<br>DRAG TO LOOK · V VOICES ' + (VOICE.on ? 'ON' : 'OFF') + ' · N SOUND ' + (SND.on ? 'ON' : 'OFF') + ' · G GLOW · ESC CLOSE';
+  bar.appendChild(btn(TOUR.on ? '■ END THE TOUR' : '▶ TOUR', () => TOUR.on ? endTour() : startTour('all'), TOUR.on ? 'on' : 'primary'));
   bar.appendChild(btn('☰ DEPARTMENTS', () => panel.classList.contains('on') && pTitle.textContent.startsWith('☰') ? closePanel() : panelDepartments()));
   if (state.place === 'room') { bar.appendChild(btn('◉ THE FLOOR', goOverview)); bar.appendChild(btn('← CORRIDOR', () => leaveRoom())); }
   bar.appendChild(btn('↑ BRIEFING ROOM', () => state.place === 'room' ? leaveRoom(goStair) : goStair()));
   bar.appendChild(btn('⌂ AMENTI.LIVE', () => window.open('https://amenti.live/Page1.html', '_blank', 'noopener')));
 }
 const sayBox = document.getElementById('say'); let sayT = 0;
-function say(text, secs = 4) { sayBox.textContent = text; sayBox.style.display = 'block'; sayT = secs; }
+function say(text, secs = 4) { sayBox.textContent = text; sayBox.style.display = text ? 'block' : 'none'; sayT = text ? secs : 0; }
 
 /* ==== keys: ← → the next door (or monitor), Esc closes, G glow */
 addEventListener('keydown', e => {
   if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
-  if (e.key === 'Escape') { if (over.classList.contains('on')) closeOver(); else closePanel(); return; }
+  if (e.key === 'Escape') { if (over.classList.contains('on')) closeOver(); else if (TOUR.on) endTour(); else { closePanel(); stopSpeech(); } return; }
+  if (TOUR.on && e.key === ' ') { e.preventDefault(); pauseTour(); return; }
+  if (TOUR.on && e.key === 'ArrowRight') { e.preventDefault(); TOUR.skip = true; stopSpeech(); return; }
+  if (e.key === 'v' || e.key === 'V') { VOICE.on = !VOICE.on; try { localStorage.setItem('moonracer.voice', VOICE.on ? 'on' : 'off'); } catch (err) {} if (!VOICE.on && 'speechSynthesis' in window) speechSynthesis.cancel(); say(VOICE.on ? 'Voices on.' : 'Voices off (the words stay on the panel).', 2); refreshBar(); return; }
+  if (e.key === 'n' || e.key === 'N') { SND.init(); SND.set(!SND.on); say(SND.on ? 'Sound on.' : 'Sound off.', 2); refreshBar(); return; }
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const step = e.key === 'ArrowRight' ? 1 : -1; e.preventDefault();
     if (state.place === 'room') { const n = state.room.MON.length, i = state.at && state.at.M ? state.at.M.i : (step > 0 ? -1 : 0); goMonitor(state.room.MON[(i + step + n) % n]); }
     else { const n = DOORS.length, i = state.at && state.at.D ? state.at.D.i : -1; const j = i + step; if (j < 0) goStair(); else goDoor(DOORS[Math.min(n - 1, j)]); } return; }
@@ -1282,7 +1689,7 @@ function frame() {
     if (Math.abs(want - viewShift) > .5) { viewShift += (want - viewShift) * Math.min(1, dt * 4); applyView(); } else if (viewShift !== want) { viewShift = want; applyView(); } }
   for (const D of DOORS) { D.open += (D.want - D.open) * Math.min(1, dt * 5); D.leaves[0].position.x = -.4 - D.open * .78; D.leaves[1].position.x = .4 + D.open * .78; }
   if (state.room) { state.room.pyr.rotation.y = t * .35; state.room.pyr.position.y = 1.55 + Math.sin(t * .9) * .05; }
-  if (state.room) stepOfficers(state.room, dt, t);
+  if (state.room) { stepOfficers(state.room, dt, t); stepMonitors(state.room, t); SND.ambient(dt, state.room); }
   if (sayT > 0) { sayT -= dt; if (sayT <= 0) sayBox.style.display = 'none'; }
   if (glowOn) composer.render(); else renderer.render(scene, camera);
   frames++; const now = performance.now();
@@ -1302,5 +1709,5 @@ loadJSON('departments.json').then(j => {
       setTimeout(() => goDoor(DOORS[0]), 900); } }
   requestAnimationFrame(frame);
 }).catch(err => { console.log('[moon-racer] ' + err.message); say('Could not load departments.json — upload it beside this page.', 30); requestAnimationFrame(frame); });
-window.__bay = { OFFICERS, sim: (n, dt = .05) => { for (let i = 0; i < n; i++) stepOfficers(state.room, dt, i * dt); }, goDoor: id => goDoor(DOORS.find(D => D.d.id === id)), enter: id => enterRoom(DEPTS.find(d => d.id === id)), goMonitor: i => goMonitor(state.room.MON[i]), cam, state, DOORS, leaveRoom, panelDepartments };
+window.__bay = { TOUR, startTour, endTour, goOfficer, goQuiz, goTerminal, ROOMS, SND, VOICE, OFFICERS, sim: (n, dt = .05) => { for (let i = 0; i < n; i++) stepOfficers(state.room, dt, i * dt); }, goDoor: id => goDoor(DOORS.find(D => D.d.id === id)), enter: id => enterRoom(DEPTS.find(d => d.id === id)), goMonitor: i => goMonitor(state.room.MON[i]), cam, state, DOORS, leaveRoom, panelDepartments };
 </script></body></html>

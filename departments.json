@@ -1,0 +1,1452 @@
+{
+ "_about": "THE ENGINEERING BAY — content for engineering.html. One entry per department, in corridor order (doors alternate port and starboard). The page only draws what this file says: add a department by adding an entry; open a room by giving it a 'room'. Each room monitor has a title, the words its crew and the panel say ('about'), the live page ('url'), its photograph ('img', and 'tall' for the scroll the wall screen drifts down), and the 'shot' that src/bay-photos.py follows to take the photographs again — every night, by .github/workflows/bay-photos.yml. 'status': 'open' (room built) or 'soon'.",
+ "departments": [
+  {
+   "id": "interface",
+   "glyph": "▲",
+   "name": "AMENTI INTERFACE",
+   "sub": "THE STARDUST ENGINE · PAGE ONE · PAGE TWO",
+   "status": "open",
+   "color": "#d4af50",
+   "door": "bay/door-interface.jpg",
+   "about": "The heart of amenti.live. Page One is the Stardust Engine: through the pyramid's door to the Arena, with the Court Report, the Amenti Dispatch, Legends Unlocked (read, answer, argue, earn), the Codex, Browse, the Terminal, Counsel, the Book Store and the Marketplace. Page Two is the Sovereign Instrument: the Helix through time and the Neural Interface.",
+   "pages": [
+    {
+     "title": "Page One · the Stardust Engine",
+     "url": "https://amenti.live/Page1.html"
+    },
+    {
+     "title": "Page Two · the Sovereign Instrument",
+     "url": "https://amenti.live/Page2.html"
+    }
+   ],
+   "room": {
+    "title": "THE INTERFACE FLOOR",
+    "monitors": [
+     {
+      "id": "arena",
+      "title": "THE GATEWAY",
+      "img": "bay/interface-arena.jpg",
+      "url": "https://amenti.live/Page1.html",
+      "about": "The way in: the black pyramid with its golden door, OPENING THE HALL. Under it, the running counts — curious minds, legends unlocked, emeralds earned — and SIGN UP & FLY to join the roster.",
+      "shot": {
+       "url": "https://amenti.live/Page1.html"
+      }
+     },
+     {
+      "id": "roster",
+      "title": "LEGENDS UNLOCKED",
+      "img": "bay/interface-roster.jpg",
+      "url": "https://amenti.live/Page1.html#arena/roster",
+      "about": "Judgement Day. Pick a legend, read their life, answer for it, then argue their legacy before the court. Each card carries the figure's portrait, era and stats; START QUIZ earns Emerald Tokens.",
+      "shot": {
+       "do": [
+        "click:#gateway .gw-doorway",
+        "wait:4000",
+        "js:document.getElementById('roster').scrollIntoView()"
+       ],
+       "url": "https://amenti.live/Page1.html#arena/roster",
+       "tall": true
+      },
+      "tall": "bay/interface-roster-tall.jpg"
+     },
+     {
+      "id": "terminal",
+      "title": "THE TERMINAL",
+      "img": "bay/interface-terminal.jpg",
+      "url": "https://amenti.live/Page1.html#terminal",
+      "about": "The chat surface. Tune to a frequency and speak to a legend; they answer in their own voice, in character. Choose the model, read the dossier beside them, or CALL.",
+      "shot": {
+       "do": [
+        "click:#gateway .gw-doorway",
+        "wait:4000",
+        "text:TERMINAL",
+        "scroll:0"
+       ],
+       "url": "https://amenti.live/Page1.html#terminal"
+      }
+     },
+     {
+      "id": "codex",
+      "title": "THE CODEX",
+      "img": "bay/interface-codex.jpg",
+      "url": "https://amenti.live/Page1.html#codex",
+      "about": "The sovereign roster, figure by figure: the dossier, abilities, stats and voice print. OPEN THE FULL FILE, TALK TO them, or SEE IN TIMELINE.",
+      "shot": {
+       "do": [
+        "click:#gateway .gw-doorway",
+        "wait:4000",
+        "text:CODEX",
+        "scroll:0"
+       ],
+       "url": "https://amenti.live/Page1.html#codex",
+       "tall": true
+      },
+      "tall": "bay/interface-codex-tall.jpg"
+     },
+     {
+      "id": "browse",
+      "title": "BROWSE THE LIBRARY",
+      "img": "bay/interface-browse.jpg",
+      "url": "https://amenti.live/Page1.html#timeline",
+      "about": "Every legend in the archive, gathered by order — Faith & Pantheon, Scientists & Inventors, Rulers & Statesmen, Explorers, Musicians, Thinkers and more. Choose a glyph, find your figure, open the dossier.",
+      "shot": {
+       "do": [
+        "click:#gateway .gw-doorway",
+        "wait:4000",
+        "text:BROWSE",
+        "scroll:0"
+       ],
+       "url": "https://amenti.live/Page1.html#timeline",
+       "tall": true
+      },
+      "tall": "bay/interface-browse-tall.jpg"
+     },
+     {
+      "id": "counsel",
+      "title": "COUNSEL OF AMENTI",
+      "img": "bay/interface-counsel.jpg",
+      "url": "https://amenti.live/Page1.html#counsel",
+      "about": "The Halls of Amenti: wisdom from the elders who came before. Councils for leadership, wealth, relationships, careers, the spirit, health, war, politics and business — or summon a custom council.",
+      "shot": {
+       "do": [
+        "click:#gateway .gw-doorway",
+        "wait:4000",
+        "text:COUNSEL",
+        "scroll:0"
+       ],
+       "url": "https://amenti.live/Page1.html#counsel",
+       "tall": true
+      },
+      "tall": "bay/interface-counsel-tall.jpg"
+     },
+     {
+      "id": "court",
+      "title": "THE COURT REPORT",
+      "img": "bay/interface-court.jpg",
+      "url": "https://amenti.live/Page1.html#arena/court",
+      "about": "Filed on the bell: the summons, the declaration and the verdict of the week's case, with the docket, the emeralds staked and in circulation, and the standing.",
+      "shot": {
+       "do": [
+        "click:#gateway .gw-doorway",
+        "wait:4000",
+        "js:document.getElementById('court').scrollIntoView()"
+       ],
+       "url": "https://amenti.live/Page1.html#arena/court",
+       "tall": true
+      },
+      "tall": "bay/interface-court-tall.jpg"
+     },
+     {
+      "id": "dispatch",
+      "title": "AMENTI DISPATCH",
+      "img": "bay/interface-dispatch.jpg",
+      "url": "https://amenti.live/Page1.html#arena/news",
+      "about": "The live feed: biographies, AI readings, primary sources and contributions, each tagged with its figure and its sky.",
+      "shot": {
+       "do": [
+        "click:#gateway .gw-doorway",
+        "wait:4000",
+        "js:document.getElementById('news').scrollIntoView()"
+       ],
+       "url": "https://amenti.live/Page1.html#arena/news",
+       "tall": true
+      },
+      "tall": "bay/interface-dispatch-tall.jpg"
+     },
+     {
+      "id": "broadcast",
+      "title": "THE BROADCAST",
+      "img": "bay/interface-broadcast.jpg",
+      "url": "https://amenti.live/Page1.html#arena/dispatch",
+      "about": "Atlantica's dispatches — a daily essay from the deep record, written in a figure's own voice — and the weekly broadcast, a voice from the hall that opens the gates.",
+      "shot": {
+       "do": [
+        "click:#gateway .gw-doorway",
+        "wait:4000",
+        "js:document.getElementById('dispatch').scrollIntoView()"
+       ],
+       "url": "https://amenti.live/Page1.html#arena/dispatch",
+       "tall": true
+      },
+      "tall": "bay/interface-broadcast-tall.jpg"
+     },
+     {
+      "id": "bookstore",
+      "title": "THE BOOK STORE",
+      "img": "bay/interface-bookstore.jpg",
+      "url": "https://amenti.live/Page1.html#bookstore",
+      "about": "The shelf of Ingram Manor LLC: The Book of the Dead — how this machine was built, written against the machine. Three volumes, six books, nineteen chapters.",
+      "shot": {
+       "do": [
+        "click:#gateway .gw-doorway",
+        "wait:4000",
+        "text:BOOK STORE",
+        "scroll:0"
+       ],
+       "crop": [
+        52,
+        52
+       ],
+       "url": "https://amenti.live/Page1.html#bookstore",
+       "tall": true
+      },
+      "tall": "bay/interface-bookstore-tall.jpg"
+     },
+     {
+      "id": "marketplace",
+      "title": "THE MARKETPLACE",
+      "img": "bay/interface-marketplace.jpg",
+      "url": "https://amenti.live/Page1.html#arena/marketplace",
+      "about": "Books, tokens and collectibles: biographies, real and digital books, Emerald Tokens and limited Legend cards.",
+      "shot": {
+       "do": [
+        "click:#gateway .gw-doorway",
+        "wait:4000",
+        "js:document.getElementById('marketplace').scrollIntoView()"
+       ],
+       "url": "https://amenti.live/Page1.html#arena/marketplace",
+       "tall": true
+      },
+      "tall": "bay/interface-marketplace-tall.jpg"
+     },
+     {
+      "id": "instrument",
+      "title": "THE SOVEREIGN INSTRUMENT",
+      "img": "bay/interface-instrument.jpg",
+      "url": "https://amenti.live/Page2.html",
+      "about": "Page Two. The Helix: the legends strung along time round the Stardust Engine, with the Quantum Injector, Quantum Torque, Quantum Aperture and the Teleport Bridge — and the Neural Interface, where a figure is brought up to speak.",
+      "shot": {
+       "settle": 12000,
+       "url": "https://amenti.live/Page2.html"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "ask",
+   "glyph": "⌕",
+   "name": "ASK AMENTI",
+   "sub": "THE HALL",
+   "status": "open",
+   "color": "#7fe6ff",
+   "door": "bay/door-ask.jpg",
+   "about": "The Hall: ask what Amenti is, who is in the library, what a spell is, how the emerald economy works. The three gates, and the way into the Living Library.",
+   "pages": [
+    {
+     "title": "Ask Amenti · The Hall",
+     "url": "https://amenti.live/hall.html"
+    }
+   ],
+   "room": {
+    "title": "THE HALL",
+    "monitors": [
+     {
+      "id": "hall",
+      "title": "THE HALL",
+      "img": "bay/ask-hall.jpg",
+      "url": "https://amenti.live/hall.html",
+      "about": "The Hall: one box under the pyramid. Type a question and press return — or start from the four on the table: what Amenti is, who is in the library, what a spell is, and how the emerald economy works.",
+      "shot": {
+       "url": "https://amenti.live/hall.html"
+      }
+     },
+     {
+      "id": "costs",
+      "title": "WHAT THIS COSTS",
+      "img": "bay/ask-costs.jpg",
+      "url": "https://amenti.live/hall.html",
+      "about": "What the hall's answers cost to produce: the asks, the tokens in and out, the model and the money spent since the page loaded. The asks are yours and the bill is the proprietor's — nobody is charged here.",
+      "shot": {
+       "do": [
+        "click:.m-tab"
+       ],
+       "url": "https://amenti.live/hall.html"
+      }
+     },
+     {
+      "id": "handover",
+      "title": "HAND OVER THE HALL",
+      "img": "bay/ask-handover.jpg",
+      "url": "https://amenti.live/hall.html",
+      "about": "Hand over the hall: a code in the corner and a copy-link button, so the person beside you can open the same hall on their own phone.",
+      "shot": {
+       "do": [
+        "click:.aqr-toggle"
+       ],
+       "url": "https://amenti.live/hall.html"
+      }
+     },
+     {
+      "id": "gates",
+      "title": "THE THREE GATES",
+      "img": "bay/ask-gates.jpg",
+      "url": "https://ianingram.github.io/Amenti-Technical-Briefs/Amenti_Foundation_Sovereignty.html",
+      "about": "The Three Gates: the foundation as it stands. Truth, generation and memory sit at three corners, each joined only to an empty broker at the centre — the corners never touch, and each gate is defined by what it cannot do.",
+      "shot": {
+       "url": "https://ianingram.github.io/Amenti-Technical-Briefs/Amenti_Foundation_Sovereignty.html",
+       "tall": true
+      },
+      "tall": "bay/ask-gates-tall.jpg"
+     },
+     {
+      "id": "howto",
+      "title": "HOW TO READ THIS",
+      "img": "bay/ask-howto.jpg",
+      "url": "https://amenti.live/AMENTI-HOW-TO-USE-IT.html",
+      "about": "How to use it. Two instruments that never share the screen: the hall knows people — two thousand and forty-three souls, some with a room of their own works — and the map knows ground. A name is not a question, and that is deliberate.",
+      "shot": {
+       "url": "https://amenti.live/AMENTI-HOW-TO-USE-IT.html",
+       "tall": true
+      },
+      "tall": "bay/ask-howto-tall.jpg"
+     },
+     {
+      "id": "library",
+      "title": "THE LIVING LIBRARY",
+      "img": "bay/ask-library.jpg",
+      "url": "https://amenti.live/Page1.html",
+      "about": "The way on into the Living Library: Page One of amenti.live, the pyramid with its golden door, and the Arena behind it.",
+      "shot": {
+       "do": [
+        "click:#gateway .gw-doorway",
+        "wait:4000"
+       ],
+       "url": "https://amenti.live/Page1.html"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "attica",
+   "glyph": "⌖",
+   "name": "THE MAP ROOM · ATTICA",
+   "sub": "THE LIVING MAP",
+   "status": "open",
+   "color": "#e8b04a",
+   "door": "bay/door-attica.jpg",
+   "about": "The Living Map, from the Hall's map controls: where the souls began and what stood over Giza, the glass, the narrows and the ground — and Attica, a hundred miles from the Acropolis, its places pinned room by room, with its tours, cues and the Marathon campaign.",
+   "pages": [
+    {
+     "title": "The Living Map · Attica (the Hall's map controls)",
+     "url": "https://amenti.live/hall.html"
+    }
+   ],
+   "room": {
+    "title": "THE MAP TABLE",
+    "monitors": [
+     {
+      "id": "where",
+      "title": "WHERE THE SOULS BEGAN",
+      "img": "bay/attica-where.jpg",
+      "url": "https://amenti.live/hall.html",
+      "about": "Where the souls began, and what stood over Giza. A world map of the roster's seats — mostly birthplaces — with the years to travel along the bottom, the great buildings while they stood, and the sky as it was seen from Giza.",
+      "shot": {
+       "do": [
+        "click:#fac-map",
+        "wait:5000"
+       ],
+       "url": "https://amenti.live/hall.html"
+      }
+     },
+     {
+      "id": "ground",
+      "title": "THE GROUND",
+      "img": "bay/attica-ground.jpg",
+      "url": "https://amenti.live/hall.html",
+      "about": "The ground: the measured earth under the pins, shaded from survey data, with the coastlines, rivers and named peaks of Natural Earth laid over it.",
+      "shot": {
+       "do": [
+        "click:#fac-map",
+        "wait:4000",
+        "click:#fac-ground",
+        "wait:6000"
+       ],
+       "url": "https://amenti.live/hall.html"
+      }
+     },
+     {
+      "id": "whoelse",
+      "title": "WHO ELSE",
+      "img": "bay/attica-whoelse.jpg",
+      "url": "https://amenti.live/hall.html",
+      "about": "Who else: it follows the year on the map. Open the ground and set the clock, and it says who was alive in that year.",
+      "shot": {
+       "do": [
+        "click:#fac-map",
+        "wait:4000",
+        "click:#fac-ground",
+        "wait:5000",
+        "click:.al-tab"
+       ],
+       "url": "https://amenti.live/hall.html"
+      }
+     },
+     {
+      "id": "attica",
+      "title": "ATTICA",
+      "img": "bay/attica-attica.jpg",
+      "url": "https://amenti.live/hall.html",
+      "about": "Attica, a hundred miles from the Acropolis: more than fifteen hundred places pinned, the most-named first — Athens, Argos, Corinth, Thebes, Delphi, Sparta — each with the rooms that speak of it, and the battles from Marathon to Chaeronea along the side.",
+      "shot": {
+       "do": [
+        "click:#fac-attica",
+        "wait:6000"
+       ],
+       "url": "https://amenti.live/hall.html"
+      }
+     },
+     {
+      "id": "tours",
+      "title": "ATTICA TOURS",
+      "img": "bay/attica-tours.jpg",
+      "url": "https://amenti.live/hall.html",
+      "about": "Attica tours: guided runs over the ground, stop by stop — ground first, Marathon in 490 BC, the silver mines of Laureion — each started with run tour.",
+      "shot": {
+       "do": [
+        "click:#fac-attica",
+        "wait:5000",
+        "click:#fac-attica-tours",
+        "wait:5000"
+       ],
+       "url": "https://amenti.live/hall.html"
+      }
+     },
+     {
+      "id": "marathon",
+      "title": "THE MARATHON CAMPAIGN",
+      "img": "bay/attica-marathon.jpg",
+      "url": "https://amenti.live/hall.html",
+      "about": "The Marathon campaign, played as scenes on the map: Darius, King of the Persians, his messengers and his oath, and the Theatre — Greece, the Aegean and the Asian shore in one frame.",
+      "shot": {
+       "do": [
+        "click:#fac-attica",
+        "wait:5000",
+        "text:▶ the Marathon campaign",
+        "wait:8000"
+       ],
+       "url": "https://amenti.live/hall.html"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "legends",
+   "glyph": "⬢",
+   "name": "LIBRARY OF LEGENDS",
+   "sub": "THE CODEX · THE ROSTER",
+   "status": "open",
+   "color": "#d4af50",
+   "door": "bay/door-legends.jpg",
+   "about": "The roster of more than two thousand historical figures, each with a voice of their own, and the growing library of their own words in the reading rooms.",
+   "pages": [
+    {
+     "title": "The Codex",
+     "url": "https://amenti.live/Page1.html#codex"
+    },
+    {
+     "title": "Browse the Library",
+     "url": "https://amenti.live/Page1.html#timeline"
+    }
+   ],
+   "room": {
+    "title": "THE READING ROOMS",
+    "monitors": [
+     {
+      "id": "codex",
+      "title": "THE CODEX",
+      "img": "bay/legends-codex.jpg",
+      "url": "https://amenti.live/Codex.html",
+      "about": "The Codex: the sovereign roster, more than two thousand files, each opening on a figure's portrait, era and region, a line in their own words, the dossier, abilities, disposition and voice print. Open the full file, or talk to them.",
+      "shot": {
+       "settle": 9000,
+       "url": "https://amenti.live/Codex.html"
+      }
+     },
+     {
+      "id": "suntzu",
+      "title": "A FILE · SUN TZU",
+      "img": "bay/legends-suntzu.jpg",
+      "url": "https://amenti.live/Codex.html?char=sun-tzu",
+      "about": "File nine: Sun Tzu, Warring States, Wu, around 500 BCE. Architect of The Art of War — terrain, deception and the disposition of forces. Strategy 99, foresight 96.",
+      "shot": {
+       "settle": 9000,
+       "url": "https://amenti.live/Codex.html?char=sun-tzu"
+      }
+     },
+     {
+      "id": "douglass",
+      "title": "A FILE · FREDERICK DOUGLASS",
+      "img": "bay/legends-douglass.jpg",
+      "url": "https://amenti.live/Codex.html?char=frederick-douglass",
+      "about": "File twenty: Frederick Douglass — abolitionist, orator, writer and statesman. Born into slavery in Maryland, he taught himself to read, escaped north in 1838, and became the most powerful voice of the antislavery movement.",
+      "shot": {
+       "settle": 9000,
+       "url": "https://amenti.live/Codex.html?char=frederick-douglass"
+      }
+     },
+     {
+      "id": "cleopatra",
+      "title": "A FILE · CLEOPATRA VII",
+      "img": "bay/legends-cleopatra.jpg",
+      "url": "https://amenti.live/Codex.html?char=cleopatra",
+      "about": "File seven: Cleopatra VII, last Pharaoh, Alexandria. She ruled Egypt for twenty-one years, spoke nine languages, and was the first Ptolemaic ruler to learn Egyptian. Charisma 99.",
+      "shot": {
+       "settle": 9000,
+       "url": "https://amenti.live/Codex.html?char=cleopatra"
+      }
+     },
+     {
+      "id": "browse",
+      "title": "BROWSE THE LIBRARY",
+      "img": "bay/legends-browse.jpg",
+      "url": "https://amenti.live/Codex.html",
+      "about": "Browse the Library: every legend gathered by order — Faith and Pantheon, Scientists and Inventors, Rulers and Statesmen, Writers and Poets, Legends and Icons and more. Choose a glyph, find your figure, open the dossier.",
+      "shot": {
+       "do": [
+        "text:BROWSE",
+        "scroll:0"
+       ],
+       "url": "https://amenti.live/Codex.html",
+       "tall": true
+      },
+      "tall": "bay/legends-browse-tall.jpg"
+     },
+     {
+      "id": "sources",
+      "title": "EVERY WORD HAS A SOURCE",
+      "img": "bay/legends-sources.jpg",
+      "url": "https://ianingram.github.io/ingram-manor/",
+      "about": "Every word has a source. The legends with a reading room speak from what they actually wrote — speeches, letters, histories and books in named editions — and every quotation is checked against the page it came from.",
+      "shot": {
+       "do": [
+        "js:[...document.querySelectorAll('h2')].find(h=>/EVERY WORD/.test(h.innerText)).scrollIntoView()"
+       ],
+       "url": "https://ianingram.github.io/ingram-manor/",
+       "tall": true
+      },
+      "tall": "bay/legends-sources-tall.jpg"
+     },
+     {
+      "id": "mustbe",
+      "title": "WHAT A SOURCE MUST BE",
+      "img": "bay/legends-mustbe.jpg",
+      "url": "https://ianingram.github.io/Amenti-Technical-Briefs/BRIEF-WHAT-A-SOURCE-MUST-BE.html",
+      "about": "What a source must be: the citation policy and the instruments that hold it up. What the library holds can be checked; a model's memory cannot. A quotation without a source is a thing somebody remembers.",
+      "shot": {
+       "url": "https://ianingram.github.io/Amenti-Technical-Briefs/BRIEF-WHAT-A-SOURCE-MUST-BE.html",
+       "tall": true
+      },
+      "tall": "bay/legends-mustbe-tall.jpg"
+     }
+    ]
+   }
+  },
+  {
+   "id": "studios",
+   "glyph": "◐",
+   "name": "AMENTI STUDIOS",
+   "sub": "STAGED READINGS",
+   "status": "open",
+   "color": "#c9a0ff",
+   "door": "bay/door-studios.jpg",
+   "about": "Staged readings of public-domain works, cast from the Library of Legends: every voice a historical figure from the ledger. The scripts and the player live in Amenti-Readings.",
+   "pages": [
+    {
+     "title": "Amenti Studios",
+     "url": "https://ianingram.github.io/Amenti-Studios/"
+    },
+    {
+     "title": "Amenti-Readings",
+     "url": "https://ianingram.github.io/Amenti-Readings/"
+    }
+   ],
+   "room": {
+    "title": "THE SOUND STAGE",
+    "monitors": [
+     {
+      "id": "lobby",
+      "title": "THE LOBBY",
+      "img": "bay/studios-lobby.jpg",
+      "url": "https://ianingram.github.io/Amenti-Studios/",
+      "about": "The lobby of Amenti Studios: staged readings of public-domain works, cast from the Library of Legends — every voice a historical figure from a ledger of more than two thousand — under a sky engine running live over Giza.",
+      "shot": {
+       "url": "https://ianingram.github.io/Amenti-Studios/",
+       "tall": true
+      },
+      "tall": "bay/studios-lobby-tall.jpg"
+     },
+     {
+      "id": "dracula",
+      "title": "DRACULA",
+      "img": "bay/studios-dracula.jpg",
+      "url": "https://ianingram.github.io/Amenti-Studios/dracula/",
+      "about": "Dracula, Bram Stoker, 1897. Epistolary, and already written as a cast recording — Stoker names the document at the head of every chapter. Eighteen voices, all twenty-seven chapters.",
+      "shot": {
+       "url": "https://ianingram.github.io/Amenti-Studios/dracula/",
+       "tall": true
+      },
+      "tall": "bay/studios-dracula-tall.jpg"
+     },
+     {
+      "id": "carol",
+      "title": "A CHRISTMAS CAROL",
+      "img": "bay/studios-carol.jpg",
+      "url": "https://ianingram.github.io/Amenti-Studios/a-christmas-carol/",
+      "about": "A Christmas Carol, Charles Dickens, 1843. One narrator, five staves — Dickens toured it as a staged reading for fifteen years. Ten voices.",
+      "shot": {
+       "url": "https://ianingram.github.io/Amenti-Studios/a-christmas-carol/",
+       "tall": true
+      },
+      "tall": "bay/studios-carol-tall.jpg"
+     },
+     {
+      "id": "treasure",
+      "title": "TREASURE ISLAND",
+      "img": "bay/studios-treasure.jpg",
+      "url": "https://ianingram.github.io/Amenti-Studios/treasure-island/",
+      "about": "Treasure Island, Robert Louis Stevenson, 1883. Begun from a map drawn on a rainy afternoon at Braemar. Nine voices, thirty-four chapters.",
+      "shot": {
+       "url": "https://ianingram.github.io/Amenti-Studios/treasure-island/",
+       "tall": true
+      },
+      "tall": "bay/studios-treasure-tall.jpg"
+     },
+     {
+      "id": "romeo",
+      "title": "ROMEO AND JULIET",
+      "img": "bay/studios-romeo.jpg",
+      "url": "https://ianingram.github.io/Amenti-Studios/romeo-and-juliet/",
+      "about": "Romeo and Juliet, William Shakespeare. In fair Verona, where we lay our scene: every speech carries its speaker's name. Thirty-four voices, twenty-four scenes — Juliet by Joan of Arc.",
+      "shot": {
+       "url": "https://ianingram.github.io/Amenti-Studios/romeo-and-juliet/",
+       "tall": true
+      },
+      "tall": "bay/studios-romeo-tall.jpg"
+     },
+     {
+      "id": "quovadis",
+      "title": "QUO VADIS",
+      "img": "bay/studios-quovadis.jpg",
+      "url": "https://ianingram.github.io/Amenti-Studios/quo-vadis/",
+      "about": "Quo Vadis, Henryk Sienkiewicz, 1896. Rome under Nero, and the real Romans play themselves — Petronius, Nero, Seneca, Peter and Paul. Lygia by Helen Keller. Seventy-three chapters.",
+      "shot": {
+       "url": "https://ianingram.github.io/Amenti-Studios/quo-vadis/",
+       "tall": true
+      },
+      "tall": "bay/studios-quovadis-tall.jpg"
+     },
+     {
+      "id": "caesar",
+      "title": "JULIUS CAESAR",
+      "img": "bay/studios-caesar.jpg",
+      "url": "https://ianingram.github.io/Amenti-Studios/julius-caesar/",
+      "about": "Julius Caesar, William Shakespeare, 1599. Beware the ides of March: the Romans speak their own lines — Caesar, Brutus, Cassius, Antony. Forty-nine voices.",
+      "shot": {
+       "url": "https://ianingram.github.io/Amenti-Studios/julius-caesar/",
+       "tall": true
+      },
+      "tall": "bay/studios-caesar-tall.jpg"
+     },
+     {
+      "id": "twocities",
+      "title": "A TALE OF TWO CITIES",
+      "img": "bay/studios-twocities.jpg",
+      "url": "https://ianingram.github.io/Amenti-Studios/a-tale-of-two-cities/",
+      "about": "A Tale of Two Cities, Charles Dickens, 1859. London and Paris, 1775 to the Terror; Dickens narrates. Carton by Christopher Hitchens, Madame Defarge by Coco Chanel.",
+      "shot": {
+       "url": "https://ianingram.github.io/Amenti-Studios/a-tale-of-two-cities/",
+       "tall": true
+      },
+      "tall": "bay/studios-twocities-tall.jpg"
+     },
+     {
+      "id": "gallic",
+      "title": "THE GALLIC WAR",
+      "img": "bay/studios-gallic.jpg",
+      "url": "https://ianingram.github.io/Amenti-Studios/the-gallic-war/",
+      "about": "The Gallic War, Julius Caesar, 58 to 50 BC. All Gaul is divided into three parts: Caesar narrates his own war, and Vercingetorix plays himself.",
+      "shot": {
+       "url": "https://ianingram.github.io/Amenti-Studios/the-gallic-war/",
+       "tall": true
+      },
+      "tall": "bay/studios-gallic-tall.jpg"
+     },
+     {
+      "id": "musketeers",
+      "title": "THE THREE MUSKETEERS",
+      "img": "bay/studios-musketeers.jpg",
+      "url": "https://ianingram.github.io/Amenti-Studios/the-three-musketeers/",
+      "about": "The Three Musketeers, Alexandre Dumas, 1844. Gascony to Paris, 1625; Dumas narrates. D'Artagnan by Jules Verne, Milady by Sarah Bernhardt, and the Cardinal plays himself.",
+      "shot": {
+       "url": "https://ianingram.github.io/Amenti-Studios/the-three-musketeers/",
+       "tall": true
+      },
+      "tall": "bay/studios-musketeers-tall.jpg"
+     },
+     {
+      "id": "readings",
+      "title": "AMENTI-READINGS",
+      "img": "bay/studios-readings.jpg",
+      "url": "https://ianingram.github.io/Amenti-Readings/",
+      "about": "Amenti-Readings, where the scripts live. A reading is a cue sheet — role, register, text — and every role names a ledger figure. The repository holds the scripts; the speaking is done by Amenti.live's one engine.",
+      "shot": {
+       "url": "https://ianingram.github.io/Amenti-Readings/",
+       "tall": true
+      },
+      "tall": "bay/studios-readings-tall.jpg"
+     }
+    ]
+   }
+  },
+  {
+   "id": "court",
+   "glyph": "⚖",
+   "name": "THE COURT",
+   "sub": "THE COSMIC COURTROOM",
+   "status": "open",
+   "color": "#ffd070",
+   "door": "bay/door-court.jpg",
+   "about": "The Cosmic Courtroom — the Weighing. Where the living judge the dead.",
+   "pages": [
+    {
+     "title": "The Cosmic Courtroom",
+     "url": "https://amenti.live/court.html"
+    }
+   ],
+   "room": {
+    "title": "THE COSMIC COURTROOM",
+    "monitors": [
+     {
+      "id": "threshold",
+      "title": "THE THRESHOLD",
+      "img": "bay/court-threshold.jpg",
+      "url": "https://amenti.live/court.html",
+      "about": "The Cosmic Court: where the living judge the dead. The names of the weighed run across the threshold; ENTER goes in.",
+      "shot": {
+       "url": "https://amenti.live/court.html"
+      }
+     },
+     {
+      "id": "docket",
+      "title": "THE DOCKET",
+      "img": "bay/court-docket.jpg",
+      "url": "https://amenti.live/docket.html",
+      "about": "The Docket: a thousand and eleven souls await the weighing, numbered from Apollo and Isis on. Search the dead by name or title; the cases in session are marked.",
+      "shot": {
+       "url": "https://amenti.live/docket.html",
+       "tall": true
+      },
+      "tall": "bay/court-docket-tall.jpg"
+     },
+     {
+      "id": "weighing",
+      "title": "THE WEIGHING",
+      "img": "bay/court-weighing.jpg",
+      "url": "https://amenti.live/weighing.html?topic=prometheus-fire-theft",
+      "about": "The Weighing: a heart brought before the court and set against Ma'at's feather — here, Caesar at the Rubicon: champion of the common people, or a tyrant in a toga? The scale moves only with the crowd's endorsements.",
+      "shot": {
+       "settle": 10000,
+       "url": "https://amenti.live/weighing.html?topic=prometheus-fire-theft"
+      }
+     },
+     {
+      "id": "presiders",
+      "title": "THE FOUR PRESIDERS",
+      "img": "bay/court-presiders.jpg",
+      "url": "https://amenti.live/weighing.html?topic=prometheus-fire-theft",
+      "about": "Four presiders eternal: Osiris presides over the hall, Anubis works the scale, Ma'at is the feather of truth, and Thoth records the verdict — whatever the crowd endorses, he writes down.",
+      "shot": {
+       "settle": 10000,
+       "do": [
+        "scroll:640"
+       ],
+       "url": "https://amenti.live/weighing.html?topic=prometheus-fire-theft"
+      }
+     },
+     {
+      "id": "cases",
+      "title": "FOR AND AGAINST",
+      "img": "bay/court-cases.jpg",
+      "url": "https://amenti.live/weighing.html?topic=prometheus-fire-theft",
+      "about": "The case for and the case against, written by the living. Each can be endorsed for five emeralds, and anyone may enter a case of their own on either side.",
+      "shot": {
+       "settle": 10000,
+       "do": [
+        "scroll:900"
+       ],
+       "url": "https://amenti.live/weighing.html?topic=prometheus-fire-theft"
+      }
+     },
+     {
+      "id": "bench",
+      "title": "THE BENCH",
+      "img": "bay/court-bench.jpg",
+      "url": "https://amenti.live/weighing.html?topic=prometheus-fire-theft",
+      "about": "The bench, cast to the question: Edward Gibbon, Marcus Aurelius and Oliver Cromwell frame the weighing. They do not render it — the verdict is the tally.",
+      "shot": {
+       "settle": 10000,
+       "do": [
+        "scroll:9000"
+       ],
+       "url": "https://amenti.live/weighing.html?topic=prometheus-fire-theft"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "chess",
+   "glyph": "♞",
+   "name": "TREASURE CHESS",
+   "sub": "THE GAMEROOM",
+   "status": "open",
+   "color": "#7fd0a8",
+   "door": "bay/door-chess.jpg",
+   "about": "Historical 3D chess and checkers at sea: play a legend, with scenarios, records and the views — and from V18, race Moon Racer from the board.",
+   "pages": [
+    {
+     "title": "Treasure Chess",
+     "url": "https://amenti.live/game01.html"
+    }
+   ],
+   "room": {
+    "title": "THE GAMEROOM",
+    "monitors": [
+     {
+      "id": "muster",
+      "title": "THE HARBOUR",
+      "img": "bay/chess-muster.jpg",
+      "url": "https://amenti.live/game01.html",
+      "about": "Treasure Chess: sea-battle chess where every piece is somebody — two fleets of named figures drawn from the library. It opens on the harbour at night, the quay and the custom house.",
+      "shot": {
+       "settle": 9000,
+       "url": "https://amenti.live/game01.html"
+      }
+     },
+     {
+      "id": "whitby",
+      "title": "THE PIER LIGHT",
+      "img": "bay/chess-whitby.jpg",
+      "url": "https://amenti.live/game01.html",
+      "about": "The pier light at the harbour mouth. The pieces are ships: the pawns cutters, the knights bomb ketches, the bishops xebecs, the king a first-rate ship of the line.",
+      "shot": {
+       "settle": 12500,
+       "url": "https://amenti.live/game01.html"
+      }
+     },
+     {
+      "id": "customhouse",
+      "title": "THE CUSTOM HOUSE",
+      "img": "bay/chess-customhouse.jpg",
+      "url": "https://amenti.live/game01.html",
+      "about": "The custom house, where the captains muster. Play a legend — Joan of Arc, Darwin, Napoleon, Sun Tzu, Cleopatra, Ada Lovelace and more — as rival, tutor or adversary, from novice to expert.",
+      "shot": {
+       "settle": 16500,
+       "url": "https://amenti.live/game01.html"
+      }
+     },
+     {
+      "id": "quay",
+      "title": "CASTING OFF",
+      "img": "bay/chess-quay.jpg",
+      "url": "https://amenti.live/game01.html",
+      "about": "The fleet casts off from the quay. Scenarios re-theme both fleets with the leaders of a historical conflict — the American Civil War, the Napoleonic Wars, Rome against Carthage — and the rules stay the same.",
+      "shot": {
+       "settle": 9000,
+       "do": [
+        "key:Shift",
+        "wait:9000",
+        "text:⚔ Scenarios"
+       ],
+       "url": "https://amenti.live/game01.html"
+      }
+     },
+     {
+      "id": "fleet",
+      "title": "THE TREASURE FLEET",
+      "img": "bay/chess-fleet.jpg",
+      "url": "https://amenti.live/game01.html",
+      "about": "The treasure fleet under sail. The Hall of the Captured keeps every named figure taken, across all your games.",
+      "shot": {
+       "settle": 9000,
+       "do": [
+        "key:Shift",
+        "wait:9000",
+        "text:☠ Records"
+       ],
+       "url": "https://amenti.live/game01.html"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "moonracer",
+   "glyph": "◎",
+   "name": "MOON RACER",
+   "sub": "THE RACE · THE AIRSHIP",
+   "status": "open",
+   "color": "#35e6ff",
+   "door": "bay/door-moonracer.jpg",
+   "about": "Racing between the world's ancient megalithic sites, low over rivers and canyons or up through the lanes, from the Amenti Studios airship. Up the stair: the hangar and the briefing room.",
+   "pages": [
+    {
+     "title": "Moon Racer · home",
+     "url": "https://ianingram.github.io/moon-racer/"
+    },
+    {
+     "title": "The briefing room",
+     "url": "briefing.html",
+     "local": true
+    },
+    {
+     "title": "The hangar",
+     "url": "hangar.html",
+     "local": true
+    }
+   ],
+   "room": {
+    "title": "THE RACE DESK",
+    "monitors": [
+     {
+      "id": "giza",
+      "title": "THE FLEET AT GIZA",
+      "img": "bay/moonracer-giza.jpg",
+      "url": "https://ianingram.github.io/moon-racer/",
+      "about": "Moon Racer: the fleet at Giza, under the pyramid's beacon. A race between the world's ancient megalithic sites, low over rivers and canyons or up through the orbital lanes.",
+      "shot": {
+       "settle": 14000,
+       "url": "https://ianingram.github.io/moon-racer/"
+      }
+     },
+     {
+      "id": "start",
+      "title": "THE START",
+      "img": "bay/moonracer-start.jpg",
+      "url": "https://ianingram.github.io/moon-racer/start.html",
+      "about": "The start: Giza to the destination, with the routes compared by what lies under them — water, ice, land, or orbit.",
+      "shot": {
+       "settle": 12000,
+       "url": "https://ianingram.github.io/moon-racer/start.html"
+      }
+     },
+     {
+      "id": "globe",
+      "title": "THE LANE",
+      "img": "bay/moonracer-globe.jpg",
+      "url": "https://ianingram.github.io/moon-racer/globe.html?nobay=1",
+      "about": "The lane: leg one, Giza to Hells Canyon, eleven thousand kilometres on a great circle lifted into orbit, flown by the pilot.",
+      "shot": {
+       "settle": 16000,
+       "url": "https://ianingram.github.io/moon-racer/globe.html?nobay=1"
+      }
+     },
+     {
+      "id": "canyon",
+      "title": "HELLS CANYON",
+      "img": "bay/moonracer-canyon.jpg",
+      "url": "https://ianingram.github.io/moon-racer/hells-canyon.html?nobay=1",
+      "about": "Stage one: the Snake River through Hells Canyon on real terrain. Fly the river, jump the river, and land at the pyramid on Craig Mountain to finish.",
+      "shot": {
+       "settle": 20000,
+       "url": "https://ianingram.github.io/moon-racer/hells-canyon.html?nobay=1"
+      }
+     },
+     {
+      "id": "field",
+      "title": "THE LANDING FIELD",
+      "img": "bay/moonracer-field.jpg",
+      "url": "https://ianingram.github.io/moon-racer/landing-zone.html",
+      "about": "The landing field: the pyramid, the gold ring two and a half kilometres across, and six runways on a levelled plateau.",
+      "shot": {
+       "settle": 14000,
+       "url": "https://ianingram.github.io/moon-racer/landing-zone.html"
+      }
+     },
+     {
+      "id": "cape",
+      "title": "THE CAPE RING",
+      "img": "bay/moonracer-cape.jpg",
+      "url": "https://ianingram.github.io/moon-racer/cape.html?nobay=1",
+      "about": "The Cape Ring: the fleet of five against the rivals over the Cape — the race Treasure Chess opens from its board.",
+      "shot": {
+       "settle": 20000,
+       "url": "https://ianingram.github.io/moon-racer/cape.html?nobay=1"
+      }
+     },
+     {
+      "id": "hangar",
+      "title": "THE HANGAR",
+      "img": "bay/moonracer-hangar.jpg",
+      "url": "https://ianingram.github.io/moon-racer/hangar.html",
+      "about": "The hangar in the belly of this airship: the fleet on the stand, the bay through the keel, the test flight and the drop.",
+      "shot": {
+       "settle": 16000,
+       "url": "https://ianingram.github.io/moon-racer/hangar.html"
+      }
+     },
+     {
+      "id": "briefing",
+      "title": "THE BRIEFING ROOM",
+      "img": "bay/moonracer-briefing.jpg",
+      "url": "https://ianingram.github.io/moon-racer/briefing.html",
+      "about": "The briefing room, up the stair from here: the map table and its globe, the manual, the instructor, the chess board, the fleet case and the trophies.",
+      "shot": {
+       "settle": 16000,
+       "url": "https://ianingram.github.io/moon-racer/briefing.html"
+      }
+     },
+     {
+      "id": "manual",
+      "title": "THE MANUAL",
+      "img": "bay/moonracer-manual.jpg",
+      "url": "https://ianingram.github.io/moon-racer/manual.html",
+      "about": "The pilot's manual: the race, the controls, the engines and fuel, heat and the vortex, the stardust engine, navigation and landing — everything in real places, at their real size.",
+      "shot": {
+       "settle": 12000,
+       "url": "https://ianingram.github.io/moon-racer/manual.html",
+       "tall": true
+      },
+      "tall": "bay/moonracer-manual-tall.jpg"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gannlab",
+   "glyph": "◬",
+   "name": "GANNLAB",
+   "sub": "THE DILUTION DESK",
+   "status": "open",
+   "color": "#f0a050",
+   "door": "bay/door-gannlab.jpg",
+   "about": "The Dilution Desk: dilution dynamics, the live dilution monitor, the Gann lab, the record and the visualisations, with the workbench and the Gann wheel.",
+   "pages": [
+    {
+     "title": "GannLab · Dilution Desk",
+     "url": "https://ianingram.github.io/GannLab/"
+    }
+   ],
+   "room": {
+    "title": "THE DILUTION DESK",
+    "monitors": [
+     {
+      "id": "dynamics",
+      "title": "DILUTION DYNAMICS",
+      "img": "bay/gannlab-dynamics.jpg",
+      "url": "https://ianingram.github.io/GannLab/desk.html",
+      "about": "Dilution Dynamics — the O signal. When a company that has just escaped penny-stock status runs fifty per cent in a month and then files a secondary offering, its managers are choosing to sell at that price. Of sixty-two experiments, this edge is the one that survived.",
+      "shot": {
+       "url": "https://ianingram.github.io/GannLab/desk.html",
+       "tall": true
+      },
+      "tall": "bay/gannlab-dynamics-tall.jpg"
+     },
+     {
+      "id": "monitor",
+      "title": "DILUTION MONITOR · LIVE",
+      "img": "bay/gannlab-monitor.jpg",
+      "url": "https://ianingram.github.io/GannLab/desk.html",
+      "about": "The Dilution Monitor, live: every Form 424B5 filed with the SEC is screened overnight, and a filing is logged as an O signal only when the screen's five conditions all hold. The option chain is captured at the moment of detection.",
+      "shot": {
+       "do": [
+        "text:DILUTION MONITOR · LIVE",
+        "scroll:0"
+       ],
+       "url": "https://ianingram.github.io/GannLab/desk.html",
+       "tall": true
+      },
+      "tall": "bay/gannlab-monitor-tall.jpg"
+     },
+     {
+      "id": "lab",
+      "title": "THE GANN LAB",
+      "img": "bay/gannlab-lab.jpg",
+      "url": "https://ianingram.github.io/GannLab/desk.html",
+      "about": "The Gann Lab: the probe corpus of sixty-two pre-registered experiments, each scored on data it did not see against a shuffled null, with costs charged. Forty-one failed, and the failures are the useful part.",
+      "shot": {
+       "do": [
+        "text:GANN LAB",
+        "scroll:0"
+       ],
+       "url": "https://ianingram.github.io/GannLab/desk.html",
+       "tall": true
+      },
+      "tall": "bay/gannlab-lab-tall.jpg"
+     },
+     {
+      "id": "record",
+      "title": "THE RECORD",
+      "img": "bay/gannlab-record.jpg",
+      "url": "https://ianingram.github.io/GannLab/desk.html",
+      "about": "The Record: the abstract of the whole corpus. Of sixty-two probes, five survived, fourteen were mixed and forty-two were rejected; ten errors caught in flight are documented, not removed.",
+      "shot": {
+       "do": [
+        "text:THE RECORD",
+        "scroll:0"
+       ],
+       "url": "https://ianingram.github.io/GannLab/desk.html",
+       "tall": true
+      },
+      "tall": "bay/gannlab-record-tall.jpg"
+     },
+     {
+      "id": "visual",
+      "title": "VISUALISATION",
+      "img": "bay/gannlab-visual.jpg",
+      "url": "https://ianingram.github.io/GannLab/desk.html",
+      "about": "Visualisation — the instrument room. A projection is not a claim: every instrument here shows something the tables already state, and none of them predicts anything.",
+      "shot": {
+       "do": [
+        "text:VISUALISATION",
+        "scroll:0"
+       ],
+       "url": "https://ianingram.github.io/GannLab/desk.html",
+       "tall": true
+      },
+      "tall": "bay/gannlab-visual-tall.jpg"
+     },
+     {
+      "id": "ask",
+      "title": "ASK THE CORPUS",
+      "img": "bay/gannlab-ask.jpg",
+      "url": "https://ianingram.github.io/GannLab/desk.html",
+      "about": "Ask the corpus: type a question and it returns the sections of the actual run files that bear on it, ranked, numbers intact. It retrieves; it does not paraphrase, so it cannot invent a finding.",
+      "shot": {
+       "do": [
+        "text:ASK",
+        "scroll:0"
+       ],
+       "url": "https://ianingram.github.io/GannLab/desk.html"
+      }
+     },
+     {
+      "id": "workbench",
+      "title": "THE WORKBENCH",
+      "img": "bay/gannlab-workbench.jpg",
+      "url": "https://ianingram.github.io/GannLab/workbench.html",
+      "about": "The Gann Workbench: price, time and angle on a real series. Click a bar to anchor the fan; one number — price per bar — decides everything the fan says. Square of Nine levels too.",
+      "shot": {
+       "settle": 10000,
+       "url": "https://ianingram.github.io/GannLab/workbench.html"
+      }
+     },
+     {
+      "id": "wheel",
+      "title": "THE GANN WHEEL",
+      "img": "bay/gannlab-wheel.jpg",
+      "url": "https://ianingram.github.io/GannLab/gann-wheel.html",
+      "about": "The Gann Wheel: the construction and the arithmetic it exists to do — a square, the circle inside it, the diagonals and the cross; a pivot price squared down to its root, stepped by eighths of a turn, and squared back.",
+      "shot": {
+       "settle": 10000,
+       "url": "https://ianingram.github.io/GannLab/gann-wheel.html"
+      }
+     },
+     {
+      "id": "orrery",
+      "title": "THE GIZA ORRERY",
+      "img": "bay/gannlab-orrery.jpg",
+      "url": "https://ianingram.github.io/GannLab/giza-orrery.html",
+      "about": "The Giza Orrery: the rising azimuth over the Great Pyramid for seven bodies, a century of it, from a real ephemeris. The azimuth is exact; the rest is ornament.",
+      "shot": {
+       "settle": 12000,
+       "url": "https://ianingram.github.io/GannLab/giza-orrery.html"
+      }
+     },
+     {
+      "id": "spiral",
+      "title": "THE SPIRAL IN 3D",
+      "img": "bay/gannlab-spiral.jpg",
+      "url": "https://ianingram.github.io/GannLab/spiral-3d.html",
+      "about": "The Spiral Chart in three dimensions: a market series wound into turns of a year, a quarter or a planet's period, coloured by volatility — a funnel you can look at.",
+      "shot": {
+       "settle": 12000,
+       "url": "https://ianingram.github.io/GannLab/spiral-3d.html"
+      }
+     },
+     {
+      "id": "clock",
+      "title": "THE GIZA CLOCK",
+      "img": "bay/gannlab-clock.jpg",
+      "url": "https://ianingram.github.io/GannLab/giza-clock.html",
+      "about": "The Giza Clock: the construction a probe actually tested — a planet's ray striking a course of stone, that course seeding a Square of Nine, and how far the levels missed.",
+      "shot": {
+       "settle": 12000,
+       "url": "https://ianingram.github.io/GannLab/giza-clock.html"
+      }
+     },
+     {
+      "id": "ingram",
+      "title": "THE IN-GRAM",
+      "img": "bay/gannlab-ingram.jpg",
+      "url": "https://ianingram.github.io/GannLab/articles/index.html",
+      "about": "The In-Gram: writing drawn from the probe corpus. Every figure in every piece is read from the run file it cites, and the build fails if a number appears that the run does not hold.",
+      "shot": {
+       "url": "https://ianingram.github.io/GannLab/articles/index.html",
+       "tall": true
+      },
+      "tall": "bay/gannlab-ingram-tall.jpg"
+     }
+    ]
+   }
+  },
+  {
+   "id": "harbor",
+   "glyph": "⚓",
+   "name": "HARBOR · BROADCAST",
+   "sub": "HARBOR.AMENTI.LIVE",
+   "status": "open",
+   "color": "#6fb8ff",
+   "door": "bay/door-harbor.jpg",
+   "about": "The Harbor: the manifest, the engine room, the terminal, the sonar, the broadcast, the watch and the rest of the works behind the platform. The Broadcast: once a week, a voice from the hall opens the gates.",
+   "pages": [
+    {
+     "title": "The Broadcast",
+     "url": "https://harbor.amenti.live/broadcast.html"
+    }
+   ],
+   "room": {
+    "title": "THE HARBOR",
+    "monitors": [
+     {
+      "id": "harbor",
+      "title": "THE HARBOR",
+      "img": "bay/harbor-harbor.jpg",
+      "url": "https://harbor.amenti.live/",
+      "about": "The Harbor: the fleet's documents. The truth lives in the ship and these are a reflection of it — every pane reads one file published by the fleet itself, with the count of what is contradicted, unproven, adrift or undeclared.",
+      "shot": {
+       "url": "https://harbor.amenti.live/",
+       "tall": true
+      },
+      "tall": "bay/harbor-harbor-tall.jpg"
+     },
+     {
+      "id": "manifest",
+      "title": "MANIFEST",
+      "img": "bay/harbor-manifest.jpg",
+      "url": "https://harbor.amenti.live/ships-manifest.html",
+      "about": "The Ship's Manifest: the fleet by ship. Every vessel, every hand below deck, and where the claims and the ship disagree.",
+      "shot": {
+       "url": "https://harbor.amenti.live/ships-manifest.html",
+       "tall": true
+      },
+      "tall": "bay/harbor-manifest-tall.jpg"
+     },
+     {
+      "id": "engine",
+      "title": "ENGINE ROOM",
+      "img": "bay/harbor-engine.jpg",
+      "url": "https://harbor.amenti.live/engine-room.html",
+      "about": "The Engine Room: the fleet by capability. The chain, the invariants and the guards — and the probe that holds each one.",
+      "shot": {
+       "url": "https://harbor.amenti.live/engine-room.html",
+       "tall": true
+      },
+      "tall": "bay/harbor-engine-tall.jpg"
+     },
+     {
+      "id": "terminal",
+      "title": "THE TERMINAL",
+      "img": "bay/harbor-terminal.jpg",
+      "url": "https://harbor.amenti.live/terminal.html",
+      "about": "The Terminal: the emerald economy, live. Circulating tokens over time, mint and burn, the weekly pool — real vitals in the language of a trading terminal, and no fake prices.",
+      "shot": {
+       "url": "https://harbor.amenti.live/terminal.html",
+       "tall": true
+      },
+      "tall": "bay/harbor-terminal-tall.jpg"
+     },
+     {
+      "id": "desk",
+      "title": "THE READING DESK",
+      "img": "bay/harbor-desk.jpg",
+      "url": "https://harbor.amenti.live/library.html",
+      "about": "The Reading Desk: every document in the fleet, rendered — read it, or print it to PDF. The shelf is built from the fleet's own source list.",
+      "shot": {
+       "url": "https://harbor.amenti.live/library.html",
+       "tall": true
+      },
+      "tall": "bay/harbor-desk-tall.jpg"
+     },
+     {
+      "id": "broadcast",
+      "title": "THE BROADCAST",
+      "img": "bay/harbor-broadcast.jpg",
+      "url": "https://harbor.amenti.live/broadcast.html",
+      "about": "The Broadcast, the weekly podcast: a voice from the hall opens the gates, walks the week, and hands to that week's writer for the reading. Every edition is kept.",
+      "shot": {
+       "url": "https://harbor.amenti.live/broadcast.html"
+      }
+     },
+     {
+      "id": "watch",
+      "title": "THE WATCH",
+      "img": "bay/harbor-watch.jpg",
+      "url": "https://harbor.amenti.live/watch.html",
+      "about": "The Watch: the Sentry Corps — what guards the fleet, what it guards against, and whether anything is actually watching.",
+      "shot": {
+       "url": "https://harbor.amenti.live/watch.html",
+       "tall": true
+      },
+      "tall": "bay/harbor-watch-tall.jpg"
+     },
+     {
+      "id": "ordnance",
+      "title": "ORDNANCE BAY",
+      "img": "bay/harbor-ordnance.jpg",
+      "url": "https://harbor.amenti.live/ordnance.html",
+      "about": "The Ordnance Bay: what the fleet has fired, what is loaded, and what was missed. A schedule nobody checks is a promise nobody keeps.",
+      "shot": {
+       "url": "https://harbor.amenti.live/ordnance.html",
+       "tall": true
+      },
+      "tall": "bay/harbor-ordnance-tall.jpg"
+     },
+     {
+      "id": "command",
+      "title": "COMMAND VIEW",
+      "img": "bay/harbor-command.jpg",
+      "url": "https://harbor.amenti.live/command.html",
+      "about": "Command View: the fleet as a board, eight by eight, in three dimensions.",
+      "shot": {
+       "settle": 12000,
+       "url": "https://harbor.amenti.live/command.html"
+      }
+     },
+     {
+      "id": "ocean",
+      "title": "OCEAN VIEW",
+      "img": "bay/harbor-ocean.jpg",
+      "url": "https://harbor.amenti.live/ocean.html",
+      "about": "Ocean View: the fleet at anchor from above — the ships in formation, the Sentry Corps ringing the harbour.",
+      "shot": {
+       "settle": 12000,
+       "url": "https://harbor.amenti.live/ocean.html"
+      }
+     },
+     {
+      "id": "probes",
+      "title": "PROBE CORPS",
+      "img": "bay/harbor-probes.jpg",
+      "url": "https://harbor.amenti.live/probe-corps.html",
+      "about": "The Probe Corps: the fleet's conscience. The doctrine, the roster of every probe and where they stand watch — the unit that accuses the system before it can lie to its captain.",
+      "shot": {
+       "url": "https://harbor.amenti.live/probe-corps.html",
+       "tall": true
+      },
+      "tall": "bay/harbor-probes-tall.jpg"
+     },
+     {
+      "id": "onboarding",
+      "title": "ONBOARDING",
+      "img": "bay/harbor-onboarding.jpg",
+      "url": "https://harbor.amenti.live/onboarding.html",
+      "about": "Onboarding: one soul from a bare name to a row, a room, a face and a docket — and what each of the eight gates refuses. Isaac Newton, traced.",
+      "shot": {
+       "url": "https://harbor.amenti.live/onboarding.html",
+       "tall": true
+      },
+      "tall": "bay/harbor-onboarding-tall.jpg"
+     }
+    ]
+   }
+  },
+  {
+   "id": "archives",
+   "glyph": "▤",
+   "name": "ARCHIVES",
+   "sub": "INGRAM MANOR · TECHNICAL BRIEFS",
+   "status": "open",
+   "color": "#c8b89a",
+   "door": "bay/door-archives.jpg",
+   "about": "Ingram Manor, the gateway to everything — where history talks back — and the technical briefs behind the platform.",
+   "pages": [
+    {
+     "title": "Ingram Manor",
+     "url": "https://ianingram.github.io/ingram-manor/"
+    },
+    {
+     "title": "Technical Briefs",
+     "url": "https://ianingram.github.io/Amenti-Technical-Briefs/"
+    },
+    {
+     "title": "Foundation Sovereignty (brief)",
+     "url": "https://ianingram.github.io/Amenti-Technical-Briefs/Amenti_Foundation_Sovereignty.html"
+    }
+   ],
+   "room": {
+    "title": "THE ARCHIVES",
+    "monitors": [
+     {
+      "id": "manor",
+      "title": "INGRAM MANOR",
+      "img": "bay/archives-manor.jpg",
+      "url": "https://ianingram.github.io/ingram-manor/",
+      "about": "Ingram Manor: where history talks back. It builds places to meet the past in person — at the centre Amenti.live and the Library of Legends, and around it a small fleet of projects.",
+      "shot": {
+       "url": "https://ianingram.github.io/ingram-manor/"
+      }
+     },
+     {
+      "id": "cando",
+      "title": "WHAT YOU CAN DO HERE",
+      "img": "bay/archives-cando.jpg",
+      "url": "https://ianingram.github.io/ingram-manor/",
+      "about": "What you can do here: talk to a legend, ask Amenti, browse the Library of Legends, listen to Amenti Studios, play Treasure Chess, race Moon Racer, read GannLab, and explore the Living Map.",
+      "shot": {
+       "do": [
+        "js:[...document.querySelectorAll('h2')].find(h=>/WHAT YOU CAN DO/.test(h.innerText)).scrollIntoView()"
+       ],
+       "url": "https://ianingram.github.io/ingram-manor/",
+       "tall": true
+      },
+      "tall": "bay/archives-cando-tall.jpg"
+     },
+     {
+      "id": "builds",
+      "title": "THE FLEET",
+      "img": "bay/archives-builds.jpg",
+      "url": "https://ianingram.github.io/ingram-manor/",
+      "about": "The fleet: each ship is one project, flying its banner — and who builds it, with the technical briefs and the professional profile.",
+      "shot": {
+       "do": [
+        "js:[...document.querySelectorAll('h2')].find(h=>/WHO BUILDS/.test(h.innerText)).scrollIntoView()"
+       ],
+       "url": "https://ianingram.github.io/ingram-manor/",
+       "tall": true
+      },
+      "tall": "bay/archives-builds-tall.jpg"
+     },
+     {
+      "id": "sovereignty",
+      "title": "FOUNDATION SOVEREIGNTY",
+      "img": "bay/archives-sovereignty.jpg",
+      "url": "https://ianingram.github.io/Amenti-Technical-Briefs/Amenti_Foundation_Sovereignty.html",
+      "about": "Foundation and Sovereignty: the Three Gates. Truth in Git, memory in R2, the generator apart, and a worker in the middle that holds nothing — the corners never touch.",
+      "shot": {
+       "url": "https://ianingram.github.io/Amenti-Technical-Briefs/Amenti_Foundation_Sovereignty.html",
+       "tall": true
+      },
+      "tall": "bay/archives-sovereignty-tall.jpg"
+     },
+     {
+      "id": "profile",
+      "title": "THE PROFILE",
+      "img": "bay/archives-profile.jpg",
+      "url": "https://ianingram.github.io/ingram-manor/profile.html",
+      "about": "The builder's profile: fifteen years of getting systems live, and since 2023 an AI platform designed and built end to end, with a focus on speech engineering — a distinct, archived voice for every figure.",
+      "shot": {
+       "url": "https://ianingram.github.io/ingram-manor/profile.html",
+       "tall": true
+      },
+      "tall": "bay/archives-profile-tall.jpg"
+     }
+    ]
+   }
+  }
+ ]
+}
