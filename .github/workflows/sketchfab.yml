@@ -1,0 +1,89 @@
+# .github/workflows/sketchfab.yml
+#
+# THE STRUCTURES. Fetches the 3D models listed in models.json from Sketchfab, checks each licence (CC0, CC BY and
+# CC BY-SA only), slims them for the 2014 iMac and commits them to models/<site>/<id>.glb with their credits filled
+# into models.json and models/CREDITS.md — src/sketchfab.mjs does the work. One commit, or none.
+#
+# It needs the repo secret SKETCHFAB_TOKEN (Settings → Secrets and variables → Actions), your Sketchfab API token.
+#
+# Runs by itself after every inbox delivery (so a zip carrying a new models.json is fetched straight away), when
+# models.json is edited in the web editor, and by hand: Actions → sketchfab → Run workflow (sites or model ids,
+# e.g. "giza rome", or blank for everything still to fetch; tick "force" to fetch again).
+name: sketchfab
+
+on:
+  workflow_run:
+    workflows: [inbox]
+    types: [completed]
+  push:
+    branches: [main]
+    paths: ['models.json']
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 'sites or model ids (blank = everything still to fetch)'
+        required: false
+        default: ''
+      force:
+        description: 'fetch again even if already done'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sketchfab
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Anything to fetch?
+        id: need
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
+          import json, os
+          j = json.load(open('models.json'))
+          todo = [m['id'] for m in j['models'] if m.get('status') != 'ok' and not str(m.get('status', '')).startswith('refused')
+                  or (m.get('status') == 'ok' and not os.path.exists(m.get('file', '')))
+                  or m.get('uid') != m.get('fetchedUid')]
+          print('todo=' + ('yes' if todo else 'no'))
+          EOF
+          cat "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v4
+        if: steps.need.outputs.todo == 'yes' || github.event_name == 'workflow_dispatch'
+        with:
+          node-version: '20'
+
+      - name: Install the slimming tools
+        if: steps.need.outputs.todo == 'yes' || github.event_name == 'workflow_dispatch'
+        run: npm install --no-save --no-package-lock --no-audit --no-fund @gltf-transform/core@4.5.1 @gltf-transform/extensions@4.5.1 @gltf-transform/functions@4.5.1 meshoptimizer@1.3.0 sharp@0.35.6
+
+      - name: Fetch, check, slim, credit
+        if: steps.need.outputs.todo == 'yes' || github.event_name == 'workflow_dispatch'
+        env:
+          SKETCHFAB_TOKEN: ${{ secrets.SKETCHFAB_TOKEN }}
+        run: node src/sketchfab.mjs ${{ github.event.inputs.force == 'true' && '--force' || '' }} ${{ github.event.inputs.only }}
+
+      - name: Commit what changed
+        if: always() && (steps.need.outputs.todo == 'yes' || github.event_name == 'workflow_dispatch')
+        run: |
+          set -euo pipefail
+          git config user.name  "sketchfab"
+          git config user.email "sketchfab@users.noreply.github.com"
+          git add models.json models/
+          if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
+          git diff --cached --stat
+          git commit -q -m "sketchfab: structures fetched and slimmed"
+          git pull --rebase
+          git push
