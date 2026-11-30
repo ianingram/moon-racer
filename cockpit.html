@@ -1059,6 +1059,20 @@ function buildMonument(mo) {
     const head = new THREE.Mesh(RB(L * .1, H * .32, W * .45, 1.5), STONE); head.position.set(L * .36, H * .84, 0); g.add(head);
     for (const s of [-1, 1]) { const paw = new THREE.Mesh(RB(L * .22, H * .12, W * .16, 1), STONE); paw.position.set(L * .5, H * .06, s * W * .22); g.add(paw); }
     g.rotation.y = -(mo.faces - 90) * D2R;   // facing east (+x)
+  } else if (mo.mound) {  /* a tell: a low dome of earth and rubble, mo.mound across, mo.height high */
+    const R = mo.mound / 2, H = mo.height, rs = (R * R + H * H) / (2 * H);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(rs, 48, 12, 0, Math.PI * 2, 0, Math.asin(R / rs)), new THREE.MeshStandardMaterial({ color: 0x9c7a55, roughness: .95 }));
+    cap.position.y = H - rs; g.add(cap);
+  } else if (mo.ring) {   /* a Göbekli enclosure: sunk into the mound, a stone wall set with T-pillars, two taller ones at the centre */
+    const r = mo.ring / 2, wallH = mo.pillarH * .8, sink = mo.central * .6;
+    const T = (h, w) => { const p = new THREE.Group(), shaft = new THREE.Mesh(RB(w * .32, h * .82, w, .05), STONE); shaft.position.y = h * .41; p.add(shaft);
+      const top = new THREE.Mesh(RB(w * 1.5, h * .18, w * 1.05, .05), STONE); top.position.set(w * .45, h * .91, 0); p.add(top); return p; };
+    const pit = new THREE.Mesh(new THREE.CylinderGeometry(r, r, .2, 32), new THREE.MeshStandardMaterial({ color: 0x6d5a44, roughness: 1 })); pit.position.y = -sink; g.add(pit);
+    const wall = new THREE.Mesh(new THREE.CylinderGeometry(r + .9, r + .9, wallH, 40, 1, true), new THREE.MeshStandardMaterial({ color: 0xa88f6c, roughness: .95, side: THREE.DoubleSide }));
+    wall.position.y = -sink + wallH / 2; g.add(wall);
+    for (let i = 0; i < mo.pillars; i++) { const a = i / mo.pillars * Math.PI * 2, p = T(mo.pillarH, 1.2); p.position.set(Math.cos(a) * r, -sink, Math.sin(a) * r); p.rotation.y = -a; g.add(p); }
+    for (const s of [-1, 1]) { const p = T(mo.central, 1.6); p.position.set(0, -sink, s * 1.6); p.rotation.y = Math.PI / 2; g.add(p); }
+    g.position.y = mo.onMound || 0;
   }
   return g;
 }
@@ -1075,7 +1089,7 @@ function stepGlobe() {
     if (!near) continue;
     for (const L of siteLayers(site)) { const [x, z] = localXZ(L.lat, L.lon);
       if (L.mesh) { L.mesh.position.set(x, L.y, z); L.mesh.visible = true; L.m.opacity = L.m.userData.ready ? Math.min(1, L.m.opacity + .02) : 0; }
-      if (L.monument) { L.monument.position.set(x, 0, z); L.monument.visible = d < 80000; } }
+      if (L.monument) { L.monument.position.x = x; L.monument.position.z = z; L.monument.visible = d < 80000; } }
   }
   GLOBE.elev = elev; G.position.y = elev - HELM.h; G.rotation.y = HELM.psi;
 }

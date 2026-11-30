@@ -239,23 +239,56 @@
    "region": "NEAR EAST",
    "lat": 37.22361,
    "lon": 38.92167,
-   "elev": 0,
+   "elev": 770,
    "glyph": "⊤",
    "kind": "Neolithic enclosures",
    "age": "c. 9500–8000 BC",
-   "line": "Carved T-shaped pillars in great stone circles, founded about 9500 BC — some six thousand years before Stonehenge.",
+   "line": "Carved T-shaped pillars in great stone circles on a hilltop, raised about 9500 BC, some six thousand years before Stonehenge.",
    "brief": [
-    "A Neolithic site near Şanlıurfa, founded about 9500 BC, with a broader chronology of about 9500–8000 BC: carved T-shaped pillars set in round enclosures on a rocky hilltop.",
-    "Its date puts it roughly six thousand years before the other famous Neolithic megastructures, Stonehenge among them. It was long called a sanctuary with no settlement; current excavators interpret it as a settlement, with houses, water installations and domestic tools."
+    "Göbekli Tepe ('Potbelly Hill') is a man-made mound on the highest point of the Germuş range, about 15 km north-east of Şanlıurfa in south-east Turkey. The mound is some 300 metres across and up to 15 metres high, built up over about 1,500 years, from roughly 9500 to 8000 BC.",
+    "Inside it are round-oval enclosures 10 to 30 metres wide, walled in stone and set with T-shaped limestone pillars, with two larger pillars at the centre. The tallest stand about 5.5 metres and weigh up to ten tonnes. Many are carved with animals (foxes, boars, snakes, vultures, aurochs), and some have arms and hands: the pillars are stylised people.",
+    "The builders had no metal, no pottery and no writing. The site was noted in a 1963 survey by Istanbul and Chicago universities and dismissed; Klaus Schmidt of the German Archaeological Institute recognised it in 1994 and began digging in 1995. It became a UNESCO World Heritage Site in 2018. As of 2021, less than five percent of it had been excavated."
    ],
    "sources": [
     [
-     "Göbekli Tepe (Wikipedia)",
-     "https://en.wikipedia.org/wiki/G%C3%B6bekli_Tepe"
+     "UNESCO World Heritage List: Göbekli Tepe",
+     "https://whc.unesco.org/en/list/1572/"
     ],
     [
-     "Göbekli Tepe (Britannica)",
-     "https://www.britannica.com/place/Gobekli-Tepe"
+     "ICOMOS evaluation, 2018",
+     "https://whc.unesco.org/document/168743"
+    ],
+    [
+     "German Archaeological Institute: Göbekli Tepe project",
+     "https://dainst.org/en/research/projects/noslug/5746"
+    ],
+    [
+     "DAI Tepe Telegrams: FAQ",
+     "https://www.dainst.blog/the-tepe-telegrams/faq/"
+    ],
+    [
+     "Penn Museum, Expedition 59-3: Dietrich, Dietrich and Notroff",
+     "https://penn.museum/documents/publications/expedition/59-3/human-history.pdf"
+    ],
+    [
+     "Banning, So Fair a House (Current Anthropology, 2011)",
+     "https://journals.uchicago.edu/doi/full/10.1086/661207"
+    ],
+    [
+     "Archaeology magazine: Last Stand of the Hunter-Gatherers? (2021)",
+     "https://archaeology.org/issues/may-june-2021/features/turkey-gobekli-tepe-hunter-gatherers/"
+    ],
+    [
+     "Haklay and Gopher, Geometry and Architectural Planning at Göbekli Tepe (2020)",
+     "https://dx.doi.org/10.1017/S0959774319000660"
+    ],
+    [
+     "DAI: More than a vulture, a response to Sweatman and Tsikritsis (2017)",
+     "https://www.dainst.blog/the-tepe-telegrams/2017/07/03/more-than-a-vulture-a-response-to-sweatman-and-tsikritsis/"
+    ],
+    [
+     "Göbekli Tepe (Wikipedia)",
+     "https://en.wikipedia.org/wiki/G%C3%B6bekli_Tepe"
     ]
    ],
    "ground": [
@@ -276,6 +309,15 @@
       38.759766,
       39.111328
      ]
+    },
+    {
+     "file": "sites/gobekli/close.jpg",
+     "bounds": [
+      37.300275,
+      37.160317,
+      38.825684,
+      39.001465
+     ]
     }
    ],
    "photos": [
@@ -285,7 +327,93 @@
      "credit": "Teomancimit · CC BY-SA 3.0 · Wikimedia Commons",
      "src": "https://commons.wikimedia.org/wiki/File:G%C3%B6bekli_Tepe%2C_Urfa.jpg"
     }
-   ]
+   ],
+   "numbers": [
+    [
+     "AGE",
+     "c. 9500–8000 BC (Pre-Pottery Neolithic)"
+    ],
+    [
+     "THE MOUND",
+     "c. 300 m across · up to 15 m high · about 9 ha"
+    ],
+    [
+     "ENCLOSURES",
+     "Round-oval, 10–30 m wide · four (A–D) excavated in the main area; geophysics suggests at least 15 more"
+    ],
+    [
+     "PILLARS",
+     "Central pairs up to 5.5 m · up to c. 10 t · more than 60 known"
+    ],
+    [
+     "WHERE",
+     "Germuş range, c. 770 m above the sea · 15 km NE of Şanlıurfa"
+    ],
+    [
+     "IN THE GAME",
+     "The mound and four enclosures at true scale; their layout is schematic"
+    ]
+   ],
+   "debates": [
+    "Temple or village? Klaus Schmidt found no hearths or houses and called it the world's first temple, a meeting place for hunter-gatherers who came to build and bury its enclosures. In 2011 E. B. Banning argued the buildings could be houses rich in symbolism. Today's excavators (DAI and Istanbul University) now see a settlement: they have found domestic buildings, water installations, and thousands of stone grinding tools.",
+    "Buried on purpose? Schmidt believed the enclosures were deliberately backfilled. Later study of the deposits found that they were filled in part by slope slides, and some were repaired and changed after that.",
+    "A comet on Pillar 43? In 2017 Martin Sweatman and Dimitrios Tsikritsis read the 'Vulture Stone' as a star map recording a comet strike about 10,950 BC. The excavation team replied that this date is older than any date from Enclosure D, that many pillars do not stand where they were first set, and that the same animals appear across the site and the region."
+   ],
+   "monuments": [
+    {
+     "id": "mound",
+     "name": "The mound",
+     "lat": 37.22361,
+     "lon": 38.92167,
+     "mound": 300,
+     "height": 15
+    },
+    {
+     "id": "encA",
+     "name": "Enclosure A",
+     "lat": 37.223251,
+     "lon": 38.921388,
+     "ring": 14,
+     "pillars": 10,
+     "pillarH": 3.5,
+     "central": 4.0,
+     "onMound": 13.5
+    },
+    {
+     "id": "encB",
+     "name": "Enclosure B",
+     "lat": 37.223251,
+     "lon": 38.921647,
+     "ring": 16,
+     "pillars": 10,
+     "pillarH": 3.5,
+     "central": 4.5,
+     "onMound": 13.9
+    },
+    {
+     "id": "encC",
+     "name": "Enclosure C",
+     "lat": 37.223089,
+     "lon": 38.921512,
+     "ring": 26,
+     "pillars": 12,
+     "pillarH": 3.5,
+     "central": 5.0,
+     "onMound": 12.6
+    },
+    {
+     "id": "encD",
+     "name": "Enclosure D",
+     "lat": 37.223341,
+     "lon": 38.921839,
+     "ring": 20,
+     "pillars": 12,
+     "pillarH": 3.5,
+     "central": 5.5,
+     "onMound": 14.3
+    }
+   ],
+   "ready": true
   },
   {
    "id": "baalbek",
