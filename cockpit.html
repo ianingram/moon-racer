@@ -20,8 +20,13 @@
    The crew, their chairs, harnesses, helmets, faces and voices are the
    engineering bay's (copied from engineering.html — change them there and
    copy across). Crew models: bay/crew-man.glb, bay/crew-woman.glb (CC0).
-   Keys: V voices, N sound, G glow, Esc close; drag to look.
-   Flying her is the next step.
+   Take the helm (H, or ✈ TAKE THE HELM): fly her yourself with the race's
+   keys — E/Q throttle, ←→ (A D) turn, ↑↓ (W S) climb and dive — from 150 m
+   to 12 km. The Earth and the cloud decks turn and slide under her; the
+   instruments, HUD, yoke and throttles follow you; the crew call out
+   height, water and heat. Low over the sea the intakes drink. H gives her
+   back (the autopilot holds the height you left her at).
+   Keys: H helm, V voices, N sound, G glow, Esc close; drag to look.
    ==========================================================================
 -->
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -954,9 +959,9 @@ function buildDeck() {
 }
 /* ---- outside: the sky, the haze on the horizon, the Earth below (the Cape: Sentinel-2 cloudless by EOX, CC BY 4.0,
    Copernicus data 2016), two decks of cloud drifting under her, and her own white nose under the sill */
-const OUT = { clouds: [], earth: null };
+const OUT = { clouds: [], earth: null, ground: new THREE.Group() };   // ground: the Earth and the clouds, turned and slid under her as she flies
 function buildOutside() {
-  scene.fog = new THREE.Fog(0xb9cde0, 3000, 26000);
+  scene.fog = new THREE.Fog(0xb9cde0, 3000, 26000); scene.add(OUT.ground);
   { const g = new THREE.SphereGeometry(30000, 48, 24), col = [], p = g.attributes.position, a = new THREE.Color(0x2c5a9c), h = new THREE.Color(0xc4d6e6), lo = new THREE.Color(0x9cb3c6);
     for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 30000, c = y > 0 ? h.clone().lerp(a, Math.pow(y, .55)) : h.clone().lerp(lo, Math.min(1, -y * 6)); col.push(c.r, c.g, c.b); }
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -969,7 +974,7 @@ function buildOutside() {
   scene.add(new THREE.HemisphereLight(0xcfe0f2, 0x3a4a5a, .35));
   /* the Earth, three kilometres down */
   { const L = new THREE.TextureLoader(); L.setCrossOrigin('anonymous'); const m = new THREE.MeshBasicMaterial({ color: 0xc4ccd4 });
-    const earth = new THREE.Mesh(new THREE.PlaneGeometry(90000, 90000), m); earth.rotation.x = -Math.PI / 2; earth.position.y = -3000; scene.add(earth); OUT.earth = m;
+    const earth = new THREE.Mesh(new THREE.PlaneGeometry(90000, 90000), m); earth.rotation.x = -Math.PI / 2; OUT.ground.add(earth); OUT.earth = m; OUT.earthSize = 90000; OUT.earthRep = 9;
     const load = (u, next) => L.load(u, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.repeat.set(9, 9); t.offset.set(-4, -4); m.map = t; m.needsUpdate = true; }, undefined, next);
     load('hangar-earth.jpg', () => load(LIVE + 'hangar-earth.jpg', () => m.color.set(0x2d5a7a))); }
   /* cloud decks between, drifting aft as she flies */
@@ -977,8 +982,9 @@ function buildOutside() {
     for (let i = 0; i < 18; i++) { const cx = Math.random() * w, cy = Math.random() * h, r = 12 + Math.random() * 40;
       for (const [dx, dy] of [[0, 0], [w, 0], [-w, 0], [0, h], [0, -h]]) { const g = x.createRadialGradient(cx + dx, cy + dy, 0, cx + dx, cy + dy, r);
         g.addColorStop(0, 'rgba(255,255,255,.6)'); g.addColorStop(.6, 'rgba(250,252,255,.24)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(cx + dx - r, cy + dy - r, 2 * r, 2 * r); } } });
-  for (const [y, o, rep, size] of [[-1900, .5, 10, 30000], [-700, .22, 5, 12000]]) { const t = ct.clone(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.needsUpdate = true;
-    const c = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: o, depthWrite: false })); c.rotation.x = -Math.PI / 2; c.position.y = y; scene.add(c); OUT.clouds.push(t); }
+  /* two decks, 1,100 m and 2,300 m up (heights above the ground) */
+  for (const [y, o, rep, size] of [[1100, .5, 10, 30000], [2300, .22, 5, 12000]]) { const t = ct.clone(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.needsUpdate = true;
+    const c = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide })); c.rotation.x = -Math.PI / 2; c.position.y = y; OUT.ground.add(c); OUT.clouds.push({ t, size, rep }); }
   /* her nose, under the sill: the top of the bow running forward and down, a gold line along it */
   { const g = new THREE.SphereGeometry(1, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2); const n = new THREE.Mesh(g, FD.nose); n.scale.set(4.6, 1.85, 13); n.position.set(0, -1.95, -2); deck.add(n);
     /* a gold line down her spine */
@@ -988,19 +994,56 @@ function buildOutside() {
   cr.style.cssText = 'position:fixed;left:12px;bottom:4px;font:9px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;color:rgba(242,239,230,.35);pointer-events:none;z-index:3'; document.body.appendChild(cr);
 }
 
-/* ==== the flight, as the instruments read it: she cruises on her own, a slow wander in heading and height, a little
-   roll in the air. The engines burn water; the rules are Moon Racer's (heat from the air and the burn, shed by the
-   vortex; the stardust engine idle inside the air). */
+/* ==== the flight. The airship flies from her own state — position, height, heading, speed, throttle — whether the
+   autopilot has her (a level cruise with a slow wander) or you have the helm (E/Q throttle, ←→ turn, ↑↓ climb and
+   dive, as in the race). The Earth and the clouds are turned and slid under her to match; the instruments read it.
+   The engines burn water as the race's do; low over the sea (under 300 m) the intakes drink it back in. Heat comes
+   from speed through thick air and from the burn. */
+const HELM = { on: false, x: 0, z: 0, h: 3000, psi: 96 * Math.PI / 180, v: 73, thr: .45, turn: 0, climb: 0, keys: {}, said: {} };
 const SIM = { t: 0, alt: 9840, ias: 142, hdg: 96, roll: 0, pitch: 1.2, vs: 0, n1: [72, 71], water: 812, heat: .31, cold: .18, lift: [97, 98, 96, 97, 98, 97], gust: 0 };
+const V_MAX = 250, H_MIN = 150, H_MAX = 12000;
 function stepSim(dt) {
-  const t = (SIM.t += dt);
-  SIM.roll = Math.sin(t * .23) * 2.2 + Math.sin(t * .71) * .6; SIM.pitch = 1.2 + Math.sin(t * .17) * .4;
-  SIM.hdg = (96 + Math.sin(t * .021) * 6 + 360) % 360; SIM.vs = Math.sin(t * .05) * 120; SIM.alt = 9840 + Math.sin(t * .05 - Math.PI / 2) * 380;
-  SIM.ias = 142 + Math.sin(t * .09) * 3; SIM.n1 = [72 + Math.sin(t * .13) * 1.2, 71 + Math.sin(t * .11 + 1) * 1.2];
-  SIM.water = Math.max(0, 812 - t * .02); SIM.heat = .31 + Math.sin(t * .07) * .03; SIM.cold = .18 + Math.sin(t * .04) * .02;
+  const t = (SIM.t += dt), K = HELM.keys;
+  let turnIn = 0, climbIn = 0;
+  if (HELM.on) {
+    if (K.e) HELM.thr = Math.min(1, HELM.thr + dt * .35); if (K.q) HELM.thr = Math.max(0, HELM.thr - dt * .35);
+    turnIn = (K.right ? 1 : 0) - (K.left ? 1 : 0); climbIn = (K.up ? 1 : 0) - (K.down ? 1 : 0);
+  } else {                                                   /* the autopilot: hold the height she has, a slow wander */
+    turnIn = Math.sin(t * .021) * .12; climbIn = Math.max(-1, Math.min(1, (HELM.hold - HELM.h) / 400));
+    HELM.thr += (.45 - HELM.thr) * Math.min(1, dt * .2);
+  }
+  HELM.turn += (turnIn - HELM.turn) * Math.min(1, dt * 1.4); HELM.climb += (climbIn - HELM.climb) * Math.min(1, dt * 1.2);
+  const vWant = 30 + HELM.thr * (V_MAX - 30); HELM.v += Math.sign(vWant - HELM.v) * Math.min(Math.abs(vWant - HELM.v), dt * 4);
+  HELM.psi += HELM.turn * dt * 5 * Math.PI / 180 * (.6 + .4 * Math.min(1, HELM.v / 120));
+  const vs = HELM.climb * 25; HELM.h = Math.max(H_MIN, Math.min(H_MAX, HELM.h + vs * dt));
+  HELM.x += Math.sin(HELM.psi) * HELM.v * dt; HELM.z -= Math.cos(HELM.psi) * HELM.v * dt;
+  const air = Math.exp(-HELM.h / 8500);                      // how thick the air is
+  /* the instruments' numbers */
+  SIM.alt = HELM.h * 3.281; SIM.ias = HELM.v * 1.944 * Math.sqrt(air); SIM.hdg = ((HELM.psi * 180 / Math.PI) % 360 + 360) % 360; SIM.vs = vs * 196.85;
+  SIM.roll = HELM.turn * 14 + Math.sin(t * .71) * .5; SIM.pitch = 1.2 + HELM.climb * 5 + Math.sin(t * .17) * .2;
+  const n = 38 + HELM.thr * 60; SIM.n1 = [n + Math.sin(t * .13) * .8, n - .8 + Math.sin(t * .11 + 1) * .8];
+  SIM.water = Math.max(0, Math.min(1000, SIM.water - HELM.thr * .35 * dt + (HELM.h < 300 ? 6 * dt : 0)));
+  const heatWant = Math.min(1.2, .12 + (HELM.v / V_MAX) ** 2 * air * .7 + HELM.thr * air * .25);
+  SIM.heat += (heatWant - SIM.heat) * Math.min(1, dt * .15); SIM.cold = .18 + Math.sin(t * .04) * .02;
   SIM.lift = SIM.lift.map((v, i) => 97 + Math.sin(t * .03 + i) * 1.2);
+  /* the world under her: turned to her heading, slid by where she is, dropped by her height */
+  const G = OUT.ground; G.position.y = -HELM.h; G.rotation.y = HELM.psi;
+  if (OUT.earth && OUT.earth.map) { const k = OUT.earthRep / OUT.earthSize; OUT.earth.map.offset.set(-4 + HELM.x * k, -4 - HELM.z * k); }
+  OUT.clouds.forEach((c, i) => { const k = c.rep / c.size; c.t.offset.set(HELM.x * k + t * .0004 * (i + 1), -HELM.z * k); });
+  scene.fog.far = 26000 + HELM.h * 2; scene.fog.near = 2000 + HELM.h * .5;
 }
-
+HELM.hold = HELM.h;
+/* the crew call out as you fly */
+function helmCalls() {
+  const S = HELM.said, call = (key, who, text, again = 30) => { const now = SIM.t; if (S[key] && now - S[key] < again) return; S[key] = now;
+    const O = CREWS.find(o => o.c.id === who); say(RANK_SHORT[O ? O.c.rank : 'LIEUTENANT'] + ' ' + (O ? O.c.name : '') + ': ' + text, 5); if (O) speakText(text, O.voice, () => { O.speaking = true; }, () => { O.speaking = false; }); };
+  const ft = SIM.alt;
+  if (HELM.h <= 300 && HELM.climb < -.1) call('low', 'copilot', 'Low over the water — under a thousand feet. The intakes are drinking.', 25);
+  if (ft > 30000) call('high', 'copilot', 'Passing thirty thousand feet. The air is thin up here — she will be slow to answer.', 40);
+  if (SIM.water < 150) call('water', 'engineer', 'Water is low — ' + Math.round(SIM.water) + ' kilos. Take her down over the sea to drink.', 30);
+  if (SIM.heat > .8) call('heat', 'engineer', 'Heat is high. Ease the throttle, or climb into thinner air.', 25);
+  if (HELM.v > V_MAX - 2 && HELM.thr > .98) call('fast', 'pilot', 'That is all she has — full speed.', 60);
+}
 /* ==== the instruments: drawn on canvases, a few times a second */
 function panelCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return { c, x: c.getContext('2d'), t }; }
 const GREEN = '#5dff9a', CYAN = '#7fe6ff', AMBER = '#ffb347', WHITE = '#e8eef4', MAGENTA = '#ff7ae0', GOLD = '#d4af50';
@@ -1318,12 +1361,12 @@ function panelDeck() {
   const l2 = el('div', { className: 'list' });
   for (const [id, t] of [['pilot', 'THE PILOT’S PANEL'], ['hud', 'THE HUD'], ['overhead', 'THE OVERHEAD PANEL'], ['copilot', 'THE CO-PILOT’S PANEL'], ['engineer', 'THE ENGINEER’S PANEL']]) l2.appendChild(btn(t, () => goPanel(id)));
   pBody.appendChild(l2);
-  const row = el('div', { className: 'row' }); row.appendChild(btn('✈ THE VIEW', () => goView('view', panelView), 'primary')); row.appendChild(btn('↓ BRIEFING ROOM', down)); pBody.appendChild(row);
+  const row = el('div', { className: 'row' }); row.appendChild(btn('✈ TAKE THE HELM', takeHelm, 'primary')); row.appendChild(btn('✈ THE VIEW', () => goView('view', panelView))); row.appendChild(btn('↓ BRIEFING ROOM', down)); pBody.appendChild(row);
 }
 function panelView() {
   openPanel('✈ THE VIEW', 'OVER THE CAPE · ' + Math.round(SIM.alt / 10) * 10 + ' FT');
   pBody.appendChild(el('p', {}, 'Straight out over the glass: the horizon, the haze along it, and the Earth below — the Cape, the cloud decks drifting under her, and her own white nose under the sill. Drag to look round; the glass wraps right round the front of the deck.'));
-  const row = el('div', { className: 'row' }); row.appendChild(btn('◉ THE DECK', () => goView('deck', panelDeck))); pBody.appendChild(row);
+  const row = el('div', { className: 'row' }); row.appendChild(btn('✈ TAKE THE HELM', takeHelm, 'primary')); row.appendChild(btn('◉ THE DECK', () => goView('deck', panelDeck))); pBody.appendChild(row);
 }
 function panelCrew(O) {
   const c = O.c; openPanel(RANK_SHORT[c.rank] + ' ' + c.name, c.title + ' · THE FLIGHT DECK');
@@ -1401,21 +1444,56 @@ const SND = (() => {
 })();
 addEventListener('keydown', () => SND.init());
 
+/* ==== the helm: Commander Vance hands her over; H (or the button) to take her and to give her back */
+const helmBox = document.createElement('div'); helmBox.id = 'helm';
+helmBox.style.cssText = 'position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:5;display:none;gap:18px;background:rgba(7,9,12,.8);border:1px solid rgba(93,255,154,.45);padding:8px 16px;font-size:12px;letter-spacing:.16em;color:#c8ffe0';
+document.body.appendChild(helmBox);
+function showHelm() { helmBox.style.display = HELM.on ? 'flex' : 'none'; if (!HELM.on) return;
+  helmBox.innerHTML = ['THR ' + Math.round(HELM.thr * 100) + '%', Math.round(SIM.ias) + ' KT', Math.round(SIM.alt / 10) * 10 + ' FT', 'HDG ' + String(Math.round(SIM.hdg)).padStart(3, '0'), (SIM.vs >= 0 ? '↑ ' : '↓ ') + Math.abs(Math.round(SIM.vs / 10) * 10) + ' FPM', 'WATER ' + Math.round(SIM.water) + ' KG']
+    .map(t => '<span>' + t + '</span>').join(''); }
+function takeHelm() {
+  if (HELM.on) return; HELM.on = true; HELM.keys = {}; for (const o of CREWS) o.chat = false;
+  closePanel(); goView('view', null); refreshBar(); showHelm();
+  const P = CREWS.find(o => o.c.id === 'pilot'), text = 'You have the helm. Throttle on E and Q, the arrows to turn, climb and dive. I am right here.';
+  say('CDR VANCE: ' + text, 6); if (P) speakText(text, P.voice, () => { P.speaking = true; }, () => { P.speaking = false; });
+  console.log('[moon-racer] helm: yours');
+}
+function handBack() {
+  if (!HELM.on) return; HELM.on = false; HELM.keys = {}; HELM.hold = HELM.h; refreshBar(); showHelm();
+  const P = CREWS.find(o => o.c.id === 'pilot'), text = 'My helm. Holding ' + Math.round(SIM.alt / 100) * 100 + ' feet.';
+  say('CDR VANCE: ' + text, 4); if (P) speakText(text, P.voice, () => { P.speaking = true; }, () => { P.speaking = false; });
+  console.log('[moon-racer] helm: the pilot\'s');
+}
+function panelHelm() {
+  openPanel('✈ YOUR HELM', 'THE AMENTI STUDIOS AIRSHIP · OVER THE CAPE');
+  pBody.appendChild(el('p', {}, 'She is yours. Commander Vance keeps his hands on, and follows you through. The numbers along the bottom are hers; the HUD on the glass and the pilot’s panel read the same.'));
+  pBody.appendChild(el('p', {}, '<b>E / Q</b> throttle up and down · <b>← →</b> (A D) turn · <b>↑ ↓</b> (W S) climb and dive · <b>H</b> hand her back.'));
+  pBody.appendChild(el('p', { style: 'color:#9fb3c2' }, 'From 150 m up to 12 km. The engines burn water; low over the sea (under a thousand feet) the intakes drink it back. Heat comes from speed in thick air — climb into thinner air, or ease off. The crew will call it.'));
+  const row = el('div', { className: 'row' }); row.appendChild(btn('■ HAND HER BACK', handBack, 'primary')); row.appendChild(btn('CLOSE', closePanel)); pBody.appendChild(row);
+}
+
 /* ==== the bar, the hint, the line at the bottom, keys */
 const bar = document.getElementById('bar'), whereEl = document.getElementById('where');
 function setWhere(s) { whereEl.textContent = 'THE COCKPIT · ' + s; }
 function refreshBar() {
   bar.innerHTML = '';
-  document.getElementById('hint').innerHTML = 'CLICK THE CREW, A PANEL OR THE GLASS · DRAG TO LOOK<br>V VOICES ' + (VOICE.on ? 'ON' : 'OFF') + ' · N SOUND ' + (SND.on ? 'ON' : 'OFF') + ' · G GLOW · ESC CLOSE';
+  document.getElementById('hint').innerHTML = (HELM.on ? 'YOUR HELM · E/Q THROTTLE · ← → TURN · ↑ ↓ CLIMB / DIVE · H HAND BACK' : 'CLICK THE CREW, A PANEL OR THE GLASS · H TAKE THE HELM · DRAG TO LOOK') + '<br>V VOICES ' + (VOICE.on ? 'ON' : 'OFF') + ' · N SOUND ' + (SND.on ? 'ON' : 'OFF') + ' · G GLOW · ESC CLOSE';
   for (const [id, label, fn] of [['deck', '◉ THE DECK', () => goView('deck', panelDeck)], ['view', '✈ THE VIEW', () => goView('view', panelView)], ['pilot', 'PILOT', () => goCrew('pilot')],
     ['copilot', 'CO-PILOT', () => goCrew('copilot')], ['engineer', 'ENGINEER', () => goCrew('engineer')]]) bar.appendChild(btn(label, fn, at === id ? 'on' : ''));
+  bar.appendChild(btn(HELM.on ? '■ HAND BACK' : '✈ TAKE THE HELM', () => HELM.on ? handBack() : takeHelm(), HELM.on ? 'on' : 'primary'));
   bar.appendChild(btn('↓ BRIEFING ROOM', down));
   bar.appendChild(btn('⚙ ENGINEERING', () => { say('Down to the engineering bay…'); setTimeout(() => { location.href = 'engineering.html'; }, 400); }));
 }
 const sayBox = document.getElementById('say'); let sayT = 0;
 function say(text, secs = 4) { sayBox.textContent = text; sayBox.style.display = text ? 'block' : 'none'; sayT = text ? secs : 0; }
+/* the helm's keys, held: E/Q throttle, ←→ (A D) turn, ↑↓ (W S) climb and dive */
+const HELM_KEYS = { e: 'e', E: 'e', q: 'q', Q: 'q', ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right', ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down' };
+addEventListener('keyup', e => { const k = HELM_KEYS[e.key]; if (k) HELM.keys[k] = false; });
+addEventListener('blur', () => { HELM.keys = {}; });
 addEventListener('keydown', e => {
   if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  if (HELM.on && HELM_KEYS[e.key]) { HELM.keys[HELM_KEYS[e.key]] = true; e.preventDefault(); return; }
+  if (e.key === 'h' || e.key === 'H') { HELM.on ? handBack() : takeHelm(); return; }
   if (e.key === 'Escape') { closePanel(); stopSpeech(); return; }
   if (e.key === 'g' || e.key === 'G') { glowOn = !glowOn; try { localStorage.setItem('moonracer.glow', glowOn ? 'on' : 'off'); } catch (err) {} }
   if (e.key === 'v' || e.key === 'V') { VOICE.on = !VOICE.on; try { localStorage.setItem('moonracer.voice', VOICE.on ? 'on' : 'off'); } catch (err) {} if (!VOICE.on) stopSpeech(); say(VOICE.on ? 'Voices on.' : 'Voices off.', 2); refreshBar(); }
@@ -1435,8 +1513,7 @@ function frame() {
     if (Math.abs(want - viewShift) > .5) { viewShift += (want - viewShift) * Math.min(1, dt * 4); applyView(); } else if (viewShift !== want) { viewShift = want; applyView(); } }
   if ((drawT -= dt) <= 0 && ST.pilot) { drawT = .16; drawPanels(); }
   /* she flies on: the clouds and the ground slide aft, and the deck rolls a hair with the air */
-  for (const [i, c] of OUT.clouds.entries()) c.offset.y += dt * (i ? .0035 : .0012);
-  if (OUT.earth && OUT.earth.map) OUT.earth.map.offset.y += dt * .00012;
+  if (HELM.on) { helmCalls(); showHelm(); }
   deck.rotation.z = SIM.roll * Math.PI / 180 * .25; deck.rotation.x = (SIM.pitch - 1.2) * Math.PI / 180 * .3;
   if (CREWS.length) stepCrew(dt, t);
   SND.ambient(dt);
@@ -1454,5 +1531,5 @@ loadCrew().then(() => { seatCrew(); });
 setTimeout(() => panelDeck(), 300);
 say('The flight deck. Click one of the crew to talk, or the glass for the view.', 6);
 requestAnimationFrame(frame);
-window.__cockpit = { CREWS, ST, SIM, goView, goCrew, goPanel, cam, VIEWS };
+window.__cockpit = { CREWS, ST, SIM, HELM, goView, goCrew, goPanel, cam, VIEWS, takeHelm, handBack };
 </script></body></html>
