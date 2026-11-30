@@ -493,23 +493,44 @@ function buildGallery() {
    held at a place on the ground (metres east and south of the site's middle), so as she circles they slide by and the
    wind carries them on, out of a 20 km square and back in at the other side. Lit by the painted sky: the side toward
    the sun warm, the rest a little blue-grey. CLOUD_N and the sizes are the knobs, for the 2014 iMac. */
-const CLOUD_N = 70, CLOUD_BOX = 10000, WIND = new THREE.Vector2(6.5, 2.0);     /* metres a second, east and south */
+const CLOUD_N = 40, CLOUD_BOX = 10000, WIND = new THREE.Vector2(6.5, 2.0);     /* metres a second, east and south */
 const CLOUDS = [];
+/* a cloud picture: a cumulus seen side on, from value noise, not circles. A flat, darker base; a billowing top whose
+   outline is noise over a hump; soft, broken edges; light on the tops, blue-grey in the shadows below */
 function cloudTex(seed) {
-  let r = seed * 9301 + 49297; const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
-  return canvasTex(256, 160, (x, w, h) => { x.clearRect(0, 0, w, h);
-    for (let i = 0; i < 26; i++) { const cx = w * (.18 + rnd() * .64), cy = h * (.42 + rnd() * .3) - Math.abs(cx - w / 2) * .12, rr = 18 + rnd() * 42;
-      const g = x.createRadialGradient(cx, cy - rr * .25, 0, cx, cy, rr); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(.55, 'rgba(244,247,252,.55)'); g.addColorStop(1, 'rgba(235,240,248,0)');
-      x.fillStyle = g; x.fillRect(cx - rr, cy - rr, rr * 2, rr * 2); }
-    const sh = x.createLinearGradient(0, h * .45, 0, h); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(70,84,104,.55)');   // flat grey bases
-    x.globalCompositeOperation = 'source-atop'; x.fillStyle = sh; x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'source-over'; });
+  const W = 320, H = 140; let r = seed * 7919 + 104729; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
+  const G = 64, grid = new Float32Array(G * G).map(() => rnd());
+  const vn = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    const a = grid[(yi & 63) * G + (xi & 63)], b = grid[(yi & 63) * G + ((xi + 1) & 63)], c = grid[((yi + 1) & 63) * G + (xi & 63)], d = grid[((yi + 1) & 63) * G + ((xi + 1) & 63)];
+    return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy; };
+  const fbm = (x, y) => { let v = 0, a = .5, f = 1; for (let o = 0; o < 5; o++) { v += a * vn(x * f, y * f); f *= 2.03; a *= .5; } return v; };
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), img = x.createImageData(W, H), D = img.data;
+  const base = .78, ox = rnd() * 40, oy = rnd() * 40;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const u = i / W, v = j / H, hump = Math.pow(Math.max(0, Math.sin(Math.PI * u)), .7);
+    const top = base - hump * (.42 + .38 * fbm(u * 5 + ox, oy));                      // the outline of the tops
+    const n = fbm(u * 9 + ox, v * 6 + oy);
+    let a = Math.min(1, Math.max(0, (v - top) / .1 + (n - .5) * 1.2)) * Math.min(1, Math.max(0, (base + .05 - v) / .07 + (n - .5) * .6));
+    a *= Math.min(1, hump * 1.6) * (.75 + .35 * n);
+    const lit = Math.min(1, Math.max(0, 1 - (v - top) / Math.max(.05, base - top)));   // 1 at the tops, 0 at the base
+    const sh = .72 + .28 * lit + (n - .5) * .12;
+    const k = (j * W + i) * 4; D[k] = 255 * Math.min(1, sh * .98 + .02); D[k + 1] = 255 * Math.min(1, sh * .99 + .03); D[k + 2] = 255 * Math.min(1, sh + .06); D[k + 3] = 255 * Math.max(0, Math.min(1, a));
+  }
+  x.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 function buildClouds() {
-  const tex = [0, 1, 2, 3].map(cloudTex);
+  const tex = [0, 1, 2, 3, 4, 5].map(cloudTex);
+  /* a cloud is a cluster of three to five of these pictures, overlapping, at a little different depths and heights */
   for (let i = 0; i < CLOUD_N; i++) {
-    const high = i % 9 === 0, m = new THREE.SpriteMaterial({ map: tex[i % 4], transparent: true, depthWrite: false, fog: true, opacity: high ? .35 : .55 + Math.random() * .35, color: 0xffffff });
-    const sp = new THREE.Sprite(m), w = high ? 2600 + Math.random() * 2000 : 500 + Math.random() * 1100; sp.scale.set(w, w * .62, 1); OUT.ground.add(sp);
-    CLOUDS.push({ sp, m, e: (Math.random() * 2 - 1) * CLOUD_BOX, s: (Math.random() * 2 - 1) * CLOUD_BOX, y: high ? 2600 + Math.random() * 500 : 500 + Math.random() * 700 });
+    const high = i % 9 === 0, e = (Math.random() * 2 - 1) * CLOUD_BOX, s = (Math.random() * 2 - 1) * CLOUD_BOX, y = high ? 2600 + Math.random() * 500 : 600 + Math.random() * 600;
+    const W0 = high ? 3200 + Math.random() * 2500 : 900 + Math.random() * 1600, n = high ? 2 : 3 + (Math.random() * 3 | 0), parts = [];
+    for (let k = 0; k < n; k++) {
+      const m = new THREE.SpriteMaterial({ map: tex[(i + k) % 6], transparent: true, depthWrite: false, fog: true, opacity: high ? .28 : .6 + Math.random() * .3 });
+      const sp = new THREE.Sprite(m), w = W0 * (.55 + Math.random() * .5); sp.scale.set(w, w * (high ? .22 : .44), 1); OUT.ground.add(sp);
+      parts.push({ sp, m, dx: (Math.random() - .5) * W0 * .7, dz: (Math.random() - .5) * W0 * .5, dy: (Math.random() - .3) * W0 * .08 });
+    }
+    CLOUDS.push({ e, s, y, parts });
   }
 }
 const CLOUD_SUNNY = new THREE.Color(1.0, .95, .86), CLOUD_SHADE = new THREE.Color(.78, .84, .94);
@@ -520,10 +541,10 @@ function stepClouds(dt) {
   for (const c of CLOUDS) {
     c.e += WIND.x * dt; c.s += WIND.y * dt;
     if (c.e > CLOUD_BOX) c.e -= 2 * CLOUD_BOX; if (c.e < -CLOUD_BOX) c.e += 2 * CLOUD_BOX; if (c.s > CLOUD_BOX) c.s -= 2 * CLOUD_BOX; if (c.s < -CLOUD_BOX) c.s += 2 * CLOUD_BOX;
-    const x = c.e - shipE, z = c.s - shipS; c.sp.position.set(x, base + c.y, z);
+    const x = c.e - shipE, z = c.s - shipS;
     /* the face toward her: lit if the sun is behind her looking at it, in its own shade if she looks into the sun */
     const k = .5 + .5 * (sun.x * -x + sun.y * -z) / Math.max(1, Math.hypot(x, z));
-    c.m.color.copy(CLOUD_SHADE).lerp(CLOUD_SUNNY, k);
+    for (const p of c.parts) { p.sp.position.set(x + p.dx, base + c.y + p.dy, z + p.dz); p.m.color.copy(CLOUD_SHADE).lerp(CLOUD_SUNNY, k); }
   }
 }
 
