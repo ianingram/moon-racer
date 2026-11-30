@@ -21,6 +21,8 @@
      ★ TROPHIES    the wall at the stern end: your finished races.
      ◌ LOUNGE      the window seats.
      ↓ HANGAR      back down to the bay.
+     ⚙ ENGINEERING the engineering bay (engineering.html): a door for every department of Amenti.
+     ✈ COCKPIT the flight deck (cockpit.html): the pilot, the co-pilot and the flight engineer.
    Move: click a station (menu, or the thing itself), ← → the next station,
    1–8 a station, drag to look about. V voice, G glow, Esc closes overlays.
    Later: on foot / hover scooter along the aisle, and the cockpit forward.
@@ -37,7 +39,7 @@ canvas#gl.hot{cursor:pointer}
 #top a{color:var(--gold);text-decoration:none;font-size:15px;letter-spacing:.32em}
 #top .b{color:var(--dim);font-size:10px;margin-top:4px;letter-spacing:.24em}
 #rooms{position:fixed;right:20px;top:16px;z-index:3;display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;max-width:calc(100vw - 430px)}
-#rooms button{padding:7px 8px;letter-spacing:.1em}
+#rooms button{padding:6px 7px;letter-spacing:.08em;font-size:11px}
 button{background:rgba(11,13,16,.6);color:var(--ink);border:1px solid rgba(212,175,80,.35);font:inherit;letter-spacing:.16em;padding:7px 10px;cursor:pointer}
 button:hover{border-color:var(--gold)}
 button.on{color:#0b0d10;background:var(--brass);border-color:var(--brass)}
@@ -921,6 +923,10 @@ const STATIONS = [
 const ST = Object.fromEntries(STATIONS.map(s => [s.id, s]));
 const roomsBar = document.getElementById('rooms'), stBtn = {};
 for (const s of STATIONS) { const b = document.createElement('button'); b.type = 'button'; b.textContent = s.label; b.onclick = () => goTo(s.id); roomsBar.appendChild(b); stBtn[s.id] = b; }
+{ const b = document.createElement('button'); b.type = 'button'; b.textContent = '⚙ ENGINEERING'; b.title = 'Down to the engineering bay: every department of Amenti';
+  b.onclick = () => { say('Down to the engineering bay\u2026'); setTimeout(() => { location.href = 'engineering.html'; }, 400); }; roomsBar.appendChild(b); }
+{ const b = document.createElement('button'); b.type = 'button'; b.textContent = '✈ COCKPIT'; b.title = 'Up to the flight deck: the pilot, the co-pilot and the flight engineer';
+  b.onclick = () => { say('Up to the flight deck\u2026'); setTimeout(() => { location.href = 'cockpit.html'; }, 400); }; roomsBar.appendChild(b); }
 
 const cam = { pos: new THREE.Vector3(13.5, EYE, 0), look: new THREE.Vector3(0, 1.6, 0), at: null, walk: null, yaw: 0, pitch: 0 };
 camera.position.copy(cam.pos); camera.lookAt(cam.look);
@@ -1252,7 +1258,8 @@ addEventListener('keydown', e => {
 /* With the panel open on a wide window, the view's centre slides left so what you came to look at isn't behind it. */
 let viewShift = 0;
 function applyView() { const P = viewShift; if (P > .5) camera.setViewOffset(innerWidth + P, innerHeight, P, 0, innerWidth, innerHeight); else camera.clearViewOffset(); }
-function size() { renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); applyView(); }
+function size() { if (innerWidth > 760) panel.style.top = Math.max(64, roomsBar.getBoundingClientRect().bottom + 10) + 'px'; else panel.style.top = '';   // clear of the station bar, however it wraps
+  renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); applyView(); }
 addEventListener('resize', size); size();
 
 /* ==== the loop, and the frame rate for 20 s (for the iMac) */
