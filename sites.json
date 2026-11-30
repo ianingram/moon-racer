@@ -269,7 +269,12 @@
      "hmin": -6.9,
      "hmax": 185.4
     }
-   ]
+   ],
+   "sky": {
+    "file": "sites/giza/sky.jpg",
+    "sunAz": 250,
+    "sunEl": 11.6
+   }
   },
   {
    "id": "gobekli",
@@ -867,7 +872,12 @@
      "axis": 50
     }
    ],
-   "ready": true
+   "ready": true,
+   "sky": {
+    "file": "sites/stonehenge/sky.jpg",
+    "sunAz": 225,
+    "sunEl": 42
+   }
   },
   {
    "id": "teotihuacan",
@@ -1225,7 +1235,12 @@
      "hmin": -4.8,
      "hmax": 1017.3
     }
-   ]
+   ],
+   "sky": {
+    "file": "sites/athens/sky.jpg",
+    "sunAz": 255,
+    "sunEl": 2.7
+   }
   },
   {
    "id": "rome",
@@ -1292,7 +1307,12 @@
      "hmin": 4.3,
      "hmax": 144.7
     }
-   ]
+   ],
+   "sky": {
+    "file": "sites/rome/sky.jpg",
+    "sunAz": 262,
+    "sunEl": 4.5
+   }
   },
   {
    "id": "constantinople",
@@ -1355,7 +1375,12 @@
      "hmin": -4.4,
      "hmax": 260.3
     }
-   ]
+   ],
+   "sky": {
+    "file": "sites/constantinople/sky.jpg",
+    "sunAz": 285,
+    "sunEl": 5.0
+   }
   },
   {
    "id": "jerusalem",
@@ -1417,7 +1442,12 @@
      "hmin": 148.1,
      "hmax": 926.0
     }
-   ]
+   ],
+   "sky": {
+    "file": "sites/jerusalem/sky.jpg",
+    "sunAz": 235,
+    "sunEl": 11.5
+   }
   }
  ]
 }

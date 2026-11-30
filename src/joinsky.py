@@ -1,5 +1,5 @@
 """Join three sky takes round the compass into one panorama for the Cape stage.
-   usage: joinsky.py sun.png right.png left.png out.jpg
+   usage: joinsky.py sun.png right.png left.png out.jpg [nogain]   (nogain: skip the seam brightness correction, which streaks big cumulus — Stonehenge)
    The takes are 21:9, horizon about a tenth up from the bottom. Each is levelled on its own horizon (the strongest
    bright-to-dark step in the lowest third), scaled to one height, laid sun · right · left round the compass with
    soft overlaps, and the seam from the last back to the first blended too. The result: 4096 wide, the horizon
@@ -16,7 +16,7 @@ def prep(p, H):
     if a.shape[0] < top: a = np.vstack([a, np.repeat(a[-1:], int(top) - a.shape[0], 0)])
     im = Image.fromarray(a.astype(np.uint8)); w = int(round(im.width * H / im.height))
     return np.asarray(im.resize((w, H), Image.LANCZOS)).astype(np.float32)
-sun, right, left, out = sys.argv[1:5]
+sun, right, left, out = sys.argv[1:5]; GAIN = len(sys.argv) < 6 or sys.argv[5] != "nogain"
 H = 700
 T = [prep(p, H) for p in (sun, right, left)]
 ov = int(T[0].shape[1] * 0.2)
@@ -36,7 +36,7 @@ def gsmooth(v, sig):
     return np.stack([np.convolve(vv[:, i], k, 'valid') for i in range(v.shape[1])], 1)[:n]
 W = P.shape[1]; band = P[:int(P.shape[0]*0.28)]
 m = np.median(band.mean(2), 0)[:, None] + 1
-g = np.clip(gsmooth(m, int(W*0.09)) / gsmooth(m, int(W*0.008)), 0.75, 1.3)
+g = np.clip(gsmooth(m, int(W*0.09)) / gsmooth(m, int(W*0.008)), 0.75, 1.3) if GAIN else np.ones_like(m)
 P = P * g[None]
 Image.fromarray(np.clip(P, 0, 255).astype(np.uint8)).resize((4096, int(4096 * H / P.shape[1])), Image.LANCZOS).save(out, quality=88)
 print(out, Image.open(out).size)

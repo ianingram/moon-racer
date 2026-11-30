@@ -37,6 +37,8 @@
   src/site-height.py) are shaped to the real ground; 3D structures from Sketchfab (models.json, fetched and slimmed
   by the sketchfab workflow into models/<site>/*.glb, CC licences, every author credited) stand on it at true size.
   Athens, Rome, Constantinople and Jerusalem join the atlas (17 places). Below the keel, Z zooms (×1, ×3, ×8).
+  THE PAINTED SKIES (30 Nov): each site's own painted 360° sky (sites/<id>/sky.jpg, Gemini takes joined by
+  src/joinsky.py and src/skyclean.py) turns with the compass; the sun stands where its painting has it.
 -->
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Moon Racer — The Cockpit</title>
@@ -924,7 +926,8 @@ const FD = {
   hull: new THREE.MeshStandardMaterial({ color: 0x141a22, roughness: .45, metalness: .6 }),
   frame: new THREE.MeshStandardMaterial({ color: 0x23282f, roughness: .35, metalness: .8 }),
   floor: new THREE.MeshStandardMaterial({ color: 0x0b0e12, roughness: .78, metalness: .25, envMapIntensity: .25 }),
-  glass: new THREE.MeshPhysicalMaterial({ color: 0xbfe2ff, roughness: .04, metalness: 0, transparent: true, opacity: .1, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: .8 }),
+  glass: new THREE.MeshPhysicalMaterial({ color: 0xbfe2ff, roughness: .04, metalness: 0, specularIntensity: 0, transparent: true, opacity: .1,   // (30 Nov) no specular: lamps and the sun behind her no longer glint as blobs in the windscreen
+    depthWrite: false, side: THREE.DoubleSide, envMapIntensity: .8 }),
   nose: new THREE.MeshStandardMaterial({ color: 0xc2c8cf, roughness: .38, metalness: .45 }),
 };
 function buildDeck() {
@@ -971,17 +974,75 @@ function buildDeck() {
    Copernicus data 2016), two decks of cloud drifting under her, and her own white nose under the sill */
 const OUT = { clouds: [], earth: null, ground: new THREE.Group(), credit: null, creditKey: '' };
 const GROUND_CREDIT = 'Below: Sentinel-2 cloudless by EOX (Copernicus data 2016)';   // ground: the Earth and the clouds, turned and slid under her as she flies
+/* ==== THE PAINTED SKIES (30 Nov). Each site may have its own painted sky (sites.json: sky {file, sunAz, sunEl}): three
+   wide takes round the compass joined by src/joinsky.py into one band, horizon a tenth up, its sun a sixth of the way
+   along. The dome turns with the compass, not the ship, so the painting stays put as she turns; its painted sun sits
+   at sunAz (degrees from north), and the real sun (the glow and the light on the deck) is put there too. Within
+   300 km of a site with a painting the dome shows it, fading in; elsewhere the plain gradient. The haze and the fog
+   take the painting's own horizon colour. Same shader as the Cape race's far sky (src/js/skydome.js). */
+const SKYP = { site: null, tex: {}, az: 250, el: 18, k: 0 };
+const domeU = { pano: { value: null }, panoOn: { value: 0 }, rot: { value: 0 }, psi: { value: 0 }, dip: { value: 0 }, top: { value: .5 }, hz: { value: .1 },
+  zen: { value: new THREE.Color(0x2c5a9c) }, hor: { value: new THREE.Color(0xc4d6e6) }, zen0: { value: new THREE.Color(0x2c5a9c) }, hor0: { value: new THREE.Color(0xc4d6e6) } };
+function buildSkyDome() {
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(30000, 48, 24), new THREE.ShaderMaterial({ uniforms: domeU, side: THREE.BackSide, depthWrite: false, fog: false,
+    vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform sampler2D pano; uniform float panoOn, rot, psi, dip, top, hz; uniform vec3 zen, hor, zen0, hor0; varying vec3 vD;
+      void main(){
+        vec3 d = normalize(vD); float cs = cos(-psi), sn = sin(-psi); d = vec3(cs * d.x + sn * d.z, d.y, -sn * d.x + cs * d.z);   // into the compass frame
+        float el = asin(clamp(d.y, -1.0, 1.0)) + dip;
+        vec3 Z = mix(zen0, zen, panoOn), H = mix(hor0, hor, panoOn);
+        vec3 c = el > 0.0 ? mix(H, Z, pow(clamp(el / 1.4, 0.0, 1.0), 0.55)) : mix(H, H * 0.8, clamp(-el * 6.0, 0.0, 1.0));
+        if (panoOn > 0.001) {
+          float u = fract(atan(d.x, -d.z) / 6.2831853 + rot), v = hz + el / top * (1.0 - hz);
+          vec3 p = texture2D(pano, vec2(u, clamp(v, hz + 0.004, 0.996))).rgb;
+          p = mix(p, Z, smoothstep(0.93, 1.0, v)); p = mix(p, H, smoothstep(hz + 0.01, hz - 0.03, v));
+          c = mix(c, p, panoOn);
+        }
+        gl_FragColor = vec4(c, 1.0);
+        #include <colorspace_fragment>
+      }` }));
+  dome.renderOrder = -2; dome.frustumCulled = false; scene.add(dome); OUT.dome = dome;
+}
+function loadSky(site) {
+  if (SKYP.tex[site.id]) return; SKYP.tex[site.id] = 'loading';
+  const img = new Image(); img.crossOrigin = 'anonymous';
+  img.onload = () => { const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; t.needsUpdate = true;
+    const c = document.createElement('canvas'), W = 256, H = Math.round(256 * img.height / img.width); c.width = W; c.height = H;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, W, H);
+    const avg = row => { const d = x.getImageData(0, Math.max(0, Math.min(H - 1, row)), W, 1).data; let r = 0, g = 0, b = 0; for (let k = 0; k < d.length; k += 4) { r += d[k]; g += d[k + 1]; b += d[k + 2]; }
+      return new THREE.Color().setRGB(r / W / 255, g / W / 255, b / W / 255, THREE.SRGBColorSpace); };
+    SKYP.tex[site.id] = { t, top: img.height * .9 * 2 * Math.PI / img.width, hor: avg(Math.round(H * .9 - 2)), zen: avg(2) };
+    console.log('[moon-racer] the painted sky: ' + site.sky.file); };
+  img.onerror = () => { if (!img.src.startsWith(LIVE)) img.src = LIVE + site.sky.file; else console.log('[moon-racer] could not load ' + site.sky.file); };
+  img.src = site.sky.file;
+}
+function stepSky(dt) {
+  let best = null, bd = 300000;
+  for (const s of SITES) if (s.sky && s._d < bd) { bd = s._d; best = s; }
+  if (best) loadSky(best);
+  const T = best && typeof SKYP.tex[best.id] === 'object' ? SKYP.tex[best.id] : null;
+  if (T && SKYP.site !== best) {                       /* a new painting: fade the old one out first */
+    SKYP.k = Math.max(0, SKYP.k - dt * .8);
+    if (SKYP.k === 0) { SKYP.site = best; domeU.pano.value = T.t; domeU.top.value = T.top; domeU.hor.value.copy(T.hor); domeU.zen.value.copy(T.zen);
+      SKYP.az = best.sky.sunAz ?? 250; SKYP.el = best.sky.sunEl ?? 18; domeU.rot.value = 1 / 6 - SKYP.az / 360; }
+  } else SKYP.k = T ? Math.min(1, SKYP.k + dt * .5) : Math.max(0, SKYP.k - dt * .5);
+  if (!T && SKYP.k === 0) { SKYP.site = null; SKYP.az = 250; SKYP.el = 18; }
+  domeU.panoOn.value = SKYP.k; domeU.psi.value = HELM.psi;
+  domeU.dip.value = Math.sqrt(2 * Math.max(0, HELM.h - GLOBE.elev) / 6371000);
+  /* the sun by the compass: from north through east, turned into the ship's frame as the ground is */
+  const a = SKYP.az * D2R, e = SKYP.el * D2R, v = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)).applyAxisAngle(UP, HELM.psi);
+  if (OUT.sun) OUT.sun.position.copy(v).multiplyScalar(26000); if (OUT.sunL) OUT.sunL.position.copy(v).multiplyScalar(10);
+  if (scene.fog) scene.fog.color.copy(FOG0).lerp(domeU.hor.value, SKYP.k * .8);
+}
+const FOG0 = new THREE.Color(0xb9cde0);
 function buildOutside() {
   scene.fog = new THREE.Fog(0xb9cde0, 3000, 26000); scene.add(OUT.ground);
-  { const g = new THREE.SphereGeometry(30000, 48, 24), col = [], p = g.attributes.position, a = new THREE.Color(0x2c5a9c), h = new THREE.Color(0xc4d6e6), lo = new THREE.Color(0x9cb3c6);
-    for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 30000, c = y > 0 ? h.clone().lerp(a, Math.pow(y, .55)) : h.clone().lerp(lo, Math.min(1, -y * 6)); col.push(c.r, c.g, c.b); }
-    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    const sky = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })); sky.renderOrder = -2; scene.add(sky); }
-  /* the sun, low ahead and to port, with a soft glow */
+  buildSkyDome();
+  /* the sun, with a soft glow: placed by the compass each frame (see THE PAINTED SKIES) */
   const sunDir = new THREE.Vector3(-.45, .32, -1).normalize();
   { const c = canvasTex(256, 256, (x, w, h) => { const g = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); g.addColorStop(0, 'rgba(255,250,235,1)'); g.addColorStop(.12, 'rgba(255,240,205,.9)'); g.addColorStop(.4, 'rgba(255,220,170,.18)'); g.addColorStop(1, 'rgba(255,210,160,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
-    const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: c, color: new THREE.Color(2.2, 2.1, 1.9), fog: false, depthWrite: false, transparent: true, toneMapped: false })); sun.scale.set(5200, 5200, 1); sun.position.copy(sunDir).multiplyScalar(26000); scene.add(sun); }
-  const sunL = new THREE.DirectionalLight(0xfff1dc, 1.1); sunL.position.copy(sunDir).multiplyScalar(10); scene.add(sunL);
+    const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: c, color: new THREE.Color(2.2, 2.1, 1.9), fog: false, depthWrite: false, transparent: true, toneMapped: false })); sun.scale.set(5200, 5200, 1); sun.position.copy(sunDir).multiplyScalar(26000); scene.add(sun); OUT.sun = sun; }
+  const sunL = new THREE.DirectionalLight(0xfff1dc, 1.1); sunL.position.copy(sunDir).multiplyScalar(10); scene.add(sunL); OUT.sunL = sunL;
   scene.add(new THREE.HemisphereLight(0xcfe0f2, 0x3a4a5a, .35));
   /* the Earth: the Blue Marble everywhere, the sites' own pictures laid over it near them (see THE GLOBE) */
   buildGlobe();
@@ -1271,7 +1332,7 @@ function stepSim(dt) {
   SIM.heat += (heatWant - SIM.heat) * Math.min(1, dt * .15); SIM.cold = .18 + Math.sin(t * .04) * .02;
   SIM.lift = SIM.lift.map((v, i) => 97 + Math.sin(t * .03 + i) * 1.2);
   /* the world under her */
-  stepGlobe();
+  stepGlobe(); stepSky(dt);
   OUT.clouds.forEach((c, i) => { const k = c.rep / c.size; c.t.offset.set(HELM.mx * k + t * .0004 * (i + 1), -HELM.mz * k); c.mesh.visible = HELM.warp < 3 && !(HELM.mode === 'orbit' && HELM.target && HELM.target._d < 30000); });
   { const agl = HELM.h - GLOBE.elev; scene.fog.far = 30000 + agl * 9; scene.fog.near = 2500 + agl * 1.6; }   // see farther the higher she is
 }
