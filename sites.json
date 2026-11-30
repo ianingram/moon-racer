@@ -36,7 +36,10 @@
       28.343065,
       -80.639648,
       -80.288086
-     ]
+     ],
+     "height": "sites/cape/near-h.png",
+     "hmin": -14.0,
+     "hmax": 24.5
     }
    ],
    "photos": [
@@ -219,7 +222,10 @@
       29.840644,
       30.9375,
       31.289062
-     ]
+     ],
+     "height": "sites/giza/near-h.png",
+     "hmin": -25.5,
+     "hmax": 282.5
     },
     {
      "file": "sites/giza/close.jpg",
@@ -228,7 +234,10 @@
       29.897806,
       31.047363,
       31.223145
-     ]
+     ],
+     "height": "sites/giza/close-h.png",
+     "hmin": -6.9,
+     "hmax": 185.4
     }
    ]
   },
@@ -308,7 +317,10 @@
       37.09024,
       38.759766,
       39.111328
-     ]
+     ],
+     "height": "sites/gobekli/near-h.png",
+     "hmin": 421.2,
+     "hmax": 889.6
     },
     {
      "file": "sites/gobekli/close.jpg",
@@ -317,7 +329,10 @@
       37.160317,
       38.825684,
       39.001465
-     ]
+     ],
+     "height": "sites/gobekli/close-h.png",
+     "hmin": 463.2,
+     "hmax": 878.8
     }
    ],
    "photos": [
@@ -458,7 +473,10 @@
       33.870416,
       36.035156,
       36.386719
-     ]
+     ],
+     "height": "sites/baalbek/near-h.png",
+     "hmin": 914.0,
+     "hmax": 2442.2
     }
    ],
    "photos": [
@@ -519,7 +537,10 @@
       13.966054,
       38.540039,
       38.891602
-     ]
+     ],
+     "height": "sites/aksum/near-h.png",
+     "hmin": 1409.2,
+     "hmax": 2513.8
     }
    ],
    "photos": [
@@ -576,7 +597,10 @@
       -20.427013,
       30.761719,
       31.113281
-     ]
+     ],
+     "height": "sites/zimbabwe/near-h.png",
+     "hmin": 679.5,
+     "hmax": 1522.5
     }
    ],
    "photos": [
@@ -631,7 +655,10 @@
       34.234512,
       109.072266,
       109.423828
-     ]
+     ],
+     "height": "sites/xian/near-h.png",
+     "hmin": 339.0,
+     "hmax": 1293.2
     }
    ],
    "photos": [
@@ -656,19 +683,52 @@
    "region": "EUROPE",
    "lat": 51.17889,
    "lon": -1.82611,
-   "elev": 0,
+   "elev": 100,
    "glyph": "Ⅱ",
    "kind": "stone circle",
    "age": "c. 3000–1500 BC",
    "line": "The sarsen circle and trilithons, raised about 2500 BC — the same century as the Great Pyramid.",
    "brief": [
-    "Built in stages: an earthwork henge about 3000 BC, then, about 2500 BC, the great sarsen circle and the trilithons in the late Neolithic.",
-    "The sarsens came from near Avebury, about 20 miles north; the smaller bluestones came with them into the circle. The uprights of the outer circle weigh about 25 tons and stand about 5.5 m."
+    "Stonehenge stands on Salisbury Plain in Wiltshire, about 13 km north of Salisbury. It was built in stages. The first monument, about 3000 BC, was a circular ditch about 100 metres across, dug with antler picks, with the chalk piled into banks. For several hundred years it was a cremation cemetery: men, women and children were buried there.",
+    "About 2500 BC the stones went up in the centre: a circle of 30 sarsen uprights, about 30 metres across, once capped by a continuous ring of lintels some 4 metres off the ground, and inside it a horseshoe of five trilithons. The smaller bluestones were set among them.",
+    "The whole layout is aligned on the solstices. At midsummer the sun rises behind the Heel Stone and shines into the centre; at midwinter it once set between the uprights of the tallest trilithon, over the Altar Stone. The people who built it probably lived at Durrington Walls nearby, where they gathered to feast at midwinter."
    ],
    "sources": [
     [
-     "History of Stonehenge (English Heritage)",
-     "https://www.english-heritage.org.uk/visit/places/stonehenge/history-and-stories/history"
+     "English Heritage: History of Stonehenge",
+     "https://www.english-heritage.org.uk/visit/places/stonehenge/history-and-stories/history/"
+    ],
+    [
+     "English Heritage: Description of Stonehenge",
+     "https://www.english-heritage.org.uk/visit/places/stonehenge/history-and-stories/history/description/"
+    ],
+    [
+     "English Heritage: The stones of Stonehenge",
+     "https://english-heritage.org.uk/visit/places/stonehenge/things-to-do/stone-circle/stones-of-stonehenge"
+    ],
+    [
+     "English Heritage: Celestial Stonehenge",
+     "https://www.english-heritage.org.uk/visit/places/stonehenge/things-to-do/stone-circle/celestial-stonehenge/"
+    ],
+    [
+     "English Heritage: Research on Stonehenge",
+     "https://www.english-heritage.org.uk/visit/places/stonehenge/history/research/"
+    ],
+    [
+     "Nash et al. 2020: the origins of the sarsens (Science Advances)",
+     "https://pmc.ncbi.nlm.nih.gov/articles/PMC7439454"
+    ],
+    [
+     "UCL: the Altar Stone came from Scotland (2024)",
+     "https://www.ucl.ac.uk/news/2024/aug/stonehenge-altar-stone-came-scotland-not-wales"
+    ],
+    [
+     "Parker Pearson et al. 2024: Stonehenge and its Altar Stone (Archaeology International)",
+     "https://journals.uclpress.co.uk/ai/article/id/3293/"
+    ],
+    [
+     "UCL: built to unify the people of ancient Britain (2024)",
+     "https://www.ucl.ac.uk/news/2024/dec/stonehenge-may-have-been-built-unify-people-ancient-britain"
     ],
     [
      "Stonehenge (Britannica)",
@@ -692,7 +752,22 @@
       51.069017,
       -2.021484,
       -1.669922
-     ]
+     ],
+     "height": "sites/stonehenge/near-h.png",
+     "hmin": 45.2,
+     "hmax": 223.1
+    },
+    {
+     "file": "sites/stonehenge/close.jpg",
+     "bounds": [
+      51.234407,
+      51.124213,
+      -1.911621,
+      -1.73584
+     ],
+     "height": "sites/stonehenge/close-h.png",
+     "hmin": 55.2,
+     "hmax": 148.0
     }
    ],
    "photos": [
@@ -702,7 +777,67 @@
      "credit": "garethwiscombe · CC BY 2.0 · Wikimedia Commons",
      "src": "https://commons.wikimedia.org/wiki/File:Stonehenge2007_07_30.jpg"
     }
-   ]
+   ],
+   "numbers": [
+    [
+     "AGE",
+     "First ditch c. 3000 BC · stones raised c. 2500 BC · used and altered into the Bronze Age"
+    ],
+    [
+     "THE HENGE",
+     "Ditch and banks c. 100 m across · two entrances"
+    ],
+    [
+     "SARSEN CIRCLE",
+     "30 uprights, c. 30 m across · lintels c. 4 m up · only six lintels still in place"
+    ],
+    [
+     "TRILITHONS",
+     "Five, in a horseshoe opening north-east · sarsens up to c. 30 t and 7 m long"
+    ],
+    [
+     "THE SARSENS",
+     "50 of the 52 surviving matched to West Woods, c. 25 km north"
+    ],
+    [
+     "THE BLUESTONES",
+     "From the Preseli Hills, west Wales, over 200 km away"
+    ],
+    [
+     "THE ALTAR STONE",
+     "c. 6 t of sandstone from north-east Scotland, over 700 km away"
+    ],
+    [
+     "IN THE GAME",
+     "Shown as built, c. 2500 BC, at true size"
+    ]
+   ],
+   "debates": [
+    "Where did the stones come from? In 1923 the geologist H. H. Thomas traced most of the bluestones to the Preseli Hills in Wales. In 2020 David Nash's team matched 50 of the 52 surviving sarsens to West Woods near Marlborough. In 2024 a study in Nature traced the Altar Stone, long thought Welsh, to the Orcadian Basin of north-east Scotland. A few geologists still argue the bluestones were carried most of the way by ice-age glaciers; most archaeologists think people moved them.",
+    "What was it for? A calendar, a temple to the sun, a place of the dead? The evidence points to the solstices, especially midwinter, and to burial: cremations were placed there for five centuries. English Heritage suggests midsummer and midwinter may have been times to remember the dead or to worship the sun. In 2024 a team led from UCL argued that stones from Wales and Scotland made it a monument that united the peoples of Britain.",
+    "Was the sarsen circle ever finished? Its south-west side lacks several stones and has some irregular uprights, and archaeologists still debate whether it was ever a complete ring."
+   ],
+   "monuments": [
+    {
+     "id": "stonehenge",
+     "name": "Stonehenge",
+     "lat": 51.17889,
+     "lon": -1.82611,
+     "henge": 100,
+     "sarsen": 30,
+     "uprights": 30,
+     "upH": 4.1,
+     "trilithons": [
+      6.0,
+      6.6,
+      7.3,
+      6.6,
+      6.0
+     ],
+     "axis": 50
+    }
+   ],
+   "ready": true
   },
   {
    "id": "teotihuacan",
@@ -747,7 +882,10 @@
       19.518375,
       -99.008789,
       -98.657227
-     ]
+     ],
+     "height": "sites/teotihuacan/near-h.png",
+     "hmin": 2204.5,
+     "hmax": 3174.5
     }
    ],
    "photos": [
@@ -808,7 +946,10 @@
       38.513788,
       -90.219727,
       -89.868164
-     ]
+     ],
+     "height": "sites/cahokia/near-h.png",
+     "hmin": 114.9,
+     "hmax": 205.2
     }
    ],
    "photos": [
@@ -860,7 +1001,10 @@
       45.243953,
       -116.806641,
       -116.455078
-     ]
+     ],
+     "height": "sites/hells/near-h.png",
+     "hmin": 377.0,
+     "hmax": 2866.5
     }
    ]
   },
@@ -907,7 +1051,10 @@
       -13.667338,
       -72.158203,
       -71.806641
-     ]
+     ],
+     "height": "sites/sacsayhuaman/near-h.png",
+     "hmin": 2850.2,
+     "hmax": 4670.5
     }
    ],
    "photos": [
@@ -962,7 +1109,10 @@
       -16.720385,
       -68.862305,
       -68.510742
-     ]
+     ],
+     "height": "sites/tiwanaku/near-h.png",
+     "hmin": 3806.5,
+     "hmax": 4825.8
     }
    ],
    "photos": [
