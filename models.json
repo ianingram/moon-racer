@@ -1,5 +1,5 @@
 {
- "_about": "THE STRUCTURES — 3D models from Sketchfab placed on the scanned ground of each site, for cockpit.html. Hand-chosen: uid (the Sketchfab model), site, name, lat/lon where it stands, heading (degrees the model's +x axis is turned from east, anticlockwise seen from above; 0 until aligned), span (metres its longest horizontal side becomes), height (metres it stands) or scale (its units to metres), seat ('min': its lowest point on the lowest ground under it; 'centre': on the ground at its centre), lift (metres), replaces (sites.json monument ids it stands in for), maxTris/tex (budget overrides). Filled in by src/sketchfab.mjs (the sketchfab workflow): file, kb, triangles, from, bbox, credit, status, fetched. Only CC0, CC BY and CC BY-SA models are taken.",
+ "_about": "THE STRUCTURES — 3D models from Sketchfab placed on the scanned ground of each site, for cockpit.html. Hand-chosen: uid (the Sketchfab model), site, name, lat/lon where it stands, heading (degrees, anticlockwise seen from above), span (metres its longest horizontal side becomes), height (metres it stands) or scale (its units to metres), seat ('min': its lowest point on the lowest ground under it; 'centre': on the ground at its centre), lift (metres), offset ([east, north] metres, to line its footprint up with the ground), stretchY (a vertical correction for squat scans), clip ([[x,y,z],[x,y,z]] in the model's own units: geometry outside is dropped when fetched), replaces (sites.json monument ids it stands in for), maxTris/tex (budget overrides). Filled in by src/sketchfab.mjs (the sketchfab workflow): file, kb, triangles, from, bbox, credit, status, fetched. Only CC0, CC BY and CC BY-SA models are taken.",
  "budget": {
   "tris": 60000,
   "tex": 1024
@@ -26,23 +26,39 @@
     "changes": "simplified and recompressed for Moon Racer"
    },
    "file": "models/cape/vab.glb",
-   "kb": 121,
-   "triangles": 11436,
+   "kb": 115,
+   "triangles": 10848,
    "from": 11436,
    "bbox": [
     [
      -8644.153,
      -6.434,
-     -116617.076
+     -6747.813
     ],
     [
-     451031.25,
-     16706.574,
+     8644.153,
+     16706.853,
      16351.068
     ]
    ],
    "fetched": "2026-11-30",
-   "fetchedUid": "3b37036c698548a48f727f8c8f21c01b"
+   "fetchedUid": "3b37036c698548a48f727f8c8f21c01b",
+   "clip": [
+    [
+     -8700,
+     -50,
+     -6800
+    ],
+    [
+     8700,
+     16800,
+     16400
+    ]
+   ],
+   "offset": [
+    -6.9,
+    -87.5
+   ]
   },
   {
    "id": "cape-pad39a",
@@ -51,9 +67,9 @@
    "name": "Saturn V on Pad 39A",
    "lat": 28.60833,
    "lon": -80.60444,
-   "heading": 0,
+   "heading": 270,
    "seat": "centre",
-   "height": 111,
+   "height": 136,
    "era": "as on 16 July 1969, Apollo 11",
    "status": "ok",
    "credit": {
@@ -82,7 +98,11 @@
     ]
    ],
    "fetched": "2026-11-30",
-   "fetchedUid": "61b48e7a6c384e17ae1681c50d8e67b6"
+   "fetchedUid": "61b48e7a6c384e17ae1681c50d8e67b6",
+   "offset": [
+    0,
+    0
+   ]
   },
   {
    "id": "giza-khufu",
@@ -93,7 +113,7 @@
    "lon": 31.13416,
    "heading": 0,
    "seat": "min",
-   "span": 230.33,
+   "span": 245,
    "replaces": [
     "khufu"
    ],
@@ -108,7 +128,7 @@
     "changes": "simplified and recompressed for Moon Racer"
    },
    "file": "models/giza/khufu.glb",
-   "kb": 947,
+   "kb": 577,
    "triangles": 60000,
    "from": 360321,
    "bbox": [
@@ -124,7 +144,24 @@
     ]
    ],
    "fetched": "2026-11-30",
-   "fetchedUid": "4a251113722f4d969b6cf2ca5f35c502"
+   "fetchedUid": "4a251113722f4d969b6cf2ca5f35c502",
+   "stretchY": 1.2,
+   "offset": [
+    1.7,
+    3.3
+   ],
+   "clip": [
+    [
+     1.55,
+     -2,
+     -0.86
+    ],
+    [
+     4.19,
+     0,
+     1.78
+    ]
+   ]
   },
   {
    "id": "giza-khafre",
@@ -166,7 +203,11 @@
     ]
    ],
    "fetched": "2026-11-30",
-   "fetchedUid": "3417cf251498446a92cc5ee2eea12de5"
+   "fetchedUid": "3417cf251498446a92cc5ee2eea12de5",
+   "offset": [
+    -8,
+    -12
+   ]
   },
   {
    "id": "giza-menkaure",
@@ -175,9 +216,9 @@
    "name": "Pyramid of Menkaure",
    "lat": 29.9725,
    "lon": 31.12833,
-   "heading": 0,
+   "heading": 8,
    "seat": "min",
-   "span": 103.4,
+   "span": 108,
    "replaces": [
     "menkaure"
    ],
@@ -208,7 +249,11 @@
     ]
    ],
    "fetched": "2026-11-30",
-   "fetchedUid": "b03835b1723c4395a50d0a8c54861c6b"
+   "fetchedUid": "b03835b1723c4395a50d0a8c54861c6b",
+   "offset": [
+    -10,
+    4
+   ]
   },
   {
    "id": "stonehenge-circle",
@@ -217,7 +262,7 @@
    "name": "Stonehenge",
    "lat": 51.17889,
    "lon": -1.82611,
-   "heading": 0,
+   "heading": 90,
    "seat": "min",
    "span": 110,
    "replaces": [
@@ -250,7 +295,11 @@
     ]
    ],
    "fetched": "2026-11-30",
-   "fetchedUid": "7e7febabef2045a68755cc39c8c7c91f"
+   "fetchedUid": "7e7febabef2045a68755cc39c8c7c91f",
+   "offset": [
+    -6.7,
+    0
+   ]
   },
   {
    "id": "athens-parthenon",
@@ -259,7 +308,7 @@
    "name": "The Parthenon on the Acropolis",
    "lat": 37.9715,
    "lon": 23.7266,
-   "heading": 0,
+   "heading": 315,
    "seat": "min",
    "span": 300,
    "tex": 2048,
@@ -291,7 +340,11 @@
     ]
    ],
    "fetched": "2026-11-30",
-   "fetchedUid": "d5cc54ccd57a4bdeb3c164a96c677b59"
+   "fetchedUid": "d5cc54ccd57a4bdeb3c164a96c677b59",
+   "offset": [
+    7.5,
+    -7.5
+   ]
   },
   {
    "id": "athens-hephaestus",
@@ -300,9 +353,9 @@
    "name": "Temple of Hephaestus",
    "lat": 37.9756167,
    "lon": 23.7213917,
-   "heading": 0,
+   "heading": 79,
    "seat": "min",
-   "span": 120,
+   "span": 75,
    "status": "ok",
    "credit": {
     "title": "Temple of Hephaestus | ATHENS",
@@ -330,7 +383,11 @@
     ]
    ],
    "fetched": "2026-11-30",
-   "fetchedUid": "c555606679524519b69e31394fd5299b"
+   "fetchedUid": "c555606679524519b69e31394fd5299b",
+   "offset": [
+    1,
+    -5
+   ]
   },
   {
    "id": "rome-colosseum",
@@ -339,7 +396,7 @@
    "name": "Colosseum",
    "lat": 41.8903,
    "lon": 12.4922,
-   "heading": 0,
+   "heading": 20,
    "seat": "min",
    "span": 189,
    "tex": 2048,
@@ -370,7 +427,11 @@
     ]
    ],
    "fetched": "2026-11-30",
-   "fetchedUid": "73c497e1f4954da0aaa54bf2918bc3c9"
+   "fetchedUid": "73c497e1f4954da0aaa54bf2918bc3c9",
+   "offset": [
+    28.8,
+    -16
+   ]
   },
   {
    "id": "rome-pantheon",
@@ -379,9 +440,9 @@
    "name": "Pantheon",
    "lat": 41.8986,
    "lon": 12.4768,
-   "heading": 0,
+   "heading": 184,
    "seat": "min",
-   "span": 140,
+   "span": 175,
    "status": "ok",
    "credit": {
     "title": "Agrippa Pantheon",
@@ -409,7 +470,11 @@
     ]
    ],
    "fetched": "2026-11-30",
-   "fetchedUid": "074e9fe9154f41169cb2e79f5330e58f"
+   "fetchedUid": "074e9fe9154f41169cb2e79f5330e58f",
+   "offset": [
+    0,
+    41
+   ]
   },
   {
    "id": "constantinople-hagia-sophia",
@@ -418,7 +483,7 @@
    "name": "Hagia Sophia",
    "lat": 41.00833,
    "lon": 28.98,
-   "heading": 0,
+   "heading": 45,
    "seat": "min",
    "scale": 1,
    "status": "ok",
@@ -432,8 +497,8 @@
     "changes": "simplified and recompressed for Moon Racer"
    },
    "file": "models/constantinople/hagia-sophia.glb",
-   "kb": 12670,
-   "triangles": 338095,
+   "kb": 989,
+   "triangles": 56415,
    "from": 440348,
    "bbox": [
     [
@@ -448,7 +513,11 @@
     ]
    ],
    "fetched": "2026-11-30",
-   "fetchedUid": "04b270ff57b34b10a787eadb7081366e"
+   "fetchedUid": "04b270ff57b34b10a787eadb7081366e",
+   "offset": [
+    -9,
+    15
+   ]
   },
   {
    "id": "jerusalem-temple",
@@ -457,7 +526,7 @@
    "name": "The Temple Mount as Herod rebuilt it (a reconstruction)",
    "lat": 31.77806,
    "lon": 35.23583,
-   "heading": 0,
+   "heading": 90,
    "seat": "min",
    "span": 488,
    "era": "reconstruction, c. 19 BC – AD 70",
@@ -488,7 +557,11 @@
     ]
    ],
    "fetched": "2026-11-30",
-   "fetchedUid": "a7f30ea386d14efc9ed91acd2f4c6e84"
+   "fetchedUid": "a7f30ea386d14efc9ed91acd2f4c6e84",
+   "offset": [
+    12,
+    -12
+   ]
   }
  ]
 }

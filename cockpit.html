@@ -1168,9 +1168,11 @@ function orderTerrain() {
 const GLTF = new GLTFLoader(); GLTF.setMeshoptDecoder(MeshoptDecoder); GLTF.setCrossOrigin('anonymous');
 function loadModel(L, site) {
   const e = L.model; L.asked = true;
-  const done = gl => { const s = gl.scene, box = new THREE.Box3().setFromObject(s), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+  const done = gl => { const s = gl.scene, box = new THREE.Box3().setFromObject(s, true), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
     const k = e.scale || (e.span ? e.span / Math.max(size.x, size.z, 1e-6) : e.height ? e.height / Math.max(size.y, 1e-6) : 1), inner = new THREE.Group();
-    s.position.set(-c.x, -box.min.y, -c.z); inner.add(s); inner.scale.setScalar(k); inner.rotation.y = (e.heading || 0) * D2R; L.group.add(inner);
+    s.position.set(-c.x, -box.min.y, -c.z); inner.add(s); inner.scale.set(k, k * (e.stretchY || 1), k); inner.rotation.y = (e.heading || 0) * D2R;
+    if (e.offset) inner.position.set(e.offset[0], 0, -e.offset[1]);   /* metres east, north: lines its footprint up with the satellite picture */
+    L.group.add(inner);
     s.traverse(o => { if (o.isMesh && o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { m.fog = true; if (m.map) m.map.anisotropy = 4; }); } });
     afterGround(s); L.foot = Math.hypot(size.x, size.z) * k / 2; L.ready = true; L.seated = false;
     for (const id of e.replaces || []) site._layers.forEach(M => { if (M.monument && M.id === id) M.replaced = true; });
@@ -1182,8 +1184,10 @@ function loadModel(L, site) {
    writing depth among themselves (fully opaque; the flag only moves them in the queue). */
 function afterGround(root) { root.traverse(o => { if (o.isMesh) { o.renderOrder = 1; (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m && m.opacity >= 1 && !m.transparent) { m.transparent = true; m.depthWrite = true; } }); } }); }
 function seatModel(site, L) {
-  const e = L.model; let h = e.seat === 'centre' ? groundAt(site, e.lat, e.lon) : groundMin(site, e.lat, e.lon, L.foot * .8);
-  if (h === null) { if (site._layers.some(G => G.g && G.g.height && !G.H)) return; h = site.elev || 0; }   // off every scan: on the site's level L.group.position.y = h - (site.elev || 0) + (e.lift || 0); L.seated = true;
+  const e = L.model, o = e.offset || [0, 0], lat = e.lat + o[1] / M_LAT, lon = e.lon + o[0] / (M_LON * Math.cos(e.lat * D2R));
+  let h = e.seat === 'centre' ? groundAt(site, lat, lon) : groundMin(site, lat, lon, L.foot * .8);
+  if (h === null) { if (site._layers.some(G => G.g && G.g.height && !G.H)) return; h = site.elev || 0; }   /* off every scan: on the site's level */
+  L.group.position.y = h - (site.elev || 0) + (e.lift || 0); L.seated = true;
 }
 /* the primitive monuments of a site stand on one level: the lowest scanned ground within 150 m of the site's middle */
 function siteDatum(site) { const h = groundMin(site, ...aim(site), 150); return h === null ? null : h - (site.elev || 0); }

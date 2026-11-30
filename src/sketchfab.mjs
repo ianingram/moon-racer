@@ -23,7 +23,7 @@ Placing them is the page's job: it scales by span/scale, turns by heading and se
 Run:   node src/sketchfab.mjs                 every entry still to fetch
        node src/sketchfab.mjs giza athens     only those sites (or model ids)
        node src/sketchfab.mjs --force rome    fetch again even if done
-       node src/sketchfab.mjs --local in.glb out.glb [tris] [tex]   slim a file on disk (testing, no token)
+       node src/sketchfab.mjs --local in.glb out.glb [tris] [tex] [clip-json]   slim a file on disk (no token)
 */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,7 +31,7 @@ import os from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { dedup, prune, weld, simplify, flatten, join, meshopt, getBounds } from '@gltf-transform/functions';
+import { dedup, prune, weld, simplify, flatten, join, meshopt, getBounds, compactPrimitive } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 
@@ -70,7 +70,7 @@ const tris = doc => { let n = 0;
   return Math.round(n); };
 
 /* ==== slimming. In place on a glTF-Transform document; returns what it did. */
-async function slim(doc, budget, tex) {
+async function slim(doc, budget, tex, clip) {
   const before = tris(doc);
   const root = doc.getRoot();
   root.listAnimations().forEach(a => a.dispose());
@@ -81,11 +81,14 @@ async function slim(doc, budget, tex) {
   for (const m of root.listMeshes()) for (const p of m.listPrimitives()) if (p.getMode() !== 4) p.dispose();
   await doc.transform(dedup(), prune(), flatten(), join({ keepNamed: false }), weld({}));
 
+  trimOutliers(doc, clip);
   /* simplify toward the budget, loosening the allowed error until it gets there (scans often need it) */
   for (const error of [0.002, 0.01, 0.03, 0.08]) {
     const now = tris(doc); if (now <= budget * 1.05) break;
     await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: Math.max(0.002, budget / now), error }));
   }
+  /* still over (many loose pieces, or seams everywhere): the sloppy simplifier, which ignores the mesh's topology */
+  if (tris(doc) > budget * 1.1) sloppy(doc, budget);
   await doc.transform(prune());
 
   /* the pictures: which slot each texture fills, and whether it needs its alpha */
@@ -114,6 +117,42 @@ async function slim(doc, budget, tex) {
     bbox: [b.min.map(v => +v.toFixed(3)), b.max.map(v => +v.toFixed(3))] };
 }
 
+/* Stray vertices far from the model (a modelling slip: the VAB's roof had one 4 km out) would wreck its size and
+   scaling. Anything farther than four times the model's size (the widest middle-90% span of its vertices) beyond
+   that middle is dropped, with its triangles; or, given `clip` [[x,y,z],[x,y,z]] in the model's own units (set by
+   hand in models.json after a look), anything outside that box. Assumes the scene is flattened (node transforms are plain), which slim() has done. */
+function trimOutliers(doc, clip) {
+  const prims = []; for (const n of doc.getRoot().listNodes()) { const m = n.getMesh(); if (!m) continue;
+    const M = n.getWorldMatrix(); for (const p of m.listPrimitives()) if (p.getIndices() && p.getAttribute('POSITION')) prims.push([p, M]); }
+  const xs = [[], [], []], world = (P, M, i, o) => { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
+    o[0] = M[0] * x + M[4] * y + M[8] * z + M[12]; o[1] = M[1] * x + M[5] * y + M[9] * z + M[13]; o[2] = M[2] * x + M[6] * y + M[10] * z + M[14]; return o; };
+  const v = [0, 0, 0];
+  for (const [p, M] of prims) { const P = p.getAttribute('POSITION').getArray(), n = P.length / 3, step = Math.max(1, Math.floor(n / 20000));
+    for (let i = 0; i < n; i += step) { world(P, M, i, v); for (let a = 0; a < 3; a++) xs[a].push(v[a]); } }
+  if (!xs[0].length) return;
+  const q = xs.map(a => { a.sort((p, q) => p - q); return [a[Math.floor(a.length * .05)], a[Math.floor(a.length * .95)]]; });
+  const e = Math.max(...q.map(([lo, hi]) => hi - lo), 1e-6);
+  const lim = clip ? clip[0].map((lo, a) => [lo, clip[1][a]]) : q.map(([lo, hi]) => [lo - 4 * e, hi + 4 * e]);
+  let cut = 0;
+  for (const [p, M] of prims) { const P = p.getAttribute('POSITION').getArray(), I = p.getIndices().getArray(), out = [];
+    const ok = i => { world(P, M, i, v); return v.every((c, a) => c >= lim[a][0] && c <= lim[a][1]); };
+    const good = new Uint8Array(P.length / 3); for (let i = 0; i < good.length; i++) good[i] = ok(i) ? 1 : 0;
+    for (let t = 0; t < I.length; t += 3) if (good[I[t]] && good[I[t + 1]] && good[I[t + 2]]) out.push(I[t], I[t + 1], I[t + 2]); else cut++;
+    if (out.length !== I.length) { p.getIndices().setArray(P.length / 3 > 65535 ? new Uint32Array(out) : new Uint16Array(out)); compactPrimitive(p); } }
+  if (cut) log(`  trimmed ${cut} stray triangles`);
+}
+/* the sloppy simplifier on every primitive, each cut in proportion so the whole meets the budget */
+function sloppy(doc, budget) {
+  const k = budget / tris(doc);
+  for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) {
+    const idx = p.getIndices(), pos = p.getAttribute('POSITION'); if (!idx || !pos || p.getMode() !== 4) continue;
+    const I = idx.getArray(), target = Math.max(3, Math.floor(I.length * k / 3) * 3); if (target >= I.length) continue;
+    const P = pos.getArray() instanceof Float32Array ? pos.getArray() : Float32Array.from(pos.getArray());
+    const [out] = MeshoptSimplifier.simplifySloppy(I instanceof Uint32Array ? I : Uint32Array.from(I), P, 3, null, target, 0.02);   // meshoptimizer 1.x: (indices, positions, stride, lock, target, error)
+    idx.setArray(pos.getCount() > 65535 ? out : Uint16Array.from(out));
+  }
+  log(`  sloppy simplify → ${tris(doc)} triangles`);
+}
 async function makeIO() {
   await MeshoptDecoder.ready; await MeshoptEncoder.ready; await MeshoptSimplifier.ready;
   return new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
@@ -146,7 +185,7 @@ async function fetchModel(io, e, token, budgetDefault) {
   } else throw new Error('no glTF download offered');
 
   const doc = await io.read(src);
-  const r = await slim(doc, e.maxTris || budgetDefault, e.tex || DEF_TEX);
+  const r = await slim(doc, e.maxTris || budgetDefault, e.tex || DEF_TEX, e.clip);
   const rel = `models/${e.site}/${e.id.replace(new RegExp('^' + e.site + '-'), '')}.glb`;
   fs.mkdirSync(path.join(ROOT, path.dirname(rel)), { recursive: true });
   fs.writeFileSync(path.join(ROOT, rel), await io.writeBinary(doc));
@@ -173,8 +212,8 @@ function writeCredits(list) {
 const argv = process.argv.slice(2);
 const io = await makeIO();
 if (argv[0] === '--local') {
-  const [, a, b, t, x] = argv; const doc = await io.read(a);
-  const r = await slim(doc, +t || DEF_TRIS, +x || DEF_TEX); fs.writeFileSync(b, await io.writeBinary(doc));
+  const [, a, b, t, x, c] = argv; const doc = await io.read(a);
+  const r = await slim(doc, +t || DEF_TRIS, +x || DEF_TEX, c ? JSON.parse(c) : null); fs.writeFileSync(b, await io.writeBinary(doc));
   log(JSON.stringify(r), Math.round(fs.statSync(b).size / 1024) + ' KB'); process.exit(0);
 }
 const force = argv.includes('--force'), want = argv.filter(a => a !== '--force');
