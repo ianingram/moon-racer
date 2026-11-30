@@ -1135,7 +1135,7 @@ function panelTourSite(st) {
   if (st.debates) { pBody.appendChild(el('h3', {}, 'THE DEBATES')); st.debates.forEach(t => pBody.appendChild(el('p', {}, esc(t)))); }
   if (st.plan) { pBody.appendChild(el('h3', {}, 'THE GROUND PLAN')); const img = el('img', { className: 'shot', alt: st.plan.title }); img.onerror = () => { img.onerror = null; img.src = LIVE + st.plan.file; }; img.src = st.plan.file; pBody.appendChild(img);
     pBody.appendChild(el('p', { style: 'color:var(--dim);font-size:10.5px' }, esc(st.plan.title) + ' · ' + esc(st.plan.credit) + ' · <a href="' + esc(st.plan.src) + '" target="_blank" rel="noopener" style="color:var(--gold)">source</a>')); }
-  if (!st.ready) pBody.appendChild(el('p', { style: 'color:var(--dim)' }, 'Charted: the ground and the facts are in. The full briefing (photographs, plans and the debates) is still being written.'));
+  if (!st.ready) pBody.appendChild(el('p', { style: 'color:var(--dim)' }, 'Charted: the ground and the facts are in. The full briefing (the ground plan, the numbers and the debates) is still being written.'));
   const row = el('div', { className: 'row' });
   row.appendChild(btn('▶ BRIEF ME', () => speak((st.brief || [st.line]).join(' ')), 'primary'));
   row.appendChild(btn('? ASK ABOUT IT', () => goTo('instructor')));
