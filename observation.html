@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<!--
+   REPO: moon-racer/observation.html
+   ==========================================================================
+   MOON RACER — the observation deck: a glass gallery under the keel of the
+   Amenti Studios airship, forward of the hangar, off the briefing room
+   ==========================================================================
+   A blister of glass curving out of the starboard side and down under the
+   keel, with a glass floor to look straight down through, a bench along the
+   inboard wall and a brass rail. She circles the
+   site she is at (?site=<id>, else where the cockpit last arrived, else Giza)
+   four kilometres out and fifteen hundred metres up, the site to starboard.
+   Outside is the cockpit's own world, the same code: the painted sky of the
+   site, the Blue Marble, the Sentinel-2 ground shaped by its height scans, and
+   the 3D structures from Sketchfab, every author credited (cockpit.html, THE
+   PAINTED SKIES · THE GLOBE · THE SCANNED GROUND · THE STRUCTURES), and fair-
+   weather cloud drifting past below her on the wind.
+   F looks down through the glass floor; I tells you what is below. Drag to look
+   about. G glow. (30 Nov 2026)
+   ==========================================================================
+-->
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moon Racer — The Observation Deck</title>
+<style>
+:root{--ink:#f2efe6;--dim:#9fb3c2;--gold:#d4af50;--brass:#ffd070;--oak:#2a1d12;--cyan:#7fe6ff}
+html,body{margin:0;height:100%;overflow:hidden;background:#07090c;color:var(--ink);font:12px ui-monospace,Menlo,monospace;letter-spacing:.14em}
+canvas#gl{position:fixed;inset:0;display:block;cursor:grab}
+canvas#gl.hot{cursor:pointer}
+#top{position:fixed;left:20px;top:16px;z-index:3;background:rgba(7,9,12,.55);padding:6px 10px}
+#top a{color:var(--gold);text-decoration:none;font-size:15px;letter-spacing:.32em}
+#top .b{color:var(--dim);font-size:10px;margin-top:4px;letter-spacing:.24em}
+#bar{position:fixed;right:20px;top:16px;z-index:3;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:calc(100vw - 420px)}
+button{background:rgba(7,9,12,.62);color:var(--ink);border:1px solid rgba(212,175,80,.35);font:inherit;letter-spacing:.14em;padding:7px 10px;cursor:pointer}
+button:hover{border-color:var(--gold)}
+button.on{color:#0b0d10;background:var(--brass);border-color:var(--brass)}
+button.primary{color:#1c140b;background:var(--gold);border-color:var(--gold)}
+button:disabled{opacity:.45;cursor:default}
+#panel{position:fixed;right:20px;top:64px;bottom:20px;z-index:3;width:min(400px,calc(100vw - 40px));display:none;flex-direction:column;background:rgba(10,13,18,.88);border:1px solid rgba(212,175,80,.45);padding:14px 16px;box-sizing:border-box}
+#panel.on{display:flex}
+#panel h1{margin:0;font-size:17px;letter-spacing:.22em;color:var(--brass);font-weight:600}
+#panel h2{margin:4px 0 10px;font-size:10px;letter-spacing:.26em;color:var(--dim);font-weight:400}
+#panel h3{margin:14px 0 6px;font-size:10px;letter-spacing:.26em;color:var(--gold);font-weight:400}
+#panel .body{flex:1;overflow:auto;min-height:0}
+#panel p{margin:0 0 10px;letter-spacing:.04em;line-height:1.6;font-size:12px}
+#panel .list{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+#panel .list button{text-align:left;white-space:normal;line-height:1.5}
+#panel .list button small{display:block;font-size:10px;letter-spacing:.1em;color:var(--dim)}
+#panel .list button.on small{color:#2a1d12}
+#panel .row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+#panel .shot{width:100%;border:1px solid rgba(212,175,80,.3);display:block;margin:0 0 10px}
+.tag{display:inline-block;font-size:9px;letter-spacing:.24em;padding:2px 6px;border:1px solid currentColor;margin-left:6px;vertical-align:middle}
+#chat{display:flex;flex-direction:column;gap:8px;margin:6px 0}
+.q{align-self:flex-end;max-width:85%;background:rgba(212,175,80,.14);border:1px solid rgba(212,175,80,.3);padding:7px 9px;letter-spacing:.04em;line-height:1.5}
+.a{max-width:92%;background:rgba(127,230,255,.07);border:1px solid rgba(127,230,255,.22);padding:7px 9px;letter-spacing:.04em;line-height:1.6;white-space:pre-wrap}
+.a .t{display:block;font-size:9px;letter-spacing:.26em;margin-bottom:4px;color:var(--cyan)}
+#askRow{display:flex;gap:6px;margin-top:6px}
+#askIn{flex:1;min-width:0;background:rgba(0,0,0,.4);color:var(--ink);border:1px solid rgba(212,175,80,.4);font:inherit;letter-spacing:.06em;padding:8px}
+#hint{position:fixed;left:20px;bottom:20px;z-index:3;color:var(--ink);background:rgba(7,9,12,.55);padding:6px 10px;font-size:10px;letter-spacing:.18em;line-height:1.6}
+#say{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:4;max-width:min(560px,calc(100vw - 480px));background:rgba(7,9,12,.75);border:1px solid rgba(127,230,255,.3);padding:8px 12px;letter-spacing:.06em;line-height:1.5;display:none}
+#tourBar{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:5;display:none;gap:6px;align-items:center;background:rgba(7,9,12,.8);border:1px solid rgba(212,175,80,.45);padding:6px 8px}
+#tourBar span{color:var(--brass);font-size:10.5px;letter-spacing:.22em;padding:0 8px}
+#term{flex:1;min-height:180px;max-height:52vh;overflow:auto;background:#020806;border:1px solid rgba(93,255,154,.3);padding:8px 10px;color:#7dffb0;font-size:11.5px;letter-spacing:.04em;line-height:1.55;white-space:pre-wrap}
+#term .cmd{color:#d4af50}
+#fade{position:fixed;inset:0;z-index:9;background:#000;opacity:0;pointer-events:none;transition:opacity .45s}
+#over{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;background:rgba(3,5,8,.88)}
+#over.on{display:flex}
+#over .bar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 16px;font-size:10.5px;letter-spacing:.24em;color:var(--brass)}
+#over iframe{flex:1;width:calc(100% - 32px);margin:0 auto 16px;border:1px solid rgba(232,223,200,.2);background:#070b10}
+#nogl{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:20px}
+@media (max-width:760px){#bar{top:64px;left:20px;right:20px;max-width:none;justify-content:flex-start}#panel{top:auto;height:52vh}#hint,#say{display:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body>
+<div id="top"><a href="index.html">MOON RACER</a><div class="b" id="where">THE OBSERVATION DECK · AMENTI STUDIOS AIRSHIP</div></div>
+<div id="bar"></div>
+<div id="panel"><h1 id="pTitle"></h1><h2 id="pSub"></h2><div class="body" id="pBody"></div></div>
+<div id="say"></div>
+<div id="hint"></div>
+<div id="nogl"><h1 style="font-weight:400;letter-spacing:.3em">MOON RACER</h1><p>The observation deck needs WebGL, which this browser has turned off.</p><p><a href="briefing.html" style="color:#d4af50">THE BRIEFING ROOM</a></p></div>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+/* ==== the renderer: as the cockpit (ACES, sRGB, a room environment for the metal, bloom on G) */
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: true, canvas: Object.assign(document.createElement('canvas'), { id: 'gl' }) }); }
+catch (e) { document.getElementById('nogl').style.display = 'flex'; throw e; }
+document.body.appendChild(renderer.domElement);
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1; renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x07090c);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.05, 200000);
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.5, 0.5, 0.9));
+composer.addPass(new OutputPass());
+let glowOn = (() => { try { return localStorage.getItem('moonracer.glow') !== 'off'; } catch (e) { return true; } })();
+
+/* Files: beside the page first, then the live site (so the preview pane works once they are uploaded). */
+const LIVE = 'https://ianingram.github.io/moon-racer/';
+function loadTex(file, cb) {
+  const L = new THREE.TextureLoader(); L.setCrossOrigin('anonymous');
+  L.load(file, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; cb(t); }, undefined,
+    () => L.load(LIVE + file, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; cb(t); }, undefined, () => console.log('[moon-racer] could not load ' + file)));
+}
+async function loadJSON(file) {
+  for (const u of [file, LIVE + file]) { try { const r = await fetch(u, { cache: 'no-cache' }); if (r.ok) return await r.json(); } catch (e) {} }
+  throw new Error('could not load ' + file);
+}
+function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+const RB = (w, h, d, r = .03, seg = 2) => new RoundedBoxGeometry(w, h, d, seg, Math.min(r, w / 2 - .001, h / 2 - .001, d / 2 - .001));
+const glowMat = (hex, k = 1.6) => new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k), toneMapped: false });
+
+/* the ship's own state, as the cockpit keeps it: where she is (lat, lon), her height and heading. Here she only circles. */
+const D2R_ = Math.PI / 180;
+const HELM = { lat: 29.98, lon: 31.13, h: 1600, psi: 0, target: null, beta: 0 };
+const OUT = { ground: new THREE.Group(), credit: null, creditKey: '', sun: null, sunL: null, dome: null };
+const GROUND_CREDIT = 'Below: Sentinel-2 cloudless by EOX (Copernicus data 2016)';
+
+/* ==== THE PAINTED SKIES (30 Nov). Each site may have its own painted sky (sites.json: sky {file, sunAz, sunEl}): three
+   wide takes round the compass joined by src/joinsky.py into one band, horizon a tenth up, its sun a sixth of the way
+   along. The dome turns with the compass, not the ship, so the painting stays put as she turns; its painted sun sits
+   at sunAz (degrees from north), and the real sun (the glow and the light on the deck) is put there too. Within
+   300 km of a site with a painting the dome shows it, fading in; elsewhere the plain gradient. The haze and the fog
+   take the painting's own horizon colour. Same shader as the Cape race's far sky (src/js/skydome.js). */
+const SKYP = { site: null, tex: {}, az: 250, el: 18, k: 0 };
+const domeU = { pano: { value: null }, panoOn: { value: 0 }, rot: { value: 0 }, psi: { value: 0 }, dip: { value: 0 }, top: { value: .5 }, hz: { value: .1 },
+  zen: { value: new THREE.Color(0x2c5a9c) }, hor: { value: new THREE.Color(0xc4d6e6) }, zen0: { value: new THREE.Color(0x2c5a9c) }, hor0: { value: new THREE.Color(0xc4d6e6) } };
+function buildSkyDome() {
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(30000, 48, 24), new THREE.ShaderMaterial({ uniforms: domeU, side: THREE.BackSide, depthWrite: false, fog: false,
+    vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform sampler2D pano; uniform float panoOn, rot, psi, dip, top, hz; uniform vec3 zen, hor, zen0, hor0; varying vec3 vD;
+      void main(){
+        vec3 d = normalize(vD); float cs = cos(-psi), sn = sin(-psi); d = vec3(cs * d.x + sn * d.z, d.y, -sn * d.x + cs * d.z);   // into the compass frame
+        float el = asin(clamp(d.y, -1.0, 1.0)) + dip;
+        vec3 Z = mix(zen0, zen, panoOn), H = mix(hor0, hor, panoOn);
+        vec3 c = el > 0.0 ? mix(H, Z, pow(clamp(el / 1.4, 0.0, 1.0), 0.55)) : mix(H, H * 0.8, clamp(-el * 6.0, 0.0, 1.0));
+        if (panoOn > 0.001) {
+          float u = fract(atan(d.x, -d.z) / 6.2831853 + rot), v = hz + el / top * (1.0 - hz);
+          vec3 p = texture2D(pano, vec2(u, clamp(v, hz + 0.004, 0.996))).rgb;
+          p = mix(p, Z, smoothstep(0.93, 1.0, v)); p = mix(p, H, smoothstep(hz + 0.01, hz - 0.03, v));
+          c = mix(c, p, panoOn);
+        }
+        gl_FragColor = vec4(c, 1.0);
+        #include <colorspace_fragment>
+      }` }));
+  dome.renderOrder = -2; dome.frustumCulled = false; scene.add(dome); OUT.dome = dome;
+}
+function loadSky(site) {
+  if (SKYP.tex[site.id]) return; SKYP.tex[site.id] = 'loading';
+  const img = new Image(); img.crossOrigin = 'anonymous';
+  img.onload = () => { const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; t.needsUpdate = true;
+    const c = document.createElement('canvas'), W = 256, H = Math.round(256 * img.height / img.width); c.width = W; c.height = H;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, W, H);
+    const avg = row => { const d = x.getImageData(0, Math.max(0, Math.min(H - 1, row)), W, 1).data; let r = 0, g = 0, b = 0; for (let k = 0; k < d.length; k += 4) { r += d[k]; g += d[k + 1]; b += d[k + 2]; }
+      return new THREE.Color().setRGB(r / W / 255, g / W / 255, b / W / 255, THREE.SRGBColorSpace); };
+    SKYP.tex[site.id] = { t, top: img.height * .9 * 2 * Math.PI / img.width, hor: avg(Math.round(H * .9 - 2)), zen: avg(2) };
+    console.log('[moon-racer] the painted sky: ' + site.sky.file); };
+  img.onerror = () => { if (!img.src.startsWith(LIVE)) img.src = LIVE + site.sky.file; else console.log('[moon-racer] could not load ' + site.sky.file); };
+  img.src = site.sky.file;
+}
+function stepSky(dt) {
+  let best = null, bd = 300000;
+  for (const s of SITES) if (s.sky && s._d < bd) { bd = s._d; best = s; }
+  if (best) loadSky(best);
+  const T = best && typeof SKYP.tex[best.id] === 'object' ? SKYP.tex[best.id] : null;
+  if (T && SKYP.site !== best) {                       /* a new painting: fade the old one out first */
+    SKYP.k = Math.max(0, SKYP.k - dt * .8);
+    if (SKYP.k === 0) { SKYP.site = best; domeU.pano.value = T.t; domeU.top.value = T.top; domeU.hor.value.copy(T.hor); domeU.zen.value.copy(T.zen);
+      SKYP.az = best.sky.sunAz ?? 250; SKYP.el = best.sky.sunEl ?? 18; domeU.rot.value = 1 / 6 - SKYP.az / 360; }
+  } else SKYP.k = T ? Math.min(1, SKYP.k + dt * .5) : Math.max(0, SKYP.k - dt * .5);
+  if (!T && SKYP.k === 0) { SKYP.site = null; SKYP.az = 250; SKYP.el = 18; }
+  domeU.panoOn.value = SKYP.k; domeU.psi.value = HELM.psi;
+  domeU.dip.value = Math.sqrt(2 * Math.max(0, HELM.h - GLOBE.elev) / 6371000);
+  /* the sun by the compass: from north through east, turned into the ship's frame as the ground is */
+  const a = SKYP.az * D2R, e = SKYP.el * D2R, v = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)).applyAxisAngle(UP, HELM.psi);
+  if (OUT.sun) OUT.sun.position.copy(v).multiplyScalar(26000); if (OUT.sunL) OUT.sunL.position.copy(v).multiplyScalar(10);
+  if (scene.fog) scene.fog.color.copy(FOG0).lerp(domeU.hor.value, SKYP.k * .8);
+}
+const FOG0 = new THREE.Color(0xb9cde0);
+
+/* ==== THE GLOBE (30 Nov). She flies over the real Earth now: her position is a latitude and longitude, her height in
+   metres above the sea. Under her, everything in the ground group, which is turned to her heading and dropped by her
+   height above the ground: the Blue Marble (earth-bluemarble.jpg, NASA) on a plane 2,000 km across, slid so the
+   right place is under her; near a site, its own pictures from the Sentinel-2 cloudless mosaic (EOX, 2016, CC BY 4.0)
+   — wide (about 230 km) and near (about 39 km) — laid over it with soft edges; at Giza, the pyramids and the Sphinx
+   at their true size. The world is flat under her (no curve) — at these heights the haze hides the difference. */
+const R_EARTH = 6371000, D2R = Math.PI / 180, M_LAT = 110574, M_LON = 111320;
+const GLOBE = { bm: null, bmSize: 2000000, layers: [], monuments: [], elev: 0 };
+const SITES = [], SITE_BY = {};
+function edgeTex() {   /* an alpha map: solid in the middle, fading at the edges, so a picture sits softly on the one under it */
+  return canvasTex(256, 256, (x, w, h) => { const img = x.createImageData(w, h);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const e = Math.min(i, j, w - 1 - i, h - 1 - j) / (w * .12), a = Math.max(0, Math.min(1, e)); const k = (j * w + i) * 4;
+      img.data[k] = img.data[k + 1] = img.data[k + 2] = Math.round(255 * a * a * (3 - 2 * a)); img.data[k + 3] = 255; }
+    x.putImageData(img, 0, 0); });
+}
+let EDGE = null;
+function buildGlobe() {
+  EDGE = edgeTex(); EDGE.colorSpace = THREE.NoColorSpace;
+  const m = new THREE.MeshBasicMaterial({ color: 0x9fb2c4, transparent: true, depthWrite: false });
+  const bm = new THREE.Mesh(new THREE.PlaneGeometry(GLOBE.bmSize, GLOBE.bmSize), m); bm.rotation.x = -Math.PI / 2; bm.renderOrder = -10; OUT.ground.add(bm); GLOBE.bm = m;
+  loadTex('earth-bluemarble.jpg', t => { t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 8; m.map = t; m.color.set(0xffffff); m.needsUpdate = true; OUT.bmImage = t.image; });
+}
+/* metres east and south of her (the ground group's frame before it is turned) for a latitude and longitude */
+function localXZ(lat, lon) { let dl = lon - HELM.lon; dl -= 360 * Math.round(dl / 360); return [dl * M_LON * Math.cos(HELM.lat * D2R), -(lat - HELM.lat) * M_LAT]; }
+/* where she flies to and circles at a site: its focus if it has one (the Cape's is Launch Complex 39), else the site */
+const aim = site => site.focus || [site.lat, site.lon];
+function gcDist(a1, o1, a2, o2) { const p1 = a1 * D2R, p2 = a2 * D2R, dp = p2 - p1, dl = (o2 - o1) * D2R;
+  const h = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2; return 2 * R_EARTH * Math.asin(Math.min(1, Math.sqrt(h))); }
+function gcBearing(a1, o1, a2, o2) { const p1 = a1 * D2R, p2 = a2 * D2R, dl = (o2 - o1) * D2R;
+  return Math.atan2(Math.sin(dl) * Math.cos(p2), Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl)); }
+function moveAlong(dist) {   /* fly dist metres along her heading on the sphere */
+  const d = dist / R_EARTH, p1 = HELM.lat * D2R, l1 = HELM.lon * D2R, th = HELM.psi;
+  const p2 = Math.asin(Math.sin(p1) * Math.cos(d) + Math.cos(p1) * Math.sin(d) * Math.cos(th));
+  const l2 = l1 + Math.atan2(Math.sin(th) * Math.sin(d) * Math.cos(p1), Math.cos(d) - Math.sin(p1) * Math.sin(p2));
+  /* the heading turns as she follows the great circle */
+  const back = gcBearing(p2 / D2R, l2 / D2R, p1 / D2R, l1 / D2R); HELM.psi = back + Math.PI;
+  HELM.lat = p2 / D2R; HELM.lon = ((l2 / D2R + 540) % 360) - 180;
+}
+/* a site's pictures: made when she comes within 700 km, put away when she leaves */
+function siteLayers(site) {
+  if (site._layers) return site._layers; site._layers = [];
+  (site.ground || []).forEach((g, i) => {
+    const [N, S, W, E] = g.bounds, lat = (N + S) / 2, w = (E - W) * M_LON * Math.cos(lat * D2R), h = (N - S) * M_LAT;
+    const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, alphaMap: EDGE, opacity: 0 });
+    const mesh_ = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); mesh_.rotation.x = -Math.PI / 2; mesh_.renderOrder = -9 + i; mesh_.visible = false; OUT.ground.add(mesh_);
+    loadTex(g.file, t => { t.anisotropy = 8; m.map = t; m.needsUpdate = true; m.userData.ready = true; });
+    const L = { mesh: mesh_, m, g, lat, lon: (W + E) / 2, y: 1 + i }; site._layers.push(L);
+    if (g.height) loadHeight(g.height).then(H => { L.H = H; shapeLayer(L, site); site._seatAgain = true; })
+      .catch(e => console.log('[moon-racer] ' + e.message));
+  });
+  for (const mo of site.monuments || []) { const M = buildMonument(mo); afterGround(M); site._layers.push({ monument: M, y0: M.position.y, lat: mo.lat, lon: mo.lon, id: mo.id }); }
+  for (const e of site._models || []) { const grp = new THREE.Group(); grp.visible = false; OUT.ground.add(grp);
+    site._layers.push({ model: e, group: grp, lat: e.lat, lon: e.lon }); }
+  return site._layers;
+}
+const STONE = new THREE.MeshStandardMaterial({ color: 0xbfa274, roughness: .85, metalness: 0 });
+function buildMonument(mo) {
+  const g = new THREE.Group(); OUT.ground.add(g); g.visible = false;
+  if (mo.base) {          /* a pyramid at its true size: a four-sided cone turned square to the compass */
+    const geo = new THREE.ConeGeometry(mo.base / Math.SQRT2, mo.height, 4, 1); geo.rotateY(Math.PI / 4); geo.translate(0, mo.height / 2 + (mo.rise || 0), 0);
+    g.add(new THREE.Mesh(geo, STONE));
+    if (mo.id === 'khafre') { const cap = new THREE.ConeGeometry(mo.base / Math.SQRT2 * .2, mo.height * .2, 4, 1); cap.rotateY(Math.PI / 4); cap.translate(0, mo.height * .9 + (mo.rise || 0) + .2, 0);
+      g.add(new THREE.Mesh(cap, new THREE.MeshStandardMaterial({ color: 0xe8dcc0, roughness: .6 }))); }   // the casing still at its top
+  } else if (mo.length) { /* the Sphinx: a lion's body lying east, the head raised at the front */
+    const L = mo.length, H = mo.height, W = mo.width, body = new THREE.Mesh(RB(L * .82, H * .45, W * .8, 2), STONE); body.position.set(-L * .05, H * .22, 0); g.add(body);
+    const chest = new THREE.Mesh(RB(L * .18, H * .7, W * .7, 2), STONE); chest.position.set(L * .3, H * .35, 0); g.add(chest);
+    const head = new THREE.Mesh(RB(L * .1, H * .32, W * .45, 1.5), STONE); head.position.set(L * .36, H * .84, 0); g.add(head);
+    for (const s of [-1, 1]) { const paw = new THREE.Mesh(RB(L * .22, H * .12, W * .16, 1), STONE); paw.position.set(L * .5, H * .06, s * W * .22); g.add(paw); }
+    g.rotation.y = -(mo.faces - 90) * D2R;   // facing east (+x)
+  } else if (mo.mound) {  /* a tell: a low dome of earth and rubble, mo.mound across, mo.height high */
+    const R = mo.mound / 2, H = mo.height, rs = (R * R + H * H) / (2 * H);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(rs, 48, 12, 0, Math.PI * 2, 0, Math.asin(R / rs)), new THREE.MeshStandardMaterial({ color: 0x9c7a55, roughness: .95 }));
+    cap.position.y = H - rs; g.add(cap);
+  } else if (mo.ring) {   /* a Göbekli enclosure: sunk into the mound, a stone wall set with T-pillars, two taller ones at the centre */
+    const r = mo.ring / 2, wallH = mo.pillarH * .8, sink = mo.central * .6;
+    const T = (h, w) => { const p = new THREE.Group(), shaft = new THREE.Mesh(RB(w * .32, h * .82, w, .05), STONE); shaft.position.y = h * .41; p.add(shaft);
+      const top = new THREE.Mesh(RB(w * 1.5, h * .18, w * 1.05, .05), STONE); top.position.set(w * .45, h * .91, 0); p.add(top); return p; };
+    const pit = new THREE.Mesh(new THREE.CylinderGeometry(r, r, .2, 32), new THREE.MeshStandardMaterial({ color: 0x6d5a44, roughness: 1 })); pit.position.y = -sink; g.add(pit);
+    const wall = new THREE.Mesh(new THREE.CylinderGeometry(r + .9, r + .9, wallH, 40, 1, true), new THREE.MeshStandardMaterial({ color: 0xa88f6c, roughness: .95, side: THREE.DoubleSide }));
+    wall.position.y = -sink + wallH / 2; g.add(wall);
+    for (let i = 0; i < mo.pillars; i++) { const a = i / mo.pillars * Math.PI * 2, p = T(mo.pillarH, 1.2); p.position.set(Math.cos(a) * r, -sink, Math.sin(a) * r); p.rotation.y = -a; g.add(p); }
+    for (const s of [-1, 1]) { const p = T(mo.central, 1.6); p.position.set(0, -sink, s * 1.6); p.rotation.y = Math.PI / 2; g.add(p); }
+    g.position.y = mo.onMound || 0;
+  }
+  return g;
+}
+/* ==== THE SCANNED GROUND (30 Nov). A layer with a height map (sites/<id>/near-h.png, close-h.png from
+   src/site-height.py — AWS Terrain Tiles, red = high byte and green = low byte of metres + 100, the stage packs' own
+   encoding) is rebuilt as a grid shaped to the real ground, its picture laid on it in Web Mercator as the tiles were
+   cut. Heights are metres above the sea; the grid stands at (height − the site's elev), because the ground group is
+   already dropped to the site's elev. The ground writes no depth (the camera's near plane is 5 cm, for the deck, so
+   depth at kilometres is coarse); instead each grid keeps four index orders and draws its far rows first for the way
+   the camera faces — a painter's sort that is right for a height field seen from above. */
+const HMAP = {};
+function loadHeight(file) {
+  return HMAP[file] || (HMAP[file] = (async () => {
+    let blob = null;
+    for (const u of [file, LIVE + file]) { try { const r = await fetch(u); if (r.ok) { blob = await r.blob(); break; } } catch (e) {} }
+    if (!blob) throw new Error('could not load ' + file);
+    let img; try { img = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); }
+    catch (e) { img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(blob); }); }
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height).data, a = new Float32Array(c.width * c.height);
+    for (let i = 0; i < a.length; i++) a[i] = d[i * 4] * 256 + d[i * 4 + 1] - 100;
+    return { w: c.width, h: c.height, a };
+  })());
+}
+const mercY = lat => Math.log(Math.tan(Math.PI / 4 + lat * D2R / 2));
+/* where a place falls in a layer's picture: u across (linear in longitude), v up (linear in Mercator y), 0..1 */
+function layerUV(g, lat, lon) { const [N, S, W, E] = g.bounds; return [(lon - W) / (E - W), (mercY(lat) - mercY(S)) / (mercY(N) - mercY(S))]; }
+function sampleH(H, u, v) {
+  const x = Math.max(0, Math.min(H.w - 1.001, u * H.w - .5)), y = Math.max(0, Math.min(H.h - 1.001, (1 - v) * H.h - .5));
+  const i = x | 0, j = y | 0, fx = x - i, fy = y - j, a = H.a, w = H.w;
+  return (a[j * w + i] * (1 - fx) + a[j * w + i + 1] * fx) * (1 - fy) + (a[(j + 1) * w + i] * (1 - fx) + a[(j + 1) * w + i + 1] * fx) * fy;
+}
+/* the ground's height above the sea at a place, from the finest scanned layer that covers it (null until one has) */
+function groundAt(site, lat, lon) {
+  const Ls = site._layers || []; for (let k = Ls.length - 1; k >= 0; k--) { const L = Ls[k]; if (!L.H) continue;
+    const [u, v] = layerUV(L.g, lat, lon); if (u > .01 && u < .99 && v > .01 && v < .99) return sampleH(L.H, u, v); }
+  return null;
+}
+/* the lowest ground within r metres of a place (a ring of samples and the middle) */
+function groundMin(site, lat, lon, r) {
+  let lo = groundAt(site, lat, lon); if (lo === null) return null;
+  for (const f of [.35, .7, 1]) for (let a = 0; a < 12; a++) { const q = a / 12 * Math.PI * 2;
+    const h = groundAt(site, lat + Math.sin(q) * r * f / M_LAT, lon + Math.cos(q) * r * f / (M_LON * Math.cos(lat * D2R))); if (h !== null) lo = Math.min(lo, h); }
+  return lo;
+}
+const TERRAIN = [];
+function shapeLayer(L, site) {
+  const g = L.g, H = L.H, [N, S, W, E] = g.bounds, seg = /close/.test(g.file) ? 192 : 144, n = seg + 1;
+  const lat0 = (N + S) / 2, lon0 = (W + E) / 2, cx = M_LON * Math.cos(lat0 * D2R), base = site.elev || 0;
+  const pos = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const lat = N - (N - S) * j / seg, lon = W + (E - W) * i / seg, k = j * n + i, [u, v] = layerUV(g, lat, lon);
+    pos[k * 3] = (lon - lon0) * cx; pos[k * 3 + 1] = sampleH(H, u, v) - base; pos[k * 3 + 2] = (lat0 - lat) * M_LAT; uv[k * 2] = u; uv[k * 2 + 1] = v;
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  /* far rows first: facing north (−z) the north rows (small j) are farthest, and so on round the compass */
+  const order = { n: (a, b) => [a, b], s: (a, b) => [seg - 1 - a, b], e: (a, b) => [b, seg - 1 - a], w: (a, b) => [b, a] }, idx = {};
+  for (const key in order) { const ix = new Uint16Array(seg * seg * 6); let p = 0;
+    for (let a = 0; a < seg; a++) for (let b = 0; b < seg; b++) { const [j, i] = order[key](a, b), k = j * n + i;
+      ix[p++] = k; ix[p++] = k + n; ix[p++] = k + 1; ix[p++] = k + 1; ix[p++] = k + n; ix[p++] = k + n + 1; }
+    idx[key] = new THREE.BufferAttribute(ix, 1); }
+  geo.setIndex(idx.n); geo.computeBoundingSphere();
+  const old = L.mesh.geometry; L.mesh.geometry = geo; old.dispose(); L.mesh.rotation.x = 0; L.y = 0; L.idx = idx; L.ord = 'n'; TERRAIN.push(L);
+  console.log('[moon-racer] ground scanned: ' + g.height + ' (' + n + '×' + n + ', ' + Math.round(g.hmin ?? 0) + '–' + Math.round(g.hmax ?? 0) + ' m)');
+}
+const VD = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+function orderTerrain() {
+  if (!TERRAIN.length) return;
+  camera.getWorldDirection(VD); VD.applyAxisAngle(UP, -OUT.ground.rotation.y);
+  const key = Math.abs(VD.x) > Math.abs(VD.z) ? (VD.x > 0 ? 'e' : 'w') : (VD.z < 0 ? 'n' : 's');
+  for (const L of TERRAIN) if (L.mesh.visible && L.ord !== key) { L.ord = key; L.mesh.geometry.setIndex(L.idx[key]); }
+}
+
+/* ==== THE STRUCTURES (30 Nov). 3D models from Sketchfab, listed in models.json and fetched, licence-checked, slimmed
+   and credited by src/sketchfab.mjs (the sketchfab workflow) into models/<site>/<id>.glb, packed with meshopt. Each is
+   loaded when she comes within 60 km of its site, centred on its own footprint, scaled to its true size (span: metres
+   across its longest side; or scale), turned by its heading, and seated on the scanned ground: 'min' sets its lowest
+   point on the lowest ground under it (scans carry their own ground), 'centre' on the ground at its middle. A model
+   stands in for the primitive monuments it 'replaces'. The authors are named on screen and in the briefing (B). */
+const GLTF = new GLTFLoader(); GLTF.setMeshoptDecoder(MeshoptDecoder); GLTF.setCrossOrigin('anonymous');
+function loadModel(L, site) {
+  const e = L.model; L.asked = true;
+  const done = gl => { const s = gl.scene, box = new THREE.Box3().setFromObject(s, true), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+    const k = e.scale || (e.span ? e.span / Math.max(size.x, size.z, 1e-6) : e.height ? e.height / Math.max(size.y, 1e-6) : 1), inner = new THREE.Group();
+    s.position.set(-c.x, -box.min.y, -c.z); inner.add(s); inner.scale.set(k, k * (e.stretchY || 1), k); inner.rotation.y = (e.heading || 0) * D2R;
+    if (e.offset) inner.position.set(e.offset[0], 0, -e.offset[1]);   /* metres east, north: lines its footprint up with the satellite picture */
+    L.group.add(inner);
+    s.traverse(o => { if (o.isMesh && o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { m.fog = true; if (m.map) m.map.anisotropy = 4; }); } });
+    afterGround(s); L.foot = Math.hypot(size.x, size.z) * k / 2; L.ready = true; L.seated = false;
+    for (const id of e.replaces || []) site._layers.forEach(M => { if (M.monument && M.id === id) M.replaced = true; });
+    console.log('[moon-racer] structure: ' + e.id + ' (' + (e.triangles || '?') + ' triangles, ' + Math.round(size.x * k) + ' × ' + Math.round(size.z * k) + ' × ' + Math.round(size.y * k) + ' m)'); };
+  GLTF.load(e.file, done, undefined, () => GLTF.load(LIVE + e.file, done, undefined, () => console.log('[moon-racer] could not load ' + e.file)));
+}
+/* The ground is drawn in the transparent pass (its soft edges), writing no depth. Anything standing on it must be drawn
+   after it, or the ground paints over its foot: so structures and monuments join that pass at renderOrder 1, still
+   writing depth among themselves (fully opaque; the flag only moves them in the queue). */
+function afterGround(root) { root.traverse(o => { if (o.isMesh) { o.renderOrder = 1; (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m && m.opacity >= 1 && !m.transparent) { m.transparent = true; m.depthWrite = true; } }); } }); }
+function seatModel(site, L) {
+  const e = L.model, o = e.offset || [0, 0], lat = e.lat + o[1] / M_LAT, lon = e.lon + o[0] / (M_LON * Math.cos(e.lat * D2R));
+  let h = e.seat === 'centre' ? groundAt(site, lat, lon) : groundMin(site, lat, lon, L.foot * .8);
+  if (h === null) { if (site._layers.some(G => G.g && G.g.height && !G.H)) return; h = site.elev || 0; }   /* off every scan: on the site's level */
+  L.group.position.y = h - (site.elev || 0) + (e.lift || 0); L.seated = true;
+}
+/* the primitive monuments of a site stand on one level: the lowest scanned ground within 150 m of the site's middle */
+function siteDatum(site) { const h = groundMin(site, ...aim(site), 150); return h === null ? null : h - (site.elev || 0); }
+function creditLine() {
+  const shown = []; for (const site of SITES) if (site._layers && site._d < 80000) for (const L of site._layers) if (L.model && L.ready && L.group.visible) shown.push(L.model);
+  const key = shown.map(e => e.id).join(); if (key === OUT.creditKey || !OUT.credit) return; OUT.creditKey = key;
+  OUT.credit.textContent = GROUND_CREDIT + (shown.length ? ' · 3D (Sketchfab): ' + shown.map(e => '“' + e.credit.title + '” by ' + e.credit.author + ' (' + e.credit.licence + ')').join(', ') : '');
+}
+function stepGlobe() {
+  const G = OUT.ground; let elev = 0, best = 1e12;
+  /* the Blue Marble, slid so the right place is under her */
+  if (GLOBE.bm && GLOBE.bm.map) { const S = GLOBE.bmSize, rx = S / (M_LON * Math.cos(HELM.lat * D2R)) / 360, ry = S / M_LAT / 180;
+    GLOBE.bm.map.repeat.set(rx, ry); GLOBE.bm.map.offset.set((HELM.lon + 180) / 360 - rx / 2, (HELM.lat + 90) / 180 - ry / 2); }
+  for (const site of SITES) {
+    const d = gcDist(HELM.lat, HELM.lon, site.lat, site.lon); site._d = d;
+    if (d < 250000) { const k = Math.max(0, Math.min(1, (250000 - d) / 150000)); if (d < best) { best = d; elev = (site.elev || 0) * k; } }
+    const near = d < 700000;
+    if (!near && site._layers) { for (const L of site._layers) { if (L.mesh) L.mesh.visible = false; if (L.monument) L.monument.visible = false; if (L.group) L.group.visible = false; } continue; }
+    if (!near) continue;
+    const Ls = siteLayers(site);
+    if (site._seatAgain) { site._seatAgain = false; const dt_ = siteDatum(site); if (dt_ !== null) site._datum = dt_; Ls.forEach(L => { if (L.model) L.seated = false; }); }
+    for (const L of Ls) { const [x, z] = localXZ(L.lat, L.lon);
+      if (L.mesh) { L.mesh.position.set(x, L.y, z); L.mesh.visible = true; L.m.opacity = L.m.userData.ready ? Math.min(1, L.m.opacity + .02) : 0; }
+      if (L.monument) { L.monument.position.set(x, L.y0 + (site._datum || 0), z); L.monument.visible = d < 80000 && !L.replaced; }
+      if (L.model) { if (!L.asked && d < 60000) loadModel(L, site); if (L.ready && !L.seated) seatModel(site, L);
+        L.group.position.x = x; L.group.position.z = z; L.group.visible = L.ready && d < 80000; } }
+  }
+  GLOBE.elev = elev; G.position.y = elev - HELM.h; G.rotation.y = HELM.psi;
+  orderTerrain(); creditLine();
+}
+
+
+/* ==== the world outside: as the cockpit's buildOutside, without her nose or the cloud decks (she circles below them) */
+function buildOutside() {
+  scene.fog = new THREE.Fog(0xb9cde0, 3000, 26000); scene.add(OUT.ground);
+  buildSkyDome();
+  { const c = canvasTex(256, 256, (x, w, h) => { const g = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); g.addColorStop(0, 'rgba(255,250,235,1)'); g.addColorStop(.12, 'rgba(255,240,205,.9)'); g.addColorStop(.4, 'rgba(255,220,170,.18)'); g.addColorStop(1, 'rgba(255,210,160,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
+    const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: c, color: new THREE.Color(2.2, 2.1, 1.9), fog: false, depthWrite: false, transparent: true, toneMapped: false })); sun.scale.set(5200, 5200, 1); scene.add(sun); OUT.sun = sun; }
+  const sunL = new THREE.DirectionalLight(0xfff1dc, 1.0); scene.add(sunL); OUT.sunL = sunL;
+  scene.add(new THREE.HemisphereLight(0xcfe0f2, 0x3a4a5a, .3));
+  buildGlobe();
+  const cr = document.createElement('div'); cr.textContent = GROUND_CREDIT; OUT.credit = cr;
+  cr.style.cssText = 'position:fixed;left:12px;bottom:4px;font:9px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;color:rgba(242,239,230,.45);pointer-events:none;z-index:3'; document.body.appendChild(cr);
+}
+
+/* ==== THE GALLERY (30 Nov). Her frame: forward is −z, starboard +x, the deck at y 0. The glass is a long curved shell,
+   an arc of a cylinder along her length (radius GR about an axis at GX, GY), from well below the deck round the starboard
+   side to over the head; the deck is steel inboard and glass outboard (the glass floor), so you look out and straight
+   down. A bench along the inboard wall, a brass rail where the floor meets the shell. */
+const GR = 7, GX = -1, GY = 1.5, GL = 12, DECK_X0 = -6, GLASS_X0 = -.4;
+const shellX = y => GX + Math.sqrt(Math.max(0, GR * GR - (y - GY) ** 2));     // where the glass is, at a height
+const M = {
+  steel: new THREE.MeshStandardMaterial({ color: 0x3a414b, roughness: .4, metalness: .8 }),
+  dark: new THREE.MeshStandardMaterial({ color: 0x14181e, roughness: .5, metalness: .6 }),
+  deck: new THREE.MeshStandardMaterial({ color: 0x23272d, roughness: .35, metalness: .7 }),
+  brass: new THREE.MeshStandardMaterial({ color: 0xc9a24a, roughness: .28, metalness: .95 }),
+  leather: new THREE.MeshStandardMaterial({ color: 0x4a1f17, roughness: .55 }),
+  /* the glass: a faint tint only, unlit, so it never washes the view out (a lit glass caught the room's light and went milky) */
+  glass: new THREE.MeshBasicMaterial({ color: 0x8fb8d6, transparent: true, opacity: .05, depthWrite: false, side: THREE.DoubleSide }),
+  floorGlass: new THREE.MeshBasicMaterial({ color: 0x8fb8d6, transparent: true, opacity: .08, depthWrite: false, side: THREE.DoubleSide }),
+};
+const HIT = []; function hittable(obj, ref) { obj.traverse(o => { if (o.isMesh) { o.userData.ref = ref; HIT.push(o); } }); }
+const gallery = new THREE.Group(); scene.add(gallery);
+function buildGallery() {
+  const g = gallery, ex = shellX(0) - .02;
+  /* the glass shell: θ from 10° (under the keel) to 150° (over the head), along z */
+  const sg = new THREE.CylinderGeometry(GR, GR, GL, 72, 1, true, 10 * D2R_, 140 * D2R_); sg.rotateX(Math.PI / 2);
+  const shell = new THREE.Mesh(sg, M.glass); shell.position.set(GX, GY, 0); shell.renderOrder = 5; g.add(shell);
+  /* its frames: ribs across, every three metres, and a keel rib along the bottom */
+  for (const z of [-6, -3, 0, 3, 6]) { const r = new THREE.Mesh(new THREE.TorusGeometry(GR, .07, 6, 72, 140 * D2R_), M.steel);
+    r.rotation.z = -80 * D2R_; r.position.set(GX, GY, z); g.add(r); }
+  for (const th of [10, 45, 80, 115, 150]) { const a = th * D2R_, b = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, GL, 8), M.steel); b.rotation.x = Math.PI / 2;
+    b.position.set(GX + GR * Math.sin(a), GY - GR * Math.cos(a), 0); g.add(b); }
+  /* the deck: steel inboard, glass outboard to the shell, framed in brass */
+  const st = new THREE.Mesh(new THREE.BoxGeometry(GLASS_X0 - DECK_X0, .1, GL), M.deck); st.position.set((DECK_X0 + GLASS_X0) / 2, -.05, 0); g.add(st);
+  const fg = new THREE.Mesh(new THREE.PlaneGeometry(ex - GLASS_X0, GL), M.floorGlass); fg.rotation.x = -Math.PI / 2; fg.position.set((GLASS_X0 + ex) / 2, 0, 0); fg.renderOrder = 6; g.add(fg);
+  for (const z of [-4, -2, 0, 2, 4]) { const bar = new THREE.Mesh(new THREE.BoxGeometry(ex - GLASS_X0, .04, .05), M.steel); bar.position.set((GLASS_X0 + ex) / 2, -.02, z); g.add(bar); }
+  { const edge = new THREE.Mesh(new THREE.BoxGeometry(.08, .03, GL), M.brass); edge.position.set(GLASS_X0, .015, 0); g.add(edge);
+    const lit = new THREE.Mesh(new THREE.BoxGeometry(.03, .02, GL - .4), glowMat(0x35e6ff, 1.2)); lit.position.set(GLASS_X0 - .1, .012, 0); g.add(lit); }
+  /* the ceiling, with warm strips, and the end bulkheads (steel, cut to the shell) */
+  const cy = 3.6, cx1 = shellX(cy);
+  const ce = new THREE.Mesh(new THREE.BoxGeometry(cx1 - DECK_X0, .1, GL), M.dark); ce.position.set((DECK_X0 + cx1) / 2, cy + .05, 0); g.add(ce);
+  for (const x of [-4.5, -2.5]) { const s = new THREE.Mesh(new THREE.BoxGeometry(.08, .03, GL - 1), glowMat(0xffe2b8, 1.1)); s.position.set(x, cy - .02, 0); g.add(s); }
+  const endShape = new THREE.Shape(); endShape.moveTo(DECK_X0, -.1); endShape.lineTo(GX + GR * Math.sin(10 * D2R_), GY - GR * Math.cos(10 * D2R_));
+  for (let th = 10; th <= 150; th += 5) { const a = th * D2R_; endShape.lineTo(GX + GR * Math.sin(a), GY - GR * Math.cos(a)); }
+  endShape.lineTo(cx1, cy + .1); endShape.lineTo(DECK_X0, cy + .1); endShape.lineTo(DECK_X0, -.1);
+  for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.ShapeGeometry(endShape, 24), new THREE.MeshStandardMaterial({ color: 0x2c333c, roughness: .45, metalness: .7, side: THREE.DoubleSide }));
+    e.position.z = s * GL / 2; g.add(e); }
+  /* under the deck between the shell's foot and the steel: a dark keel well, so nothing floats */
+  /* the inboard wall: oak-panelled to the waist, the doorway up to the briefing room, a brass plate */
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(GL, cy), M.steel); wall.rotation.y = Math.PI / 2; wall.position.set(DECK_X0, cy / 2, 0); g.add(wall);
+  const oak = new THREE.Mesh(new THREE.BoxGeometry(.06, .95, GL), new THREE.MeshStandardMaterial({ color: 0x5a3a20, roughness: .45 })); oak.position.set(DECK_X0 + .03, .475, 0); g.add(oak);
+  const door = new THREE.Group(); door.position.set(DECK_X0 + .04, 0, -4.4); door.rotation.y = Math.PI / 2; g.add(door);
+  { const glow = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 2.3), glowMat(0xffc98a, 1.0)); glow.position.y = 1.15; door.add(glow);
+    const fr = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.5, .05), M.brass); fr.position.set(0, 1.2, -.03); door.add(fr);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.6, .4), new THREE.MeshBasicMaterial({ map: canvasTex(512, 128, (x, w, h) => { x.fillStyle = '#0b0e13'; x.fillRect(0, 0, w, h); x.strokeStyle = '#d4af50'; x.lineWidth = 4; x.strokeRect(4, 4, w - 8, h - 8);
+      x.fillStyle = '#ffd070'; x.font = 'bold 38px Menlo, monospace'; x.textAlign = 'center'; x.fillText('↑ THE BRIEFING ROOM', w / 2, 60); x.fillStyle = '#9fb3c2'; x.font = '22px Menlo, monospace'; x.fillText('UP THE STAIR · THE LOUNGE', w / 2, 98); }), toneMapped: false }));
+    sign.position.set(0, 2.65, .01); door.add(sign); hittable(door, { kind: 'briefing' }); }
+  { const pl = new THREE.Mesh(new THREE.PlaneGeometry(2.4, .6), new THREE.MeshBasicMaterial({ map: canvasTex(768, 192, (x, w, h) => { x.fillStyle = '#16120c'; x.fillRect(0, 0, w, h); x.strokeStyle = '#d4af50'; x.lineWidth = 5; x.strokeRect(6, 6, w - 12, h - 12);
+      x.fillStyle = '#d4af50'; x.font = 'bold 44px Menlo, monospace'; x.textAlign = 'center'; x.fillText('THE OBSERVATION DECK', w / 2, 86); x.fillStyle = '#9fb3c2'; x.font = '24px Menlo, monospace'; x.fillText('AMENTI STUDIOS AIRSHIP · UNDER THE KEEL', w / 2, 136); }), toneMapped: false }));
+    pl.rotation.y = Math.PI / 2; pl.position.set(DECK_X0 + .05, 2.2, 1.5); g.add(pl); }
+  /* the bench: long, leather, facing out */
+  { const b = new THREE.Group(); b.position.set(DECK_X0 + .9, 0, 1.5); g.add(b);
+    const seat = new THREE.Mesh(RB(.75, .14, 6, .05), M.leather); seat.position.y = .44; b.add(seat);
+    const back = new THREE.Mesh(RB(.14, .55, 6, .05), M.leather); back.position.set(-.38, .78, 0); back.rotation.z = .12; b.add(back);
+    for (const z of [-2.6, 0, 2.6]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(.6, .38, .06), M.brass); leg.position.set(0, .19, z); b.add(leg); } }
+  /* the rail: where the glass floor meets the shell, brass on stanchions */
+  { const rx = ex - .35, rail = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, GL - .4, 10), M.brass); rail.rotation.x = Math.PI / 2; rail.position.set(rx, 1.02, 0); g.add(rail);
+    for (let z = -5.5; z <= 5.51; z += 1.1) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, 1.02, 8), M.brass); p.position.set(rx, .51, z); g.add(p); } }
+  /* the light in here: dim and warm, so the view outside holds the eye */
+  g.add(new THREE.HemisphereLight(0xfff1dc, 0x1a1410, .4));
+  for (const z of [-3.5, 3.5]) { const l = new THREE.PointLight(0xffd6a0, 5, 9, 1.6); l.position.set(-4, 3.1, z); g.add(l); }
+}
+
+/* ==== THE CLOUDS (30 Nov): fair-weather cumulus drifting on the wind past her and over the site, most of them below
+   her (between 500 and 1,200 m above the ground; she circles at 1,500), a few thin ones above. Each is a soft billboard
+   held at a place on the ground (metres east and south of the site's middle), so as she circles they slide by and the
+   wind carries them on, out of a 20 km square and back in at the other side. Lit by the painted sky: the side toward
+   the sun warm, the rest a little blue-grey. CLOUD_N and the sizes are the knobs, for the 2014 iMac. */
+const CLOUD_N = 70, CLOUD_BOX = 10000, WIND = new THREE.Vector2(6.5, 2.0);     /* metres a second, east and south */
+const CLOUDS = [];
+function cloudTex(seed) {
+  let r = seed * 9301 + 49297; const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+  return canvasTex(256, 160, (x, w, h) => { x.clearRect(0, 0, w, h);
+    for (let i = 0; i < 26; i++) { const cx = w * (.18 + rnd() * .64), cy = h * (.42 + rnd() * .3) - Math.abs(cx - w / 2) * .12, rr = 18 + rnd() * 42;
+      const g = x.createRadialGradient(cx, cy - rr * .25, 0, cx, cy, rr); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(.55, 'rgba(244,247,252,.55)'); g.addColorStop(1, 'rgba(235,240,248,0)');
+      x.fillStyle = g; x.fillRect(cx - rr, cy - rr, rr * 2, rr * 2); }
+    const sh = x.createLinearGradient(0, h * .45, 0, h); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(70,84,104,.55)');   // flat grey bases
+    x.globalCompositeOperation = 'source-atop'; x.fillStyle = sh; x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'source-over'; });
+}
+function buildClouds() {
+  const tex = [0, 1, 2, 3].map(cloudTex);
+  for (let i = 0; i < CLOUD_N; i++) {
+    const high = i % 9 === 0, m = new THREE.SpriteMaterial({ map: tex[i % 4], transparent: true, depthWrite: false, fog: true, opacity: high ? .35 : .55 + Math.random() * .35, color: 0xffffff });
+    const sp = new THREE.Sprite(m), w = high ? 2600 + Math.random() * 2000 : 500 + Math.random() * 1100; sp.scale.set(w, w * .62, 1); OUT.ground.add(sp);
+    CLOUDS.push({ sp, m, e: (Math.random() * 2 - 1) * CLOUD_BOX, s: (Math.random() * 2 - 1) * CLOUD_BOX, y: high ? 2600 + Math.random() * 500 : 500 + Math.random() * 700 });
+  }
+}
+const CLOUD_SUNNY = new THREE.Color(1.0, .95, .86), CLOUD_SHADE = new THREE.Color(.78, .84, .94);
+function stepClouds(dt) {
+  const T = HELM.target; if (!T) return; const [la, lo] = aim(T);
+  const shipE = (HELM.lon - lo) * M_LON * Math.cos(la * D2R), shipS = -(HELM.lat - la) * M_LAT, base = T._datum || 0;
+  const sunA = SKYP.az * D2R, sun = new THREE.Vector2(Math.sin(sunA), -Math.cos(sunA));
+  for (const c of CLOUDS) {
+    c.e += WIND.x * dt; c.s += WIND.y * dt;
+    if (c.e > CLOUD_BOX) c.e -= 2 * CLOUD_BOX; if (c.e < -CLOUD_BOX) c.e += 2 * CLOUD_BOX; if (c.s > CLOUD_BOX) c.s -= 2 * CLOUD_BOX; if (c.s < -CLOUD_BOX) c.s += 2 * CLOUD_BOX;
+    const x = c.e - shipE, z = c.s - shipS; c.sp.position.set(x, base + c.y, z);
+    /* the face toward her: lit if the sun is behind her looking at it, in its own shade if she looks into the sun */
+    const k = .5 + .5 * (sun.x * -x + sun.y * -z) / Math.max(1, Math.hypot(x, z));
+    c.m.color.copy(CLOUD_SHADE).lerp(CLOUD_SUNNY, k);
+  }
+}
+
+/* ==== where she is: circling the site, four kilometres out, fifteen hundred metres up, the site to starboard.
+   β is her bearing from the site; she moves clockwise round it, heading β + 90°, so the site is always on her right. */
+const ORBIT_R = 4000, ORBIT_V = 45;
+function placeAt(site) {
+  HELM.target = site; HELM.beta = Math.random() * Math.PI * 2; stepOrbit(0); setWhere();
+  try { localStorage.setItem('moonracer.at', site.id); } catch (e) {}
+  console.log('[moon-racer] observation deck over ' + site.id);
+}
+function stepOrbit(dt) {
+  const T = HELM.target; if (!T) return; const [la, lo] = aim(T);
+  HELM.beta += ORBIT_V / ORBIT_R * dt;
+  HELM.lat = la + ORBIT_R * Math.cos(HELM.beta) / M_LAT; HELM.lon = lo + ORBIT_R * Math.sin(HELM.beta) / (M_LON * Math.cos(la * D2R));
+  HELM.psi = HELM.beta + Math.PI / 2; HELM.h = (T.elev || 0) + 1500;
+}
+
+/* ==== looking: the gallery, or down through the glass floor */
+const cam = { pos: new THREE.Vector3(-2.6, 1.62, .4), look: new THREE.Vector3(6, -1.6, .4), yaw: 0, pitch: 0, mode: 'gallery' };
+const VIEWS = { gallery: { pos: [-2.6, 1.62, .4], look: [6, -1.6, .4] }, floor: { pos: [1.6, 1.62, .2], look: [3.6, -6, .25] } };
+function goView(id) { const v = VIEWS[id]; cam.mode = id; cam.pos.set(...v.pos); cam.look.set(...v.look); cam.yaw = cam.pitch = 0; refreshBar(); }
+function stepCam() {
+  camera.position.copy(cam.pos);
+  const d = cam.look.clone().sub(cam.pos), r = d.length(); let yaw = Math.atan2(d.x, d.z), pit = Math.asin(d.y / r);
+  yaw += cam.yaw; pit = Math.max(-1.45, Math.min(1.3, pit + cam.pitch));
+  camera.lookAt(cam.pos.x + Math.sin(yaw) * Math.cos(pit), cam.pos.y + Math.sin(pit), cam.pos.z + Math.cos(yaw) * Math.cos(pit));
+}
+/* ==== the panel: the site below and its structures */
+const panel = document.getElementById('panel'), pTitle = document.getElementById('pTitle'), pSub = document.getElementById('pSub'), pBody = document.getElementById('pBody');
+function closePanel() { panel.classList.remove('on'); }
+function el(tag, attrs = {}, html = '') { const e = document.createElement(tag); Object.assign(e, attrs); if (html) e.innerHTML = html; return e; }
+function btn(label, fn, cls) { const b = el('button', { type: 'button', className: cls || '' }); b.innerHTML = label; b.onclick = fn; return b; }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function openPanel(title, sub) { pBody.innerHTML = ''; pTitle.textContent = title; pSub.textContent = sub; panel.classList.add('on'); }
+function panelSite() {
+  const st = HELM.target; if (!st) return;
+  openPanel(st.glyph + '  ' + st.name, 'BELOW · ' + st.place.toUpperCase() + ' · ' + st.age.toUpperCase());
+  pBody.appendChild(el('p', {}, esc(st.line)));
+  const ms = st._models || [];
+  if (ms.length) { pBody.appendChild(el('h3', {}, 'THE STRUCTURES BELOW'));
+    for (const e of ms) { const c = e.credit; pBody.appendChild(el('p', { style: 'margin:0 0 6px;font-size:10.5px' }, esc(e.name) + (e.era ? ' <span style="color:#9fb3c2">(' + esc(e.era) + ')</span>' : '') +
+      '<br>“<a href="' + c.url + '" target="_blank" rel="noopener" style="color:#d4af50">' + esc(c.title) + '</a>” by ' + esc(c.author) + ' · ' + esc(c.licence) + ' · Sketchfab')); } }
+  const row = el('div', { className: 'row' });
+  row.appendChild(btn('⌖ ANOTHER PLACE', panelPlaces)); row.appendChild(btn('◉ IN THE BRIEFING ROOM', () => { location.href = 'briefing.html?site=' + st.id; }));
+  row.appendChild(btn('✈ THE COCKPIT', () => { location.href = 'cockpit.html?site=' + st.id; })); pBody.appendChild(row);
+  pBody.appendChild(el('p', { style: 'color:#9fb3c2;font-size:10px;margin-top:10px' }, 'The ground: Sentinel-2 cloudless by EOX (Copernicus data 2016), CC BY 4.0; its shape from AWS Terrain Tiles · the Earth: NASA Blue Marble.'));
+}
+function panelPlaces() {
+  openPanel('⌖ ANOTHER PLACE', 'SHE FLIES THERE · THE DECK STAYS OPEN');
+  const list = el('div', { className: 'list' });
+  for (const st of SITES) list.appendChild(btn(st.glyph + '  ' + st.name + '<small>' + esc(st.place) + (st._models ? ' · ' + st._models.length + ' 3D' : '') + '</small>', () => { closePanel(); fly(st); }, st === HELM.target ? 'on' : ''));
+  pBody.appendChild(list);
+}
+const fadeEl = Object.assign(document.createElement('div'), { id: 'fade' }); document.body.appendChild(fadeEl);
+function fly(st) { fadeEl.style.opacity = 1; say('Setting course for ' + st.name.split(' ·')[0] + '…', 3);
+  setTimeout(() => { placeAt(st); goView('gallery'); setTimeout(() => { fadeEl.style.opacity = 0; }, 600); }, 700); }
+
+/* ==== the bar, the hint, keys */
+const bar = document.getElementById('bar');
+function refreshBar() {
+  bar.innerHTML = '';
+  bar.appendChild(btn('◉ THE GALLERY', () => goView('gallery'), cam.mode === 'gallery' ? 'on' : ''));
+  bar.appendChild(btn('⬇ THE GLASS FLOOR', () => goView('floor'), cam.mode === 'floor' ? 'on' : ''));
+  bar.appendChild(btn('ⓘ BELOW', panelSite)); bar.appendChild(btn('⌖ ANOTHER PLACE', panelPlaces));
+  bar.appendChild(btn('↑ BRIEFING ROOM', toBriefing));
+  document.getElementById('hint').innerHTML = 'F THE GLASS FLOOR · I WHAT IS BELOW · ⌖ ANOTHER PLACE · DRAG TO LOOK' + '<br>G GLOW · ESC CLOSE';
+}
+function setWhere() { document.getElementById('where').textContent = 'THE OBSERVATION DECK · ' + (HELM.target ? 'CIRCLING ' + HELM.target.name.split(' ·')[0] : 'AMENTI STUDIOS AIRSHIP'); }
+const sayBox = document.getElementById('say'); let sayT = 0;
+function say(text, secs = 4) { sayBox.textContent = text; sayBox.style.display = text ? 'block' : 'none'; sayT = text ? secs : 0; }
+function toBriefing() { say('Up the stair to the briefing room…', 2); setTimeout(() => { location.href = 'briefing.html'; }, 450); }
+addEventListener('keydown', e => {
+  if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  if (e.key === 'Escape') { if (panel.classList.contains('on')) closePanel(); else goView('gallery'); return; }
+  if (e.key === 'f' || e.key === 'F') { goView('floor'); return; }
+  if (e.key === 'i' || e.key === 'I') { panelSite(); return; }
+  if (e.key === 'g' || e.key === 'G') { glowOn = !glowOn; try { localStorage.setItem('moonracer.glow', glowOn ? 'on' : 'off'); } catch (err) {} }
+});
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let drag = null;
+renderer.domElement.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, yaw: cam.yaw, pitch: cam.pitch, moved: 0 }; renderer.domElement.setPointerCapture(e.pointerId); });
+renderer.domElement.addEventListener('pointermove', e => {
+  if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.moved = Math.max(drag.moved, Math.abs(dx) + Math.abs(dy));
+    cam.yaw = Math.max(-2.2, Math.min(2.2, drag.yaw - dx * .004)); cam.pitch = Math.max(-1, Math.min(1, drag.pitch - dy * .004)); return; }
+  renderer.domElement.classList.toggle('hot', !!pick(e));
+});
+addEventListener('pointerup', e => { if (drag && drag.moved < 5) { const r = pick(e); if (r && r.kind === 'briefing') toBriefing(); } drag = null; });
+function pick(e) { ptr.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(ptr, camera);
+  const h = ray.intersectObjects(HIT, false)[0]; return h && h.distance < 14 ? h.object.userData.ref : null; }
+function size() { renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+addEventListener('resize', size); size();
+
+/* ==== the sites, and where to start */
+async function loadSites() {
+  try { const [j, mj] = await Promise.all([loadJSON('sites.json'), loadJSON('models.json').catch(() => ({ models: [] }))]);
+    SITES.push(...(j.sites || [])); SITES.forEach(s => SITE_BY[s.id] = s);
+    for (const e of mj.models || []) { const s = SITE_BY[e.site]; if (!s) continue; (s._wanted ||= []).push(e); if (e.status === 'ok' && e.file && e.credit) (s._models ||= []).push(e); }
+    const q = new URLSearchParams(location.search); let at = null; try { at = localStorage.getItem('moonracer.at'); } catch (e) {}
+    placeAt(SITE_BY[q.get('site')] || SITE_BY[at] || SITE_BY.giza || SITES[0]);
+  } catch (e) { console.log('[moon-racer] sites.json: ' + e.message); }
+}
+
+/* ==== the loop, and the frame rate for 20 s (for the iMac) */
+const clock = new THREE.Clock(); let frames = 0, t0 = performance.now(), logged = 0;
+function frame() {
+  const dt = Math.min(.05, clock.getDelta());
+  stepOrbit(dt); stepGlobe(); stepSky(dt); stepClouds(dt); stepCam();
+  { const agl = HELM.h - GLOBE.elev; scene.fog.far = 30000 + agl * 9; scene.fog.near = 2500 + agl * 1.6; }
+  if (sayT > 0) { sayT -= dt; if (sayT <= 0) say(''); }
+  if (glowOn) composer.render(); else renderer.render(scene, camera);
+  frames++; const now = performance.now();
+  if (now - t0 > 5000 && logged < 4) { console.log('[moon-racer] observation deck ' + (frames * 1000 / (now - t0)).toFixed(1) + ' fps'); frames = 0; t0 = now; logged++; }
+  requestAnimationFrame(frame);
+}
+buildOutside(); buildGallery(); buildClouds(); goView('gallery'); loadSites(); frame();
+window.__obs = { HELM, cam, goView, camera, OUT, CLOUDS };
+</script></body></html>

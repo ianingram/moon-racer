@@ -929,6 +929,8 @@ for (const s of STATIONS) { const b = document.createElement('button'); b.type =
   b.onclick = () => { say('Down to the engineering bay\u2026'); setTimeout(() => { location.href = 'engineering.html'; }, 400); }; roomsBar.appendChild(b); }
 { const b = document.createElement('button'); b.type = 'button'; b.textContent = '✈ COCKPIT'; b.title = 'Up to the flight deck: the pilot, the co-pilot and the flight engineer';
   b.onclick = () => { say('Up to the flight deck\u2026'); setTimeout(() => { location.href = 'cockpit.html'; }, 400); }; roomsBar.appendChild(b); }
+{ const b = document.createElement('button'); b.type = 'button'; b.textContent = '◎ OBSERVATION DECK'; b.title = 'Down to the glass gallery under the keel: the site below, and the telescopes (30 Nov)';
+  b.onclick = () => { say('Down to the observation deck\u2026'); setTimeout(() => { location.href = 'observation.html'; }, 400); }; roomsBar.appendChild(b); }
 
 const cam = { pos: new THREE.Vector3(13.5, EYE, 0), look: new THREE.Vector3(0, 1.6, 0), at: null, walk: null, yaw: 0, pitch: 0 };
 camera.position.copy(cam.pos); camera.lookAt(cam.look);
