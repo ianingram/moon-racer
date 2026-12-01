@@ -218,7 +218,19 @@ const SAND = canvasTex(512, 512, (x, w, h) => { const img = x.createImageData(w,
     const v = clamp(.78 + (n - .5) * .5 + (r - .5) * .22, 0, 1.2) * 255 / 1.2;
     img.data[k] = v; img.data[k + 1] = v * .97; img.data[k + 2] = clamp(m, 0, 1) * 255; img.data[k + 3] = 255; }
   x.putImageData(img, 0, 0); }, false);
+/* THE CLOUDS' SHADOWS (middle ground): every ground material is told where the deck's clouds stand between it and the
+   sun, from the same drifting noise the deck is cut from, and darkens there. */
+const CSH = { csN: { value: null }, csT: { value: 0 }, csK: { value: 0 }, csOff: { value: new THREE.Vector2() } };
+function shadowed(mat) { const prev = mat.onBeforeCompile, sand = !!mat.userData.sand;
+  mat.onBeforeCompile = (sh, r) => { if (sand) prev(sh, r); Object.assign(sh.uniforms, CSH);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCs;').replace('#include <project_vertex>', '#include <project_vertex>\nvCs = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vCs; uniform sampler2D csN; uniform float csT, csK; uniform vec2 csOff;
+      float csDens(vec2 p){ vec2 d = vec2(csT * 6.5, csT * 2.0); return texture2D(csN, (p + d) / 15000.).r * .58 + texture2D(csN, (p + d * 1.3) / 5200. + .37).g * .30 + texture2D(csN, (p + d * 1.6) / 1300.).b * .12; }`)
+      .replace('#include <opaque_fragment>', 'if (csK > .01) outgoingLight *= 1. - csK * .46 * smoothstep(.535, .62, csDens(vCs.xz + csOff));\n#include <opaque_fragment>'); };
+  mat.customProgramCacheKey = () => 'cs-' + (sand ? 'sand' : 'plain'); return mat; }
 function sandDetail(mat) {
+  mat.userData.sand = true;
   mat.onBeforeCompile = sh => {
     sh.uniforms.sand = { value: SAND }; sh.uniforms.uField = { value: new THREE.Vector3(...((G.mission.ground && G.mission.ground.field) || [64, 150, 0])) }; sh.uniforms.uTint = { value: new THREE.Vector3(...((G.mission.ground && G.mission.ground.tint) || [1, 1, 1])) };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp, vWn;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz; vWn = normalize(mat3(modelMatrix) * objectNormal);');
@@ -263,7 +275,7 @@ function buildGround() {
   const ix = new Uint32Array(seg * seg * 6); let p = 0;
   for (let j = 0; j < seg; j++) for (let i = 0; i < seg; i++) { const k = j * n + i; ix[p++] = k; ix[p++] = k + n; ix[p++] = k + 1; ix[p++] = k + 1; ix[p++] = k + n; ix[p++] = k + n + 1; }
   geo.setIndex(new THREE.BufferAttribute(ix, 1)); geo.computeVertexNormals();
-  const mat = sandDetail(new THREE.MeshLambertMaterial({ color: 0xd8d0c0 }));
+  const mat = shadowed(sandDetail(new THREE.MeshLambertMaterial({ color: 0xd8d0c0 })));
   GROUND.near = new THREE.Mesh(geo, mat); scene.add(GROUND.near);
   /* the rest of the scan out to its edge (about 17 km across), coarser, with a hole where the near ground is */
   const [N, S, W, E] = G.close.bounds, fs = 160, fn = fs + 1, fp = new Float32Array(fn * fn * 3), fu = new Float32Array(fn * fn * 2);
@@ -276,8 +288,8 @@ function buildGround() {
     if (cx > x0 + 120 && cx < x1 - 120 && cz > z0 + 120 && cz < z1 - 120) continue;
     fi.push(k, k + fn, k + 1, k + 1, k + fn, k + fn + 1); }
   const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(fp, 3)); fg.setAttribute('uv', new THREE.BufferAttribute(fu, 2)); fg.setIndex(fi); fg.computeVertexNormals();
-  GROUND.far = new THREE.Mesh(fg, sandDetail(new THREE.MeshLambertMaterial({ color: 0xd8d0c0 }))); scene.add(GROUND.far);
-  const base = new THREE.Mesh(new THREE.PlaneGeometry(90000, 90000), new THREE.MeshLambertMaterial({ color: 0xb8a582 })); base.rotation.x = -Math.PI / 2; { let lo = 1e9; for (let i = 0; i < G.H.a.length; i += 7) lo = Math.min(lo, G.H.a[i]); base.position.y = lo - G.elev - 8; } scene.add(base); GROUND.base = base;
+  GROUND.far = new THREE.Mesh(fg, shadowed(sandDetail(new THREE.MeshLambertMaterial({ color: 0xd8d0c0 })))); scene.add(GROUND.far);
+  const base = new THREE.Mesh(new THREE.PlaneGeometry(90000, 90000), shadowed(new THREE.MeshLambertMaterial({ color: 0xb8a582 }))); base.rotation.x = -Math.PI / 2; { let lo = 1e9; for (let i = 0; i < G.H.a.length; i += 7) lo = Math.min(lo, G.H.a[i]); base.position.y = lo - G.elev - 8; } scene.add(base); GROUND.base = base;
   loadTex(G.close.file, t => { t.anisotropy = 8; for (const m of [mat, GROUND.far.material]) { m.map = t; m.needsUpdate = true; } });
 }
 
@@ -294,7 +306,7 @@ async function buildBackground() {
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const lat = N - (N - S) * j / s, lon = W + (E - W) * i / s, k = j * n + i, [x, z] = toXZ(lat, lon), [u, v] = layerUV(wide, lat, lon); pos.set([x, baseY + 1, z], k * 3); uv.set([u, v], k * 2); }
     for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const k = j * n + i; ix.push(k, k + n, k + 1, k + 1, k + n, k + n + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals();
-    loadTex(wide.file, t => { const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: t, color: tint })); m.frustumCulled = false; scene.add(m); GROUND.wide = m; }); }
+    loadTex(wide.file, t => { const m = new THREE.Mesh(g, shadowed(new THREE.MeshLambertMaterial({ map: t, color: tint }))); m.frustumCulled = false; scene.add(m); GROUND.wide = m; }); }
   if (near) { let H; try { H = await loadHeight(near.height); } catch (e) { console.log('[moon-racer] no near height scan'); return; }
     const [N, S, W, E] = near.bounds, [cN, cS, cW, cE] = G.close.bounds, s = 140, n = s + 1, pos = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2), ix = [], mLat = (cN - cS) * .04, mLon = (cE - cW) * .04;
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const lat = N - (N - S) * j / s, lon = W + (E - W) * i / s, k = j * n + i, [x, z] = toXZ(lat, lon), [u, v] = layerUV(near, lat, lon), edge = i === 0 || j === 0 || i === s || j === s;
@@ -302,7 +314,7 @@ async function buildBackground() {
     for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const lat = N - (N - S) * (j + .5) / s, lon = W + (E - W) * (i + .5) / s, k = j * n + i;
       if (lat < cN - mLat && lat > cS + mLat && lon > cW + mLon && lon < cE - mLon) continue; ix.push(k, k + n, k + 1, k + 1, k + n, k + n + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals();
-    loadTex(near.file, t => { const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: t, color: tint })); m.frustumCulled = false; scene.add(m); GROUND.mid = m; }); }
+    loadTex(near.file, t => { const m = new THREE.Mesh(g, shadowed(new THREE.MeshLambertMaterial({ map: t, color: tint }))); m.frustumCulled = false; scene.add(m); GROUND.mid = m; }); }
 }
 
 /* ==== THE PAINTED SKY of the site (sites.json sky {file, sunAz, sunEl}), the cockpit's dome: the band turned so its
@@ -1764,27 +1776,57 @@ function buildClouds() { const land = canvasTex(256, 256, (x, w, h) => { const i
      sun's side, shaded on the other and underneath; gone into haze with distance. Broken: about four tenths cover. */
   const nz = canvasTex(256, 256, (x, w, h) => { const im = x.createImageData(w, h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const q = (j * w + i) * 4; im.data[q] = 255 * fbm(i / 64, j / 64, 11, 4, 5); im.data[q + 1] = 255 * fbm(i / 32, j / 32, 23, 8, 4); im.data[q + 2] = 255 * fbm(i / 16, j / 16, 31, 16, 3); im.data[q + 3] = 255; } x.putImageData(im, 0, 0); }, false);
   nz.wrapS = nz.wrapT = THREE.RepeatWrapping; nz.minFilter = THREE.LinearMipmapLinearFilter; nz.generateMipmaps = true;
-  const N = 5, y0 = (G.base || 0) + 2750, gap = 44; CLOUD.y0 = y0; CLOUD.y1 = y0 + gap * (N - 1);
-  for (let l = 0; l < N; l++) { const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide,
-      uniforms: { nz: { value: nz }, uT: { value: 0 }, uL: { value: l / (N - 1) }, uFade: { value: 0 }, uSun: { value: new THREE.Vector2(1, 0) }, uSunCol: { value: new THREE.Color(1, .97, .9) }, uFog: { value: new THREE.Color(1, 1, 1) }, uEye: { value: new THREE.Vector3() } },
+  CSH.csN.value = nz;
+  /* two decks: the main one at nine thousand feet, and under it at four thousand a scatter of small fair-weather cloud */
+  const deck = (y0, N, gap, scale, cov, alpha, seed) => { const D = { y0, y1: y0 + gap * (N - 1) }; CLOUD.decks.push(D);
+    for (let l = 0; l < N; l++) { const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      uniforms: { nz: { value: nz }, uT: { value: 0 }, uL: { value: l / (N - 1) }, uFade: { value: 0 }, uSun: { value: new THREE.Vector2(1, 0) }, uSunCol: { value: new THREE.Color(1, .97, .9) }, uFog: { value: new THREE.Color(1, 1, 1) }, uEye: { value: new THREE.Vector3() }, uP: { value: new THREE.Vector4(scale, cov, alpha, seed) } },
       vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;\n#include <logdepthbuf_vertex>\n}',
       fragmentShader: `#include <logdepthbuf_pars_fragment>
-uniform sampler2D nz; uniform float uT, uL, uFade; uniform vec2 uSun; uniform vec3 uSunCol, uFog, uEye; varying vec3 vW;
-        float dens(vec2 p){ vec2 d = vec2(uT * 6.5, uT * 2.0); float a = texture2D(nz, (p + d) / 15000.).r, b = texture2D(nz, (p + d * 1.3) / 5200. + .37).g, c = texture2D(nz, (p + d * 1.6) / 1300.).b; return a * .58 + b * .30 + c * .12; }
+uniform sampler2D nz; uniform float uT, uL, uFade; uniform vec2 uSun; uniform vec3 uSunCol, uFog, uEye; uniform vec4 uP; varying vec3 vW;
+        float dens(vec2 q){ vec2 p = q * uP.x + uP.w; vec2 d = vec2(uT * 6.5, uT * 2.0) * uP.x; float a = texture2D(nz, (p + d) / 15000.).r, b = texture2D(nz, (p + d * 1.3) / 5200. + .37).g, c = texture2D(nz, (p + d * 1.6) / 1300.).b; return a * .58 + b * .30 + c * .12; }
         void main(){
 #include <logdepthbuf_fragment>
- float n = dens(vW.xz), cov = .53 + uL * .085, a = smoothstep(cov, cov + .055, n); if (a < .01) discard;
-          float ns = dens(vW.xz + uSun * 260.), lit = clamp(.5 + (n - ns) * 9. + uL * .5, 0., 1.), deep = smoothstep(cov, cov + .2, n);
+ float n = dens(vW.xz), cov = uP.y + uL * .085, a = smoothstep(cov, cov + .055, n); if (a < .01) discard;
+          float ns = dens(vW.xz + uSun * 260. / uP.x), lit = clamp(.5 + (n - ns) * 9. + uL * .5, 0., 1.), deep = smoothstep(cov, cov + .2, n);
           vec3 col = mix(vec3(.60, .65, .74), uSunCol, lit) * mix(1., .9, deep * (1. - uL));
           float dist = distance(vW, uEye), haze = smoothstep(4000., 26000., dist); col = mix(col, uFog, haze * .85);
-          gl_FragColor = vec4(col, a * (.5 + .4 * uL) * uFade * (1. - smoothstep(22000., 30000., dist))); }` });
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(64000, 64000), mat); m.rotation.x = -Math.PI / 2; m.position.y = y0 + gap * l; m.renderOrder = 5 + l; m.visible = false; m.frustumCulled = false; scene.add(m); CLOUDS.push(m); }
+          gl_FragColor = vec4(col, a * (.5 + .4 * uL) * uP.z * uFade * (1. - smoothstep(22000., 30000., dist))); }` });
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(64000, 64000), mat); m.rotation.x = -Math.PI / 2; m.position.y = y0 + gap * l; m.renderOrder = 5 + CLOUDS.length; m.visible = false; m.frustumCulled = false; scene.add(m); CLOUDS.push(m); } };
+  CLOUD.decks = []; deck((G.base || 0) + 1200, 3, 30, 2.6, .60, .85, 4100); deck((G.base || 0) + 2750, 5, 44, 1, .53, 1, 0); CLOUD.top = (G.base || 0) + 2750;
   CLOUD.wash = Object.assign(document.createElement('div'), { style: 'position:fixed;inset:0;background:#eef2f6;opacity:0;pointer-events:none;z-index:3' }); document.body.appendChild(CLOUD.wash); }
 const CLOUD = {};
+/* THE AIRSHIP (middle ground): the Amenti Studios airship as she is drawn in plans/airship-drum-side-view — the
+   envelope, the flared drum of four decks under it, four fins, four vortex cores on her flanks — holding a slow
+   orbit of the site at twenty-one thousand feet, where the drop ship left her. */
+let AIRSHIP = null;
+function buildAirship() {
+  const g = new THREE.Group(), skin = new THREE.MeshStandardMaterial({ color: 0xdfe3e8, metalness: .35, roughness: .5 }), dark = new THREE.MeshStandardMaterial({ color: 0x3a4250, metalness: .6, roughness: .45 }), gold = new THREE.MeshStandardMaterial({ color: 0xd4af50, metalness: .85, roughness: .3 });
+  const P0 = [[-340, 0], [-326, 9], [-305, 21], [-270, 35], [-225, 48], [-170, 57], [-100, 62], [-20, 62.5], [40, 61], [70, 58], [92, 46], [106, 27], [112, 0]];
+  const env = new THREE.Mesh(new THREE.LatheGeometry(new THREE.SplineCurve(P0.map(([z, r]) => new THREE.Vector2(r, -z))).getPoints(60).map(p => new THREE.Vector2(Math.max(0, p.x), p.y)), 40), skin); env.rotation.x = Math.PI / 2; env.scale.set(1, 1, .75); g.add(env);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(62.9, 62.9, 3, 40, 1, true), gold); band.rotation.x = Math.PI / 2; band.scale.set(1, .75 * .04, 60); band.visible = false; g.add(band);
+  for (const a of [0, 1, 2, 3]) { const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(50, 22); sh.lineTo(74, 22); sh.lineTo(68, 0); const f = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 2, bevelEnabled: false }), dark);
+    const h = new THREE.Group(); h.rotation.z = a * Math.PI / 2; f.rotation.y = -Math.PI / 2; f.position.set(1, a % 2 ? 54 : 43, 34); h.add(f); g.add(h); }
+  const drum = [], RD = h => { const u = h / 38; return 30 + 12 * u + 16 * u * u * u; }; for (let h = 0; h <= 38; h += 2) drum.push(new THREE.Vector2(RD(h), h));
+  const dm = new THREE.Mesh(new THREE.LatheGeometry(drum, 40), new THREE.MeshStandardMaterial({ color: 0xc9ced6, metalness: .5, roughness: .4, side: THREE.DoubleSide })); dm.scale.set(1, 1, 1.2); dm.position.set(0, -62.5 * .75 + 3 - 38, -115); g.add(dm);
+  const keel = new THREE.Mesh(new THREE.CircleGeometry(30, 40), dark); keel.rotation.x = Math.PI / 2; keel.scale.set(1, 1.2, 1); keel.position.copy(dm.position); g.add(keel);
+  for (const [k, y] of [[0, 19], [1, 28]]) { const w = new THREE.Mesh(new THREE.TorusGeometry(RD(y) + .3, .9, 6, 48), glowMat(0xffe2a0, 1.1)); w.rotation.x = Math.PI / 2; w.scale.set(1, 1.2, 1); w.position.set(0, dm.position.y + y, -115); g.add(w); }
+  const bay = new THREE.Mesh(new THREE.TorusGeometry(12.6, .8, 6, 40), glowMat(0x7fe6ff, 1.5)); bay.rotation.x = Math.PI / 2; bay.position.set(0, dm.position.y - .3, -115); g.add(bay);
+  g.userData.cores = []; for (const sx of [-1, 1]) for (const z of [-262, 40]) { const c = new THREE.Group(); c.position.set(sx * (62 * (z < -200 ? .62 : 1) + 13), -8, z); g.add(c);
+    c.add(new THREE.Mesh(new THREE.TorusGeometry(11.5, 1.4, 8, 32), gold)); c.add(new THREE.Mesh(new THREE.TorusGeometry(9.6, 1.1, 8, 32), dark));
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(8.6, 28), new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.5, 1.9), transparent: true, opacity: .75, side: THREE.DoubleSide, toneMapped: false })); c.add(disc);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 14, 6), dark); arm.rotation.z = Math.PI / 2; arm.position.x = -sx * 7; c.add(arm); g.userData.cores.push(c); }
+  g.traverse(o => { if (o.isMesh) o.frustumCulled = false; }); scene.add(g); AIRSHIP = g;
+}
+function stepAirship() { if (!AIRSHIP) return; const [dx, dz] = EN(G.mission.dz), [ax, az] = EN(G.mission.approach), R = 3400, a0 = Math.atan2(az - dz, ax - dx) + .5, a = a0 + T.clock * 32 / R;
+  AIRSHIP.visible = T.state !== 'inside'; AIRSHIP.position.set(dx + Math.cos(a) * R, (G.base || 0) + 6480, dz + Math.sin(a) * R); AIRSHIP.rotation.y = -a + Math.PI; }
 function stepClouds(h) { if (!CLOUDS.length) return; const k = clamp((h - 400) / 1200, 0, 1), on = k > .01 && T.state !== 'inside', sd = sunDir(), cy = camera.position.y;
   for (const c of CLOUDS) { c.visible = on; const u = c.material.uniforms; u.uFade.value = k; u.uT.value = T.clock; u.uSun.value.set(sd.x, sd.z).normalize(); u.uFog.value.copy(scene.fog.color); u.uEye.value.copy(camera.position); c.position.x = camera.position.x; c.position.z = camera.position.z; }
   /* through the deck: the world goes white for a moment */
-  const d = cy > CLOUD.y1 ? cy - CLOUD.y1 : cy < CLOUD.y0 ? CLOUD.y0 - cy : 0; CLOUD.wash.style.opacity = on ? (.7 * clamp(1 - d / 120, 0, 1)).toFixed(2) : 0; }
+  let w = 0; for (const D of CLOUD.decks) { const d = cy > D.y1 ? cy - D.y1 : cy < D.y0 ? D.y0 - cy : 0; w = Math.max(w, (D.y0 < CLOUD.top ? .35 : .7) * clamp(1 - d / 110, 0, 1)); } CLOUD.wash.style.opacity = on ? w.toFixed(2) : 0;
+  /* the shadows the main deck throws: where the cloud stands between the ground and the sun */
+  { const sl = sunDir(true), reach = (CLOUD.top - (G.base || 0)) / Math.max(.25, sl.y); CSH.csT.value = T.clock; CSH.csK.value = T.state === 'inside' ? 0 : 1; CSH.csOff.value.set(sl.x * reach, sl.z * reach); }
+  stepAirship(); }
 /* ==== the board: speed along its heading, a hover over the sand, a hop, the monuments as walls, the zone's edge */
 function stepRide(dt) {
   const thr = (K.f ? 1 : 0) - (K.b ? 1 : 0), turn = (K.tr || K.sr ? 1 : 0) - (K.tl || K.sl ? 1 : 0), vmax = K.boost ? 34 : 20;
@@ -2033,7 +2075,7 @@ async function boot() {
   { let pk = q.get('craft'), sd = q.get('side'); try { const h = JSON.parse(localStorage.getItem('moonracer.hangar') || '{}'); pk ||= ['king', 'queen', 'rook', 'bishop', 'knight'][h.at || 0]; sd ||= h.side; } catch (e) {}
     G.craft = ['king', 'queen', 'rook', 'bishop', 'knight'].includes(pk) ? pk : 'king'; G.side = sd === 'b' ? 'b' : 'w'; }
   buildVortex(); DS = buildCraftShip(G.craft, G.side); BOARD = buildBoard();
-  { const [bx, bz] = EN(G.mission.dz); G.base = groundY(bx, bz); buildClouds(); }
+  { const [bx, bz] = EN(G.mission.dz); G.base = groundY(bx, bz); buildClouds(); buildAirship(); }
   { const pe = (mj.models || []).find(e => e.id === 'crew-pilot' && e.status === 'ok' && e.file); if (pe) loadPilot(pe); } DS.g.add(BOARD.g); BOARD.g.position.copy(DS.clamp); BOARD.g.rotation.set(0, 0, 0);
   document.getElementById('where').textContent = G.mission.title;
   const bar = document.getElementById('bar'); bar.appendChild(btn('◇ THE MISSION (O)', () => document.getElementById('mission').classList.toggle('on')));
@@ -2064,5 +2106,5 @@ function simulate(dt) {
   }
 }
 boot().catch(e => console.log('[moon-racer] ' + e.message));
-window.__gm = { RIG, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get DS() { return DS; } };
+window.__gm = { RIG, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
 </script></body></html>
