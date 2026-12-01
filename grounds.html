@@ -1243,29 +1243,37 @@ function aimBone(b, child, dir) {
 }
 function turnBone(b, axisW, ang) { _q.setFromAxisAngle(axisW, ang); b.getWorldQuaternion(_q2); _q2.premultiply(_q); b.parent.getWorldQuaternion(_q).invert(); b.quaternion.copy(_q.multiply(_q2)); b.updateMatrixWorld(true); }
 function poseRig(crouch, lean, t) {
+  /* THE STANCE (1 Dec): a rider's, not a mannequin's. Knees well bent and a little apart, hips low and back over the
+     heels, the body folded forward from the hips and turned to look down the board; the lead arm low out over the nose,
+     the back arm bent and trailing; the head on a turned neck, eyes where she is going. A turn puts her weight on the
+     edge (the whole body leans, the hips move across), speed folds her lower, and she breathes. */
   const R = RIG, G0 = BOARD.g; for (const b of R.bones) b.quaternion.copy(b.userData.rest);
-  R.holder.position.set(.02 + crouch * .03, .06 - R.hipRest * (.08 + crouch * .17), 0); G0.updateMatrixWorld(true);
+  const br = Math.sin(t * 1.6) * .006, low = .17 + crouch * .2;
+  R.holder.position.set(.05 + crouch * .04 - lean * .07, .06 - R.hipRest * low + br, 0); G0.updateMatrixWorld(true);
   const bq = G0.getWorldQuaternion(new THREE.Quaternion()), W = v => v.clone().applyQuaternion(bq), toW = v => G0.localToWorld(v.clone());
   const zAx = W(new THREE.Vector3(0, 0, 1)), yAx = W(new THREE.Vector3(0, 1, 0)), xAx = W(new THREE.Vector3(1, 0, 0));
-  /* the body: leant forward over the toe edge, a little into the turn */
-  const n = R.spine.length || 1, bend = .16 + crouch * .3; for (const b of R.spine) { turnBone(b, zAx, bend / n); turnBone(b, xAx, lean * .1 / n); }
-  /* legs: knee solved toward the rider's front (−x), ankle on its plate */
-  const ft = new THREE.Vector3(), hipW = new THREE.Vector3(), kn = new THREE.Vector3(), FW = W(new THREE.Vector3(-1, 0, 0));
+  /* the body: folded forward over the toe edge and into the turn, the shoulders opened toward the nose */
+  const n = R.spine.length || 1, bend = .3 + crouch * .34 + lean * .16, twist = -.42 - crouch * .1;
+  for (const b of R.spine) { turnBone(b, zAx, bend / n); turnBone(b, yAx, twist / n); turnBone(b, xAx, lean * .06 / n); }
+  /* legs: ankles on their plates, knees forward over the toes and a little out along the board */
+  const ft = new THREE.Vector3(), hipW = new THREE.Vector3(), kn = new THREE.Vector3();
   for (const L of R.legs) {
-    const z = L.side > 0 ? .29 : -.29; ft.copy(toW(new THREE.Vector3(-.01, .06 + R.ankRest, z)));
-    L.top.getWorldPosition(hipW); const a = L.top.getWorldPosition(new THREE.Vector3()).distanceTo(L.knee.getWorldPosition(new THREE.Vector3())), bl = L.knee.getWorldPosition(new THREE.Vector3()).distanceTo(L.ank.getWorldPosition(new THREE.Vector3()));
+    const sd = L.side > 0 ? 1 : -1, z = sd * .29; ft.copy(toW(new THREE.Vector3(-.01, .06 + R.ankRest, z)));
+    L.top.getWorldPosition(hipW); const a = hipW.distanceTo(L.knee.getWorldPosition(new THREE.Vector3())), bl = L.knee.getWorldPosition(new THREE.Vector3()).distanceTo(L.ank.getWorldPosition(new THREE.Vector3()));
     const d = ft.clone().sub(hipW), D = Math.min(d.length(), a + bl - .002), x = (a * a - bl * bl + D * D) / (2 * D), y = Math.sqrt(Math.max(0, a * a - x * x)), u = d.normalize();
-    const perp = FW.clone().addScaledVector(u, -FW.dot(u)).normalize(); kn.copy(hipW).addScaledVector(u, x).addScaledVector(perp, y);
+    const FW = W(new THREE.Vector3(-1, 0, sd * .32).normalize()), perp = FW.clone().addScaledVector(u, -FW.dot(u)).normalize(); kn.copy(hipW).addScaledVector(u, x).addScaledVector(perp, y);
     aimBone(L.top, L.knee, kn.clone().sub(hipW)); aimBone(L.knee, L.ank, ft.clone().sub(kn));
-    if (L.toe) aimBone(L.ank, L.toe, W(new THREE.Vector3(-1, -.35, -Math.sign(z) * .25)));
+    if (L.toe) aimBone(L.ank, L.toe, W(new THREE.Vector3(-1, -.3, -sd * .22)));
   }
-  /* arms out for balance, the lead (nose side) arm forward and down */
-  const sway = Math.sin(t * 1.3) * .03, sh = new THREE.Vector3();
+  /* arms: the lead (nose side) low and forward down the board, the back one bent and trailing; they counter the turn */
+  const sway = Math.sin(t * 1.3) * .025, sh = new THREE.Vector3();
   for (const A of R.arms) { A.upper.getWorldPosition(sh); const s = A.side > 0 ? 1 : -1, lead = s < 0, shL = G0.worldToLocal(sh.clone());
-    const eL = shL.clone().add(new THREE.Vector3(lead ? -.07 : .03, -.22, s * (.15 + crouch * .04) + lean * .05)), wL = eL.clone().add(new THREE.Vector3(lead ? -.12 : -.05, -.13 + sway * s, s * (lead ? .15 : .13) - lean * .04));
+    const eL = shL.clone().add(lead ? new THREE.Vector3(-.12, -.15 - crouch * .04, -.2 - lean * .05) : new THREE.Vector3(.0, -.2, .17 - lean * .06));
+    const wL = eL.clone().add(lead ? new THREE.Vector3(-.13, -.05 + sway, -.2) : new THREE.Vector3(-.15, -.09 - sway, .12));
     aimBone(A.upper, A.elbow, toW(eL).sub(sh)); aimBone(A.elbow, A.hand, toW(wL).sub(A.elbow.getWorldPosition(new THREE.Vector3()))); }
-  /* the head: eyes down the board toward the nose */
-  if (R.head) turnBone(R.head, yAx, -.75 - lean * .2);
+  /* the head: eyes down the board toward the nose, chin up as the body folds */
+  if (R.neck && R.neck !== R.head) { turnBone(R.neck, yAx, -.3); turnBone(R.neck, zAx, -bend * .25); }
+  if (R.head) { turnBone(R.head, yAx, -.5 - lean * .15); turnBone(R.head, zAx, -bend * .3); }
 }
 /* crouch 0 (tall) to 1 (low and tucked); lean −1..1 into a turn; t for a little life */
 const _h = new THREE.Vector3(), _f = new THREE.Vector3(), _k = new THREE.Vector3(), _a = new THREE.Vector3(), _e = new THREE.Vector3(), _w = new THREE.Vector3(), FWD = new THREE.Vector3(-1, 0, 0);

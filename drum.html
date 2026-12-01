@@ -21,11 +21,11 @@ html,body{margin:0;height:100%;background:#07090c;overflow:hidden;font-family:Me
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
-<div id="top"><a href="index.html">MOON RACER</a><span>THE DRUM · SECOND BUILD · THE OVAL</span></div>
+<div id="top"><a href="index.html">MOON RACER</a><span>THE DRUM · THE STUDIO AT WORK</span></div>
 <div id="links"><a href="board-lab.html">BOARD LAB</a><a href="hangar.html">HANGAR</a></div>
 <div id="call"></div>
 <div id="hud"><div id="zone">THE RING</div><div><b>speed</b><span id="sp"></span></div><div><b>deck</b><span id="dk"></span></div><div><b>ring lap</b><span id="lap">—</span></div></div>
-<div id="keys"><kbd>W</kbd> faster &nbsp; <kbd>S</kbd> slower &nbsp; <kbd>A</kbd><kbd>D</kbd> turn<br><kbd>SPACE</kbd> hop (over the rail: the drop-in) &nbsp; <kbd>R</kbd> back to the start<br>gaps in the rail: the Channel bow and stern · kickers port and starboard · the Spiral<br><span id="credit"></span></div>
+<div id="keys"><kbd>W</kbd> faster &nbsp; <kbd>S</kbd> slower &nbsp; <kbd>A</kbd><kbd>D</kbd> turn<br><kbd>SPACE</kbd> hop (over the rail: the drop-in) &nbsp; <kbd>E</kbd> a door &nbsp; <kbd>R</kbd> back to the start<br>the drop board studio is room 01, the cyan sign, bow side<br>gaps in the rail: the Channel bow and stern · kickers port and starboard · the Spiral<br><span id="credit"></span></div>
 <script type="module">
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -770,32 +770,235 @@ function aimBone(b, child, dir) {
 }
 function turnBone(b, axisW, ang) { _q.setFromAxisAngle(axisW, ang); b.getWorldQuaternion(_q2); _q2.premultiply(_q); b.parent.getWorldQuaternion(_q).invert(); b.quaternion.copy(_q.multiply(_q2)); b.updateMatrixWorld(true); }
 function poseRig(crouch, lean, t) {
+  /* THE STANCE (1 Dec): a rider's, not a mannequin's. Knees well bent and a little apart, hips low and back over the
+     heels, the body folded forward from the hips and turned to look down the board; the lead arm low out over the nose,
+     the back arm bent and trailing; the head on a turned neck, eyes where she is going. A turn puts her weight on the
+     edge (the whole body leans, the hips move across), speed folds her lower, and she breathes. */
   const R = RIG, G0 = BOARD.g; for (const b of R.bones) b.quaternion.copy(b.userData.rest);
-  R.holder.position.set(.02 + crouch * .03, .06 - R.hipRest * (.08 + crouch * .17), 0); G0.updateMatrixWorld(true);
+  const br = Math.sin(t * 1.6) * .006, low = .17 + crouch * .2;
+  R.holder.position.set(.05 + crouch * .04 - lean * .07, .06 - R.hipRest * low + br, 0); G0.updateMatrixWorld(true);
   const bq = G0.getWorldQuaternion(new THREE.Quaternion()), W = v => v.clone().applyQuaternion(bq), toW = v => G0.localToWorld(v.clone());
   const zAx = W(new THREE.Vector3(0, 0, 1)), yAx = W(new THREE.Vector3(0, 1, 0)), xAx = W(new THREE.Vector3(1, 0, 0));
-  /* the body: leant forward over the toe edge, a little into the turn */
-  const n = R.spine.length || 1, bend = .16 + crouch * .3; for (const b of R.spine) { turnBone(b, zAx, bend / n); turnBone(b, xAx, lean * .1 / n); }
-  /* legs: knee solved toward the rider's front (−x), ankle on its plate */
-  const ft = new THREE.Vector3(), hipW = new THREE.Vector3(), kn = new THREE.Vector3(), FW = W(new THREE.Vector3(-1, 0, 0));
+  /* the body: folded forward over the toe edge and into the turn, the shoulders opened toward the nose */
+  const n = R.spine.length || 1, bend = .3 + crouch * .34 + lean * .16, twist = -.42 - crouch * .1;
+  for (const b of R.spine) { turnBone(b, zAx, bend / n); turnBone(b, yAx, twist / n); turnBone(b, xAx, lean * .06 / n); }
+  /* legs: ankles on their plates, knees forward over the toes and a little out along the board */
+  const ft = new THREE.Vector3(), hipW = new THREE.Vector3(), kn = new THREE.Vector3();
   for (const L of R.legs) {
-    const z = L.side > 0 ? .29 : -.29; ft.copy(toW(new THREE.Vector3(-.01, .06 + R.ankRest, z)));
-    L.top.getWorldPosition(hipW); const a = L.top.getWorldPosition(new THREE.Vector3()).distanceTo(L.knee.getWorldPosition(new THREE.Vector3())), bl = L.knee.getWorldPosition(new THREE.Vector3()).distanceTo(L.ank.getWorldPosition(new THREE.Vector3()));
+    const sd = L.side > 0 ? 1 : -1, z = sd * .29; ft.copy(toW(new THREE.Vector3(-.01, .06 + R.ankRest, z)));
+    L.top.getWorldPosition(hipW); const a = hipW.distanceTo(L.knee.getWorldPosition(new THREE.Vector3())), bl = L.knee.getWorldPosition(new THREE.Vector3()).distanceTo(L.ank.getWorldPosition(new THREE.Vector3()));
     const d = ft.clone().sub(hipW), D = Math.min(d.length(), a + bl - .002), x = (a * a - bl * bl + D * D) / (2 * D), y = Math.sqrt(Math.max(0, a * a - x * x)), u = d.normalize();
-    const perp = FW.clone().addScaledVector(u, -FW.dot(u)).normalize(); kn.copy(hipW).addScaledVector(u, x).addScaledVector(perp, y);
+    const FW = W(new THREE.Vector3(-1, 0, sd * .32).normalize()), perp = FW.clone().addScaledVector(u, -FW.dot(u)).normalize(); kn.copy(hipW).addScaledVector(u, x).addScaledVector(perp, y);
     aimBone(L.top, L.knee, kn.clone().sub(hipW)); aimBone(L.knee, L.ank, ft.clone().sub(kn));
-    if (L.toe) aimBone(L.ank, L.toe, W(new THREE.Vector3(-1, -.35, -Math.sign(z) * .25)));
+    if (L.toe) aimBone(L.ank, L.toe, W(new THREE.Vector3(-1, -.3, -sd * .22)));
   }
-  /* arms out for balance, the lead (nose side) arm forward and down */
-  const sway = Math.sin(t * 1.3) * .03, sh = new THREE.Vector3();
+  /* arms: the lead (nose side) low and forward down the board, the back one bent and trailing; they counter the turn */
+  const sway = Math.sin(t * 1.3) * .025, sh = new THREE.Vector3();
   for (const A of R.arms) { A.upper.getWorldPosition(sh); const s = A.side > 0 ? 1 : -1, lead = s < 0, shL = G0.worldToLocal(sh.clone());
-    const eL = shL.clone().add(new THREE.Vector3(lead ? -.07 : .03, -.22, s * (.15 + crouch * .04) + lean * .05)), wL = eL.clone().add(new THREE.Vector3(lead ? -.12 : -.05, -.13 + sway * s, s * (lead ? .15 : .13) - lean * .04));
+    const eL = shL.clone().add(lead ? new THREE.Vector3(-.12, -.15 - crouch * .04, -.2 - lean * .05) : new THREE.Vector3(.0, -.2, .17 - lean * .06));
+    const wL = eL.clone().add(lead ? new THREE.Vector3(-.13, -.05 + sway, -.2) : new THREE.Vector3(-.15, -.09 - sway, .12));
     aimBone(A.upper, A.elbow, toW(eL).sub(sh)); aimBone(A.elbow, A.hand, toW(wL).sub(A.elbow.getWorldPosition(new THREE.Vector3()))); }
-  /* the head: eyes down the board toward the nose */
-  if (R.head) turnBone(R.head, yAx, -.75 - lean * .2);
+  /* the head: eyes down the board toward the nose, chin up as the body folds */
+  if (R.neck && R.neck !== R.head) { turnBone(R.neck, yAx, -.3); turnBone(R.neck, zAx, -bend * .25); }
+  if (R.head) { turnBone(R.head, yAx, -.5 - lean * .15); turnBone(R.head, zAx, -bend * .3); }
 }
 
 fetch('models.json').then(r => r.ok ? r : fetch(LIVE + 'models.json')).then(r => r.json()).then(j => { const e = (Array.isArray(j) ? j : j.models || []).find(m => m.id === 'crew-pilot'); if (e) loadPilot(e); }).catch(() => console.log('[moon-racer] drum: no models.json'));
+
+
+/* ==== THE DROP BOARD STUDIO (room 01 on the ring deck; 1 Dec 2026): the design team's room. Ride up to its door and
+   press E. Inside: the boards on the wall (the marks that led to the one in service), a vortex core running on the
+   test stand, a core cut open on the bench, helmets on the shelf, two suits on their stands, the ship's drawings
+   pinned up, three pointed windows; the bench screen opens the board lab (L). The room is built apart from the drum
+   (300 m up, out of sight) and you are carried to it through the door. */
+const STU = { g: new THREE.Group(), y: 300, hx: 8, hz: 7.5, h: 9, door: 15, spin: [], puffs: [], DX: 12, DZ: 10.5, SR: 2.2 };   /* DX, DZ: how far the walls stand out beyond the first, small room; SR: the gyro and its seating, larger */
+{ const g = STU.g; g.position.y = STU.y; scene.add(g);
+  const RX = 8 + STU.DX, RZ = 7.5 + STU.DZ;
+  const wallT = canvasTex(512, 512, (x, w, h) => { const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#39424e'); gr.addColorStop(.72, '#55606e'); gr.addColorStop(.74, '#2b323b'); gr.addColorStop(1, '#262c34'); x.fillStyle = gr; x.fillRect(0, 0, w, h); x.fillStyle = '#d4af50'; x.fillRect(0, h * .735, w, 5); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(0, 0, 4, h); x.fillRect(w / 2, 0, 3, h * .735); });
+  const wallFor = rep => { const t = wallT.clone(); t.needsUpdate = true; t.wrapS = THREE.RepeatWrapping; t.repeat.set(rep, 1); return new THREE.MeshStandardMaterial({ map: t, metalness: .15, roughness: .8, side: THREE.BackSide }); }, ceilM = new THREE.MeshStandardMaterial({ color: 0x14181d, roughness: .9, side: THREE.BackSide });
+  const box = new THREE.Mesh(new THREE.BoxGeometry(2 * RX, STU.h, 2 * RZ), [wallFor(RZ / 2.15), wallFor(RZ / 2.15), ceilM, ceilM, wallFor(RX / 2.15), wallFor(RX / 2.15)]); box.position.y = STU.h / 2; g.add(box);
+  /* soft dark under things, to seat them on the floor */
+  const SHT = canvasTex(64, 64, x => { const gr = x.createRadialGradient(32, 32, 2, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,.62)'); gr.addColorStop(.55, 'rgba(0,0,0,.3)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); });
+  let shN = 0; const shadowAt = (parent, x, z, sx, sz, op = 1) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: SHT, transparent: true, opacity: op, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.scale.set(sx, sz, 1); m.position.set(x, .02 + (shN++ % 7) * .0015, z); m.userData.out = true; parent.add(m); return m; }; STU.shadowAt = shadowAt;
+  const ft = canvasTex(1024, Math.round(1024 * RZ / RX), (x, w, h) => { const k = w / (2 * RX), cx = w / 2, cy = h / 2; x.fillStyle = '#3d4249'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 900; i++) { x.fillStyle = 'rgba(' + (Math.random() < .5 ? '255,255,255' : '0,0,0') + ',' + (Math.random() * .035).toFixed(3) + ')'; const s_ = 10 + Math.random() * 60; x.fillRect(Math.random() * w, Math.random() * h, s_, s_ * (.4 + Math.random())); }
+    for (const z of [-15, -9, -3, 3, 9, 15]) for (let px = -RX + 5; px <= RX - 5; px += 6) { const gx = cx + px * k, gy = cy + z * k, gr = x.createRadialGradient(gx, gy, 2, gx, gy, 5.2 * k); gr.addColorStop(0, 'rgba(255,236,200,.16)'); gr.addColorStop(1, 'rgba(255,236,200,0)'); x.fillStyle = gr; x.fillRect(gx - 6 * k, gy - 6 * k, 12 * k, 12 * k); }
+    x.strokeStyle = 'rgba(0,0,0,.28)'; x.lineWidth = 1.5; for (let px = -RX; px <= RX; px += 4) { x.beginPath(); x.moveTo(cx + px * k, 0); x.lineTo(cx + px * k, h); x.stroke(); } for (let pz = -RZ; pz <= RZ; pz += 4) { x.beginPath(); x.moveTo(0, cy + pz * k); x.lineTo(w, cy + pz * k); x.stroke(); }
+    x.strokeStyle = '#e0b520'; x.lineWidth = 4; x.strokeRect(cx - (RX - 4.2) * k, cy - (RZ - 4.2) * k, 2 * (RX - 4.2) * k, 2 * (RZ - 4.2) * k); x.lineWidth = 1.5; x.strokeRect(cx - (RX - 4.5) * k, cy - (RZ - 4.5) * k, 2 * (RX - 4.5) * k, 2 * (RZ - 4.5) * k);
+    x.strokeStyle = '#d4af50'; x.lineWidth = 5; x.beginPath(); x.arc(cx, cy - .8 * k, (4.1 * STU.SR + .9) * k, 0, 7); x.stroke(); x.lineWidth = 1.5; x.beginPath(); x.arc(cx, cy - .8 * k, (4.1 * STU.SR + 1.25) * k, 0, 7); x.stroke();
+    x.save(); x.beginPath(); x.rect(cx - 3.4 * k, h - 4.2 * k, 6.8 * k, 4.2 * k); x.clip(); x.strokeStyle = 'rgba(224,181,32,.8)'; x.lineWidth = 6; for (let d = -h; d < w; d += 22) { x.beginPath(); x.moveTo(cx - 3.4 * k + d, h); x.lineTo(cx - 3.4 * k + d + 4.2 * k, h - 4.2 * k); x.stroke(); } x.restore(); });
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(16 + 2 * STU.DX, 15 + 2 * STU.DZ), new THREE.MeshStandardMaterial({ map: ft, color: 0xa8a8a8, metalness: .1, roughness: .7 })); fl.rotation.x = -Math.PI / 2; fl.position.y = .01; g.add(fl);
+  const label = (txt, w = 2.2, hgt = .26, col = '#e8dcc0') => new THREE.Mesh(new THREE.PlaneGeometry(w, hgt), new THREE.MeshBasicMaterial({ toneMapped: false, map: canvasTex(512, Math.round(512 * hgt / w), (x, W, H) => { x.fillStyle = '#10151b'; x.fillRect(0, 0, W, H); x.strokeStyle = '#d4af50'; x.lineWidth = 3; x.strokeRect(2, 2, W - 4, H - 4); x.fillStyle = col; x.font = 'bold ' + Math.round(H * .48) + 'px Menlo, monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, W / 2, H / 2 + 2); }) }));
+  /* three pointed windows in the outer wall (−z), the sky in them */
+  for (const wx of [-4.6, 0, 4.6]) { const sh = new THREE.Shape(); sh.moveTo(-.8, 0); sh.lineTo(.8, 0); sh.lineTo(.8, 2.4); sh.quadraticCurveTo(.8, 3.5, 0, 4.2); sh.quadraticCurveTo(-.8, 3.5, -.8, 2.4); sh.lineTo(-.8, 0);
+    const sky = canvasTex(64, 256, (x, w, h) => { const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#5f8fd0'); gr.addColorStop(.7, '#bcd6ee'); gr.addColorStop(1, '#f2e6cc'); x.fillStyle = gr; x.fillRect(0, 0, w, h); });
+    const geo = new THREE.ShapeGeometry(sh, 16), uv = geo.attributes.uv, p = geo.attributes.position; for (let i = 0; i < p.count; i++) uv.setXY(i, .5, p.getY(i) / 4.2);
+    const win = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: sky, toneMapped: false })); win.position.set(wx, 1, -7.48); g.add(win);
+    const fr = new THREE.Line(new THREE.BufferGeometry().setFromPoints(sh.getPoints(16)), new THREE.LineBasicMaterial({ color: 0xd4af50 })); fr.position.set(wx, 1, -7.46); g.add(fr);
+    const wl = new THREE.PointLight(0xcfe2ff, 26, 14, 2); wl.position.set(wx, 3.2, -6.4); g.add(wl); }
+  /* the door back to the ring (+z) */
+  { const d = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 3.4), new THREE.MeshStandardMaterial({ color: 0x11161c, metalness: .5, roughness: .5 })); d.position.set(0, 1.7, 7.48); d.rotation.y = Math.PI; g.add(d);
+    const l = label('THE RING · E', 2.4, .3, '#7fe6ff'); l.position.set(0, 3.75, 7.46); l.rotation.y = Math.PI; g.add(l); }
+  /* the boards on the port wall: four marks */
+  const marks = [['MK I · FAN BOARD · 1.5 M', .85, 1, 0x4a5462, 0x7fe6ff], ['MK II · LONG · 2.1 M', 1.18, .92, 0x6b3b2a, 0x7fe6ff], ['MK III · WIDE', .95, 1.3, 0x1f4a44, 0xffb84a], ['MK IV · VORTEX · IN SERVICE', 1, 1, null, 0x7fe6ff]];
+  marks.forEach(([name, kl, kw, col, glow], i) => { const z = -5 + i * 3.1, b = new THREE.Group(); b.position.set(-7.75, 2.5, z); b.rotation.y = Math.PI / 2; g.add(b);
+    const deck = new THREE.Mesh(vortexDeckGeo(), col == null ? [new THREE.MeshStandardMaterial({ map: VB_TOP, metalness: .35, roughness: .35 }), M.steel] : new THREE.MeshStandardMaterial({ color: col, metalness: .4, roughness: .4 })); deck.scale.set(kw, 1, kl); deck.rotation.x = Math.PI / 2; b.add(deck);
+    for (const sz of [-1, 1]) { const r = new THREE.Mesh(new THREE.TorusGeometry(VB.CORE_R * kw, .012, 6, 28), M.gold); r.position.set(0, sz * VB.CORE_Z * kl, .012); b.add(r); const dsc = new THREE.Mesh(new THREE.CircleGeometry(VB.CORE_R * kw * .82, 24), glowMat(glow, i === 3 ? 1.2 : .5)); dsc.position.copy(r.position); b.add(dsc); }
+    for (const sz of [-1, 1]) { const peg = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .2, 8), M.gold); peg.rotation.x = Math.PI / 2; peg.position.set(0, sz * .3, -.08); b.add(peg); }
+    const l = label(name, 2.3, .24, i === 3 ? '#7fe6ff' : '#e8dcc0'); l.position.set(-7.94, 1.2, z); l.rotation.y = Math.PI / 2; g.add(l);
+  });
+
+  /* the test stand: a core in its gimbal, running */
+  { const t = new THREE.Group(); t.position.set(0, 0, -.8); t.scale.setScalar(STU.SR); g.add(t); STU.stand = t;
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.7, .5, 36), M.dark); ped.position.y = .25; t.add(ped); const rim = new THREE.Mesh(new THREE.TorusGeometry(1.5, .04, 6, 48), M.gold); rim.rotation.x = Math.PI / 2; rim.position.y = .5; t.add(rim);
+    for (const sx of [-1, 1]) { const post = new THREE.Mesh(new THREE.BoxGeometry(.12, 1.5, .2), M.steel); post.position.set(sx * 1.02, 1.25, 0); t.add(post); }
+    const g1 = new THREE.Group(); g1.position.y = 1.9; t.add(g1); const r1 = new THREE.Mesh(new THREE.TorusGeometry(.92, .07, 10, 48), M.steel); r1.rotation.x = Math.PI / 2; g1.add(r1);
+    const g2 = new THREE.Group(); g1.add(g2); const r2 = new THREE.Mesh(new THREE.TorusGeometry(.76, .06, 10, 48), M.gold); r2.rotation.x = Math.PI / 2; g2.add(r2);
+    const rotor = new THREE.Group(); g2.add(rotor); for (let k = 0; k < 7; k++) { const v = new THREE.Mesh(new THREE.BoxGeometry(.56, .025, .18), M.dark); v.position.x = .4; v.rotation.x = .5; const arm = new THREE.Group(); arm.rotation.y = k / 7 * 6.283; arm.add(v); rotor.add(arm); }
+    rotor.add(new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, .18, 16), M.gold));
+    const glow = new THREE.Mesh(new THREE.CircleGeometry(.68, 32), new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.1, 1.4), transparent: true, opacity: .4, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); glow.rotation.x = -Math.PI / 2; g2.add(glow);
+    for (let k = 0; k < 40; k++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: VB_PUFF, color: 0x9fe8ff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); g2.add(sp); STU.puffs.push({ sp, s: k / 40, strand: k % 2 }); }
+    const lamp = new THREE.PointLight(0x7fe6ff, 14, 9, 2); lamp.position.y = 2.4; t.add(lamp); Object.assign(STU, { g1, g2, rotor });
+    const l = label('TEST STAND · CORE 7 · RUNNING', 2.6, .26, '#7fe6ff'); l.position.set(0, .28, 1.72); t.add(l); }
+  /* the bench along the starboard wall: a core cut open, the lab screen; helmets on the shelf over it */
+  { const b = new THREE.Mesh(new THREE.BoxGeometry(1.3, .9, 8), new THREE.MeshStandardMaterial({ color: 0x4a3a2c, metalness: .2, roughness: .6 })); b.position.set(7.3, .45, -2.4); g.add(b);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.4, .06, 8.1), M.steel); top.position.set(7.3, .93, -2.4); g.add(top);
+    const cut = new THREE.Group(); cut.position.set(7.2, 1.25, -4.6); cut.rotation.z = .5; g.add(cut);
+    cut.add(new THREE.Mesh(new THREE.TorusGeometry(.34, .04, 8, 28, Math.PI * 1.2), M.gold)); cut.add(new THREE.Mesh(new THREE.TorusGeometry(.27, .035, 8, 28, Math.PI * 1.2), M.steel));
+    for (let k = 0; k < 7; k++) { const v = new THREE.Mesh(new THREE.BoxGeometry(.2, .06, .012), M.dark); const arm = new THREE.Group(); arm.rotation.z = k / 7 * 6.283; v.position.x = .14; arm.add(v); cut.add(arm); } cut.add(new THREE.Mesh(new THREE.SphereGeometry(.05, 12, 8), glowMat(0x7fe6ff, 1.4)));
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1), new THREE.MeshBasicMaterial({ toneMapped: false, map: canvasTex(512, 300, (x, w, h) => { x.fillStyle = '#07121a'; x.fillRect(0, 0, w, h); x.strokeStyle = '#7fe6ff'; x.lineWidth = 3; x.strokeRect(4, 4, w - 8, h - 8); x.fillStyle = '#7fe6ff'; x.font = 'bold 40px Menlo, monospace'; x.textAlign = 'center'; x.fillText('THE BOARD LAB', w / 2, 90); x.fillStyle = '#e8dcc0'; x.font = '24px Menlo, monospace'; x.fillText('gimbals · drive · brake · frost', w / 2, 150); x.fillStyle = '#ffb84a'; x.font = 'bold 30px Menlo, monospace'; x.fillText('PRESS  L  TO OPEN', w / 2, 230); }) })); scr.position.set(7.9, 1.75, -1.6); scr.rotation.y = -Math.PI / 2; g.add(scr); STU.screen = scr;
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(.5, .05, 4.4), M.steel); shelf.position.set(7.7, 3.0, 1.6); g.add(shelf);
+    [0xf2f2f0, 0x1d2733, 0xd4af50, 0xf2f2f0].forEach((c, i) => { const h = new THREE.Group(); h.position.set(7.66, 3.24, .1 + i * 1.0); g.add(h); const sh = new THREE.Mesh(new THREE.SphereGeometry(.2, 20, 14), new THREE.MeshStandardMaterial({ color: c, metalness: .3, roughness: .3 })); sh.scale.set(1, 1.05, 1.1); h.add(sh);
+      const vz = new THREE.Mesh(new THREE.SphereGeometry(.205, 20, 12, Math.PI * .75, Math.PI * .5, Math.PI * .32, Math.PI * .3), new THREE.MeshStandardMaterial({ color: i === 2 ? 0x101418 : 0xd4af50, metalness: 1, roughness: .15 })); vz.scale.copy(sh.scale); h.add(vz); });
+    const hl = label('HELMETS · MK I TO IV', 2.2, .22); hl.position.set(7.94, 2.75, 1.6); hl.rotation.y = -Math.PI / 2; g.add(hl); }
+  /* two suits on their stands by the door; the ship's drawings either side of it */
+  /* the seating: a ring of benches round the test stand, open at the four quarters */
+  { const leather = new THREE.MeshStandardMaterial({ color: 0x5a2a22, metalness: .1, roughness: .55 }), wood = new THREE.MeshStandardMaterial({ color: 0x2a211b, metalness: .2, roughness: .6 }), C = STU.stand.position;
+    const arc = (r0, r1, a0, a1, h) => { r0 *= STU.SR; r1 *= STU.SR; const sh = new THREE.Shape(); sh.absarc(0, 0, r1, a0, a1, false); sh.absarc(0, 0, r0, a1, a0, true); const ge = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: true, bevelThickness: .03, bevelSize: .03, bevelSegments: 2, curveSegments: 20 }); ge.rotateX(-Math.PI / 2); return ge; };
+    for (let q = 0; q < 4; q++) { const a0 = q * Math.PI / 2 + .22, a1 = (q + 1) * Math.PI / 2 - .22;
+      const base = new THREE.Mesh(arc(3.02, 3.78, a0, a1, .26), wood); base.position.set(C.x, 0, C.z); g.add(base);
+      const seat = new THREE.Mesh(arc(3.0, 3.72, a0, a1, .16), leather); seat.position.set(C.x, .29, C.z); g.add(seat);
+      const back = new THREE.Mesh(arc(3.72, 3.84, a0, a1, .62), leather); back.position.set(C.x, .29, C.z); g.add(back);
+      const trim = new THREE.Mesh(new THREE.TorusGeometry(3.84 * STU.SR, .022, 6, 24, a1 - a0), M.gold); trim.rotation.set(-Math.PI / 2, 0, 0); trim.rotation.z = a0; trim.position.set(C.x, .97, C.z); g.add(trim); }
+    const rug = new THREE.Mesh(new THREE.RingGeometry(1.75 * STU.SR, 2.95 * STU.SR, 48), new THREE.MeshStandardMaterial({ color: 0x1d2733, roughness: .9 })); rug.rotation.x = -Math.PI / 2; rug.position.set(C.x, .02, C.z); g.add(rug); }
+  /* the people (the crew model, models/crew/pilot.glb): posed by their arm bones — at a bench, hands forward to the work; on a stand, arms down */
+  STU.people = [];
+  const person = (x, z, yaw, mode, tint, raw) => { const done = gl => { const m = gl.scene; m.updateMatrixWorld(true); const bx = new THREE.Box3().setFromObject(m, true), k = 1.74 / (bx.max.y - bx.min.y); m.scale.setScalar(k); m.position.set(x + (Math.abs(x) > 5 && !raw ? Math.sign(x) * STU.DX : 0), (mode === 'stand' ? .14 : 0) - bx.min.y * k, z + (z > 5.5 && !raw ? STU.DZ : 0)); m.rotation.y = yaw;
+      const B_ = {}; m.traverse(o => { if (o.isMesh) { o.frustumCulled = false; if (tint) { o.material = o.material.clone(); o.material.color.multiply(new THREE.Color(tint)); } } if (o.isBone) { const n = /mixamorig(Left|Right)(Arm|ForeArm|Hand)_/.exec(o.name); if (n) B_[n[1][0] + n[2]] = o; if (/mixamorigSpine1_/.test(o.name)) B_.spine = o; if (/mixamorigHead_/.test(o.name)) B_.head = o; o.userData.rest = o.quaternion.clone(); } });
+      g.add(m); const P_ = { m, B: B_, yaw, mode, ph: Math.random() * 6 }; STU.people.push(P_); posePerson(P_, 0); };
+    GLTF.load('models/crew/pilot.glb', done, undefined, () => GLTF.load(LIVE + 'models/crew/pilot.glb', done, undefined, () => {})); };
+  for (const sx of [-1, 1]) { const pl = new THREE.Mesh(new THREE.CylinderGeometry(.55, .6, .14, 28), M.dark); pl.position.set(sx * 6.4, .07, 6.3); g.add(pl); const rg = new THREE.Mesh(new THREE.TorusGeometry(.55, .02, 6, 32), M.gold); rg.rotation.x = Math.PI / 2; rg.position.set(sx * 6.4, .14, 6.3); g.add(rg); person(sx * 6.4, 6.3, Math.PI + sx * .6, 'stand', null); }
+  /* the work stations along both walls: gimbals, gyros and board set-ups, a technician at each */
+  STU.gim = []; STU.gyro = [];
+  const benchM = new THREE.MeshStandardMaterial({ color: 0x4a3a2c, metalness: .2, roughness: .6 });
+  const lampAt = (x, y, z) => { const b = new THREE.Mesh(new THREE.SphereGeometry(.07, 10, 8), glowMat(0xffe2b0, 2)); b.position.set(x, y, z); g.add(b); const sh = new THREE.Mesh(new THREE.ConeGeometry(.16, .16, 14, 1, true), M.dark); sh.position.set(x, y + .06, z); g.add(sh); };
+  const gimbal = (x, y, z) => { const st = new THREE.Mesh(new THREE.CylinderGeometry(.05, .16, .34, 12), M.steel); st.position.set(x, y + .17, z); g.add(st); const a = new THREE.Group(); a.position.set(x, y + .66, z); g.add(a); a.add(new THREE.Mesh(new THREE.TorusGeometry(.32, .028, 8, 28), M.steel)); const b = new THREE.Group(); a.add(b); b.add(new THREE.Mesh(new THREE.TorusGeometry(.25, .024, 8, 28), M.gold)); const c = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .03, 20), M.dark); c.rotation.x = Math.PI / 2; b.add(c); STU.gim.push({ a, b, ph: Math.random() * 6 }); };
+  const gyro = (x, y, z) => { const cage = new THREE.Group(); cage.position.set(x, y + .36, z); g.add(cage); for (const r of [[0, 0], [Math.PI / 2, 0], [0, Math.PI / 2]]) { const t = new THREE.Mesh(new THREE.TorusGeometry(.3, .016, 6, 28), M.gold); t.rotation.set(r[0], r[1], 0); cage.add(t); } const w = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, .05, 24), new THREE.MeshStandardMaterial({ color: 0x8b939c, metalness: 1, roughness: .2 })); cage.add(w); const gl = new THREE.Mesh(new THREE.TorusGeometry(.22, .012, 6, 28), glowMat(0x7fe6ff, 1.6)); gl.rotation.x = Math.PI / 2; w.add(gl); const ax = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .62, 6), M.steel); cage.add(ax); STU.gyro.push({ cage, w, ph: Math.random() * 6 }); };
+  const setup = (x, y, z, side) => { const d = new THREE.Mesh(vortexDeckGeo(), [new THREE.MeshStandardMaterial({ map: VB_TOP, metalness: .35, roughness: .35 }), M.steel]); d.position.set(x, y + .12, z); d.rotation.y = .12; g.add(d); for (const dz of [-.5, .5]) { const blk = new THREE.Mesh(new THREE.BoxGeometry(.5, .1, .12), M.dark); blk.position.set(x, y + .05, z + dz); g.add(blk); }
+    const core = new THREE.Group(); core.position.set(x - side * .05, y + .34, z + VB.CORE_Z); core.rotation.set(.5, 0, .3); g.add(core); core.add(new THREE.Mesh(new THREE.TorusGeometry(.105, .012, 6, 24), M.gold)); core.add(new THREE.Mesh(new THREE.CircleGeometry(.09, 20), glowMat(0x7fe6ff, 1.1))); const hold = new THREE.Mesh(new THREE.CylinderGeometry(.008, .008, .26, 6), M.steel); hold.position.set(x - side * .05, y + .2, z + VB.CORE_Z); g.add(hold); };
+  gimbal(7.35, .96, -6.1);
+  [['plans/airship-drum-side-view.png', -3.6, 2400 / 1560], ['plans/ring-deck-plan.png', 3.6, 2400 / 1700]].forEach(([f, x, ar]) => { const L = new THREE.TextureLoader(); L.setCrossOrigin('anonymous'); const ok = t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const p = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2 / ar), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); p.position.set(x, 2.6, 7.46); p.rotation.y = Math.PI; g.add(p); };
+    L.load(f, ok, undefined, () => L.load(LIVE + f, ok)); });
+  const top = new THREE.PointLight(0xfff0d8, 150, 60, 2); top.position.set(0, 5.4, 1.5); g.add(top);
+  STU.moveOut = () => { for (const o of g.children) { if (o === box || o === fl || o.userData.out) continue; o.userData.out = true; const p = o.position;
+      if (p.z < -6.9) { p.z -= STU.DZ; if (p.y === 1) { o.scale.y = 1.85; o.scale.x = 1.7; } else if (p.y > 3) p.y += 2.6; } else if (p.z > 5.5) p.z += STU.DZ;
+      if (p.x < -5) p.x -= STU.DX; else if (p.x > 5) p.x += STU.DX; } top.position.y = 8; };
+  const tl = label('DROP BOARD STUDIO', 6, .6, '#7fe6ff'); tl.position.set(0, 5.3, -7.44); g.add(tl);
+  STU.moveOut();
+  /* NO SURFING in the shop: boards are walked, and follow their riders twelve inches off the deck */
+  { const X = 8 + STU.DX, Z = 7.5 + STU.DZ, sign = (x, y, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.3), new THREE.MeshBasicMaterial({ toneMapped: false, map: canvasTex(512, 256, (c, w, h) => { c.fillStyle = '#f2ead6'; c.fillRect(0, 0, w, h); c.strokeStyle = '#b3261e'; c.lineWidth = 14; c.strokeRect(10, 10, w - 20, h - 20);
+        c.save(); c.translate(92, 112); c.strokeStyle = '#b3261e'; c.lineWidth = 12; c.beginPath(); c.arc(0, 0, 56, 0, 7); c.stroke(); c.fillStyle = '#1d2733'; c.beginPath(); c.ellipse(0, 6, 44, 9, -.25, 0, 7); c.fill(); c.beginPath(); c.arc(-4, -22, 9, 0, 7); c.fill(); c.fillRect(-8, -14, 9, 20); c.beginPath(); c.moveTo(-40, 40); c.lineTo(40, -40); c.stroke(); c.restore();
+        c.fillStyle = '#b3261e'; c.font = 'bold 54px Menlo, monospace'; c.textAlign = 'left'; c.fillText('NO SURFING', 170, 104); c.fillStyle = '#1d2733'; c.font = 'bold 22px Menlo, monospace'; c.fillText('IN THE SHOP', 172, 140); c.font = '19px Menlo, monospace'; c.fillText('BOARDS FOLLOW THEIR RIDERS', 172, 182); c.fillText('12 IN. OFF THE DECK', 172, 208); }) })); m.position.set(x, y, z); m.rotation.y = ry; m.userData.out = true; g.add(m); return m; };
+    const off = (x, y, z, ry, k = 1) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6 * k, .8 * k), new THREE.MeshBasicMaterial({ toneMapped: false, side: THREE.DoubleSide, map: canvasTex(512, 158, (c, w, h) => { c.fillStyle = '#1d2733'; c.fillRect(0, 0, w, h); c.strokeStyle = '#ffb84a'; c.lineWidth = 10; c.strokeRect(8, 8, w - 16, h - 16); c.fillStyle = '#ffb84a'; c.font = 'bold 52px Menlo, monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('ALL ENGINES OFF', w / 2, h / 2 + 3); }) })); m.position.set(x, y, z); m.rotation.y = ry; m.userData.out = true; g.add(m); };
+    off(-6.4, 3.4, Z - .05, Math.PI); off(6.4, 3.4, Z - .05, Math.PI); off(-X + .05, 4.0, 4.6, Math.PI / 2); off(X - .05, 4.0, 4.6, -Math.PI / 2); off(-9.6, 4.4, -Z + .05, 0); off(9.6, 4.4, -Z + .05, 0); off(2.6, 1.22, Z - 3.2, 0, .55);
+    sign(-6.4, 4.6, Z - .05, Math.PI); sign(6.4, 4.6, Z - .05, Math.PI); sign(-X + .05, 5.2, 4.6, Math.PI / 2); sign(X - .05, 5.2, 4.6, -Math.PI / 2); sign(-9.6, 5.6, -Z + .05, 0); sign(9.6, 5.6, -Z + .05, 0);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 1.5, 8), M.gold); post.position.set(2.6, .75, Z - 3.2); post.userData.out = true; g.add(post); const ft = new THREE.Mesh(new THREE.CylinderGeometry(.3, .34, .06, 20), M.dark); ft.position.set(2.6, .03, Z - 3.2); ft.userData.out = true; g.add(ft); const fs = sign(2.6, 1.75, Z - 3.2, 0); fs.scale.setScalar(.55); fs.material.side = THREE.DoubleSide; }
+  /* THE WORK BENCHES (1 Dec): engineering benches all down both walls and across the back, a drop board installed on
+     each in its jig (cradled, clamped, a core out on its lead), some with a gimbal or a gyro on test beside it; a
+     technician at most of them. And on the walls between, yellow CO2 canisters. */
+  { const X = 8 + STU.DX, Z = 7.5 + STU.DZ, tints = ['#8fa3b8', '#c9b08a', '#9fb89a', '#b8a0a8', '#a8b0c8', '#c8c0a0'], frame = new THREE.MeshStandardMaterial({ color: 0x59636f, metalness: .85, roughness: .4 }), topM = new THREE.MeshStandardMaterial({ color: 0x2a2f36, metalness: .5, roughness: .5 }), yel = new THREE.MeshStandardMaterial({ color: 0xf2c200, metalness: .3, roughness: .45 });
+    const peg = canvasTex(256, 128, (c, w, h) => { c.fillStyle = '#3a4048'; c.fillRect(0, 0, w, h); c.fillStyle = '#22262b'; for (let y = 8; y < h; y += 12) for (let x = 8; x < w; x += 12) c.fillRect(x, y, 2, 2); c.strokeStyle = '#c9cdd2'; c.lineWidth = 4; for (const [x, l] of [[30, 50], [52, 70], [74, 40], [150, 60], [176, 46]]) { c.beginPath(); c.moveTo(x, 24); c.lineTo(x, 24 + l); c.stroke(); } c.strokeStyle = '#d4af50'; c.beginPath(); c.arc(112, 56, 18, 0, 7); c.stroke(); c.fillStyle = '#b3261e'; c.fillRect(208, 26, 26, 40); });
+    let n = 0;
+    const station = (x, z, yaw, extra, crew) => { const G_ = new THREE.Group(); G_.position.set(x, 0, z); G_.rotation.y = yaw; G_.userData.out = true; g.add(G_); const add = (m, px, py, pz) => { m.position.set(px, py, pz); G_.add(m); return m; };
+      add(new THREE.Mesh(new THREE.BoxGeometry(3.4, .08, 1.15), topM), 0, .95, 1.25); for (const sx of [-1.6, 1.6]) for (const sz of [.78, 1.72]) add(new THREE.Mesh(new THREE.BoxGeometry(.08, .92, .08), frame), sx, .46, sz);
+      add(new THREE.Mesh(new THREE.BoxGeometry(3.3, .06, .06), frame), 0, .2, .78); add(new THREE.Mesh(new THREE.BoxGeometry(.9, .55, .95), frame), 1.1, .58, 1.25); add(new THREE.Mesh(new THREE.PlaneGeometry(3.4, .7), new THREE.MeshStandardMaterial({ map: peg, roughness: .8, side: THREE.DoubleSide })), 0, 1.4, 1.8).rotation.y = Math.PI;
+      { const cols = [0x6b3b2a, 0x1f4a44, 0x4a5462, 0x7a2230, 0x2b3f6b, 0xc9a23c, 0x2e2e33, 0x8a4a1c, null]; for (const [bx, by] of [[-1.15, 3.1], [0, 3.35], [1.15, 3.1], [-.58, 5.5], [.58, 5.5]]) { const c = cols[(n * 3 + Math.round(bx * 2 + by)) % cols.length], kl = .85 + ((n + Math.round(bx * 3)) % 4) * .09;
+          const wb = add(new THREE.Mesh(vortexDeckGeo(), c == null ? [new THREE.MeshStandardMaterial({ map: VB_TOP, metalness: .35, roughness: .35 }), M.steel] : new THREE.MeshStandardMaterial({ color: c, metalness: .4, roughness: .4 })), bx, by, 2.0); wb.rotation.x = -Math.PI / 2; wb.scale.set(1, 1, kl);
+          for (const sz of [-1, 1]) { add(new THREE.Mesh(new THREE.TorusGeometry(VB.CORE_R, .012, 6, 20), M.gold), bx, by + sz * VB.CORE_Z * kl, 1.975); add(new THREE.Mesh(new THREE.CircleGeometry(VB.CORE_R * .8, 16), glowMat(c === 0x1f4a44 || c === 0xc9a23c ? 0xffb84a : 0x7fe6ff, .45)), bx, by + sz * VB.CORE_Z * kl, 1.972).rotation.y = Math.PI; add(new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, .1, 6), M.gold), bx, by + sz * .3, 2.06).rotation.x = Math.PI / 2; } } }   /* the wall over the bench: drop boards on their pegs */
+      /* the board in its jig */
+      for (const sx of [-.55, .55]) { add(new THREE.Mesh(new THREE.BoxGeometry(.1, .24, .5), frame), sx, 1.11, 1.2); add(new THREE.Mesh(new THREE.BoxGeometry(.14, .03, .46), yel), sx, 1.29, 1.2); for (const sz of [-.2, .2]) add(new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .1, 6), M.gold), sx, 1.27, 1.2 + sz); }
+      const d = add(new THREE.Mesh(vortexDeckGeo(), [new THREE.MeshStandardMaterial({ map: VB_TOP, metalness: .35, roughness: .35 }), M.steel]), 0, 1.235, 1.2); d.rotation.y = Math.PI / 2;
+      const open = n % 2, cz = 1.2; add(new THREE.Mesh(new THREE.TorusGeometry(VB.CORE_R, .012, 6, 24), M.gold), -VB.CORE_Z, 1.27, cz).rotation.x = Math.PI / 2; add(new THREE.Mesh(new THREE.CircleGeometry(VB.CORE_R * .8, 20), glowMat(0x7fe6ff, .5)), -VB.CORE_Z, 1.268, cz).rotation.x = -Math.PI / 2;
+      if (open) { const c = new THREE.Group(); c.position.set(VB.CORE_Z + .1, 1.55, 1.42); c.rotation.set(.9, .3, .2); G_.add(c); c.add(new THREE.Mesh(new THREE.TorusGeometry(.105, .012, 6, 24), M.gold)); c.add(new THREE.Mesh(new THREE.CircleGeometry(.09, 20), new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.1, 1.4), side: THREE.DoubleSide, toneMapped: false }))); add(new THREE.Mesh(new THREE.CylinderGeometry(.008, .008, .32, 6), frame), VB.CORE_Z + .1, 1.4, 1.42); }
+      else { add(new THREE.Mesh(new THREE.TorusGeometry(VB.CORE_R, .012, 6, 24), M.gold), VB.CORE_Z, 1.27, cz).rotation.x = Math.PI / 2; add(new THREE.Mesh(new THREE.CircleGeometry(VB.CORE_R * .8, 20), glowMat(0xffb84a, .6)), VB.CORE_Z, 1.268, cz).rotation.x = -Math.PI / 2; }
+      /* the lamp on its arm, and what is on test beside the board */
+      add(new THREE.Mesh(new THREE.CylinderGeometry(.015, .015, .9, 6), frame), -1.5, 1.42, 1.7); const arm = add(new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .7, 6), frame), -1.2, 1.9, 1.5); arm.rotation.z = Math.PI / 2 - .3; arm.rotation.y = .5; add(new THREE.Mesh(new THREE.ConeGeometry(.13, .14, 14, 1, true), yel), -.9, 1.92, 1.36); add(new THREE.Mesh(new THREE.SphereGeometry(.05, 10, 8), glowMat(0xffe2b0, 2.2)), -.9, 1.88, 1.36);
+      if (extra === 'gimbal') { add(new THREE.Mesh(new THREE.CylinderGeometry(.05, .15, .3, 12), frame), 1.25, 1.14, 1.35); const a = new THREE.Group(); a.position.set(1.25, 1.6, 1.35); G_.add(a); a.add(new THREE.Mesh(new THREE.TorusGeometry(.3, .026, 8, 28), M.steel)); const b = new THREE.Group(); a.add(b); b.add(new THREE.Mesh(new THREE.TorusGeometry(.235, .022, 8, 28), M.gold)); const c = new THREE.Mesh(new THREE.CylinderGeometry(.19, .19, .03, 20), M.dark); c.rotation.x = Math.PI / 2; b.add(c); STU.gim.push({ a, b, ph: Math.random() * 6 }); }
+      else if (extra === 'gyro') { const cage = new THREE.Group(); cage.position.set(1.25, 1.36, 1.35); G_.add(cage); for (const r of [[0, 0], [Math.PI / 2, 0], [0, Math.PI / 2]]) { const t = new THREE.Mesh(new THREE.TorusGeometry(.3, .016, 6, 28), M.gold); t.rotation.set(r[0], r[1], 0); cage.add(t); } const w = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, .05, 24), new THREE.MeshStandardMaterial({ color: 0x8b939c, metalness: 1, roughness: .2 })); cage.add(w); const gl = new THREE.Mesh(new THREE.TorusGeometry(.22, .012, 6, 28), glowMat(0x7fe6ff, 1.6)); gl.rotation.x = Math.PI / 2; w.add(gl); STU.gyro.push({ cage, w, ph: Math.random() * 6 }); }
+      else add(new THREE.Mesh(new THREE.BoxGeometry(.5, .22, .32), new THREE.MeshStandardMaterial({ color: 0xb3261e, metalness: .4, roughness: .5 })), 1.2, 1.1, 1.4);
+      shadowAt(G_, 0, 1.25, 4.4, 2.2, .95); if (crew) { shadowAt(G_, 0, 0, 1.1, 1.1, .9); person(x, z, yaw, 'work', tints[n % 6], true); } n++; };
+    /* yellow CO2 safety canisters, standing on the shop floor in their marked squares */
+    const mark = canvasTex(128, 128, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = '#f2c200'; c.lineWidth = 14; c.strokeRect(8, 8, w - 16, h - 16); c.strokeStyle = '#111'; c.lineWidth = 5; c.setLineDash([12, 12]); c.strokeRect(8, 8, w - 16, h - 16); }), band = canvasTex(256, 64, (c, w, h) => { c.fillStyle = '#111'; c.fillRect(0, 0, w, h); c.fillStyle = '#f2c200'; c.font = 'bold 44px Menlo, monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('CO₂', w / 4, h / 2 + 2); c.fillText('CO₂', w * 3 / 4, h / 2 + 2); });
+    const co2 = (x, z, ry = 0) => { const C_ = new THREE.Group(); C_.position.set(x, 0, z); C_.rotation.y = ry; C_.userData.out = true; g.add(C_); const add = (m, px, py, pz) => { m.position.set(px, py, pz); C_.add(m); return m; };
+      const fm = add(new THREE.Mesh(new THREE.PlaneGeometry(.9, .9), new THREE.MeshBasicMaterial({ map: mark, transparent: true, toneMapped: false })), 0, .025, 0); fm.rotation.x = -Math.PI / 2;
+      add(new THREE.Mesh(new THREE.CylinderGeometry(.2, .22, .06, 20), M.dark), 0, .03, 0); add(new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, 1.05, 22), yel), 0, .585, 0); add(new THREE.Mesh(new THREE.SphereGeometry(.16, 22, 10, 0, 6.283, 0, Math.PI / 2), yel), 0, 1.11, 0);
+      add(new THREE.Mesh(new THREE.CylinderGeometry(.163, .163, .2, 22, 1, true), new THREE.MeshBasicMaterial({ map: band, toneMapped: false })), 0, .78, 0);
+      add(new THREE.Mesh(new THREE.CylinderGeometry(.04, .05, .14, 10), M.steel), 0, 1.33, 0); add(new THREE.Mesh(new THREE.BoxGeometry(.24, .03, .04), new THREE.MeshStandardMaterial({ color: 0xb3261e, roughness: .5 })), .07, 1.41, 0); add(new THREE.Mesh(new THREE.TorusGeometry(.05, .008, 6, 14), M.steel), -.07, 1.4, 0);
+      const horn = add(new THREE.Mesh(new THREE.ConeGeometry(.1, .36, 14, 1, true), M.dark), .26, .95, 0); horn.rotation.z = -.55; const hose = add(new THREE.Mesh(new THREE.CylinderGeometry(.014, .014, .34, 6), M.dark), .14, 1.2, 0); hose.rotation.z = -.9; shadowAt(C_, 0, 0, .9, .9, .9); };
+    const ex = ['gimbal', null, 'gyro', null, 'gimbal', 'gyro'];
+    for (const side of [-1, 1]) { let k = 0; for (let z = -Z + 3.4; z <= Z - 5.5; z += 4.3, k++) { if (side > 0 && z > -8.6 && z < 5.6) continue; station(side * (X - 2.1), z, side * Math.PI / 2, ex[k % 6], k % 3 !== 1); }
+      for (let z = -Z + 5.55; z <= Z - 4; z += 8.6) co2(side * (X - 4.6), z, side > 0 ? Math.PI : 0); co2(side * 3.9, Z - 1.4, side > 0 ? Math.PI : 0); }
+    let k = 0; for (let x = -X + 5; x <= X - 5; x += 4.3, k++) { if (Math.abs(x) < 7.4) continue; station(x, -Z + 2.1, Math.PI, ex[(k + 2) % 6], k % 2 === 0); }
+    for (const x of [-X + 7.1, -5.8, 5.8, X - 7.1]) co2(x, -Z + 4.5, Math.PI / 2); { const C = STU.stand.position, r = 4.1 * STU.SR + 1.1; for (let q = 0; q < 4; q++) { const a = q * Math.PI / 2 + Math.PI / 4; co2(C.x + Math.cos(a) * r, C.z + Math.sin(a) * r, -a); } }
+    for (const [fx_, fz_] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const wl = new THREE.PointLight(0xffe8c8, 60, 26, 2); wl.position.set(fx_ * X * .62, 5.6, fz_ * Z * .55); wl.userData.out = true; g.add(wl); }
+    /* the hall itself: steel beams across under the roof with a strip of light along each, columns up the walls between the bays */
+    const beamM = new THREE.MeshStandardMaterial({ color: 0x3a4250, metalness: .7, roughness: .5 }), put = (m, x, y, z) => { m.position.set(x, y, z); m.userData.out = true; g.add(m); return m; };
+    for (const z of [-15, -9, -3, 3, 9, 15]) { put(new THREE.Mesh(new THREE.BoxGeometry(2 * X, .55, .3), beamM), 0, STU.h - .5, z); put(new THREE.Mesh(new THREE.BoxGeometry(2 * X, .08, .7), beamM), 0, STU.h - .8, z); put(new THREE.Mesh(new THREE.BoxGeometry(2 * X - 4, .05, .22), glowMat(0xffe9c8, 1.5)), 0, STU.h - .86, z);
+      for (const sx of [-1, 1]) { const br = put(new THREE.Mesh(new THREE.BoxGeometry(2.6, .14, .2), beamM), sx * (X - 1.05), STU.h - 1.5, z); br.rotation.z = sx * .75; } }
+    put(new THREE.Mesh(new THREE.BoxGeometry(.3, .5, 2 * Z), beamM), 0, STU.h - .28, 0);
+    for (const sx of [-1, 1]) for (let z = -Z + 1.25; z <= Z; z += 4.3) { put(new THREE.Mesh(new THREE.BoxGeometry(.45, STU.h, .5), beamM), sx * (X - .23), STU.h / 2, z); put(new THREE.Mesh(new THREE.BoxGeometry(.5, .12, .56), M.gold), sx * (X - .23), 6.6, z); }
+    for (let x = -X + 2.85; x <= X; x += 4.3) if (Math.abs(x) > 6.4) { put(new THREE.Mesh(new THREE.BoxGeometry(.5, STU.h, .45), beamM), x, STU.h / 2, -Z + .23); put(new THREE.Mesh(new THREE.BoxGeometry(.56, .12, .5), M.gold), x, 6.6, -Z + .23); }
+    /* rolling racks of boards on the floor between the benches and the seating */
+    const cols = [0x6b3b2a, 0x1f4a44, 0x4a5462, 0x7a2230, 0x2b3f6b, 0xc9a23c, 0x2e2e33, 0x8a4a1c];
+    const rack = (x, z, ry) => { const R_ = new THREE.Group(); R_.position.set(x, 0, z); R_.rotation.y = ry; R_.userData.out = true; g.add(R_); const add = (m, px, py, pz) => { m.position.set(px, py, pz); R_.add(m); return m; };
+      add(new THREE.Mesh(new THREE.BoxGeometry(3.6, .1, .9), beamM), 0, .22, 0); for (const sx of [-1.7, 1.7]) { add(new THREE.Mesh(new THREE.BoxGeometry(.07, 2.0, .07), beamM), sx, 1.2, 0); for (const sz of [-.36, .36]) add(new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, .06, 12), M.dark), sx, .09, sz).rotation.x = Math.PI / 2; }
+      add(new THREE.Mesh(new THREE.BoxGeometry(3.5, .06, .06), M.gold), 0, 2.18, 0); add(new THREE.Mesh(new THREE.BoxGeometry(3.5, .05, .05), beamM), 0, 1.3, .2);
+      for (let i = 0; i < 9; i++) { const c = cols[(i * 3 + Math.round(x + z)) & 7], b = add(new THREE.Mesh(vortexDeckGeo(), i === 4 ? [new THREE.MeshStandardMaterial({ map: VB_TOP, metalness: .35, roughness: .35 }), M.steel] : new THREE.MeshStandardMaterial({ color: c, metalness: .4, roughness: .4 })), -1.5 + i * .375, 1.2, 0); b.rotation.set(-Math.PI / 2 + .07, Math.PI / 2 - .22, 0, 'YXZ'); }
+      shadowAt(R_, 0, 0, 4.6, 2.0, .9); };
+    { const C = STU.stand.position, r = 4.1 * STU.SR + 4.2; for (let q = 0; q < 8; q++) { const a = q * Math.PI / 4 + Math.PI / 8; rack(C.x + Math.cos(a) * r, C.z + Math.sin(a) * r * .92, -a + Math.PI / 2); }
+      shadowAt(g, C.x, C.z, 9.6 * STU.SR, 9.6 * STU.SR, .75); }
+    for (const o of g.children) o.userData.out = true; }
+  /* THE SHOP DOOR: wide, of glass, two leaves that slide apart as you come up to it, and across it ENTER AT YOUR OWN
+     RISK. One on the ring deck at room 01, its twin inside the studio. */
+  const lettering = (lines, w, h, px, col) => canvasTex(1024, Math.round(1024 * h / w), (c, W, H) => { c.clearRect(0, 0, W, H); c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold ' + px + 'px Menlo, monospace'; lines.forEach((t, i) => c.fillText(t, W / 2, H * (i + .5) / lines.length + 3)); });
+  const shopDoor = (parent, view) => { const d = new THREE.Group(), W = 5.2, Hh = 3.5, glass = new THREE.MeshStandardMaterial({ color: 0x9fd8ee, metalness: .2, roughness: .08, transparent: true, opacity: .16, side: THREE.DoubleSide, depthWrite: false });
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(W, Hh + .9), new THREE.MeshBasicMaterial({ map: view, toneMapped: false })); back.position.set(0, (Hh + .9) / 2, -.22); d.add(back);
+    for (const [x, y, w, h] of [[-W / 2 - .07, (Hh + .9) / 2, .14, Hh + .9], [W / 2 + .07, (Hh + .9) / 2, .14, Hh + .9], [0, Hh + .93, W + .28, .14], [0, Hh, W, .08]]) { const f = new THREE.Mesh(new THREE.BoxGeometry(w, h, .16), M.gold); f.position.set(x, y, 0); d.add(f); }
+    const tr = new THREE.Mesh(new THREE.PlaneGeometry(W, .82), glass); tr.position.set(0, Hh + .47, .02); d.add(tr);
+    const tt = new THREE.Mesh(new THREE.PlaneGeometry(W - .3, .62), new THREE.MeshBasicMaterial({ map: lettering(['ENTER AT YOUR OWN RISK'], W - .3, .62, 74, '#ffe9b0'), transparent: true, toneMapped: false, depthWrite: false })); tt.position.set(0, Hh + .47, .04); d.add(tt);
+    const leaves = []; for (const sx of [-1, 1]) { const L = new THREE.Group(); L.position.set(sx * W / 4, Hh / 2, .03); d.add(L); L.add(new THREE.Mesh(new THREE.PlaneGeometry(W / 2 - .04, Hh - .06), glass));
+      const txt = new THREE.Mesh(new THREE.PlaneGeometry(W / 2 - .5, 1.0), new THREE.MeshBasicMaterial({ map: lettering(sx < 0 ? ['ENTER AT', 'YOUR'] : ['DROP BOARD', 'OWN RISK'], W / 2 - .5, 1.0, 96, '#ffffff'), transparent: true, opacity: .92, toneMapped: false, depthWrite: false })); txt.position.set(0, .35, .012); L.add(txt);
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(.05, 1.1, .06), M.gold); bar.position.set(-sx * (W / 4 - .22), -.2, .04); L.add(bar); const edge = new THREE.Mesh(new THREE.BoxGeometry(.05, Hh - .06, .05), M.steel); edge.position.set(-sx * (W / 4 - .03), 0, 0); L.add(edge); leaves.push({ L, sx, x0: sx * W / 4 }); }
+    parent.add(d); return { d, leaves, W, k: 0 }; };
+  const roomView = canvasTex(512, 432, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2c3540'); gr.addColorStop(.62, '#4a4038'); gr.addColorStop(1, '#6b5644'); c.fillStyle = gr; c.fillRect(0, 0, w, h); c.fillStyle = '#bcd6ee'; for (const x of [170, 256, 342]) { c.beginPath(); c.moveTo(x - 16, 250); c.lineTo(x - 16, 150); c.quadraticCurveTo(x - 16, 120, x, 100); c.quadraticCurveTo(x + 16, 120, x + 16, 150); c.lineTo(x + 16, 250); c.fill(); }
+    c.fillStyle = '#5a2a22'; c.beginPath(); c.ellipse(256, 318, 150, 26, 0, 0, 7); c.fill(); c.strokeStyle = '#d4af50'; c.lineWidth = 5; c.beginPath(); c.ellipse(256, 250, 54, 12, 0, 0, 7); c.stroke(); c.fillStyle = 'rgba(127,230,255,.5)'; c.fillRect(246, 150, 20, 96); });
+  const ringView = canvasTex(512, 432, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#1b2028'); gr.addColorStop(.7, '#303945'); gr.addColorStop(1, '#262b31'); c.fillStyle = gr; c.fillRect(0, 0, w, h); c.strokeStyle = '#d4af50'; c.lineWidth = 4; for (const y of [300, 322]) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); } for (let x = 20; x < w; x += 46) { c.beginPath(); c.moveTo(x, 300); c.lineTo(x, 350); c.stroke(); }
+    c.fillStyle = '#7fe6ff'; for (let x = 30; x < w; x += 90) c.fillRect(x, 392, 50, 10); });
+  STU.doorIn = shopDoor(g, ringView); STU.doorIn.d.position.set(0, 0, 7.5 + STU.DZ - .3); STU.doorIn.d.rotation.y = Math.PI;
+  STU.doorOut = shopDoor(scene, roomView); { const p = P(DR.wall - .45, STU.door, DR.d2); STU.doorOut.d.position.set(p.x, p.y, p.z * ST); STU.doorOut.d.rotation.y = Math.atan2(-p.x, -p.z * ST / (ST * ST)); }
+}
+const _pd = new THREE.Vector3();
+function posePerson(Pn, t) { const B_ = Pn.B, f = new THREE.Vector3(Math.sin(Pn.yaw), 0, Math.cos(Pn.yaw)), rt = new THREE.Vector3(f.z, 0, -f.x); if (!B_.LArm) return;
+  for (const k in B_) B_[k].quaternion.copy(B_[k].userData.rest); Pn.m.updateMatrixWorld(true);
+  if (Pn.mode === 'work') { if (B_.spine) turnBone(B_.spine, rt, .22 + Math.sin(t * .5 + Pn.ph) * .04); if (B_.head) turnBone(B_.head, rt, .28 + Math.sin(t * .8 + Pn.ph) * .08); }
+  for (const [s, sd] of [['L', 1], ['R', -1]]) { const up = B_[s + 'Arm'], fo = B_[s + 'ForeArm'], ha = B_[s + 'Hand']; if (!up || !fo || !ha) continue; const w = Math.sin(t * 2.1 + Pn.ph + sd) * .12;
+    if (Pn.mode === 'work') { aimBone(up, fo, _pd.set(0, -1, 0).addScaledVector(f, .42).addScaledVector(rt, -sd * .12)); aimBone(fo, ha, _pd.set(0, -.18 + w, 0).addScaledVector(f, 1).addScaledVector(rt, sd * .22)); }
+    else { aimBone(up, fo, _pd.set(0, -1, 0).addScaledVector(rt, -sd * .16)); aimBone(fo, ha, _pd.set(0, -1, 0).addScaledVector(f, .12).addScaledVector(rt, -sd * .06)); } } }
+function stepDoors(dt) { const near = S.room ? (S.z > 7.5 + STU.DZ - 5.5 && Math.abs(S.x) < 4.5) : Math.hypot(S.x - DOOR.x, S.z - DOOR.z) < 5.2 && S.y > DR.d2 - 1;
+  for (const D_ of [STU.doorIn, STU.doorOut]) { const want = near && (D_ === STU.doorIn) === !!S.room ? 1 : 0; D_.k = lerp(D_.k, want, Math.min(1, dt * 3.5)); for (const l of D_.leaves) l.L.position.x = l.x0 + l.sx * D_.k * (D_.W / 2 - .12); } }
+function stepStudio(dt) { stepDoors(dt); if (S.room) { for (const Pn of STU.people) if (Pn.mode === 'work') posePerson(Pn, T); for (const q of STU.gim) { q.a.rotation.x = Math.sin(T * .9 + q.ph) * .7; q.b.rotation.y = Math.sin(T * 1.3 + q.ph) * .9; } for (const q of STU.gyro) { q.w.rotation.y += dt * 30; q.cage.rotation.z = Math.sin(T * .6 + q.ph) * .25; q.cage.rotation.x = Math.cos(T * .5 + q.ph) * .2; } }
+  const a = Math.sin(T * .7) * .35; STU.g1.rotation.x = a; STU.g2.rotation.z = Math.sin(T * .9 + 1) * .25; STU.rotor.rotation.y += dt * 26;
+  for (const q of STU.puffs) { const s = (q.s + T * .9) % 1, ang = s * 10 - T * 9 + q.strand * Math.PI, r = .1 + .32 * Math.pow(s, .7); q.sp.position.set(Math.cos(ang) * r, .1 + s * 2.2, Math.sin(ang) * r); const sz = .2 + s * .5; q.sp.scale.set(sz, sz, 1); q.sp.material.opacity = Math.sin(Math.min(1, s * 6) * 1.57) * Math.pow(1 - s, 1.3) * .32; } }
 
 /* ==== riding. What is under the board at (x, z), no higher than a step above y: the drop deck, the ring deck, the
    Channel's troughs, a kicker's slope, the Spiral. Nothing there (the open well) is the drop deck far below. */
@@ -809,14 +1012,63 @@ function under(x, z, y) {
   return g < -1e8 ? 0 : g;
 }
 const railOpen = (x, z) => { const a = angOf(x, z); return Math.abs(x) < DR.chan.w - .2 || Math.abs(z) < DR.kick.w - .1 || (a > DR.ramp.a0 - 14 && a < DR.ramp.a0 + 12); };
-const S = { x: 0, z: 18.5 * ST, y: DR.d2 + HOVER, yaw: Math.PI / 2, v: 0, vy: 0, air: false, power: 0, turn: 0, keys: {}, hold: null, lapA: null, lapT: 0, lapSum: 0, best: null, zone: '', boost: 0 };
-function reset() { Object.assign(S, { x: 0, z: 18.5 * ST, y: DR.d2 + HOVER, yaw: Math.PI / 2, v: 0, vy: 0, air: false, turn: 0, power: 0, boost: 0, lapA: null, lapSum: 0 }); CAMP.set(-6, DR.d2 + 3, 18.5 * ST); }
+const S = { x: 0, z: 18.5 * ST, y: DR.d2 + HOVER, yaw: Math.PI / 2, v: 0, vy: 0, air: false, power: 0, turn: 0, keys: {}, hold: null, lapA: null, lapT: 0, lapSum: 0, best: null, zone: '', boost: 0, room: null };
+function reset() { setFoot(false); Object.assign(S, { x: 0, z: 18.5 * ST, y: DR.d2 + HOVER, yaw: Math.PI / 2, v: 0, vy: 0, air: false, turn: 0, power: 0, boost: 0, room: null, lapA: null, lapSum: 0 }); CAMP.set(-6, DR.d2 + 3, 18.5 * ST); }
 const CAMP = new THREE.Vector3(-6, DR.d2 + 3, 18.5 * ST), CAML = new THREE.Vector3();
 let callT = 0; const call = t => { const e = document.getElementById('call'); e.textContent = t; e.style.opacity = 1; callT = 1.6; };
-addEventListener('keydown', e => { S.keys[e.code] = true; if (e.code === 'KeyR') reset(); if (e.code === 'Space') e.preventDefault(); });
+addEventListener('keydown', e => { S.keys[e.code] = true; if (e.code === 'KeyR') reset(); if (e.code === 'KeyE') useDoor(); if (e.code === 'KeyL' && S.room) location.href = 'board-lab.html'; if (e.code === 'Space') e.preventDefault(); });
 addEventListener('keyup', e => { S.keys[e.code] = false; });
 let T = 0;
+const DOOR = (() => { const p = P(DR.wall - 1.2, STU.door); return { x: p.x, z: p.z * ST }; })();
+const nearDoor = () => !S.room && !S.air && S.y > DR.d2 - 1 && Math.hypot(S.x - DOOR.x, S.z - DOOR.z) < 3.2;
+function useDoor() {
+  if (!S.room && nearDoor()) { S.room = 'studio'; S.x = 0; S.z = 5.4 + STU.DZ; S.y = STU.y + HOVER; S.yaw = 0; S.v = 0; CAMP.set(0, STU.y + 3, 7.2 + STU.DZ); call('THE DROP BOARD STUDIO'); }
+  else if (S.room && S.z > 4.6 + STU.DZ && Math.abs(S.x) < 2.6) { S.room = null; setFoot(false); S.x = DOOR.x; S.z = DOOR.z; S.y = DR.d2 + HOVER; S.yaw = Math.atan2(DOOR.x, DOOR.z / (ST * ST)); S.v = 0; CAMP.set(DOOR.x * 1.05, DR.d2 + 3, DOOR.z * 1.05); S.lapA = null; }
+}
+/* ON FOOT in the shop (no surfing): she steps off at the door and walks; the board follows a pace behind her, twelve
+   inches off the deck. The walk is made on her own bones: thighs swung from the hip, knees bent on the lift, arms
+   down and swinging against the legs; standing, she breathes. */
+const SHP = STU.shadowAt(STU.g, 0, 0, 1.2, 1.2, .95), SHB = STU.shadowAt(STU.g, 0, 0, 1.0, 2.3, .8);
+const WALK = new THREE.Group(), FOOT = { on: false, ph: 0, by: 0, bx: 0, bz: 0, byaw: 0, amp: 0 }; scene.add(WALK);
+function setFoot(on) { if (!RIG.on || FOOT.on === on) return; FOOT.on = on; const h = RIG.holder;
+  if (on) { WALK.add(h); h.position.set(0, 0, 0); h.rotation.y = Math.PI; FOOT.bx = S.x; FOOT.bz = S.z + 1.2; FOOT.byaw = S.yaw; composer.passes[1].strength = .12; renderer.toneMappingExposure = .95; }
+  else { B.g.add(h); h.rotation.y = -Math.PI / 2; composer.passes[1].strength = .4; renderer.toneMappingExposure = 1.1; } }
+const _wd = new THREE.Vector3(), _wy = new THREE.Vector3();
+function poseWalk(dt, speed, turn) { const R = RIG, f = new THREE.Vector3(-Math.sin(S.yaw), 0, -Math.cos(S.yaw)), rt = new THREE.Vector3(-f.z, 0, f.x), dn = new THREE.Vector3(0, -1, 0);
+  FOOT.amp = lerp(FOOT.amp, clamp(Math.abs(speed) / 1.5, 0, 1), Math.min(1, dt * 6)); FOOT.ph += dt * (2.2 + 4.6 * FOOT.amp) * Math.sign(speed || 1); const A = FOOT.amp, ph = FOOT.ph;
+  for (const b of R.bones) b.quaternion.copy(b.userData.rest); WALK.position.set(S.x, STU.y, S.z); WALK.rotation.y = 0; R.holder.rotation.y = Math.atan2(f.x, f.z); R.holder.position.set(0, 0, 0); WALK.updateMatrixWorld(true);
+  const dir = (fw, sd, side) => _wd.copy(dn).addScaledVector(f, fw).addScaledVector(rt, sd * side).normalize();
+  for (const L of R.legs) { const p = ph + (L.side > 0 ? 0 : Math.PI), sw = Math.sin(p) * .46 * A, lift = Math.max(0, Math.cos(p)) * .85 * A;
+    aimBone(L.top, L.knee, dir(Math.tan(sw), .02, L.side)); aimBone(L.knee, L.ank, dir(Math.tan(sw - lift), .0, L.side)); if (L.toe) aimBone(L.ank, L.toe, _wd.copy(f).addScaledVector(dn, .32 + lift * .5).normalize()); }
+  const br = Math.sin(T * 1.6) * .012;
+  for (const b of R.spine) { turnBone(b, rt, (.05 * A + br) / R.spine.length); turnBone(b, f, -turn * .05 / R.spine.length); }
+  for (const Ar of R.arms) { const p = ph + (Ar.side > 0 ? Math.PI : 0), sw = Math.sin(p) * .42 * A;
+    aimBone(Ar.upper, Ar.elbow, dir(Math.tan(sw) * .9, .14, Ar.side)); aimBone(Ar.elbow, Ar.hand, dir(Math.tan(sw + .22 + .25 * A), .05, Ar.side)); }
+  if (R.head) turnBone(R.head, new THREE.Vector3(0, 1, 0), -turn * .25);
+  /* her feet on the deck: the lower ankle at its standing height */
+  let lo = 1e9; for (const L of R.legs) lo = Math.min(lo, L.ank.getWorldPosition(_wy).y); R.holder.position.y += STU.y + R.ankRest - lo; }
+function stepRoom(dt) { const K = S.keys, H = S.hold || {}; setFoot(true);
+  const acc = H.acc != null ? H.acc : (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0), trn = H.turn != null ? H.turn : (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0);
+  S.turn = lerp(S.turn, trn, Math.min(1, dt * 6)); S.yaw -= S.turn * dt * 2.1; const vmaxF = FOOT.on ? (K.ShiftLeft || K.ShiftRight ? 3.6 : 1.9) : 5.5; S.v = acc > 0 ? Math.min(S.v + 5 * dt, vmaxF) : acc < 0 ? Math.max(S.v - 7 * dt, -.9) : S.v * (1 - Math.min(1, dt * 6)); if (S.v > vmaxF) S.v = vmaxF;
+  const fxd = -Math.sin(S.yaw), fzd = -Math.cos(S.yaw); let nx = clamp(S.x + fxd * S.v * dt, -4.4 - STU.DX, 4.4 + STU.DX), nz = clamp(S.z + fzd * S.v * dt, -4.0 - STU.DZ, 6.7 + STU.DZ);
+  const dx = nx - STU.stand.position.x, dz = nz - STU.stand.position.z, d = Math.hypot(dx, dz); const put = r => { nx = STU.stand.position.x + dx / d * r; nz = STU.stand.position.z + dz / d * r; }; if (d < 2.0 * STU.SR) put(2.0 * STU.SR);   /* round the test stand */
+  else if (d > 2.75 * STU.SR && d < 4.1 * STU.SR) { const a = ((Math.atan2(dz, dx) % (Math.PI / 2)) + Math.PI / 2) % (Math.PI / 2), gap = a < .17 || a > Math.PI / 2 - .17; if (!gap) put(d < 3.4 * STU.SR ? 2.75 * STU.SR : 4.1 * STU.SR); }   /* the benches: through at the four quarters */
+  S.x = nx; S.z = nz; S.y = STU.y + HOVER + Math.sin(T * 1.7) * .015; S.power = lerp(S.power, acc > 0 ? .3 : acc < 0 && S.v > .3 ? -.5 : 0, Math.min(1, dt * 6));
+  if (FOOT.on) { poseWalk(dt, S.v, S.turn);   /* the board at heel: a pace behind and to her left, twelve inches (0.305 m) off the deck */
+    const tx = S.x - fxd * 1.25 - fzd * .55, tz = S.z - fzd * 1.25 + fxd * .55, k = Math.min(1, dt * 3.2); FOOT.bx = lerp(FOOT.bx, tx, k); FOOT.bz = lerp(FOOT.bz, tz, k);
+    const mv = Math.hypot(tx - FOOT.bx, tz - FOOT.bz); if (mv > .05) { const wy = Math.atan2(-(tx - FOOT.bx), -(tz - FOOT.bz)); FOOT.byaw += Math.atan2(Math.sin(wy - FOOT.byaw), Math.cos(wy - FOOT.byaw)) * Math.min(1, dt * 4); }
+    SHP.position.x = S.x; SHP.position.z = S.z; SHB.position.x = FOOT.bx; SHB.position.z = FOOT.bz; SHB.rotation.z = FOOT.byaw;
+    B.g.position.set(FOOT.bx, STU.y + .305 + Math.sin(T * 2.1) * .012, FOOT.bz); B.g.rotation.set(Math.sin(T * 1.3) * .015, FOOT.byaw, Math.sin(T * 1.7) * .02, 'YXZ');
+    stepVortexBoard(B, { power: 0, turn: 0, fall: false, speed: 0, dir: new THREE.Vector3(fxd, 0, fzd) }, dt, T);
+    for (const C of B.cores) { C.rotor.rotation.y -= C.rate * dt; for (const q of C.puffs) q.sp.material.opacity = 0; C.glow.material.opacity = .06; C.lamp.intensity = .05; } for (const m of B.flow) m.material.opacity = .08; }   /* ALL ENGINES OFF in the shop: rotors still, no plume, the lines dark; she is carried on the shop's own field */
+  else { B.g.position.set(S.x, S.y, S.z); B.g.rotation.set(0, S.yaw, -S.turn * .2 * clamp(Math.abs(S.v) / 3, 0, 1), 'YXZ');
+    stepVortexBoard(B, { power: S.power, turn: S.turn, fall: false, speed: Math.abs(S.v), dir: new THREE.Vector3(fxd, 0, fzd) }, dt, T); if (RIG.on) poseRig(.2, S.turn, T); }
+  CAML.set(clamp(S.x - fxd * 3.7, -7.4 - STU.DX, 7.4 + STU.DX), STU.y + 2.15, clamp(S.z - fzd * 3.7, -7 - STU.DZ, 7 + STU.DZ)); CAMP.lerp(CAML, Math.min(1, dt * 4)); camera.position.copy(CAMP); camera.lookAt(S.x + fxd * 1.5, STU.y + 1.25, S.z + fzd * 1.5);
+  const z = S.z > 4.6 + STU.DZ && Math.abs(S.x) < 2.6 ? 'STUDIO · E BACK TO THE RING' : S.x > 3.4 + STU.DX && Math.abs(S.z + 1.6) < 2.6 ? 'STUDIO · L OPENS THE BOARD LAB' : 'THE STUDIO · NO SURFING · ALL ENGINES OFF'; if (z !== S.zone) { S.zone = z; document.getElementById('zone').textContent = z; }
+  document.getElementById('sp').textContent = Math.round(Math.abs(S.v) * 3.6) + ' km/h'; document.getElementById('dk').textContent = '2 · room 01 · on foot';
+  if (callT > 0) { callT -= dt; if (callT <= 0) document.getElementById('call').style.opacity = 0; } }
 function step(dt) {
+  stepStudio(dt); if (S.room) { T += dt; stepRoom(dt); return; }
   T += dt; const K = S.keys, H = S.hold || {};
   const acc = H.acc != null ? H.acc : (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0), trn = H.turn != null ? H.turn : (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0), hop = H.hop || K.Space;
   S.turn = lerp(S.turn, trn, Math.min(1, dt * 6)); S.yaw -= S.turn * dt * (S.air ? 1.0 : 1.9);
@@ -852,7 +1104,7 @@ function step(dt) {
   CAML.set(cx * k, S.y + 2.3, cz * k * ST); CAMP.lerp(CAML, Math.min(1, dt * 4)); camera.position.copy(CAMP); camera.lookAt(S.x + fxd * 2, S.y + 1.1, S.z + fzd * 2);
   /* where she is, and the Ring's lap (once round the well, either way, on the track) */
   const r = Math.hypot(S.x, zr), onTrack = !S.air && S.y > DR.d2 - 1 && r >= DR.well, a = angOf(S.x, zr);
-  const zone = falling ? 'IN THE AIR' : S.y < DR.d2 - 1 ? (g > .3 ? 'THE SPIRAL' : 'THE DROP DECK') : !onTrack && r < DR.well ? (g > DR.d2 - .1 && Math.abs(S.x) < DR.chan.w ? 'THE CHANNEL' : g > .3 ? 'THE SPIRAL' : 'IN THE AIR') : 'THE RING';
+  const zone = nearDoor() ? 'E · ENTER THE DROP BOARD STUDIO' : falling ? 'IN THE AIR' : S.y < DR.d2 - 1 ? (g > .3 ? 'THE SPIRAL' : 'THE DROP DECK') : !onTrack && r < DR.well ? (g > DR.d2 - .1 && Math.abs(S.x) < DR.chan.w ? 'THE CHANNEL' : g > .3 ? 'THE SPIRAL' : 'IN THE AIR') : 'THE RING';
   if (zone !== S.zone) { S.zone = zone; document.getElementById('zone').textContent = zone; }
   if (onTrack) { if (S.lapA == null) { S.lapA = a; S.lapSum = 0; S.lapT = 0; } else { let d = a - S.lapA; if (d > 180) d -= 360; if (d < -180) d += 360; S.lapSum += d; S.lapA = a; S.lapT += dt;
       if (Math.abs(S.lapSum) >= 360) { if (!S.best || S.lapT < S.best) S.best = S.lapT; document.getElementById('lap').textContent = S.lapT.toFixed(1) + ' s · best ' + S.best.toFixed(1) + ' s'; S.lapSum = 0; S.lapT = 0; call('LAP'); } } } else S.lapA = null;
@@ -861,6 +1113,6 @@ function step(dt) {
 }
 let last = performance.now(), frames = 0, t0 = last; const frame = now => { const dt = Math.min(.05, (now - last) / 1000); last = now; if (!window.__drum.manual) step(dt); composer.render(); frames++;
   if (now - t0 > 5000 && now - t0 < 21000 && frames % 300 === 0) console.log('[moon-racer] drum fps ' + (frames * 1000 / (now - t0)).toFixed(0)); requestAnimationFrame(frame); };
-window.__drum = { S, B, DR, RIG, CAMP, under, reset, manual: false, run(secs, hold = {}, quiet) { S.hold = hold; for (let t = 0; t < secs - 1e-6; t += 1 / 60) step(1 / 60); S.hold = null; if (!quiet) composer.render(); return { x: +S.x.toFixed(2), y: +S.y.toFixed(2), z: +S.z.toFixed(2), v: +S.v.toFixed(2), air: S.air, zone: S.zone }; } };
+window.__drum = { S, B, DR, RIG, CAMP, STU, DOOR, useDoor, under, reset, manual: false, run(secs, hold = {}, quiet) { S.hold = hold; for (let t = 0; t < secs - 1e-6; t += 1 / 60) step(1 / 60); S.hold = null; if (!quiet) composer.render(); return { x: +S.x.toFixed(2), y: +S.y.toFixed(2), z: +S.z.toFixed(2), v: +S.v.toFixed(2), air: S.air, zone: S.zone }; } };
 reset(); requestAnimationFrame(frame); console.log('[moon-racer] the drum ready');
 </script></body></html>
