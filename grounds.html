@@ -118,7 +118,7 @@ renderer.setPixelRatio(Math.min(2, devicePixelRatio));
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x07090c);
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.05, 40000);
+const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.05, 420000);
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.45, 0.5, 0.92));
@@ -281,6 +281,30 @@ function buildGround() {
   loadTex(G.close.file, t => { t.anisotropy = 8; for (const m of [mat, GROUND.far.material]) { m.map = t; m.needsUpdate = true; } });
 }
 
+/* ==== THE BACKGROUND (30 Nov): the country beyond the scan, for the view from twenty thousand feet. Two more of the
+   site's own layers from the atlas (sites.json ground), both Sentinel-2 cloudless by EOX, 2016: the 'near' picture
+   (about 34 km across) on its own height scan, with a hole where the close scan lies; and under and beyond it the
+   'wide' picture (about 200 km across), flat. Past that the plain floor in the site's colour, to the horizon. The
+   haze thickens with distance and thins with height, so from the ground none of this shows and from the top the land
+   goes pale and blue into the sky. */
+async function buildBackground() {
+  const layers = G.site.ground || [], near = layers.find(g => g !== G.close && g.height), wide = layers.find(g => !g.height), baseY = GROUND.base.position.y, tint = new THREE.Color((G.mission.ground && G.mission.ground.far) || '#ffffff');
+  GROUND.base.scale.setScalar(9);
+  if (wide) { const [N, S, W, E] = wide.bounds, s = 32, n = s + 1, pos = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2), ix = [];
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const lat = N - (N - S) * j / s, lon = W + (E - W) * i / s, k = j * n + i, [x, z] = toXZ(lat, lon), [u, v] = layerUV(wide, lat, lon); pos.set([x, baseY + 1, z], k * 3); uv.set([u, v], k * 2); }
+    for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const k = j * n + i; ix.push(k, k + n, k + 1, k + 1, k + n, k + n + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals();
+    loadTex(wide.file, t => { const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: t, color: tint })); m.frustumCulled = false; scene.add(m); GROUND.wide = m; }); }
+  if (near) { let H; try { H = await loadHeight(near.height); } catch (e) { console.log('[moon-racer] no near height scan'); return; }
+    const [N, S, W, E] = near.bounds, [cN, cS, cW, cE] = G.close.bounds, s = 140, n = s + 1, pos = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2), ix = [], mLat = (cN - cS) * .04, mLon = (cE - cW) * .04;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const lat = N - (N - S) * j / s, lon = W + (E - W) * i / s, k = j * n + i, [x, z] = toXZ(lat, lon), [u, v] = layerUV(near, lat, lon), edge = i === 0 || j === 0 || i === s || j === s;
+      pos.set([x, edge ? baseY + 2 : Math.max(baseY + 3, sampleH(H, u, v) - G.elev - 7), z], k * 3); uv.set([u, v], k * 2); }
+    for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const lat = N - (N - S) * (j + .5) / s, lon = W + (E - W) * (i + .5) / s, k = j * n + i;
+      if (lat < cN - mLat && lat > cS + mLat && lon > cW + mLon && lon < cE - mLon) continue; ix.push(k, k + n, k + 1, k + 1, k + n, k + n + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals();
+    loadTex(near.file, t => { const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: t, color: tint })); m.frustumCulled = false; scene.add(m); GROUND.mid = m; }); }
+}
+
 /* ==== THE PAINTED SKY of the site (sites.json sky {file, sunAz, sunEl}), the cockpit's dome: the band turned so its
    painted sun stands at sunAz, the horizon a tenth up; the real sun and its light put there too. */
 const SKY = { az: 250, el: 18, top: .5 };
@@ -336,6 +360,7 @@ function stepSky(dt) {
   sunL.position.copy(camera.position).addScaledVector(sunDir(true), 500); sunL.target.position.copy(camera.position);
   sunGlow.position.copy(camera.position).addScaledVector(sunDir(), 26000);
   scene.fog.color.copy(FOG).lerp(domeU.hor.value, .7 * domeU.panoOn.value);
+  { const h = Math.max(0, camera.position.y - (G.base || 0) - 200); scene.fog.near = 1800 + h * 3; scene.fog.far = 17000 + h * 24; stepClouds(h); }
 }
 
 /* ==== THE STRUCTURES: the site's Sketchfab models, placed as the cockpit places them (models.json: span or height or
@@ -967,33 +992,144 @@ function snowboardGeo(L = 1.78, Wc = .34, Ww = .3) {
     p.setY(i, p.getY(i) + a * a * 2.6); uv.setXY(i, (x + Wc / 2) / Wc, (z + hl) / L); }
   geo.computeVertexNormals(); return geo;
 }
-function buildBoard() {
-  const g = new THREE.Group(), deckMat = [new THREE.MeshStandardMaterial({ map: BOARD_TOP, metalness: .35, roughness: .35 }), new THREE.MeshStandardMaterial({ color: 0xc9cdd2, metalness: .9, roughness: .3 })];
-  const deck = new THREE.Mesh(snowboardGeo(), deckMat); deck.position.y = .03; g.add(deck);
-  const fans = [];
-  for (const z of [-.5, .5]) { const r = new THREE.Mesh(new THREE.TorusGeometry(.1, .018, 6, 18), M.dark); r.rotation.x = Math.PI / 2; r.position.set(0, -.002, z); g.add(r);
-    const d = new THREE.Mesh(new THREE.CircleGeometry(.088, 18), glowMat(0x7fe6ff, 1.2)); d.rotation.x = Math.PI / 2; d.position.set(0, -.004, z); g.add(d); fans.push(d); }
-  const strip = new THREE.Mesh(new THREE.BoxGeometry(.012, .006, 1.3), glowMat(0x7fe6ff, 1.1)); strip.position.y = -.002; g.add(strip); fans.push(strip);
-  const glow = new THREE.PointLight(0x7fe6ff, 1, 4, 2); glow.position.y = -.25; g.add(glow);
-  /* no bindings: the boots are magnetic — a gold-rimmed plate under each foot, glowing when it holds */
-  for (const [z, a] of [[-.29, .26], [.29, -.26]]) { const m = new THREE.Group(); m.position.set(0, .052, z); m.rotation.y = -a; g.add(m);
-    const plate = new THREE.Mesh(new THREE.CylinderGeometry(.13, .13, .008, 28), new THREE.MeshStandardMaterial({ color: 0x1a1f26, metalness: .8, roughness: .3 })); plate.scale.set(1.25, 1, .62); m.add(plate);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(.13, .006, 6, 32), M.gold); rim.rotation.x = Math.PI / 2; rim.scale.set(1.25, .62, 1); rim.position.y = .004; m.add(rim);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(.1, .004, 6, 32), glowMat(0x7fe6ff, 1.1)); ring.rotation.x = Math.PI / 2; ring.scale.set(1.25, .62, 1); ring.position.y = .006; m.add(ring); fans.push(ring); }
-  /* fins: three swept fins under the tail, like a surfboard's, and a swept winglet off each side of the tail turned
-     down and out — gold leading edges, a cyan line along each */
-  const finMat = new THREE.MeshStandardMaterial({ color: 0x1d2733, metalness: .55, roughness: .3 });
+/* ==== THE VORTEX BOARD (30 Nov 2026) — the drop board, for board-lab.html and grounds.html (pasted between banners:
+   keep the copies the same). A snowboard, 1.78 m by 0.34 m, that flies on two vortex cores as the racers do. Each
+   core is a vaned rotor in a two-ring gimbal, let through the deck ahead of the front foot and behind the back
+   foot; the gimbals tilt the cores to point the thrust — forward to drive, back to brake, sideways into a turn —
+   and the rotors turn opposite ways. What the board is doing is read from the vortex:
+     hover       cores slow, a short soft plume under each, cyan
+     accelerate  cores tilted and spun up; a tight twin spiral streams from each, longer the harder she is pushed;
+                 the flow lines on the deck run nose to tail, white-cyan
+     dive        (falling, driving down) the cores blow upward: the spirals trail above her like a contrail
+     brake       cores swung the other way, amber; she throws vortex rings ahead of her travel and passes through
+                 them as they widen; a vapour cone wraps her at speed; the flow lines run tail to nose
+     long brake  the core runs cold: frost creeps over the deck and ice grains shed off
+   Board along z, nose at −z, deck up (+y); the rider stands side-on, facing −x.
+   Needs: THREE, canvasTex(w, h, draw), glowMat(hex, k), clamp, lerp.
+
+   const B = buildVortexBoard(fx)        fx: a group in the world that is not turned with the board (the rings and
+                                         the ice are left in the air); B.g is the board itself
+   stepVortexBoard(B, S, dt, t)          S: { power −1..1 (+ drive, − brake), turn −1..1, fall (true while falling),
+                                         speed m/s, dir (THREE.Vector3, the way she is travelling, world) } */
+const VB = { L: 1.78, W: .34, WAIST: .3, CORE_Z: .6, CORE_R: .118, DECK_Y: .03, CYAN: new THREE.Color(.5, .9, 1), AMBER: new THREE.Color(1, .62, .18), FROST: new THREE.Color(1.5, 1.62, 1.75) };
+const VB_TOP = canvasTex(256, 1024, (x, w, h) => {
+  const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1d2733'); g.addColorStop(.5, '#121820'); g.addColorStop(1, '#1d2733'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  x.fillStyle = '#d4af50'; for (const y of [.275, .725]) { x.beginPath(); x.moveTo(0, h * y - 34); x.lineTo(w / 2, h * y - 8); x.lineTo(w, h * y - 34); x.lineTo(w, h * y - 20); x.lineTo(w / 2, h * y + 6); x.lineTo(0, h * y - 20); x.fill(); }
+  x.save(); x.translate(w / 2, h / 2); x.rotate(-Math.PI / 2); x.fillStyle = '#e8dcc0'; x.font = 'bold 30px Menlo, monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('M O O N   R A C E R', 0, 0); x.restore();
+});
+const VB_PUFF = canvasTex(64, 64, x => { const g = x.createRadialGradient(32, 32, 1, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(.35, 'rgba(255,255,255,.3)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); });
+const VB_FLOW = canvasTex(16, 128, (x, w, h) => { x.clearRect(0, 0, w, h); for (let k = 0; k < 4; k++) { const g = x.createLinearGradient(0, k * 32, 0, k * 32 + 26); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,1)'); x.fillStyle = g; x.fillRect(3, k * 32, w - 6, 26); } });
+VB_FLOW.wrapS = VB_FLOW.wrapT = THREE.RepeatWrapping; VB_FLOW.repeat.set(1, 3);
+const VB_CONE = canvasTex(128, 128, (x, w, h) => { const im = x.createImageData(w, h);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const u = i / (w - 1), v = j / (h - 1), st = .55 + .45 * Math.sin(u * 40 + Math.sin(u * 13) * 3) * Math.sin(u * 23 + 1.7), a = Math.pow(Math.sin(Math.PI * v), 1.6) * (.4 + .6 * st), k = (j * w + i) * 4;
+    im.data[k] = 240; im.data[k + 1] = 246; im.data[k + 2] = 255; im.data[k + 3] = clamp(a, 0, 1) * 255; }
+  x.putImageData(im, 0, 0); }); VB_CONE.wrapS = THREE.RepeatWrapping;
+
+function vortexDeckGeo() {
+  const { L, W: Wc, WAIST: Ww, CORE_Z, CORE_R } = VB, s = new THREE.Shape(), hl = L / 2, nose = .17, N = 14;   /* the snowboard's outline, and a round opening for each core */
+  s.moveTo(-Wc / 2, -hl + nose);
+  for (let i = 1; i <= N; i++) { const t = i / N, z = -hl + nose + t * (L - 2 * nose); s.lineTo(-(Ww / 2 + (Wc - Ww) / 2 * Math.pow(2 * t - 1, 2)), z); }
+  s.absellipse(0, hl - nose, Wc / 2, nose, Math.PI, 0, true);
+  for (let i = N - 1; i >= 0; i--) { const t = i / N, z = -hl + nose + t * (L - 2 * nose); s.lineTo(Ww / 2 + (Wc - Ww) / 2 * Math.pow(2 * t - 1, 2), z); }
+  s.absellipse(0, -hl + nose, Wc / 2, nose, 0, Math.PI, true);
+  for (const z of [-CORE_Z, CORE_Z]) { const h = new THREE.Path(); h.absarc(0, z, CORE_R, 0, Math.PI * 2, true); s.holes.push(h); }
+  const geo = new THREE.ExtrudeGeometry(s, { depth: .018, bevelEnabled: true, bevelThickness: .006, bevelSize: .006, bevelSegments: 2, curveSegments: 20, steps: 1 });
+  geo.rotateX(Math.PI / 2); geo.rotateY(Math.PI);
+  const p = geo.attributes.position, uv = geo.attributes.uv, kick = hl - .16;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), a = Math.max(0, Math.abs(z) - kick); p.setY(i, p.getY(i) + a * a * 4.2); uv.setXY(i, (x + Wc / 2) / Wc, (z + hl) / L); }
+  geo.computeVertexNormals(); return geo;
+}
+function buildVortexBoard(fx) {
+  const g = new THREE.Group(), gold = new THREE.MeshStandardMaterial({ color: 0xd4af50, metalness: .9, roughness: .3 }), steel = new THREE.MeshStandardMaterial({ color: 0x8b939c, metalness: .9, roughness: .28 }),
+    dark = new THREE.MeshStandardMaterial({ color: 0x1b2028, metalness: .6, roughness: .4 });
+  const top = new THREE.MeshStandardMaterial({ map: VB_TOP, metalness: .35, roughness: .35, emissive: 0xffffff, emissiveIntensity: 0 }), edge = new THREE.MeshStandardMaterial({ color: 0xc9cdd2, metalness: .9, roughness: .3 });
+  const deck = new THREE.Mesh(vortexDeckGeo(), [top, edge]); deck.position.y = VB.DECK_Y; g.add(deck);
+  const B = { g, fx, cores: [], top, edge, frost: 0, rings: [], ringT: 0, ringN: 0, ice: [], flow: [], t: 0 };
+  /* the cores: a bezel fixed in the deck; inside it the outer gimbal ring (turning about the board's width: drive and
+     brake), inside that the inner ring (turning about her length: the turn), and in the inner ring the rotor */
+  for (const sgn of [-1, 1]) {
+    const c = new THREE.Group(); c.position.set(0, VB.DECK_Y - .004, sgn * VB.CORE_Z); g.add(c);
+    const bez = new THREE.Mesh(new THREE.TorusGeometry(VB.CORE_R + .004, .011, 8, 40), gold); bez.rotation.x = Math.PI / 2; c.add(bez);
+    const g1 = new THREE.Group(); c.add(g1);
+    { const r = new THREE.Mesh(new THREE.TorusGeometry(.101, .0085, 8, 36), steel); r.rotation.x = Math.PI / 2; g1.add(r);
+      for (const s of [-1, 1]) { const pin = new THREE.Mesh(new THREE.CylinderGeometry(.007, .007, .022, 8), gold); pin.rotation.z = Math.PI / 2; pin.position.x = s * .111; c.add(pin); } }
+    const g2 = new THREE.Group(); g1.add(g2);
+    { const r = new THREE.Mesh(new THREE.TorusGeometry(.085, .0075, 8, 32), gold); r.rotation.x = Math.PI / 2; g2.add(r);
+      for (const s of [-1, 1]) { const pin = new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, .018, 8), steel); pin.rotation.x = Math.PI / 2; pin.position.z = s * .093; g1.add(pin); } }
+    const rotor = new THREE.Group(); g2.add(rotor);
+    for (let k = 0; k < 7; k++) { const v = new THREE.Mesh(new THREE.BoxGeometry(.062, .003, .02), dark); v.position.x = .045; v.rotation.x = .5; const arm = new THREE.Group(); arm.rotation.y = k / 7 * Math.PI * 2; arm.add(v); rotor.add(arm); }
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(.016, .016, .02, 12), gold); rotor.add(hub);
+    const glow = new THREE.Mesh(new THREE.CircleGeometry(.076, 28), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); glow.rotation.x = -Math.PI / 2; glow.position.y = -.004; g2.add(glow);
+    const lamp = new THREE.PointLight(0x7fe6ff, .4, 2.5, 2); lamp.position.y = -.1; c.add(lamp);
+    /* the plume: two strands of soft puffs wound round the core's axis */
+    const puffs = []; for (let k = 0; k < 64; k++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: VB_PUFF, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); g.add(sp); puffs.push({ sp, s: k / 64, strand: k % 2 }); }
+    B.cores.push({ sgn, c, g1, g2, rotor, glow, lamp, puffs, spin: -sgn, pitch: 0, roll: 0, rate: 0 });
+  }
+  /* the flow lines along the deck, each side of the boots */
+  for (const sx of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.02, .92), new THREE.MeshBasicMaterial({ map: VB_FLOW.clone(), transparent: true, opacity: .5, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    m.material.map.needsUpdate = true; m.rotation.x = -Math.PI / 2; m.position.set(sx * .125, VB.DECK_Y + .0075, 0); g.add(m); B.flow.push(m); }
+  /* the magnetic plates for the boots, and the fins: two swept ventral fins and two winglets at the tail (clear of the rear core) */
+  for (const [z, a] of [[-.29, .26], [.29, -.26]]) { const m = new THREE.Group(); m.position.set(0, VB.DECK_Y + .008, z); m.rotation.y = -a; g.add(m);
+    const plate = new THREE.Mesh(new THREE.CylinderGeometry(.11, .11, .008, 28), dark); plate.scale.set(1.2, 1, .62); m.add(plate);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(.11, .005, 6, 32), gold); rim.rotation.x = Math.PI / 2; rim.scale.set(1.2, .62, 1); rim.position.y = .004; m.add(rim); }
+  const finMat = new THREE.MeshStandardMaterial({ color: 0x1d2733, metalness: .55, roughness: .3, side: THREE.DoubleSide });
   const finGeo = (h, c) => { const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(c, 0); sh.quadraticCurveTo(c * .78, -h * .4, c * 1.05, -h); sh.quadraticCurveTo(c * .35, -h * .7, 0, 0);
-    const gg = new THREE.ExtrudeGeometry(sh, { depth: .008, bevelEnabled: true, bevelThickness: .003, bevelSize: .003, bevelSegments: 1, curveSegments: 10 }); gg.translate(0, 0, -.004); gg.rotateY(-Math.PI / 2); return gg; };
-  const edge = (h, c) => { const pts = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, -h * .7, c * .35), new THREE.Vector3(0, -h, c * 1.05)]; return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 10, .005, 5), M.gold); };
-  for (const [x, z, h, c, tilt] of [[0, .46, .22, .25, 0], [-.105, .4, .15, .18, -.14], [.105, .4, .15, .18, .14]]) {
-    const f = new THREE.Group(); f.position.set(x, .02, z); f.rotation.z = tilt; g.add(f);
-    f.add(new THREE.Mesh(finGeo(h, c), finMat)); f.add(edge(h, c));
-    const ln = new THREE.Mesh(new THREE.BoxGeometry(.012, .004, c * .7), glowMat(0x7fe6ff, 1.1)); ln.position.set(0, -h * .35, c * .4); ln.rotation.x = .5; ln.scale.set(.6, 1, 1); f.add(ln); fans.push(ln); }
-  for (const sx of [-1, 1]) { const w = new THREE.Group(); w.position.set(sx * .15, .04, .5); w.rotation.set(0, 0, sx * -1.95); g.add(w);
-    w.add(new THREE.Mesh(finGeo(.2, .22), finMat)); w.add(edge(.2, .22)); }
+    const gg = new THREE.ExtrudeGeometry(sh, { depth: .008, bevelEnabled: false, curveSegments: 10 }); gg.translate(0, 0, -.004); gg.rotateY(-Math.PI / 2); return gg; };
+  for (const sx of [-1, 1]) {
+    const f = new THREE.Group(); f.position.set(sx * .135, VB.DECK_Y - .012, .34); f.rotation.z = sx * .16; f.add(new THREE.Mesh(finGeo(.15, .2), finMat)); g.add(f);
+    const w = new THREE.Group(); w.position.set(sx * .15, VB.DECK_Y + .012, .74); w.rotation.z = sx * -1.95; w.add(new THREE.Mesh(finGeo(.17, .16), finMat)); g.add(w); }
+  /* the brake's rings (thrown into the air, so they live in fx), the vapour cone, the ice */
+  for (let k = 0; k < 10; k++) { const m = new THREE.Mesh(new THREE.TorusGeometry(1, .028, 6, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); m.visible = false; fx.add(m); B.rings.push({ m, age: 9, life: 1 }); }
+  B.cone = new THREE.Mesh(new THREE.ConeGeometry(1.5, 1.9, 28, 1, true), new THREE.MeshBasicMaterial({ map: VB_CONE, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false })); B.cone.visible = false; fx.add(B.cone);
+  for (let k = 0; k < 18; k++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: VB_PUFF, color: 0xdff2ff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); sp.visible = false; fx.add(sp); B.ice.push({ sp, age: 9, life: 1, p: new THREE.Vector3(), v: new THREE.Vector3(), tw: 6 + Math.random() * 9 }); }
+  return B;
+}
+const _vbA = new THREE.Vector3(), _vbB = new THREE.Vector3(), _vbC = new THREE.Vector3(), _vbD = new THREE.Vector3(), _vbQ = new THREE.Quaternion(), _vbY = new THREE.Vector3(0, 1, 0), _vbCol = new THREE.Color();
+function stepVortexBoard(B, S, dt, t) {
+  const p = clamp(S.power || 0, -1, 1), a = Math.abs(p), brake = Math.max(0, -p), drive = Math.max(0, p), turn = clamp(S.turn || 0, -1, 1), speed = S.speed || 0, fall = !!S.fall;
+  const col = _vbCol.copy(VB.CYAN).lerp(VB.AMBER, clamp(brake * 1.6, 0, 1));
+  B.g.updateMatrixWorld(true); B.fx.position.setFromMatrixPosition(B.g.matrixWorld);
+  const dirW = _vbD.copy(S.dir || _vbA.set(0, 0, -1)).normalize();
+  /* the gimbals: on the ground the cores lean to drive and to brake; falling they stay flat and blow up (driving
+     down) or down (braking); always a little into the turn */
+  const wantPitch = fall ? 0 : -p * .6, wantRoll = turn * .42, up = fall && p > 0 ? 1 : -1;      /* up: +1 the plume leaves the top of the core */
+  for (const C of B.cores) {
+    C.pitch = lerp(C.pitch, wantPitch, Math.min(1, dt * 5)); C.roll = lerp(C.roll, wantRoll * (fall ? 1 : -C.sgn * .6 + .4), Math.min(1, dt * 5));
+    C.g1.rotation.x = C.pitch; C.g2.rotation.z = C.roll;
+    C.rate = lerp(C.rate, (6 + 60 * a) * C.spin * (brake > .1 ? -1 : 1), Math.min(1, dt * 3)); C.rotor.rotation.y += C.rate * dt;
+    C.glow.material.color.copy(col).multiplyScalar(.5 + .9 * a); C.glow.material.opacity = .22 + .3 * a; C.lamp.color.copy(col); C.lamp.intensity = .3 + 1.6 * a;
+    /* the plume, in the board's own frame: along the core's axis, out of its top or its bottom */
+    const ax = _vbA.set(0, up, 0).applyEuler(C.g2.rotation).applyEuler(C.g1.rotation), len = fall ? .5 + 5.5 * drive + 1.2 * brake : .3 + 2.6 * drive + .5 * brake, wide = .05 + .12 * brake;
+    const e1 = _vbB.set(1, 0, 0).applyEuler(C.g1.rotation), e2 = _vbC.crossVectors(ax, e1).normalize();
+    for (const q of C.puffs) { const s = (q.s + t * (.9 + 2.2 * a)) % 1, ang = C.spin * (s * 11 - t * (6 + 16 * a)) + q.strand * Math.PI, r = .035 + (wide + .14 * s) * Math.pow(s, .7);
+      q.sp.position.copy(C.c.position).addScaledVector(ax, .03 + s * len).addScaledVector(e1, Math.cos(ang) * r).addScaledVector(e2, Math.sin(ang) * r);
+      const sz = .1 + s * (.34 + .3 * a); q.sp.scale.set(sz, sz, 1); q.sp.material.color.copy(col).multiplyScalar(1.1); q.sp.material.opacity = Math.sin(Math.min(1, s * 6) * Math.PI / 2) * Math.pow(1 - s, 1.3) * (.1 + .3 * a); }
+  }
+  /* the flow lines: nose to tail when she drives, tail to nose when she brakes */
+  for (const m of B.flow) { m.material.map.offset.y += (p * 2.6 + (p === 0 ? .15 : 0)) * dt; m.material.color.copy(col); m.material.opacity = .25 + .7 * a; }
+  /* braking: rings thrown ahead of her travel from each core in turn; they widen and she passes through them */
+  B.ringT -= dt; const along = fall && speed < 2 ? _vbA.set(0, -1, 0) : _vbA.copy(dirW);
+  if (brake > .15 && B.ringT <= 0) { B.ringT = .34 - .2 * brake; const R = B.rings.find(r => r.age >= r.life) || B.rings[0], C = B.cores[B.ringN++ % 2];
+    R.age = 0; R.life = 1.15; R.dir = along.clone(); R.from = C.c.position.clone().multiplyScalar(.5).applyQuaternion(B.g.getWorldQuaternion(_vbQ)); if (!fall) R.from.y += .55; R.v = Math.min(speed, 70); R.k = brake; }
+  for (const R of B.rings) { if (R.age >= R.life) { R.m.visible = false; continue; } R.age += dt; const k = R.age / R.life, x = .25 + 5.5 * R.age - (3 + .6 * R.v) * R.age * R.age;
+    R.m.visible = true; R.m.position.copy(R.from).addScaledVector(R.dir, x); R.m.quaternion.setFromUnitVectors(_vbC.set(0, 0, 1), R.dir); R.m.scale.setScalar(.14 + 1.5 * Math.pow(k, .7));
+    R.m.material.color.copy(VB.AMBER).multiplyScalar(1.3); R.m.material.opacity = Math.sin(Math.min(1, k * 8) * Math.PI / 2) * Math.pow(1 - k, 1.4) * (.35 + .5 * R.k); }
+  /* the vapour cone: a collar round her when she brakes hard at speed, its point ahead */
+  { const k = brake * clamp((speed - 12) / 30, 0, 1); B.cone.visible = k > .02; if (k > .02) { B.cone.position.copy(along).multiplyScalar(.5); B.cone.quaternion.setFromUnitVectors(_vbY, along);
+      B.cone.material.opacity = .16 * k; B.cone.material.map.offset.x = t * .7; B.cone.scale.set(1 + .12 * Math.sin(t * 9), 1, 1 + .12 * Math.sin(t * 9)); } }
+  /* frost: a held brake runs the core cold; the deck whitens, and grains of ice shed off down her wake */
+  B.frost = clamp(B.frost + (brake > .5 ? .3 * brake : -.14) * dt, 0, 1);
+  B.top.emissiveIntensity = B.frost * .08; B.top.color.setRGB(1, 1, 1).lerp(VB.FROST, B.frost); B.edge.color.set(0xc9cdd2).lerp(VB.FROST, B.frost);
+  for (const I of B.ice) { if (I.age >= I.life) { I.sp.visible = false; if (B.frost > .35 && Math.random() < dt * 9 * B.frost) { I.age = 0; I.life = .7 + Math.random() * .6;
+        I.p.set((Math.random() - .5) * .3, .05, (Math.random() - .5) * 1.6).applyQuaternion(B.g.getWorldQuaternion(_vbQ)); I.v.copy(along).multiplyScalar(-(2 + Math.min(speed, 40) * .5)).add(_vbB.set(Math.random() - .5, Math.random() * .8, Math.random() - .5)); } continue; }
+    I.age += dt; const k = I.age / I.life; I.p.addScaledVector(I.v, dt); I.sp.visible = true; I.sp.position.copy(I.p); I.sp.scale.setScalar(.03 + .04 * k);
+    I.sp.material.opacity = (1 - k) * (.45 + .55 * Math.pow(Math.abs(Math.sin(t * I.tw)), 3)); }
+}
+/* ---- end of the vortex board's code */
+function buildBoard() {
+  const fx = new THREE.Group(); scene.add(fx); const B = buildVortexBoard(fx), g = B.g;
   const rider = buildRider(); g.add(rider.g); poseRider(rider, .3, 0, 0);
-  scene.add(g); return { g, fans, glow, rider };
+  scene.add(g); return { g, vb: B, rider };
 }
 /* ==== THE RIDER: a pilot in a slate flight suit with gold piping, harness and thruster pack, white helmet and gold
    visor, boots in the bindings. Jointed: legs solved to the bindings (knees bent forward over the toe edge), the
@@ -1499,11 +1635,11 @@ function callPickup(why) {
 const T = { state: 'insert', clock: 0, paused: false, t: 0 };
 const BD = { x: 0, y: 0, z: 0, vy: 0, yaw: 0, v: 0, air: false, roll: 0, pitch: 0, camYaw: 0, camPitch: .18, camT: 0, hop: 0 };
 let DS, BOARD;
-const DSS = { pos: new THREE.Vector3(), yaw: 0, v: 50, alt: 152 };
+const DSS = { pos: new THREE.Vector3(), yaw: 0, v: 50, alt: 6096 };   /* twenty thousand feet over the zone */
 function startInsert() {
   const [ax, az] = EN(G.mission.approach), [dx, dz] = EN(G.mission.dz);
   DSS.pos.set(ax, groundY(dx, dz) + DSS.alt, az); DSS.yaw = Math.atan2(dx - ax, -(dz - az)); DSS.v = 55;
-  talk(CP, 'Out of the bay and clear of the airship. I am Lieutenant Mercer, your co-pilot, and I have the aircraft. ' + ((G.mission.say && G.mission.say.over) || 'The site is ahead') + ', five hundred feet. Take her whenever you like, any flight key. Or sit back, and I will run you in.', 10);
+  talk(CP, 'Out of the bay and clear of the airship. I am Lieutenant Mercer, your co-pilot, and I have the aircraft. ' + ((G.mission.say && G.mission.say.over) || 'The site is ahead') + ', twenty thousand feet below us. Take her whenever you like, any flight key: dive her down and fly the site. Or sit back, and I will run you in for the drop from here.', 10);
 }
 function dsForward() { return new THREE.Vector3(Math.sin(DSS.yaw), 0, -Math.cos(DSS.yaw)); }
 function stepDropShip(dt) {
@@ -1512,7 +1648,7 @@ function stepDropShip(dt) {
   else if (T.state === 'insert') { if (KC.KeyW || KC.KeyS || KC.KeyA || KC.KeyD || KC.ArrowLeft || KC.ArrowRight || KC.ArrowUp || KC.ArrowDown) takeControl();
     const [dx, dz] = EN(G.mission.dz), d = Math.hypot(dx - DSS.pos.x, dz - DSS.pos.z);
     DSS.v = lerp(DSS.v, clamp(20 + d * .03, 20, 50), dt * .8); DSS.yaw = Math.atan2(dx - DSS.pos.x, -(dz - DSS.pos.z)) * (d > 40 ? 1 : 0) + (d > 40 ? 0 : DSS.yaw);
-    DS.open = Math.min(1, DS.open + (d < 900 ? dt * .35 : 0)); if (d < 260 && !T.green) { T.green = T.clock; talk(CP + ' · GREEN LIGHT', 'Green light, over the zone. Eject on your call, SPACE, or I let you go in six seconds.', 5); } if (T.green && T.clock - T.green > 6) jump(); }
+    DS.open = Math.min(1, DS.open + (d < 900 ? dt * .35 : 0)); if (d < 320 && !T.green) { T.green = T.clock; talk(CP + ' · GREEN LIGHT', 'Green light, over the zone. Eject on your call, SPACE, or I let you go in six seconds.', 5); } if (T.green && T.clock - T.green > 6) jump(); }
   else if (DS.mode === 'away') { const c = new THREE.Vector3(-100, 0, 300), r = DSS.pos.clone().sub(c); r.y = 0; const ang = Math.atan2(r.z, r.x) + dt * 40 / 1300;
     const want = new THREE.Vector3(c.x + Math.cos(ang) * 1300, 320, c.z + Math.sin(ang) * 1300), to = want.sub(DSS.pos); DSS.yaw = Math.atan2(to.x, -to.z); DSS.v = lerp(DSS.v, 40, dt * .3);
     DSS.pos.y += clamp(320 - DSS.pos.y, -8, 8) * dt; DS.open = Math.max(0, DS.open - dt * .3); }
@@ -1533,14 +1669,14 @@ function stepDropShip(dt) {
    from the start, she simply runs in and drops you at five hundred feet as before. */
 const KC = {}, FL = { on: false, auto: false, t: 0, roll: 0, pitch: 0, vy: 0, vmax: 120, limit: 120 };
 function takeControl() { FL.on = true; FL.auto = false; FL.by = null; FL.eject = null; if (!FL.started) { FL.started = true; FL.t = 0; } T.green = T.clock;
-  talk(CP, FL.taken ? 'You have the aircraft.' : 'You have the aircraft. W and S for speed. Arrows to turn, climb and dive. When you have had enough, H hands her back to me and you get ready on the board. SPACE ejects you, any time. Two minutes, then I take her.', FL.taken ? 3 : 10); FL.taken = true; FL.coach = T.clock + 6; }
+  talk(CP, FL.taken ? 'You have the aircraft.' : 'You have the aircraft. W and S for speed. Arrows to turn, climb and dive. Push her nose down and she dives fast. When you have had enough, H hands her back to me: I climb her to twenty thousand and you get ready on the board. SPACE ejects you, any time, any height. Two minutes, then I take her.', FL.taken ? 3 : 10); FL.taken = true; FL.coach = T.clock + 6; }
 /* H: hand her to the co-pilot and get ready to go (or, while he has her at your word and there is time left, take her back) */
 function handOver() {
   if (!FL.on) { talk(CP, 'I already have her. Get ready on the board; SPACE when you want to go.', 4); return; }
   if (FL.auto && FL.by === 'you' && FL.t < FL.limit - 5 && FL.eject == null) { takeControl(); return; }
   if (FL.auto) return;
   FL.auto = true; FL.by = 'you'; chime();
-  talk(CP, 'I have the aircraft. Get yourself ready: boots on the plates, knees soft, visor down. I am turning for the drop zone, five hundred feet. You will get a green light over it. Eject when you are ready, SPACE, any time.', 10);
+  talk(CP, 'I have the aircraft. Get yourself ready: boots on the plates, knees soft, visor down. Vortex climb to twenty thousand feet over the drop zone. You will get a green light at the top. Eject when you are ready, SPACE, any time.', 10);
 }
 /* the co-pilot's coaching while you fly: each said once, never on top of another line */
 function coach(turn, climb, agl) {
@@ -1549,7 +1685,7 @@ function coach(turn, climb, agl) {
   if (!C.turn && FL.turnT > 40) return say('turn', 'That is it. She banks into the turn. Ease off and she levels herself.');
   if (!C.low && agl < 55) return say('low', 'Low level. Good. I will hold her off the ground and clear of the stone, so fly her as low as you like.', 7);
   if (!C.fast && DSS.v > 105) return say('fast', 'That is all she has, better than four hundred an hour. S brings her back.');
-  if (!C.high && agl > 420) return say('high', 'High enough to see the whole site. It is a long fall if you go from here, but the board will take it.', 7);
+  if (!C.high && agl < 2500 && agl > 300) return say('high', 'Coming down nicely. Go from any height you like; the higher you leave, the longer the dive.', 7);
   if (!C.hand && FL.t > 28) return say('hand', 'Whenever you have had enough: H, and I take her while you get ready on the board. Or SPACE, and you are out.', 7);
 }
 function overZone() { const R = G.region; return DSS.pos.x > R.x[0] + 160 && DSS.pos.x < R.x[1] - 160 && DSS.pos.z > -R.n[1] + 160 && DSS.pos.z < -R.n[0] - 160; }
@@ -1559,29 +1695,29 @@ function flyShip(dt) {
     coach(0, 0, DSS.pos.y - gy);
     thr = (KC.KeyW ? 1 : 0) - (KC.KeyS ? 1 : 0); turn = (KC.ArrowRight || KC.KeyD ? 1 : 0) - (KC.ArrowLeft || KC.KeyA ? 1 : 0); climb = (KC.ArrowUp ? 1 : 0) - (KC.ArrowDown ? 1 : 0);
     /* the warnings: at thirty seconds and at ten, each saying what is coming — the climb to a thousand feet, and the ejection */
-    if (FL.t > FL.limit - 30 && !FL.warn30) { FL.warn30 = true; chime(); talk(CP + ' · WARNING', 'Thirty seconds of flying left. Then I take her, climb to a thousand feet over the drop zone, and you are ejected. Hand her to me with H before then, or eject with SPACE, if you would rather.', 9); }
-    if (FL.t > FL.limit - 10 && !FL.warn10) { FL.warn10 = true; chime(); talk(CP + ' · WARNING', 'Ten seconds. Then my aircraft, a climb to a thousand feet, and ejection.', 5); }
-    if (FL.t >= FL.limit) { FL.auto = true; FL.by = 'time'; chime(); talk(CP, 'Time. I have the aircraft. Get ready on the board: boots on the plates, visor down. Climbing to a thousand feet over the drop zone; you will be ejected there on my count, or go now with SPACE.', 9); }
+    if (FL.t > FL.limit - 30 && !FL.warn30) { FL.warn30 = true; chime(); talk(CP + ' · WARNING', 'Thirty seconds of flying left. Then I take her, climb to twenty thousand feet over the drop zone, and you are ejected. Hand her to me with H before then, or eject with SPACE, if you would rather.', 9); }
+    if (FL.t > FL.limit - 10 && !FL.warn10) { FL.warn10 = true; chime(); talk(CP + ' · WARNING', 'Ten seconds. Then my aircraft, a vortex climb to twenty thousand feet, and ejection.', 5); }
+    if (FL.t >= FL.limit) { FL.auto = true; FL.by = 'time'; chime(); talk(CP, 'Time. I have the aircraft. Get ready on the board: boots on the plates, visor down. Vortex climb to twenty thousand feet over the drop zone; you will be ejected there on my count, or go now with SPACE.', 9); }
     /* too far out: she is turned back toward the site */
     if (Math.hypot(DSS.pos.x, DSS.pos.z) > G.ext.r) { const back = Math.atan2(-DSS.pos.x, DSS.pos.z), e = Math.atan2(Math.sin(back - DSS.yaw), Math.cos(back - DSS.yaw)); turn = clamp(e * 2, -1, 1); if (!FL.far || T.clock - FL.far > 8) { FL.far = T.clock; talk(CP, 'That is far enough out. Bringing her round toward the site.', 4); } }
   } else {   /* the co-pilot has her: round toward the zone — at five hundred feet if you handed her over, up to a thousand if your time ran out — and away */
     if (FL.by === 'you') FL.t += dt;
-    const want = Math.atan2(dx - DSS.pos.x, -(dz - DSS.pos.z)), e = Math.atan2(Math.sin(want - DSS.yaw), Math.cos(want - DSS.yaw)), top = groundY(dx, dz) + (FL.by === 'you' ? 152 : 305);
-    const slow = FL.eject != null || d < 500;
-    turn = d > 120 && FL.eject == null ? clamp(e * 2, -1, 1) : 0; climb = clamp((top - DSS.pos.y) / 40, -1, 1); thr = DSS.v < (slow ? 30 : 62) ? 1 : DSS.v > (slow ? 36 : 70) ? -1 : 0;
+    const want = Math.atan2(dx - DSS.pos.x, -(dz - DSS.pos.z)), e = Math.atan2(Math.sin(want - DSS.yaw), Math.cos(want - DSS.yaw)), top = groundY(dx, dz) + DSS.alt, far = top - DSS.pos.y > 300;
+    const slow = (FL.eject != null || d < 500) && !far;
+    turn = d > 120 && FL.eject == null ? clamp(e * 2, -1, 1) : 0; climb = clamp((top - DSS.pos.y) / 150, -1, 1); thr = DSS.v < (slow ? 30 : far ? 100 : 62) ? 1 : DSS.v > (slow ? 36 : far ? 110 : 70) ? -1 : 0;
     /* at height over the zone: a count of five before she lets you go */
-    if (FL.eject == null && Math.abs(top - DSS.pos.y) < 12 && d < 260 && overZone()) { FL.eject = FL.by === 'you' ? 14 : 5; FL.said = 6; T.green = T.clock;
-      if (FL.by === 'you') { chime(); talk(CP + ' · GREEN LIGHT', 'Green light. Over the zone, five hundred feet. Go when you are ready, SPACE. Or I will count you out.', 6); } }
-    if (FL.eject != null) { FL.eject -= dt; const n = Math.ceil(FL.eject); if (n < FL.said && n > 0) { FL.said = n; chime(); talk(CP + ' · EJECTING', n === 5 ? (FL.by === 'you' ? 'Ejecting in five.' : 'One thousand feet, over the zone. Ejecting in five.') : String(n) + '…', 1.6); }
+    if (FL.eject == null && Math.abs(top - DSS.pos.y) < 40 && d < 400 && overZone()) { FL.eject = FL.by === 'you' ? 14 : 5; FL.said = 6; T.green = T.clock;
+      if (FL.by === 'you') { chime(); talk(CP + ' · GREEN LIGHT', 'Green light. Over the zone, twenty thousand feet. Go when you are ready, SPACE. Or I will count you out.', 6); } }
+    if (FL.eject != null) { FL.eject -= dt; const n = Math.ceil(FL.eject); if (n < FL.said && n > 0) { FL.said = n; chime(); talk(CP + ' · EJECTING', n === 5 ? (FL.by === 'you' ? 'Ejecting in five.' : 'Twenty thousand feet, over the zone. Ejecting in five.') : String(n) + '…', 1.6); }
       if (FL.eject <= 0) { jump(); return; } }
   }
   DSS.v = clamp(DSS.v + (thr > 0 ? 24 : thr < 0 ? -34 : 0) * dt, 18, FL.vmax);
   FL.roll = lerp(FL.roll, turn * .95, Math.min(1, dt * 3)); DSS.yaw += FL.roll * (.95 - DSS.v / 300) * dt;
-  FL.vy = lerp(FL.vy, climb * (10 + DSS.v * .3), Math.min(1, dt * 2.5)); DSS.pos.y += FL.vy * dt; FL.pitch = lerp(FL.pitch, Math.atan2(FL.vy, DSS.v) * .9, Math.min(1, dt * 4));
+  FL.vy = lerp(FL.vy, climb * (14 + DSS.v * .9) * (FL.auto ? 1.8 : 1), Math.min(1, dt * 2.5));   /* she dives and climbs steeply; the co-pilot's vortex climb is steeper still */ DSS.pos.y += FL.vy * dt; FL.pitch = lerp(FL.pitch, clamp(Math.atan2(FL.vy, DSS.v) * .9, -1.05, 1.05), Math.min(1, dt * 4));
   /* she will not be flown into the ground or the stones: a floor under her, higher over anything that stands */
   let floor = gy + 16; for (const q of G.solids) if (Math.abs(DSS.pos.x - q.x) < q.hx + 25 && Math.abs(DSS.pos.z - q.z) < q.hz + 25) floor = Math.max(floor, groundY(q.x, q.z) + q.h + 14);
   if (DSS.pos.y < floor) { DSS.pos.y = lerp(DSS.pos.y, floor, Math.min(1, dt * 4)); if (FL.vy < 0) FL.vy *= .5; }
-  DSS.pos.y = Math.min(DSS.pos.y, gy + 700);
+  DSS.pos.y = Math.min(DSS.pos.y, gy + DSS.alt + 300);
   buildCraft5.actuate(DS.craft, { roll: turn, pitch: climb * .7, yaw: turn * .5, flap: DSS.v < 40 ? 1 : 0 });
   DS.open = 1;
 }
@@ -1591,27 +1727,68 @@ function jump() {
   DS.g.updateMatrixWorld(true); BOARD.g.getWorldPosition(wp); scene.attach(BOARD.g);
   BD.x = wp.x; BD.y = wp.y; BD.z = wp.z; BD.yaw = DSS.yaw; BD.v = 3; BD.vx = f.x * DSS.v - f.x * 3; BD.vz = f.z * DSS.v - f.z * 3; BD.vy = -1; BD.air = true;
   DS.mode = 'away'; thump(); whoosh();
-  { const out = Math.hypot(BD.x, BD.z); talk(CP, 'Clamps off. Rider away' + (out > 1800 ? ', ' + (out / 1000).toFixed(1) + ' km from the site: follow the markers in' : '') + '. Arrows steer the fall, W glides, S brakes; the fans catch you low. Call us with X when you want out.', 8); }
+  { const out = Math.hypot(BD.x, BD.z); talk(CP, 'Clamps off. Rider away' + (out > 1800 ? ', ' + (out / 1000).toFixed(1) + ' km from the site: follow the markers in' : '') + '. ' + (BD.y - groundY(BD.x, BD.z) > 1500 ? 'W is the vortex dive, S the vortex brake; arrows steer. The board sets you down at the bottom.' : 'Arrows steer; the board sets you down.') + ' Call us with X when you want out.', 8); }
 }
-/* the fall is flown too: ← → turn the board, W leans her forward into a glide (up to 250 km/h over the ground), S
-   stands her on her tail to brake. She falls at up to 200 km/h; the fans catch her in the last four hundred feet. */
+/* THE DROP (30 Nov): from twenty thousand feet, flown on the vortex. W is the vortex dive: the cores blow upward and
+   she is driven down at up to 900 km/h, the board stood on its nose. S is the vortex brake: the cores throw rings
+   ahead of her and she slows to 30 km/h. Hands off she falls at 200. ← → turn her, ↑ glides her ahead (up to 250 km/h
+   over the ground). Whatever her speed, the board brakes her in time to set her down: the faster she is falling, the
+   higher the catch begins. The co-pilot calls the heights. */
+const CALLS = [[15000, 'Fifteen thousand.'], [10000, 'Ten thousand. W to dive, S to brake.'], [5000, 'Five thousand.'], [2000, 'Two thousand. The board has you from here.'], [500, 'Five hundred. Knees soft.']];
 function stepFall(dt) {
-  const g = groundY(BD.x, BD.z), agl = BD.y - g, turn = (K.tr || K.sr ? 1 : 0) - (K.tl || K.sl ? 1 : 0), fwd = (K.f ? 1 : 0) - (K.b ? 1 : 0);
-  BD.vy = Math.max(BD.vy - 9.81 * dt, -56); if (agl < 120 && BD.vy < 0) { const need = BD.vy * BD.vy / (2 * Math.max(.5, agl - .75)); BD.vy += Math.min(need + 9.81, 70) * dt; BD.fan = 1; }
-  BD.yaw += turn * 1.3 * dt; const fx = Math.sin(BD.yaw), fz = -Math.cos(BD.yaw); let sp = Math.hypot(BD.vx, BD.vz);
+  const g = groundY(BD.x, BD.z), agl = BD.y - g, turn = (K.tr || K.sr ? 1 : 0) - (K.tl || K.sl ? 1 : 0), dive = KC.KeyW ? 1 : 0, brk = KC.KeyS ? 1 : 0, fwd = (KC.ArrowUp ? 1 : 0) - (KC.ArrowDown ? 1 : 0);
+  const down = -BD.vy, term = dive ? 250 : brk ? 9 : 56, catchH = down * down / 110 + 45; let pw = 0;
+  if (agl < catchH && down > 0) { const need = down * down / (2 * Math.max(.5, agl - .75)); BD.vy += Math.min(need, 95) * dt; if (agl < 4) BD.vy = Math.min(BD.vy, -1.6); pw = -clamp(need / 30, .35, 1); }
+  else if (down < term) { BD.vy -= Math.min(9.81 + (dive ? 24 : 0), (term - down) * 1.5 + .5) * dt; pw = dive ? 1 : 0; }
+  else { BD.vy += Math.min(brk ? 48 : 14, (down - term) * 1.5 + .5) * dt; pw = brk ? -1 : dive ? 1 : -.25; }
+  BD.pw = lerp(BD.pw || 0, pw, Math.min(1, dt * 6));
+  { const ft = agl * 3.281; BD.calls = BD.calls || {}; for (const [h, line] of CALLS) if (ft < h && !BD.calls[h]) { BD.calls[h] = true; if (ft > h * .6) talk(CP, line, 3); } }
+  BD.yaw += turn * 1.3 * dt; let sp = Math.hypot(BD.vx, BD.vz);
   sp = clamp(sp + (fwd > 0 ? 16 : fwd < 0 ? -22 : -sp * .1) * dt, 0, 70);
   const d0 = sp > .5 ? Math.atan2(BD.vx, -BD.vz) : BD.yaw, dd = d0 + Math.atan2(Math.sin(BD.yaw - d0), Math.cos(BD.yaw - d0)) * Math.min(1, dt * 1.6);   /* her track comes round to her heading */
   BD.vx = Math.sin(dd) * sp; BD.vz = -Math.cos(dd) * sp;
   const X = G.ext; BD.x = clamp(BD.x + BD.vx * dt, X.x0, X.x1); BD.z = clamp(BD.z + BD.vz * dt, X.z0, X.z1); BD.y += BD.vy * dt;
-  BD.roll = lerp(BD.roll || 0, -turn * .5, Math.min(1, dt * 4)); BD.pitch = lerp(BD.pitch || 0, fwd > 0 ? -.35 : fwd < 0 ? .4 : -.1, Math.min(1, dt * 3)); BD.v = sp;
-  if (BD.y <= g + .75) { BD.y = g + .75; BD.v = sp; BD.yaw = sp > 2 ? dd : BD.yaw; BD.air = false; T.state = 'ride'; complete('land'); thump(); vxBurst(BD.x, BD.z, 1.1, 4.5);
+  BD.roll = lerp(BD.roll || 0, -turn * .5, Math.min(1, dt * 4)); BD.pitch = lerp(BD.pitch || 0, BD.pw > .3 ? .95 * BD.pw : BD.pw < -.3 ? -.18 : fwd > 0 ? .3 : -.05, Math.min(1, dt * 2.5)); BD.v = sp;
+  if (BD.y <= g + .75) { BD.y = g + .75; BD.v = sp; BD.yaw = sp > 2 ? dd : BD.yaw; BD.air = false; BD.pw = 0; BD.pitch = 0; T.state = 'ride'; complete('land'); thump(); vxBurst(BD.x, BD.z, 1.1, 4.5);
     talk(CP, 'Good exit. You are down. W and S for speed, A and D to turn, and the markers show the way. We will be up top.', 7); }
   placeBoard(dt);
 }
-const WRAY = new THREE.Raycaster();
+const WRAY = new THREE.Raycaster(), _vbDir = new THREE.Vector3();
+/* a broken cloud deck between eight and eleven thousand feet, to fall through: seen from above and passing, gone from the ground (the painted sky has its own) */
+const CLOUDS = []; let HAZE = null;
+function buildClouds() { const land = canvasTex(256, 256, (x, w, h) => { const im = x.createImageData(w, h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const v = 150 + 105 * clamp(fbm(i / 32, j / 32, 7, 8, 5) * 1.5 - .25, 0, 1), k = (j * w + i) * 4; im.data[k] = im.data[k + 1] = im.data[k + 2] = v; im.data[k + 3] = 255; } x.putImageData(im, 0, 0); }, false); land.repeat.set(7, 7);
+  land.wrapS = land.wrapT = THREE.RepeatWrapping; GROUND.base.material.map = land; GROUND.base.material.color.set((G.mission.ground && G.mission.ground.haze) || '#cdb47a').multiplyScalar(1.25); GROUND.base.material.needsUpdate = true;   /* past the map's edge: the country going on in the haze, in the site's own colour */
+  /* THE CLOUD DECK: not pictures of clouds turned to face you, but a deck you look down on and fall through — five
+     sheets one over another between 9,000 and 9,700 ft, each cut from the same drifting noise at a higher threshold
+     than the one below, so the cloud is thick in its middle and thin at its edge and has a domed top; lit from the
+     sun's side, shaded on the other and underneath; gone into haze with distance. Broken: about four tenths cover. */
+  const nz = canvasTex(256, 256, (x, w, h) => { const im = x.createImageData(w, h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const q = (j * w + i) * 4; im.data[q] = 255 * fbm(i / 64, j / 64, 11, 4, 5); im.data[q + 1] = 255 * fbm(i / 32, j / 32, 23, 8, 4); im.data[q + 2] = 255 * fbm(i / 16, j / 16, 31, 16, 3); im.data[q + 3] = 255; } x.putImageData(im, 0, 0); }, false);
+  nz.wrapS = nz.wrapT = THREE.RepeatWrapping; nz.minFilter = THREE.LinearMipmapLinearFilter; nz.generateMipmaps = true;
+  const N = 5, y0 = (G.base || 0) + 2750, gap = 44; CLOUD.y0 = y0; CLOUD.y1 = y0 + gap * (N - 1);
+  for (let l = 0; l < N; l++) { const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      uniforms: { nz: { value: nz }, uT: { value: 0 }, uL: { value: l / (N - 1) }, uFade: { value: 0 }, uSun: { value: new THREE.Vector2(1, 0) }, uSunCol: { value: new THREE.Color(1, .97, .9) }, uFog: { value: new THREE.Color(1, 1, 1) }, uEye: { value: new THREE.Vector3() } },
+      vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;\n#include <logdepthbuf_vertex>\n}',
+      fragmentShader: `#include <logdepthbuf_pars_fragment>
+uniform sampler2D nz; uniform float uT, uL, uFade; uniform vec2 uSun; uniform vec3 uSunCol, uFog, uEye; varying vec3 vW;
+        float dens(vec2 p){ vec2 d = vec2(uT * 6.5, uT * 2.0); float a = texture2D(nz, (p + d) / 15000.).r, b = texture2D(nz, (p + d * 1.3) / 5200. + .37).g, c = texture2D(nz, (p + d * 1.6) / 1300.).b; return a * .58 + b * .30 + c * .12; }
+        void main(){
+#include <logdepthbuf_fragment>
+ float n = dens(vW.xz), cov = .53 + uL * .085, a = smoothstep(cov, cov + .055, n); if (a < .01) discard;
+          float ns = dens(vW.xz + uSun * 260.), lit = clamp(.5 + (n - ns) * 9. + uL * .5, 0., 1.), deep = smoothstep(cov, cov + .2, n);
+          vec3 col = mix(vec3(.60, .65, .74), uSunCol, lit) * mix(1., .9, deep * (1. - uL));
+          float dist = distance(vW, uEye), haze = smoothstep(4000., 26000., dist); col = mix(col, uFog, haze * .85);
+          gl_FragColor = vec4(col, a * (.5 + .4 * uL) * uFade * (1. - smoothstep(22000., 30000., dist))); }` });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(64000, 64000), mat); m.rotation.x = -Math.PI / 2; m.position.y = y0 + gap * l; m.renderOrder = 5 + l; m.visible = false; m.frustumCulled = false; scene.add(m); CLOUDS.push(m); }
+  CLOUD.wash = Object.assign(document.createElement('div'), { style: 'position:fixed;inset:0;background:#eef2f6;opacity:0;pointer-events:none;z-index:3' }); document.body.appendChild(CLOUD.wash); }
+const CLOUD = {};
+function stepClouds(h) { if (!CLOUDS.length) return; const k = clamp((h - 400) / 1200, 0, 1), on = k > .01 && T.state !== 'inside', sd = sunDir(), cy = camera.position.y;
+  for (const c of CLOUDS) { c.visible = on; const u = c.material.uniforms; u.uFade.value = k; u.uT.value = T.clock; u.uSun.value.set(sd.x, sd.z).normalize(); u.uFog.value.copy(scene.fog.color); u.uEye.value.copy(camera.position); c.position.x = camera.position.x; c.position.z = camera.position.z; }
+  /* through the deck: the world goes white for a moment */
+  const d = cy > CLOUD.y1 ? cy - CLOUD.y1 : cy < CLOUD.y0 ? CLOUD.y0 - cy : 0; CLOUD.wash.style.opacity = on ? (.7 * clamp(1 - d / 120, 0, 1)).toFixed(2) : 0; }
 /* ==== the board: speed along its heading, a hover over the sand, a hop, the monuments as walls, the zone's edge */
 function stepRide(dt) {
   const thr = (K.f ? 1 : 0) - (K.b ? 1 : 0), turn = (K.tr || K.sr ? 1 : 0) - (K.tl || K.sl ? 1 : 0), vmax = K.boost ? 34 : 20;
+  BD.pw = lerp(BD.pw || 0, thr > 0 ? (K.boost ? 1 : .3 + .5 * (1 - clamp(BD.v / 20, 0, 1))) : thr < 0 && BD.v > 1.5 ? -.85 : 0, Math.min(1, dt * 5));
   BD.yaw += turn * (1.9 - Math.min(1, Math.abs(BD.v) / 30) * 1.0) * dt * (BD.v < -.1 ? -1 : 1);
   if (thr > 0) BD.v += (BD.v < vmax ? (K.boost ? 9 : 6) : -3) * dt; else if (thr < 0) BD.v -= (BD.v > 0 ? 12 : 3) * dt; else BD.v -= Math.sign(BD.v) * Math.min(Math.abs(BD.v), 1.6 * dt);
   BD.v = clamp(BD.v, -5, 36);
@@ -1650,7 +1827,9 @@ function placeBoard(dt) {
   BOARD.g.position.set(BD.x, BD.y, BD.z); BOARD.g.rotation.set(0, 0, 0); BOARD.g.rotateY(-BD.yaw); BOARD.g.rotateX(-(BD.pitch || 0)); BOARD.g.rotateZ(BD.roll || 0);
   if (BOARD.rider) { const sp = Math.min(1, Math.abs(BD.v || 0) / 28); BD.crouch = lerp(BD.crouch || .3, BD.air ? .75 : .25 + sp * .45, Math.min(1, (dt || .016) * 4));
     if (RIG.on) poseRig(BD.crouch, clamp(BD.roll / .35, -1, 1), T.clock); else poseRider(BOARD.rider, BD.crouch, clamp(BD.roll / .35, -1, 1), T.clock); }
-  const k = BD.fan || .3; BOARD.fans.forEach(f => f.material.color.setRGB(.5 * 1.2 * k + .05, .9 * 1.2 * k + .05, 1.2 * k + .05)); BOARD.glow.intensity = .3 + k * 1.2;
+  { const falling = T.state === 'fall', sp = falling ? Math.hypot(BD.vx || 0, BD.vy || 0, BD.vz || 0) : Math.abs(BD.v || 0);   /* what the vortex shows: the drive, the brake, the dive */
+    _vbDir.set(Math.sin(BD.yaw), 0, -Math.cos(BD.yaw)); if (falling && sp > 1) _vbDir.set(BD.vx, BD.vy, BD.vz).divideScalar(sp);
+    stepVortexBoard(BOARD.vb, { power: T.state === 'ride' || falling ? BD.pw || 0 : 0, turn: clamp(-(BD.roll || 0) / .4, -1, 1), fall: falling, speed: sp, dir: _vbDir }, dt || .016, T.clock); }
 }
 function goIn() {
   if (!OBJ.entrance.done) complete('entrance');
@@ -1707,6 +1886,7 @@ function stepCamOut(dt) {
     look = new THREE.Vector3(BD.x, BD.y + 1.1, BD.z).addScaledVector(back, -4);
     if (!drag) { BD.camT += dt; if (BD.camT > 2) { BD.camYaw *= 1 - dt * 1.5; BD.camPitch = lerp(BD.camPitch, .18, dt * 1.5); } } }
   if (!CAM.init) { CAM.pos.copy(want); CAM.look.copy(look); CAM.init = true; }
+  if (T.state === 'fall') { _vbDir.set(BD.vx || 0, BD.vy || 0, BD.vz || 0).multiplyScalar(dt); CAM.pos.add(_vbDir); CAM.look.add(_vbDir); }   /* the eye falls with her */
   CAM.pos.lerp(want, Math.min(1, dt * (T.state === 'insert' ? 3 : 5))); CAM.look.lerp(look, Math.min(1, dt * 6));
   const gy = groundY(CAM.pos.x, CAM.pos.z) + .6; if (CAM.pos.y < gy) CAM.pos.y = gy;
   camera.position.copy(CAM.pos); camera.lookAt(CAM.look);
@@ -1737,12 +1917,12 @@ function stepHud() {
   if (T.state === 'inside') { const above = WK.y; h.innerHTML = '<span class="big">ON FOOT · TORCH</span><br>' + (above >= 0 ? Math.round(above) + ' M ABOVE THE BASE' : Math.round(-above) + ' M BELOW THE BASE, IN THE BEDROCK') + (headroom(WK.run, WK.x, WK.n) < 1.5 ? ' · CROUCHING' : '') +
     '<br>W/S WALK · A/D STEP · ←→ TURN · DRAG TO LOOK · SHIFT QUICKER · O MISSION'; return; }
   if (T.state === 'insert' && FL.on) { const left = Math.max(0, FL.limit - FL.t), ft = Math.round((DSS.pos.y - groundY(DSS.pos.x, DSS.pos.z)) * 3.281 / 10) * 10;
-    h.innerHTML = '<span class="big">' + (FL.auto ? (FL.eject != null ? (FL.eject > 5 ? 'GREEN LIGHT · EJECT WHEN READY' : 'EJECTING IN ' + Math.max(1, Math.ceil(FL.eject))) : FL.by === 'you' ? 'LT MERCER HAS HER · READY ON THE BOARD' : 'LT MERCER HAS HER · CLIMBING TO 1,000 FT · THEN EJECTION') : 'YOU HAVE THE DROP SHIP · ' + Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0')) + '</span><br>' + Math.round(DSS.v * 3.6) + ' KM/H · ' + ft.toLocaleString('en-US') + ' FT' +
+    h.innerHTML = '<span class="big">' + (FL.auto ? (FL.eject != null ? (FL.eject > 5 ? 'GREEN LIGHT · EJECT WHEN READY' : 'EJECTING IN ' + Math.max(1, Math.ceil(FL.eject))) : FL.by === 'you' ? 'LT MERCER HAS HER · CLIMBING TO 20,000 FT · READY ON THE BOARD' : 'LT MERCER HAS HER · VORTEX CLIMB TO 20,000 FT · THEN EJECTION') : 'YOU HAVE THE DROP SHIP · ' + Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0')) + '</span><br>' + Math.round(DSS.v * 3.6) + ' KM/H · ' + ft.toLocaleString('en-US') + ' FT' +
       '<br>' + (FL.auto ? 'SPACE EJECT' + (FL.by === 'you' && FL.eject == null ? ' · H TAKE HER BACK' : ' · OR STAND BY FOR THE COUNT') : FL.t > FL.limit - 30 ? 'WARNING · AUTOPILOT CLIMB AND EJECTION AT 0:00 · SPACE EJECTS NOW' : 'W/S SPEED · ←→ TURN · ↑↓ CLIMB / DIVE · H HAND OVER · SPACE EJECT'); return; }
-  if (T.state === 'insert') { h.innerHTML = '<span class="big">ABOARD THE DROP SHIP</span><br>' + Math.round(DSS.v * 3.6) + ' KM/H · 500 FT · LT MERCER FLYING<br>ANY FLIGHT KEY (W S ← → ↑ ↓) TAKES THE CONTROLS · SPACE EJECT · V VOICE'; return; }
+  if (T.state === 'insert') { h.innerHTML = '<span class="big">ABOARD THE DROP SHIP</span><br>' + Math.round(DSS.v * 3.6) + ' KM/H · ' + (Math.round((DSS.pos.y - groundY(DSS.pos.x, DSS.pos.z)) * 3.281 / 100) * 100).toLocaleString('en-US') + ' FT · LT MERCER FLYING<br>ANY FLIGHT KEY (W S ← → ↑ ↓) TAKES THE CONTROLS · SPACE EJECT · V VOICE'; return; }
   const agl = BD.y - groundY(BD.x, BD.z), hd = ((BD.yaw / D2R) % 360 + 360) % 360;
-  h.innerHTML = '<span class="big">' + (T.state === 'fall' ? 'FALLING · ' + Math.round(agl * 3.281) + ' FT' : 'HOVER BOARD · ' + Math.round(Math.abs(BD.v) * 3.6) + ' KM/H') + '</span><br>HEADING ' + String(Math.round(hd)).padStart(3, '0') + '° · ' + agl.toFixed(1) + ' M UP' +
-    (T.state === 'fall' ? '<br>←→ STEER · W GLIDE AHEAD · S BRAKE · THE FANS CATCH YOU LOW' : '<br>W/S SPEED · A/D TURN · SHIFT BOOST · SPACE HOP · O MISSION · X PICKUP');
+  h.innerHTML = '<span class="big">' + (T.state === 'fall' ? (BD.pw > .3 ? 'VORTEX DIVE · ' : BD.pw < -.3 ? 'VORTEX BRAKE · ' : 'FALLING · ') + Math.round(agl * 3.281).toLocaleString('en-US') + ' FT · ' + Math.round(-BD.vy * 3.6) + ' KM/H' : 'HOVER BOARD · ' + Math.round(Math.abs(BD.v) * 3.6) + ' KM/H') + '</span><br>HEADING ' + String(Math.round(hd)).padStart(3, '0') + '° · ' + agl.toFixed(1) + ' M UP' +
+    (T.state === 'fall' ? '<br>W VORTEX DIVE · S VORTEX BRAKE · ←→ STEER · ↑ GLIDE AHEAD · THE BOARD CATCHES YOU AT THE BOTTOM' : '<br>W/S SPEED · A/D TURN · SHIFT BOOST · SPACE HOP · O MISSION · X PICKUP');
 }
 const sayBox = document.getElementById('say'); let sayT = 0;
 /* ==== THE CO-PILOT (30 Nov). A human in the drop ship's other seat, Lieutenant Mercer, who talks you through it: he
@@ -1843,7 +2023,7 @@ async function boot() {
   G.close = [...(G.site.ground || [])].reverse().find(g => g.height); G.H = await loadHeight(G.close.height);
   const models = (mj.models || []).filter(e => e.site === G.site.id && e.status === 'ok' && e.file);
   planGround(models); if (G.mission.pyramid) pyramidFrame();
-  buildSky(); loadSky(G.site); buildGround();
+  buildSky(); loadSky(G.site); buildGround(); buildBackground();
   for (const e of models) placeModel(e);
   const sph = (G.site.monuments || []).find(m => m.id === 'sphinx'), sf = G.flats.find(f => f.monument === 'sphinx');
   if (sph) G.sphinx = buildSphinx(sph, sf ? sf.h : groundY(...toXZ(sph.lat, sph.lon)));
@@ -1853,6 +2033,7 @@ async function boot() {
   { let pk = q.get('craft'), sd = q.get('side'); try { const h = JSON.parse(localStorage.getItem('moonracer.hangar') || '{}'); pk ||= ['king', 'queen', 'rook', 'bishop', 'knight'][h.at || 0]; sd ||= h.side; } catch (e) {}
     G.craft = ['king', 'queen', 'rook', 'bishop', 'knight'].includes(pk) ? pk : 'king'; G.side = sd === 'b' ? 'b' : 'w'; }
   buildVortex(); DS = buildCraftShip(G.craft, G.side); BOARD = buildBoard();
+  { const [bx, bz] = EN(G.mission.dz); G.base = groundY(bx, bz); buildClouds(); }
   { const pe = (mj.models || []).find(e => e.id === 'crew-pilot' && e.status === 'ok' && e.file); if (pe) loadPilot(pe); } DS.g.add(BOARD.g); BOARD.g.position.copy(DS.clamp); BOARD.g.rotation.set(0, 0, 0);
   document.getElementById('where').textContent = G.mission.title;
   const bar = document.getElementById('bar'); bar.appendChild(btn('◇ THE MISSION (O)', () => document.getElementById('mission').classList.toggle('on')));

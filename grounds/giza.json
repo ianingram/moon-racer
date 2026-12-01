@@ -1,4 +1,5 @@
 {
+ "ground": { "haze": "#cdb47a", "far": "#dccaa8" },
  "_about": "THE GROUND MISSION at Giza, for grounds.html. Places are metres from the site's lat/lon (east, north) unless named by lat/lon. The Great Pyramid's inside is measured from its own centre and base (x east, n north, y up), after Petrie's survey (The Pyramids and Temples of Gizeh, 1883) and the summary in Wikipedia's Great Pyramid of Giza; passages are 1.05 m wide and 1.20 m high square to their slope unless noted. 30 Nov 2026.",
  "site": "giza",
  "title": "GIZA · ON THE GROUND",
@@ -65,7 +66,7 @@
  "objectives": [
   {
    "id": "land",
-   "title": "Jump at 500 ft and land on the plateau"
+   "title": "Drop from 20,000 ft and land on the plateau"
   },
   {
    "id": "entrance",

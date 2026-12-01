@@ -29,7 +29,7 @@
   "edge": "That is the edge of the drop zone. Turn back toward the stones.",
   "over": "Salisbury Plain below, the stones ahead"
  },
- "ground": {
+ "ground": { "haze": "#8a9560",
   "field": [
    280,
    360,
@@ -101,7 +101,7 @@
  "objectives": [
   {
    "id": "land",
-   "title": "Jump at 500 ft and land on the plain"
+   "title": "Drop from 20,000 ft and land on the plain"
   },
   {
    "id": "heel",
