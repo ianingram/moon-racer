@@ -1,0 +1,202 @@
+{
+ "_about": "THE GROUND MISSION at Stonehenge, for grounds.html. Places are metres from the site's lat/lon — the middle of the stone circle — (east, north). Facts from English Heritage and the pages listed under sources; the places of the Heel Stone (77.4 m out), the Cursus (700 m north) and the henge's ditch (about 100 m across) are to those figures, on the monument's north-east axis (taken here as 50° from north, toward the midsummer sunrise); the Avenue's banks and the Cursus's are drawn in outline, not surveyed. 30 Nov 2026.",
+ "site": "stonehenge",
+ "title": "STONEHENGE · ON THE GROUND",
+ "dz": [
+  -300,
+  -330
+ ],
+ "approach": [
+  -1150,
+  -1250
+ ],
+ "rv": [
+  330,
+  -260
+ ],
+ "region": {
+  "x": [
+   -1400,
+   1400
+  ],
+  "n": [
+   -1300,
+   1300
+  ]
+ },
+ "say": {
+  "insert": "Out of the bay and clear of the airship. Running in over Salisbury Plain at five hundred feet, the board on the belly clamps.",
+  "pickup": "south-east of the stones",
+  "edge": "That is the edge of the drop zone. Turn back toward the stones."
+ },
+ "ground": {
+  "field": [
+   280,
+   360,
+   1
+  ],
+  "dust": "#cfd8c0",
+  "tint": [
+   2.1,
+   1.9,
+   1.25
+  ]
+ },
+ "flats": [
+  {
+   "model": "stonehenge-circle",
+   "margin": 6,
+   "blend": 50,
+   "open": true
+  }
+ ],
+ "walls": [
+  "stonehenge-circle"
+ ],
+ "props": [
+  {
+   "kind": "stone",
+   "at": [
+    59.3,
+    49.8
+   ],
+   "h": 4.7,
+   "w": 2.4,
+   "lean": 27,
+   "toward": [
+    0,
+    0
+   ],
+   "name": "The Heel Stone"
+  },
+  {
+   "kind": "banks",
+   "from": [
+    39.8,
+    33.4
+   ],
+   "to": [
+    398.3,
+    334.2
+   ],
+   "gap": 12,
+   "h": 0.35,
+   "w": 3
+  },
+  {
+   "kind": "banks",
+   "from": [
+    -1300,
+    760
+   ],
+   "to": [
+    1300,
+    760
+   ],
+   "gap": 110,
+   "h": 0.5,
+   "w": 5
+  }
+ ],
+ "objectives": [
+  {
+   "id": "land",
+   "title": "Jump at 500 ft and land on the plain"
+  },
+  {
+   "id": "heel",
+   "title": "Find the Heel Stone",
+   "mark": "THE HEEL STONE",
+   "at": [
+    59.3,
+    49.8
+   ],
+   "r": 14,
+   "note": "A huge unshaped sarsen boulder standing outside the north-east entrance, within the Avenue, 77.4 m from the centre of the circle. About 4.7 m shows above the ground and it leans nearly 27° toward the stones. At midsummer the sun rises close to it."
+  },
+  {
+   "id": "entrance",
+   "title": "Cross the ditch at the north-east entrance",
+   "mark": "THE ENTRANCE",
+   "at": [
+    38.3,
+    32.1
+   ],
+   "r": 12,
+   "note": "The first Stonehenge, about 3000 BC: a circular ditch about 100 m across with a bank inside it, and 56 pits, the Aubrey Holes, set just within the bank. The fallen sarsen by the entrance is the Slaughter Stone; it once stood upright with one or two others across the causeway."
+  },
+  {
+   "id": "circle",
+   "title": "Ride in among the sarsens",
+   "mark": "THE STONE CIRCLE",
+   "at": [
+    0,
+    0
+   ],
+   "r": 17,
+   "up": 9,
+   "note": "Raised about 2500 BC: a circle of 30 sarsen uprights about 30 m across, once capped by a ring of lintels some 4 m off the ground, and inside it a horseshoe of five trilithons, three of them still complete. The sarsens run up to about 30 tonnes."
+  },
+  {
+   "id": "altar",
+   "title": "Stand at the Altar Stone, in the middle",
+   "mark": "THE ALTAR STONE",
+   "at": [
+    0,
+    0
+   ],
+   "r": 6,
+   "up": 4,
+   "after": "circle",
+   "note": "A slab of purplish-green micaceous sandstone 4.9 m long, lying near the centre under a fallen upright of the tallest trilithon. Research published in 2024 traced it to north-east Scotland. At midwinter the sun set over it, between the uprights of that trilithon."
+  },
+  {
+   "id": "avenue",
+   "title": "Ride out along the Avenue",
+   "mark": "THE AVENUE",
+   "at": [
+    229.8,
+    192.8
+   ],
+   "r": 30,
+   "note": "Two low parallel banks about 12 m apart, running out from the entrance toward the midsummer sunrise and then on, nearly 3 km in all, to the River Avon. Natural grooves left by the ice age lie under this first stretch on the same line."
+  },
+  {
+   "id": "cursus",
+   "title": "Ride north to the Cursus",
+   "mark": "THE CURSUS",
+   "at": [
+    0,
+    760
+   ],
+   "r": 70,
+   "note": "Older than the stones: a long enclosure of bank and ditch dug between 3630 and 3375 BC, about 2.8 km long and 100 to 150 m wide, 700 m north of Stonehenge. Its name is Latin for racecourse; the antiquarians who found it took it for a Roman one."
+  }
+ ],
+ "sources": [
+  [
+   "English Heritage: Description of Stonehenge",
+   "https://www.english-heritage.org.uk/visit/places/stonehenge/history-and-stories/history/description/"
+  ],
+  [
+   "English Heritage: History of Stonehenge",
+   "https://www.english-heritage.org.uk/visit/places/stonehenge/history-and-stories/history/"
+  ],
+  [
+   "Heel Stone (Wikipedia)",
+   "https://en.wikipedia.org/wiki/Heel_Stone"
+  ],
+  [
+   "Altar Stone (Wikipedia)",
+   "https://en.wikipedia.org/wiki/Altar_Stone_(Stonehenge)"
+  ],
+  [
+   "Stonehenge Avenue (Wikipedia)",
+   "https://en.wikipedia.org/wiki/Stonehenge_Avenue"
+  ],
+  [
+   "Stonehenge Cursus (Wikipedia)",
+   "https://en.wikipedia.org/wiki/Stonehenge_Cursus"
+  ]
+ ]
+}
