@@ -1877,6 +1877,7 @@ function panelSite(st) {
   row.appendChild(btn(at === 'below' ? '✈ THE VIEW AHEAD' : '⬇ THE VIEW BELOW', () => goView(at === 'below' ? 'view' : 'below', null)));
   if (HELM.target !== st || HELM.mode !== 'orbit') row.appendChild(btn('⌖ FLY THERE', () => { setCourse(st); closePanel(); goView('view', null); }));
   row.appendChild(btn('◉ IN THE BRIEFING ROOM', () => { location.href = 'briefing.html?site=' + st.id; }));
+  if (st.ashore) row.appendChild(btn('⬇ GO ASHORE · THE DROP SHIP', () => { location.href = 'grounds.html?site=' + st.id; }, 'primary'));
   if (st.stage) row.appendChild(btn('≈ FLY THE STAGE', () => { location.href = 'hangar.html?mission=hells-canyon'; }));
   row.appendChild(btn('⌖ ANOTHER PLACE', panelCourse));
   pBody.appendChild(row);

@@ -70,25 +70,27 @@ const tris = doc => { let n = 0;
   return Math.round(n); };
 
 /* ==== slimming. In place on a glTF-Transform document; returns what it did. */
-async function slim(doc, budget, tex, clip) {
+async function slim(doc, budget, tex, clip, rig) {
   const before = tris(doc);
   const root = doc.getRoot();
-  root.listAnimations().forEach(a => a.dispose());
+  /* a rigged figure (models.json rig: true) keeps its skeleton, its skin and its animations, and is not simplified or
+     flattened (both would undo the skinning); only its pictures are shrunk and its geometry packed */
+  if (!rig) root.listAnimations().forEach(a => a.dispose());
   root.listCameras().forEach(c => c.dispose());
   for (const n of root.listNodes()) { if (n.getExtension('KHR_lights_punctual')) n.setExtension('KHR_lights_punctual', null); }
-  root.listSkins().forEach(s => s.dispose());
+  if (!rig) root.listSkins().forEach(s => s.dispose());
   /* lines and points (scan debris, helpers) are no use from the air */
   for (const m of root.listMeshes()) for (const p of m.listPrimitives()) if (p.getMode() !== 4) p.dispose();
-  await doc.transform(dedup(), prune(), flatten(), join({ keepNamed: false }), weld({}));
+  await doc.transform(dedup(), prune(), ...(rig ? [] : [flatten(), join({ keepNamed: false })]), weld({}));
 
-  trimOutliers(doc, clip);
+  if (!rig) trimOutliers(doc, clip);
   /* simplify toward the budget, loosening the allowed error until it gets there (scans often need it) */
   for (const error of [0.002, 0.01, 0.03, 0.08]) {
-    const now = tris(doc); if (now <= budget * 1.05) break;
+    const now = tris(doc); if (rig || now <= budget * 1.05) break;
     await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: Math.max(0.002, budget / now), error }));
   }
   /* still over (many loose pieces, or seams everywhere): the sloppy simplifier, which ignores the mesh's topology */
-  if (tris(doc) > budget * 1.1) sloppy(doc, budget);
+  if (!rig && tris(doc) > budget * 1.1) sloppy(doc, budget);
   await doc.transform(prune());
 
   /* the pictures: which slot each texture fills, and whether it needs its alpha */
@@ -185,7 +187,7 @@ async function fetchModel(io, e, token, budgetDefault) {
   } else throw new Error('no glTF download offered');
 
   const doc = await io.read(src);
-  const r = await slim(doc, e.maxTris || budgetDefault, e.tex || DEF_TEX, e.clip);
+  const r = await slim(doc, e.maxTris || budgetDefault, e.tex || DEF_TEX, e.clip, e.rig);
   const rel = `models/${e.site}/${e.id.replace(new RegExp('^' + e.site + '-'), '')}.glb`;
   fs.mkdirSync(path.join(ROOT, path.dirname(rel)), { recursive: true });
   fs.writeFileSync(path.join(ROOT, rel), await io.writeBinary(doc));

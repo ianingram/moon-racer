@@ -1,0 +1,543 @@
+{
+ "_about": "THE GROUND MISSION at Giza, for grounds.html. Places are metres from the site's lat/lon (east, north) unless named by lat/lon. The Great Pyramid's inside is measured from its own centre and base (x east, n north, y up), after Petrie's survey (The Pyramids and Temples of Gizeh, 1883) and the summary in Wikipedia's Great Pyramid of Giza; passages are 1.05 m wide and 1.20 m high square to their slope unless noted. 30 Nov 2026.",
+ "site": "giza",
+ "title": "GIZA · ON THE GROUND",
+ "dz": [
+  0,
+  520
+ ],
+ "approach": [
+  900,
+  1450
+ ],
+ "rv": [
+  60,
+  -980
+ ],
+ "region": {
+  "x": [
+   -1600,
+   1400
+  ],
+  "n": [
+   -1800,
+   1200
+  ]
+ },
+ "pyramid": {
+  "model": "giza-khufu",
+  "monument": "khufu",
+  "faceSlope": 51.84,
+  "door": [
+   7.29,
+   16.97,
+   101.86
+  ]
+ },
+ "flats": [
+  {
+   "monument": "khufu",
+   "model": "giza-khufu",
+   "margin": 14,
+   "blend": 70
+  },
+  {
+   "monument": "khafre",
+   "model": "giza-khafre",
+   "margin": 14,
+   "blend": 70
+  },
+  {
+   "monument": "menkaure",
+   "model": "giza-menkaure",
+   "margin": 10,
+   "blend": 50
+  },
+  {
+   "monument": "sphinx",
+   "half": [
+    48,
+    30
+   ],
+   "blend": 40
+  }
+ ],
+ "objectives": [
+  {
+   "id": "land",
+   "title": "Jump at 500 ft and land on the plateau"
+  },
+  {
+   "id": "entrance",
+   "title": "Climb to the entrance of the Great Pyramid",
+   "note": "The original entrance is in the north face, about 17 m up in the 19th course of stone and some 7.3 m east of the centre line (Petrie measured 668.2 inches up and 287 inches east). From here the Descending Passage runs straight down at about 26½°."
+  },
+  {
+   "id": "subt",
+   "title": "Go down to the Subterranean Chamber",
+   "note": "Cut into the bedrock some 27 to 30 m below the pyramid's base and never finished: 14.1 m east–west by 8.4 m north–south, its western half still rough rock. The way in is the Descending Passage and then a low passage 8.8 m long and under a metre high."
+  },
+  {
+   "id": "gallery",
+   "title": "Climb the Grand Gallery",
+   "note": "46.7 m long and 8.6 m high, rising 21 m. Above two straight courses its walls step inward in seven corbels, from 2.1 m wide at the floor to 1 m at the roof. Low ramps a cubit wide run along each side of the central floor."
+  },
+  {
+   "id": "kings",
+   "title": "Stand in the King's Chamber",
+   "note": "Granite, 20 by 10 cubits (10.5 by 5.2 m) and 5.8 m high, its floor 43 m above the base. The granite coffer by its west wall is 2.28 m long and 0.98 m wide outside; inside, 1.98 m by 0.68 m."
+  },
+  {
+   "id": "queens",
+   "title": "Find the Queen's Chamber",
+   "note": "Limestone, 5.2 m north–south by 5.8 m east–west under a gabled roof 6.2 m high at its ridge, on the pyramid's east–west axis. The niche in its east wall rises 4.7 m. The name came later; it was not a queen's tomb."
+  },
+  {
+   "id": "sphinx",
+   "title": "Ride to the Great Sphinx",
+   "note": "Carved from the bedrock: 73 m from paw to tail and 20 m high, facing due east. Most scholars date it to the Fourth Dynasty and give it Khafre's face."
+  }
+ ],
+ "notes": {
+  "mamun": "The granite plugs still block the bottom of the Ascending Passage. Visitors go round them through the tunnel traditionally said to have been cut for the Caliph al-Ma'mun around 820 AD.",
+  "bridge": "The Gallery's floor has a gap at its foot, over the mouth of the passage to the Queen's Chamber; whatever slab once bridged it is long gone."
+ },
+ "sources": [
+  [
+   "The Pyramids and Temples of Gizeh, W. M. Flinders Petrie (1883), ch. 7",
+   "http://www.ronaldbirdsall.com/gizeh/petrie/c7.html"
+  ],
+  [
+   "Great Pyramid of Giza (Wikipedia)",
+   "https://en.wikipedia.org/wiki/Great_Pyramid_of_Giza"
+  ]
+ ],
+ "inside": {
+  "runs": [
+   {
+    "id": "desc",
+    "name": "THE DESCENDING PASSAGE",
+    "x": [
+     6.76,
+     7.82
+    ],
+    "n": [
+     101.86,
+     7.8
+    ],
+    "y": [
+     16.97,
+     -30.0
+    ],
+    "h": 1.2,
+    "slope": true,
+    "rockBelow": 2.0
+   },
+   {
+    "id": "lower",
+    "name": "THE LOWER PASSAGE",
+    "x": [
+     6.92,
+     7.77
+    ],
+    "n": [
+     7.8,
+     -1.0
+    ],
+    "y": [
+     -30.0,
+     -30.0
+    ],
+    "h": 0.93,
+    "mat": "rock"
+   },
+   {
+    "id": "subt",
+    "name": "THE SUBTERRANEAN CHAMBER",
+    "room": true,
+    "x": [
+     -6.37,
+     7.69
+    ],
+    "n": [
+     -1.0,
+     -9.4
+    ],
+    "y": [
+     -30.0,
+     -30.0
+    ],
+    "h": 3.6,
+    "mat": "rock",
+    "blocks": [
+     {
+      "x": [
+       -6.37,
+       0.2
+      ],
+      "n": [
+       -1.0,
+       -9.4
+      ],
+      "rough": true
+     },
+     {
+      "x": [
+       2.2,
+       4.0
+      ],
+      "n": [
+       -5.6,
+       -7.6
+      ],
+      "pit": true
+     }
+    ]
+   },
+   {
+    "id": "asc",
+    "name": "THE ASCENDING PASSAGE",
+    "x": [
+     6.76,
+     7.82
+    ],
+    "n": [
+     76.63,
+     41.32
+    ],
+    "y": [
+     4.37,
+     21.66
+    ],
+    "h": 1.2,
+    "slope": true,
+    "plugs": 4.24
+   },
+   {
+    "id": "gallery",
+    "name": "THE GRAND GALLERY",
+    "gallery": true,
+    "x": [
+     6.75,
+     7.79
+    ],
+    "wall": [
+     6.22,
+     8.28
+    ],
+    "n": [
+     41.32,
+     0.0
+    ],
+    "y": [
+     21.66,
+     42.0
+    ],
+    "h": 8.6,
+    "bridge": 2.37
+   },
+   {
+    "id": "step",
+    "name": "THE GREAT STEP",
+    "x": [
+     6.3,
+     8.2
+    ],
+    "n": [
+     0.0,
+     -1.57
+    ],
+    "y": [
+     42.9,
+     42.9
+    ],
+    "h": 7.7,
+    "climb": 1.0,
+    "noGeo": true
+   },
+   {
+    "id": "low1",
+    "name": "THE PASSAGE TO THE ANTECHAMBER",
+    "x": [
+     6.76,
+     7.82
+    ],
+    "n": [
+     -1.57,
+     -2.89
+    ],
+    "y": [
+     42.9,
+     42.9
+    ],
+    "h": 1.11
+   },
+   {
+    "id": "leaf",
+    "name": "THE ANTECHAMBER",
+    "x": [
+     6.4,
+     8.05
+    ],
+    "n": [
+     -2.89,
+     -3.42
+    ],
+    "y": [
+     42.99,
+     42.99
+    ],
+    "h": 1.11,
+    "mat": "granite",
+    "noGeo": true
+   },
+   {
+    "id": "ante",
+    "name": "THE ANTECHAMBER",
+    "room": true,
+    "x": [
+     6.4,
+     8.05
+    ],
+    "n": [
+     -2.89,
+     -5.84
+    ],
+    "y": [
+     42.99,
+     42.99
+    ],
+    "h": 3.79,
+    "mat": "granite",
+    "leaf": [
+     -2.89,
+     -3.42
+    ],
+    "walk": [
+     -3.42,
+     -5.84
+    ]
+   },
+   {
+    "id": "low2",
+    "name": "THE PASSAGE TO THE KING'S CHAMBER",
+    "x": [
+     6.76,
+     7.75
+    ],
+    "n": [
+     -5.84,
+     -8.4
+    ],
+    "y": [
+     42.96,
+     42.96
+    ],
+    "h": 1.11,
+    "mat": "granite"
+   },
+   {
+    "id": "kings",
+    "name": "THE KING'S CHAMBER",
+    "room": true,
+    "x": [
+     -2.74,
+     7.75
+    ],
+    "n": [
+     -8.4,
+     -13.63
+    ],
+    "y": [
+     42.96,
+     42.96
+    ],
+    "h": 5.85,
+    "mat": "granite",
+    "blocks": [
+     {
+      "x": [
+       -1.39,
+       -0.41
+      ],
+      "n": [
+       -9.62,
+       -11.9
+      ],
+      "coffer": 1.05
+     }
+    ]
+   },
+   {
+    "id": "qpass",
+    "name": "THE PASSAGE TO THE QUEEN'S CHAMBER",
+    "x": [
+     6.76,
+     7.82
+    ],
+    "n": [
+     41.32,
+     8.12
+    ],
+    "y": [
+     21.66,
+     21.66
+    ],
+    "h": 1.17,
+    "roofFrom": 38.95
+   },
+   {
+    "id": "qpass2",
+    "name": "THE PASSAGE TO THE QUEEN'S CHAMBER",
+    "x": [
+     6.76,
+     7.82
+    ],
+    "n": [
+     8.12,
+     2.61
+    ],
+    "y": [
+     21.19,
+     21.19
+    ],
+    "h": 1.68,
+    "climb": 0.6
+   },
+   {
+    "id": "queens",
+    "name": "THE QUEEN'S CHAMBER",
+    "room": true,
+    "x": [
+     2.07,
+     7.82
+    ],
+    "n": [
+     2.61,
+     -2.61
+    ],
+    "y": [
+     21.19,
+     21.19
+    ],
+    "h": 4.69,
+    "gable": 6.23,
+    "niche": {
+     "n": [
+      0.48,
+      -1.09
+     ],
+     "h": 4.67,
+     "d": 1.0
+    }
+   }
+  ],
+  "joins": [
+   [
+    "desc",
+    "lower"
+   ],
+   [
+    "lower",
+    "subt"
+   ],
+   [
+    "asc",
+    "gallery"
+   ],
+   [
+    "gallery",
+    "step"
+   ],
+   [
+    "step",
+    "low1"
+   ],
+   [
+    "low1",
+    "leaf"
+   ],
+   [
+    "leaf",
+    "ante"
+   ],
+   [
+    "ante",
+    "low2"
+   ],
+   [
+    "low2",
+    "kings"
+   ],
+   [
+    "qpass",
+    "qpass2"
+   ],
+   [
+    "qpass2",
+    "queens"
+   ]
+  ],
+  "links": [
+   {
+    "from": "desc",
+    "at": [
+     74.6,
+     78.6
+    ],
+    "to": "asc",
+    "toN": 71.6,
+    "face": "s",
+    "say": "E — round the granite plugs by al-Ma'mun's tunnel",
+    "note": "mamun"
+   },
+   {
+    "from": "asc",
+    "at": [
+     71.9,
+     73.2
+    ],
+    "to": "desc",
+    "toN": 76.0,
+    "face": "s",
+    "say": "E — back down al-Ma'mun's tunnel"
+   },
+   {
+    "from": "gallery",
+    "at": [
+     39.5,
+     41.32
+    ],
+    "to": "qpass",
+    "toN": 39.0,
+    "face": "s",
+    "say": "E — down into the passage to the Queen's Chamber",
+    "note": "bridge"
+   },
+   {
+    "from": "qpass",
+    "at": [
+     39.3,
+     41.32
+    ],
+    "to": "gallery",
+    "toN": 39.2,
+    "face": "s",
+    "say": "E — up onto the Grand Gallery's walkway"
+   }
+  ],
+  "start": {
+   "run": "desc",
+   "n": 100.0,
+   "face": "s"
+  },
+  "exit": {
+   "run": "desc",
+   "at": [
+    100.6,
+    101.86
+   ],
+   "say": "E — out into the daylight"
+  }
+ }
+}
