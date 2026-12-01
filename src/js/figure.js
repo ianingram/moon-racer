@@ -13,79 +13,26 @@
    FIGURE_POSE.stand(t) · .walk(phase, amount, turn) · .board(crouch, lean, t) · .sit(t)                              */
 const FIG = { hip: .98, hipX: .1, thigh: .46, shin: .43, ankle: .09, spine: .12, chest: .14, shY: .36, shX: .215, upper: .3, fore: .27, neck: .44, plate: .29 };
 function buildFigure(o = {}) {
-  /* (second version, 1 Dec: a person, not a machine. One continuous body under a cloth flight suit, skinned to her
-     bones so the knees, elbows, hips and shoulders bend as cloth over a body does; the limbs given their real shapes —
-     the thigh, the calf behind the shin, the forearm, the shoulders — and only the kit is hard: helmet, boots, gloves,
-     belt, harness, pads, pack.) */
+  /* (third version, 1 Dec: cut in planes, head to foot. A body under a flight suit, skinned to its bones so the knees,
+     elbows, hips and shoulders bend; every surface a flat plane meeting the next at an edge. The head is Loomis's
+     construction; the helmet comes off. o.sex 'f' builds a woman: the same bones, narrower shoulders, a higher and
+     smaller waist, lighter limbs, a finer face, her hair tied back; she stands 0.94 of his height.
+     o: sex · suit · under · trim · light · skin · hair) */
   const C = { suit: o.suit ?? 0xd9d3c5, under: o.under ?? 0x27313d, trim: o.trim ?? 0xd4af50, light: o.light ?? 0x7fe6ff, skin: o.skin ?? 0x9c6b4c, hair: o.hair ?? 0x17110d };
   const cloth = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, metalness: 0, roughness: .86 }), shell = new THREE.MeshStandardMaterial({ color: C.suit, metalness: .1, roughness: .5 }), soft = new THREE.MeshStandardMaterial({ color: C.under, metalness: .05, roughness: .8 }),
     gold = new THREE.MeshStandardMaterial({ color: C.trim, metalness: .9, roughness: .28 }), sole = new THREE.MeshStandardMaterial({ color: 0x14181d, metalness: .2, roughness: .7 }),
     visor = new THREE.MeshStandardMaterial({ color: 0xd9a441, metalness: 1, roughness: .07 }), lit = glowMat(C.light, 1.5), pad = new THREE.MeshStandardMaterial({ color: new THREE.Color(C.suit).multiplyScalar(.8), metalness: 0, roughness: .7 });
-  const lathe = (pts, mat, sx = 1, sz = 1, seg = 22) => { const m = new THREE.Mesh(new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), seg), mat); m.scale.set(sx, 1, sz); return m; };
-  const ball = (r, mat, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), mat); m.scale.set(sx, sy, sz); return m; };
+  const W = o.sex === 'f', D = { ...FIG, shX: W ? .19 : FIG.shX };                                                          /* a woman: narrower shoulders, a higher, smaller waist, lighter limbs */
+  for (const m of [shell, soft, gold, sole, pad]) m.flatShading = true;                                                      /* everything in planes */
+  const lathe = (pts, mat, sx = 1, sz = 1, seg = 8) => { const g = new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), seg); g.rotateY(Math.PI / seg); const m = new THREE.Mesh(g, mat); m.scale.set(sx, 1, sz); return m; };
   const at = (m, x, y, z) => { m.position.set(x, y, z); return m; }, bone = (parent, x, y, z) => { const b = new THREE.Bone(); b.position.set(x, y, z); if (parent) parent.add(b); BONES.push(b); return b; };
-  const F = { g: new THREE.Group(), arm: [], leg: [], C }, BONES = [];
+  const box = (w, h, d, mat) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat), plate = (r, t, mat, n = 6) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r * .82, r, t, n), mat); m.rotation.x = Math.PI / 2; return m; };
+  const F = { g: new THREE.Group(), arm: [], leg: [], C, D, woman: W, size: W ? .94 : 1 }, BONES = [];
   /* the bones, standing: hips, spine, chest, neck, head; each arm; each leg */
   F.hips = bone(null, 0, FIG.hip, 0); F.spine = bone(F.hips, 0, FIG.spine, 0); F.chest = bone(F.spine, 0, FIG.chest, 0); F.neck = bone(F.chest, 0, FIG.neck, 0); F.head = bone(F.neck, 0, .135, 0);
-  for (const s of [1, -1]) { const A = {}; A.sh = bone(F.chest, s * FIG.shX, FIG.shY, 0); A.el = bone(A.sh, 0, -FIG.upper, 0); A.hand = bone(A.el, 0, -FIG.fore, 0); F.arm.push(A); }
+  for (const s of [1, -1]) { const A = {}; A.sh = bone(F.chest, s * D.shX, FIG.shY, 0); A.el = bone(A.sh, 0, -FIG.upper, 0); A.hand = bone(A.el, 0, -FIG.fore, 0); F.arm.push(A); }
   for (const s of [1, -1]) { const L = {}; L.hip = bone(F.hips, s * FIG.hipX, -.02, 0); L.knee = bone(L.hip, 0, -FIG.thigh, 0); L.foot = bone(L.knee, 0, -FIG.shin, 0); F.leg.push(L); }
   const ix = b => BONES.indexOf(b);
-  /* the body: rings of cloth up each limb and the trunk. A ring: [y, x, z, rx, rz, boneA, boneB, weightB, back] */
-  const N = 16, pos = [], col = [], si = [], sw = [], idx = [], cSuit = new THREE.Color(C.suit), cDark = new THREE.Color(C.under), cTrim = new THREE.Color(C.suit).multiplyScalar(.82), cSkin = new THREE.Color(C.skin);
-  const tube = (rings, paint, capTop, capBot) => { const base = pos.length / 3;
-    rings.forEach((r, k) => { const [y, x, z, rx, rz, a, b, wb = 0, back = 1] = r; for (let i = 0; i < N; i++) { const th = i / N * Math.PI * 2, cx = Math.cos(th), sz = Math.sin(th); pos.push(x + cx * rx, y, z + sz * rz * (sz < 0 ? back : 1)); const c = paint(th, k / (rings.length - 1), cx, sz, k); col.push(c.r, c.g, c.b); si.push(ix(a), ix(b ?? a), 0, 0); sw.push(1 - wb, wb, 0, 0); } });
-    for (let k = 0; k < rings.length - 1; k++) for (let i = 0; i < N; i++) { const a = base + k * N + i, b = base + k * N + (i + 1) % N, c = a + N, d = b + N; idx.push(a, b, c, b, d, c); }
-    for (const [on, k, flip] of [[capTop, 0, false], [capBot, rings.length - 1, true]]) if (on) { const r = rings[k], cI = pos.length / 3; pos.push(r[1], r[0], r[2]); const c = paint(0, k ? 1 : 0, 0, 0); col.push(c.r, c.g, c.b); si.push(ix(r[5]), ix(r[6] ?? r[5]), 0, 0); sw.push(1 - (r[7] || 0), r[7] || 0, 0, 0); for (let i = 0; i < N; i++) { const a = base + k * N + i, b = base + k * N + (i + 1) % N; flip ? idx.push(cI, a, b) : idx.push(cI, b, a); } } };
-  const Y0 = FIG.hip, ySp = Y0 + FIG.spine, yCh = ySp + FIG.chest, ySh = yCh + FIG.shY, yNk = yCh + FIG.neck;
-  /* the trunk: seat, hips, waist, ribs, chest, shoulders, neck — dark panels down the sides */
-  tube([[Y0 - .135, 0, 0, .06, .07, F.hips], [Y0 - .095, 0, -.004, .158, .114, F.hips, null, 0, 1.15], [Y0 - .04, 0, -.006, .2, .126, F.hips, null, 0, 1.2], [Y0 + .03, 0, -.004, .192, .122, F.hips, null, 0, 1.15], [Y0 + .1, 0, 0, .166, .11, F.hips, F.spine, .3], [Y0 + .16, 0, .002, .137, .098, F.hips, F.spine, .7],
-        [ySp + .1, 0, .004, .133, .098, F.spine, F.chest, .4], [yCh + .06, 0, .008, .146, .108, F.spine, F.chest, .85], [yCh + .17, 0, .014, .158, .122, F.chest], [yCh + .27, 0, .012, .17, .124, F.chest], [yCh + .325, 0, .006, .262, .104, F.chest], [yCh + .365, 0, .002, .268, .096, F.chest], [yCh + .392, 0, 0, .236, .086, F.chest],
-        [yCh + .41, 0, 0, .15, .078, F.chest], [yCh + .425, 0, 0, .085, .07, F.chest], [yNk - .02, 0, -.004, .062, .064, F.chest, F.neck, .5], [yNk + .04, 0, -.012, .056, .06, F.neck], [yNk + .1, 0, -.02, .054, .058, F.neck, F.head, .5]],
-       (th, v, cx, sz, k) => k >= 14 ? cSkin : Math.abs(cx) > .86 && v > .12 && v < .72 ? cDark : cSuit, false, false);
-  /* the legs: the thigh full at the top and drawn in to the knee; the calf behind the shin; the ankle */
-  for (const L of F.leg) { const s = L === F.leg[0] ? 1 : -1, x = s * FIG.hipX, yH = Y0 - .02, yK = yH - FIG.thigh, yA = yK - FIG.shin;
-    /* the seat behind the hip, the thigh full in front and drawn in to the knee, the kneecap, the calf behind the shin;
-       the trouser bloused over a rider's boot that comes up the shin (rings 14 on are the boot) */
-    tube([[yH + .1, x * .85, -.004, .078, .095, F.hips], [yH + .04, x, -.006, .092, .112, F.hips, L.hip, .5, 1.3], [yH - .04, x * 1.03, -.004, .097, .114, L.hip, null, 0, 1.32], [yH - .12, x * 1.03, 0, .094, .108, L.hip, null, 0, 1.1], [yH - .2, x * 1.02, .005, .087, .1, L.hip], [yH - .3, x * 1.01, .005, .076, .089, L.hip], [yH - .39, x, .003, .066, .077, L.hip, L.knee, .15],
-          [yK + .03, x, .004, .061, .07, L.hip, L.knee, .4], [yK - .02, x, .007, .06, .068, L.hip, L.knee, .7], [yK - .07, x, .002, .056, .065, L.knee], [yK - .13, x * 1.04, -.006, .061, .074, L.knee, null, 0, 1.25], [yK - .19, x * 1.05, -.008, .064, .076, L.knee, null, 0, 1.3],
-          [yK - .235, x * 1.04, -.004, .067, .075, L.knee, null, 0, 1.12], [yK - .258, x * 1.03, -.002, .07, .076, L.knee], [yK - .268, x * 1.03, -.002, .061, .067, L.knee],
-          [yK - .27, x * 1.03, -.002, .066, .072, L.knee], [yK - .32, x * 1.02, -.002, .061, .067, L.knee], [yA + .05, x, 0, .056, .062, L.knee], [yA + .012, x, 0, .054, .06, L.knee, L.foot, .5], [yA - .02, x, 0, .054, .06, L.foot]],
-         (th, v, cx, sz, k) => k > 14 ? cDark : k === 14 ? cTrim : cx * s > .8 ? cDark : cSuit, false, false);
-    L.knee.add(at(lathe([[.068, .011], [.073, 0], [.068, -.011]], gold, 1, 1.09, 18), s * .003, -.281, -.002));              /* the boot's top band */
-    /* boots: a cuff over the ankle, the foot, a dark sole */
-    L.foot.add(at(lathe([[.055, .03], [.058, 0], [.057, -.04]], soft, 1, 1.1, 16), 0, 0, 0));
-    { const sh = new THREE.Shape(); sh.moveTo(-.05, -.09); sh.quadraticCurveTo(-.058, .05, -.048, .14); sh.quadraticCurveTo(0, .2, .048, .14); sh.quadraticCurveTo(.058, .05, .05, -.09); sh.quadraticCurveTo(0, -.118, -.05, -.09);
-      const sl = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: .03, bevelEnabled: true, bevelThickness: .008, bevelSize: .005, bevelSegments: 2, curveSegments: 12 }), sole); sl.rotation.x = Math.PI / 2; sl.position.y = -FIG.ankle + .038; L.foot.add(sl);
-      L.foot.add(at(ball(.055, soft, 1.0, .86, 2.05), 0, -.04, .07)); L.foot.add(at(ball(.055, soft, 1.04, 1.02, 1.2), 0, -.028, -.03)); L.foot.add(at(new THREE.Mesh(new THREE.BoxGeometry(.1, .016, .02), gold), 0, -.004, .056)); }
-    L.knee.add(at(ball(.05, pad, 1.0, 1.5, .3), 0, -.02, .056)); }                                                       /* a knee pad */
-  /* the arms: the shoulder's round, the upper arm, the forearm fuller below the elbow, the wrist */
-  for (const A of F.arm) { const s = A === F.arm[0] ? 1 : -1, x = s * FIG.shX, yE = ySh - FIG.upper, yW = yE - FIG.fore;
-    tube([[ySh + .028, x - s * .014, 0, .024, .03, F.chest, A.sh, .4], [ySh + .02, x - s * .008, 0, .048, .058, F.chest, A.sh, .5], [ySh - .012, x + s * .002, 0, .064, .072, F.chest, A.sh, .75], [ySh - .06, x + s * .005, 0, .065, .072, A.sh], [ySh - .12, x + s * .002, 0, .061, .066, A.sh], [ySh - .2, x, 0, .056, .06, A.sh],
-          [yE + .04, x, 0, .05, .053, A.sh, A.el, .3], [yE - .01, x, 0, .047, .05, A.sh, A.el, .7], [yE - .07, x, .002, .05, .054, A.el], [yE - .14, x, .002, .046, .05, A.el], [yE - .21, x, 0, .039, .042, A.el], [yW + .01, x, 0, .035, .037, A.el, A.hand, .5]],
-         (th, v, cx) => cx * s > .8 ? cDark : cSuit, true, false);
-    /* gloves: a cuff, the palm, the fingers a little curled, the thumb */
-    A.hand.add(at(lathe([[.039, .05], [.042, 0], [.04, -.03]], soft, 1, 1.05, 14), 0, .0, 0)); A.hand.add(at(lathe([[.041, .01], [.043, 0], [.041, -.01]], gold, 1, 1.05, 14), 0, .045, 0));
-    A.hand.add(at(ball(.04, soft, .5, 1.05, 1.0), 0, -.065, 0)); for (let f = 0; f < 4; f++) { const fz = -.027 + f * .018, fg = at(new THREE.Mesh(new THREE.CapsuleGeometry(.0095, .045, 4, 8), soft), -s * .006, -.128, fz); fg.rotation.z = s * .25; A.hand.add(fg); }
-    const th = at(new THREE.Mesh(new THREE.CapsuleGeometry(.011, .035, 4, 8), soft), -s * .012, -.07, .045); th.rotation.x = -.75; A.hand.add(th);
-    A.el.add(at(new THREE.Mesh(new THREE.BoxGeometry(.008, .045, .03), lit), s * .046, -.16, 0)); A.el.add(at(ball(.04, pad, .9, 1.2, .4), 0, .0, -.04)); A.sh.add(at(new THREE.Mesh(new THREE.BoxGeometry(.008, .05, .05), gold), s * .068, -.09, 0)); }
-  { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); geo.setIndex(idx); geo.computeVertexNormals();
-    const body = new THREE.SkinnedMesh(geo, cloth); body.frustumCulled = false; body.add(F.hips); F.g.add(body); F.g.updateMatrixWorld(true); body.bind(new THREE.Skeleton(BONES)); F.body = body; }
-  /* her kit: belt, harness, chest box, collar, pack */
-  F.hips.add(at(lathe([[.141, .022], [.145, 0], [.141, -.022]], soft, 1.0, .72, 24), 0, .155, .001)); F.hips.add(at(new THREE.Mesh(new THREE.BoxGeometry(.06, .045, .02), gold), 0, .155, .105));
-  for (const s of [-1, 1]) { const pc = at(new THREE.Mesh(new THREE.BoxGeometry(.03, .075, .06), soft), s * .196, .05, .015); pc.rotation.z = -s * .1; F.hips.add(pc); }
-  for (const s of [-1, 1]) { const st = at(new THREE.Mesh(new THREE.BoxGeometry(.03, .34, .01), soft), s * .085, .21, .124); st.rotation.z = s * .17; st.rotation.x = -.06; F.chest.add(st); F.chest.add(at(new THREE.Mesh(new THREE.BoxGeometry(.036, .026, .018), gold), s * .098, .29, .13)); }
-  F.chest.add(at(new THREE.Mesh(new THREE.BoxGeometry(.2, .028, .01), soft), 0, .15, .123)); F.chest.add(at(new THREE.Mesh(new THREE.BoxGeometry(.1, .065, .028), soft), 0, .2, .136)); F.chest.add(at(new THREE.Mesh(new THREE.BoxGeometry(.068, .011, .008), lit), 0, .212, .152));
-  F.chest.add(at(lathe([[.07, .014], [.078, 0], [.07, -.014]], gold, 1, 1, 24), 0, FIG.neck - .012, .003));
-  { const pack = at(new THREE.Mesh(new THREE.CapsuleGeometry(.06, .2, 6, 14), shell), 0, .2, -.128); pack.scale.set(1.8, 1, .7); F.chest.add(pack);             /* flat against the back, not floating behind it */
-    F.chest.add(at(new THREE.Mesh(new THREE.BoxGeometry(.15, .012, .012), gold), 0, .3, -.166)); F.chest.add(at(new THREE.Mesh(new THREE.BoxGeometry(.11, .014, .008), lit), 0, .15, -.169)); }
-  /* ---- the head and the helmet, both built in planes (1 Dec: the Loomis construction).
-     The head is Loomis's ball with a slice off each side: the ball's radius R, the slice two thirds of its height, so the
-     flat side plane is a circle of radius u = ⅔R whose top is the hairline and whose bottom is the base of the nose. The
-     brow is the ball's equator; the face hangs below in thirds of u — hairline to brow, brow to nose, nose to chin — and
-     the ear sits in the back lower quarter of the side plane, between the brow and nose lines. Every surface is a flat
-     plane meeting the next at an edge. The helmet is cut the same way: flat sides, a top, a brow, a chin bar.
-     A loft: rings of corner points one above the other, [y, [[x, z] …]] for the right half from front centre to back
-     centre, mirrored; paint(band, column) gives each plane its colour. */
   const loft = (loops, paint, topY, botY, topZ = 0, botZ = 0) => { const P = [], Cc = [], n = loops[0][1].length, M = 2 * n - 2;
     const ring = L => { const r = L[1].map(q => new THREE.Vector3(q[0], L[0], q[1])); for (let a = n - 2; a >= 1; a--) r.push(new THREE.Vector3(-L[1][a][0], L[0], L[1][a][1])); return r; }, R = loops.map(ring), colOf = a => a < n - 1 ? a : M - 1 - a;
     const tri = (a, b, c, col) => { P.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z); for (let q = 0; q < 3; q++) Cc.push(col.r, col.g, col.b); };
@@ -94,9 +41,81 @@ function buildFigure(o = {}) {
     for (let a = 0; a < M; a++) { tri(tc, R[0][a], R[0][(a + 1) % M], paint(-1, colOf(a))); tri(bc, R[last][(a + 1) % M], R[last][a], paint(R.length - 1, colOf(a))); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.computeVertexNormals(); return g; };
   const flat = (pts, mat) => { const P = []; for (let a = 1; a < pts.length - 1; a++) for (const q of [pts[0], pts[a], pts[a + 1]]) P.push(q[0], q[1], q[2]); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return new THREE.Mesh(g, mat); };
+  /* the body, cut in planes: each limb and the trunk is a stack of eight-sided rings — a front, a back, two sides and
+     four corners — and every face between two rings is one flat plane with its own colour. `sq` squares the ring: 1 is
+     a plain octagon, less pushes the corners out toward a box (the chest is boxier than an arm).
+     A ring: [y, x, z, rx, rz, boneA, boneB, weightB, back] */
+  const N = 8, pos = [], col = [], si = [], sw = [], cSuit = new THREE.Color(C.suit), cDark = new THREE.Color(C.under), cTrim = new THREE.Color(C.suit).multiplyScalar(.82), cSkin = new THREE.Color(C.skin);
+  const ringPts = (r, sq) => { const [y, x, z, rx, rz, a, b, wb = 0, back = 1] = r, out = []; for (let i = 0; i < N; i++) { const th = (i + .5) / N * Math.PI * 2, c = Math.cos(th), sn = Math.sin(th), cx = Math.sign(c) * Math.abs(c) ** sq, sz = Math.sign(sn) * Math.abs(sn) ** sq;
+      out.push({ p: new THREE.Vector3(x + cx * rx, y, z + sz * rz * (sz < 0 ? back : 1)), i: [ix(a), ix(b ?? a)], w: [1 - wb, wb] }); } return out; };
+  const _n = new THREE.Vector3(), _e1 = new THREE.Vector3(), _e2 = new THREE.Vector3();
+  const face = (a, b, c, out, colr) => { _n.crossVectors(_e1.subVectors(b.p, a.p), _e2.subVectors(c.p, a.p)); const vs = _n.dot(out) < 0 ? [a, c, b] : [a, b, c]; for (const v of vs) { pos.push(v.p.x, v.p.y, v.p.z); col.push(colr.r, colr.g, colr.b); si.push(v.i[0], v.i[1], 0, 0); sw.push(v.w[0], v.w[1], 0, 0); } };
+  const tube = (rings, paint, capTop, capBot, sq = .8) => { const R = rings.map(r => ringPts(r, sq)), n = rings.length, out = new THREE.Vector3();
+    for (let k = 0; k < n - 1; k++) for (let i = 0; i < N; i++) { const th = (i + 1) / N * Math.PI * 2, c = paint(th, (k + .5) / (n - 1), Math.cos(th), Math.sin(th), k), a = R[k][i], b = R[k][(i + 1) % N], cc = R[k + 1][i], d = R[k + 1][(i + 1) % N]; out.set(Math.cos(th), 0, Math.sin(th)); face(a, b, cc, out, c); face(b, d, cc, out, c); }
+    for (const [on, k, k2] of [[capTop, 0, 1], [capBot, n - 1, n - 2]]) if (on) { const r = rings[k], ctr = { p: new THREE.Vector3(r[1], r[0], r[2]), i: [ix(r[5]), ix(r[6] ?? r[5])], w: [1 - (r[7] || 0), r[7] || 0] }, c = paint(0, k ? 1 : 0, 0, 0, k ? n - 2 : 0); out.set(0, Math.sign(r[0] - rings[k2][0]) || 1, 0); for (let i = 0; i < N; i++) face(ctr, R[k][i], R[k][(i + 1) % N], out, c); } };
+  /* a rigid band in the same eight-sided shape, to sit round a limb or the waist */
+  const hoop = (rx, rz, h, mat, sq = .8, back = 1, flare = 0) => { const P = [], pt = (i, top) => { const th = (i + .5) / N * Math.PI * 2, c = Math.cos(th), sn = Math.sin(th), k = top ? 1 + flare : 1, sz = Math.sign(sn) * Math.abs(sn) ** sq; return [Math.sign(c) * Math.abs(c) ** sq * rx * k, top ? h / 2 : -h / 2, sz * rz * k * (sz < 0 ? back : 1)]; };
+    for (let i = 0; i < N; i++) { const a = pt(i, 0), b = pt(i + 1, 0), c = pt(i, 1), d = pt(i + 1, 1); P.push(...a, ...c, ...b, ...b, ...c, ...d); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); const m2 = mat.clone(); m2.side = THREE.DoubleSide; return new THREE.Mesh(g, m2); };
+  const Y0 = FIG.hip, ySp = Y0 + FIG.spine, yCh = ySp + FIG.chest, ySh = yCh + FIG.shY, yNk = yCh + FIG.neck;
+  /* the trunk: seat, hips, waist, ribs, chest, shoulders, neck — dark panels down the sides */
+  { let T = [[Y0 - .135, 0, 0, .06, .07, F.hips], [Y0 - .095, 0, -.004, .158, .114, F.hips, null, 0, 1.15], [Y0 - .04, 0, -.006, .2, .126, F.hips, null, 0, 1.2], [Y0 + .03, 0, -.004, .192, .122, F.hips, null, 0, 1.15], [Y0 + .1, 0, 0, .166, .11, F.hips, F.spine, .3], [Y0 + .16, 0, .002, .137, .098, F.hips, F.spine, .7],
+        [ySp + .1, 0, .004, .133, .098, F.spine, F.chest, .4], [yCh + .06, 0, .008, .146, .108, F.spine, F.chest, .85], [yCh + .17, 0, .014, .158, .122, F.chest], [yCh + .27, 0, .012, .17, .124, F.chest], [yCh + .325, 0, .006, .262, .104, F.chest], [yCh + .365, 0, .002, .268, .096, F.chest], [yCh + .392, 0, 0, .236, .086, F.chest],
+        [yCh + .41, 0, 0, .15, .078, F.chest], [yCh + .425, 0, 0, .085, .07, F.chest], [yNk - .02, 0, -.004, .062, .064, F.chest, F.neck, .5], [yNk + .04, 0, -.012, .056, .06, F.neck], [yNk + .1, 0, -.02, .054, .058, F.neck, F.head, .5]];
+    if (W) T = T.map((r, k) => { const q = r.slice(), f = (a, b2) => { q[3] *= a; q[4] *= b2 ?? a; }; if (k >= 1 && k <= 3) f(1.0, 1.02); else if (k === 4) f(.9, .95); else if (k === 5 || k === 6) f(.84, .9); else if (k === 7) f(.86, .94); else if (k === 8 || k === 9) { f(.87, 1.04); q[2] += .016; } else if (k >= 10 && k <= 13) f(.865, .95); else if (k >= 14) f(.86); return q; });
+    tube(T, (th, v, cx, sz, k) => k >= 14 ? cSkin : Math.abs(cx) > .86 && v > .12 && v < .72 ? cDark : cSuit, false, false, .66); }
+  /* the legs: the seat behind the hip, the thigh full in front and drawn in to the knee, the kneecap, the calf behind the
+     shin; the trouser bloused over a rider's boot that comes up the shin (band 14 on is the boot) */
+  const kitV = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, metalness: .05, roughness: .8 });
+  for (const L of F.leg) { const s = L === F.leg[0] ? 1 : -1, x = s * FIG.hipX, yH = Y0 - .02, yK = yH - FIG.thigh, yA = yK - FIG.shin;
+    let R = [[yH + .1, x * .85, -.004, .078, .095, F.hips], [yH + .04, x, -.006, .092, .112, F.hips, L.hip, .5, 1.3], [yH - .04, x * 1.03, -.004, .097, .114, L.hip, null, 0, 1.32], [yH - .12, x * 1.03, 0, .094, .108, L.hip, null, 0, 1.1], [yH - .2, x * 1.02, .005, .087, .1, L.hip], [yH - .3, x * 1.01, .005, .076, .089, L.hip], [yH - .39, x, .003, .066, .077, L.hip, L.knee, .15],
+          [yK + .03, x, .004, .061, .07, L.hip, L.knee, .4], [yK - .02, x, .007, .06, .068, L.hip, L.knee, .7], [yK - .07, x, .002, .056, .065, L.knee], [yK - .13, x * 1.04, -.006, .061, .074, L.knee, null, 0, 1.25], [yK - .19, x * 1.05, -.008, .064, .076, L.knee, null, 0, 1.3],
+          [yK - .235, x * 1.04, -.004, .067, .075, L.knee, null, 0, 1.12], [yK - .258, x * 1.03, -.002, .07, .076, L.knee], [yK - .268, x * 1.03, -.002, .061, .067, L.knee],
+          [yK - .27, x * 1.03, -.002, .066, .072, L.knee], [yK - .32, x * 1.02, -.002, .061, .067, L.knee], [yA + .05, x, 0, .056, .062, L.knee], [yA + .012, x, 0, .054, .06, L.knee, L.foot, .5], [yA - .02, x, 0, .054, .06, L.foot]];
+    if (W) R = R.map((r, k) => { const q = r.slice(), f = k <= 3 ? 1 : k <= 8 ? .93 : .92; q[3] *= f; q[4] *= f; return q; });
+    tube(R, (th, v, cx, sz, k) => k >= 14 ? cDark : k === 13 ? cTrim : cx * s > .8 ? cDark : cSuit, false, false, .8);
+    L.knee.add(at(hoop(.07 * (W ? .92 : 1), .077 * (W ? .92 : 1), .02, gold), s * .003, -.279, -.002));                       /* the boot's top band */
+    /* the boot: a toe box, the instep rising to the ankle, a heel; a dark sole under it */
+    { const cU = new THREE.Color(C.under), f = W ? .9 : 1, BOOT = [[.05, [[0, .064], [.034, .056], [.058, .02], [.058, -.03], [.04, -.064], [0, -.07]]], [.02, [[0, .1], [.03, .09], [.052, .05], [.056, -.03], [.04, -.072], [0, -.08]]],
+        [-.012, [[0, .172], [.03, .158], [.05, .09], [.052, -.04], [.036, -.084], [0, -.092]]], [-.052, [[0, .196], [.036, .18], [.054, .1], [.052, -.04], [.036, -.088], [0, -.098]]]];
+      const boot = new THREE.Mesh(loft(BOOT, () => cU, .05, -.052, 0, .04), kitV); boot.scale.set(f, 1, f); L.foot.add(boot);
+      const sh = new THREE.Shape(); [[-.05, -.1], [-.058, .05], [-.046, .16], [0, .2], [.046, .16], [.058, .05], [.05, -.1], [0, -.112]].forEach((q, n) => n ? sh.lineTo(q[0], q[1]) : sh.moveTo(q[0], q[1]));
+      const sl = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: .034, bevelEnabled: false }), sole); sl.rotation.x = Math.PI / 2; sl.position.y = -FIG.ankle + .036; sl.scale.set(f, f, 1); L.foot.add(sl);
+      L.foot.add(at(box(.104 * f, .016, .02, gold), 0, .0, .062 * f)); }
+    L.knee.add(at(plate(.046, .012, pad), 0, -.02, .068 * (W ? .93 : 1))); }                                                  /* a knee pad */
+  /* the arms: the shoulder, the upper arm, the forearm fuller below the elbow, the wrist */
+  for (const A of F.arm) { const s = A === F.arm[0] ? 1 : -1, x = s * D.shX, yE = ySh - FIG.upper, yW = yE - FIG.fore, a = W ? .86 : 1;
+    tube([[ySh + .028, x - s * .014, 0, .024, .03, F.chest, A.sh, .4], [ySh + .02, x - s * .008, 0, .048, .058, F.chest, A.sh, .5], [ySh - .012, x + s * .002, 0, .064, .072, F.chest, A.sh, .75], [ySh - .06, x + s * .005, 0, .065, .072, A.sh], [ySh - .12, x + s * .002, 0, .061, .066, A.sh], [ySh - .2, x, 0, .056, .06, A.sh],
+          [yE + .04, x, 0, .05, .053, A.sh, A.el, .3], [yE - .01, x, 0, .047, .05, A.sh, A.el, .7], [yE - .07, x, .002, .05, .054, A.el], [yE - .14, x, .002, .046, .05, A.el], [yE - .21, x, 0, .039, .042, A.el], [yW + .01, x, 0, .035, .037, A.el, A.hand, .5]].map(r => { r[3] *= a; r[4] *= a; return r; }),
+         (th, v, cx) => cx * s > .8 ? cDark : cSuit, true, false, .85);
+    /* gloves: a cuff, the flat of the hand, four fingers a little curled, the thumb */
+    A.hand.add(at(hoop(.041 * a, .043 * a, .08, soft), 0, .01, 0)); A.hand.add(at(hoop(.044 * a, .046 * a, .02, gold), 0, .045, 0));
+    A.hand.add(at(box(.03, .085, .074 * a, soft), 0, -.066, 0)); for (let f = 0; f < 4; f++) { const fg = at(box(.016, .06, .015, soft), -s * .008, -.134, (-.027 + f * .018) * a); fg.rotation.z = s * .28; A.hand.add(fg); }
+    const th = at(box(.018, .05, .018, soft), -s * .012, -.074, .046 * a); th.rotation.x = -.75; A.hand.add(th);
+    A.el.add(at(box(.008, .045, .03, lit), s * .05 * a, -.16, 0)); { const ep = plate(.036, .012, pad); ep.rotation.x = -Math.PI / 2; A.el.add(at(ep, 0, 0, -.052 * a)); } A.sh.add(at(box(.008, .05, .05, gold), s * .07 * a, -.09, 0)); }
+  { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); geo.computeVertexNormals();
+    const body = new THREE.SkinnedMesh(geo, cloth); body.frustumCulled = false; body.add(F.hips); F.g.add(body); F.g.updateMatrixWorld(true); body.bind(new THREE.Skeleton(BONES)); F.body = body; }
+  /* the kit: belt, pouches, harness, chest box, collar, pack */
+  { const bz = W ? .018 : 0, bw = W ? .87 : 1;
+    F.hips.add(at(hoop(.146 * (W ? .86 : 1), .106 * (W ? .92 : 1), .046, soft, .66), 0, .155, .002)); F.hips.add(at(box(.06, .045, .02, gold), 0, .155, .104 * (W ? .92 : 1)));
+    for (const s of [-1, 1]) { const pc = at(box(.03, .075, .06, soft), s * .2, .045, .015); pc.rotation.z = -s * .1; F.hips.add(pc); }
+    for (const s of [-1, 1]) { const st = at(box(.03, .34, .01, soft), s * .085 * bw, .21, .126 + bz); st.rotation.z = s * .17; st.rotation.x = -.06; F.chest.add(st); F.chest.add(at(box(.036, .026, .018, gold), s * .098 * bw, .29, .132 + bz)); }
+    F.chest.add(at(box(.2 * bw, .028, .01, soft), 0, .15, .125 + bz * .6)); F.chest.add(at(box(.1, .065, .028, soft), 0, .2, .138 + bz)); F.chest.add(at(box(.068, .011, .008, lit), 0, .212, .154 + bz));
+    F.chest.add(at(hoop(.082, .08, .026, gold), 0, FIG.neck - .012, -.002));
+    /* the pack: a flat case on the back, its top and bottom cut back */
+    const cS = new THREE.Color(C.suit), PACK = [[.33, [[0, -.105], [.06, -.105], [.075, -.125], [.06, -.15], [0, -.15]]], [.3, [[0, -.105], [.085, -.105], [.1, -.13], [.085, -.17], [0, -.17]]], [.1, [[0, -.105], [.085, -.105], [.1, -.13], [.085, -.17], [0, -.17]]], [.065, [[0, -.105], [.06, -.105], [.075, -.125], [.06, -.152], [0, -.152]]]];
+    const pk = new THREE.Mesh(loft(PACK, () => cS, .33, .065, -.128, -.128), new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, metalness: .1, roughness: .5 })); pk.scale.x = bw; F.chest.add(pk);
+    F.chest.add(at(box(.13 * bw, .012, .012, gold), 0, .285, -.172)); F.chest.add(at(box(.1 * bw, .014, .008, lit), 0, .14, -.173)); }
+  /* ---- the head and the helmet, both built in planes (1 Dec: the Loomis construction).
+     The head is Loomis's ball with a slice off each side: the ball's radius R, the slice two thirds of its height, so the
+     flat side plane is a circle of radius u = ⅔R whose top is the hairline and whose bottom is the base of the nose. The
+     brow is the ball's equator; the face hangs below in thirds of u — hairline to brow, brow to nose, nose to chin — and
+     the ear sits in the back lower quarter of the side plane, between the brow and nose lines. Every surface is a flat
+     plane meeting the next at an edge. The helmet is cut the same way: flat sides, a top, a brow, a chin bar.
+     A loft: rings of corner points one above the other, [y, [[x, z] …]] for the right half from front centre to back
+     centre, mirrored; paint(band, column) gives each plane its colour. */
   /* the bare head */
   { const face = new THREE.Group(); face.position.set(0, .024, -.01); face.scale.setScalar(1.08); F.head.add(face); F.face = face;    /* eight heads tall */
-    const cK = new THREE.Color(C.skin), cH = new THREE.Color(C.hair), cL = new THREE.Color(C.skin).multiplyScalar(.74).lerp(new THREE.Color(0x8a3a34), .28), cB = new THREE.Color(C.skin).multiplyScalar(.9);
+    const cK = new THREE.Color(C.skin), cH = new THREE.Color(C.hair), cL = new THREE.Color(C.skin).multiplyScalar(.74).lerp(new THREE.Color(W ? 0xa23a40 : 0x8a3a34), W ? .5 : .28), cB = new THREE.Color(C.skin).multiplyScalar(.9);
     const skin = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, metalness: 0, roughness: .72 }), skinP = new THREE.MeshStandardMaterial({ color: C.skin, metalness: 0, roughness: .72, side: THREE.DoubleSide, flatShading: true });
     const under = skinP.clone(); under.emissive = new THREE.Color(C.skin).multiplyScalar(.16); const SX = .0717;                                                                                                        /* the side plane: √(R² − u²) out from the middle, R .096, u .064 */
     const HEAD = [[.088, [[0, .036], [.018, .034], [.034, .022], [.04, -.008], [.038, -.036], [.022, -.054], [0, -.06]]],
@@ -114,20 +133,28 @@ function buildFigure(o = {}) {
       [-.103, [[0, .086], [.02, .082], [.038, .06], [.05, .012], [.042, -.018], [.026, -.034], [0, -.038]]],
       [-.116, [[0, .09], [.018, .085], [.032, .06], [.042, .014], [.036, -.012], [.022, -.026], [0, -.03]]],
       [-.128, [[0, .082], [.014, .078], [.024, .056], [.03, .018], [.026, -.006], [.016, -.018], [0, -.022]]]];            /* the chin: a third below the nose */
-    const hairAt = (k, c) => k <= 0 || (k <= 4 && c >= 3) || (k <= 7 && c >= 4) || (k === 1 && c === 2);
-    face.add(new THREE.Mesh(loft(HEAD, (k, c) => hairAt(k, c) ? cH : k === 3 && c === 1 ? cH : (k === 9 || k === 10) && c === 0 ? cL : k === 5 && c <= 1 ? cB : cK, .096, -.129, -.012, .03), skin));
+    /* a woman's head on the same construction: the jaw and chin narrower, the brow ridge softer and the brows finer, the lips fuller */
+    const HD = !W ? HEAD : HEAD.map(([y, pts]) => [y === .016 ? .011 : y, pts.map(([x, z], n) => [x * (y < -.1 ? .8 : y < -.05 ? .9 : 1), z + (y === .004 && n <= 2 ? -.004 : y <= -.076 && y >= -.094 && n === 0 ? .002 : 0)])]);
+    const hairAt = (k, c) => k <= 0 || (k <= 4 && c >= 3) || (k <= 7 && c >= 4) || (k === 1 && c === 2) || (W && k <= 6 && c >= 3);
+    face.add(new THREE.Mesh(loft(HD, (k, c) => hairAt(k, c) ? cH : !W && k === 3 && c === 1 ? cH : (k === 9 || k === 10) && c === 0 ? cL : k === 5 && c <= 1 ? cB : cK, .096, -.129, -.012, .03), skin));
     /* the nose: a wedge — the flat ridge, a plane each side, the underside */
-    { const a = s => [s * .006, 0, .091], b = s => [s * .007, -.05, .117], c = s => [s * .018, -.061, .09], d = s => [s * .013, -.008, .08], e = [0, -.065, .094];
+    { const a = s => [s * (W ? .005 : .006), 0, W ? .087 : .091], b = s => [s * (W ? .006 : .007), -.05, W ? .111 : .117], c = s => [s * (W ? .015 : .018), -.061, .09], d = s => [s * (W ? .011 : .013), -.008, .08], e = [0, -.065, .094];
       face.add(flat([a(-1), b(-1), b(1), a(1)], skinP)); for (const s of [1, -1]) { face.add(flat([a(s), b(s), c(s), d(s)], skinP)); face.add(flat([b(s), e, c(s)], under)); } face.add(flat([b(-1), e, b(1)], under)); }
     /* one side's eye, brow and ear; the other side is its mirror */
     const side = new THREE.Group(), eyeW = new THREE.MeshStandardMaterial({ color: 0xe9e5dc, roughness: .4, side: THREE.DoubleSide }), eyeD = new THREE.MeshStandardMaterial({ color: 0x1a120c, roughness: .3, side: THREE.DoubleSide });
     { const o0 = new THREE.Vector3(.035, -.015, .0735), t = new THREE.Vector3(.0385, 0, -.0095).normalize(), nn = new THREE.Vector3(.0095, 0, .0385).normalize(), up = new THREE.Vector3(0, 1, 0);
-      const on = (x, y, lift) => { const q = o0.clone().addScaledVector(t, x).addScaledVector(up, y).addScaledVector(nn, lift); return [q.x, q.y, q.z]; };
+      const on = (x, y, lift) => { const ek = W ? 1.14 : 1, q = o0.clone().addScaledVector(t, x * ek).addScaledVector(up, y * ek).addScaledVector(nn, lift); return [q.x, q.y, q.z]; };
       side.add(flat([[-.014, 0], [-.006, .0048], [.005, .0048], [.013, .001], [.005, -.004], [-.006, -.004]].map(q => on(q[0], q[1], .0012)), eyeW));
       side.add(flat([[-.0045, .0048], [.0035, .0048], [.0055, 0], [.0035, -.004], [-.0045, -.004], [-.0065, 0]].map(q => on(q[0], q[1], .0018)), eyeD));
+      if (W) { const hm = new THREE.MeshStandardMaterial({ color: C.hair, roughness: .8, side: THREE.DoubleSide });            /* her brows: a fine arch; a dark line of lashes over the eye */
+        const bz = x => (x < .03 ? .0895 + (x / .03) * .0005 : .09 - (x - .03) / .03 * .02) + .0022, br = (x, y) => [x, y, bz(x)];
+        side.add(flat([br(.015, .0045), br(.03, .0105), br(.03, .0135), br(.015, .0075)], hm)); side.add(flat([br(.03, .0105), br(.046, .0105), br(.058, .006), br(.058, .0075), br(.046, .013), br(.03, .0135)], hm));
+        side.add(flat([[-.0145, .0005], [-.006, .0052], [.005, .0052], [.0145, .0016], [.0145, .003], [.005, .0068], [-.006, .0066]].map(q => on(q[0], q[1], .002)), eyeD)); }
       const sh = new THREE.Shape(); [[.004, 0], [.02, .006], [.034, -.004], [.036, -.03], [.026, -.056], [.012, -.062], [.004, -.04]].forEach((q, n) => n ? sh.lineTo(q[0], q[1]) : sh.moveTo(q[0], q[1]));
       const ear = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: .009, bevelEnabled: false }), skinP); ear.rotation.y = Math.PI / 2; ear.position.set(SX - .004, .002, 0); const eg = new THREE.Group(); eg.add(ear); eg.rotation.y = -.3; eg.position.set(.0, 0, -.0); side.add(eg); }
-    face.add(side); { const other = side.clone(); other.scale.x = -1; face.add(other); } }
+    face.add(side); { const other = side.clone(); other.scale.x = -1; face.add(other); }
+    if (W) { const hairM = new THREE.MeshStandardMaterial({ color: C.hair, roughness: .8, flatShading: true });                /* her hair tied back: a knot and a tail */
+      face.add(at(new THREE.Mesh(new THREE.IcosahedronGeometry(.03, 0), hairM), 0, .034, -.104)); const tail = at(new THREE.Mesh(new THREE.CylinderGeometry(.02, .01, .15, 5), hairM), 0, -.04, -.118); tail.rotation.x = .16; face.add(tail); } }
   /* the helmet, in the same planes */
   { const helm = new THREE.Group(); F.head.add(helm); F.helm = helm;
     const cS = new THREE.Color(C.suit), cU = new THREE.Color(C.under), cR = new THREE.Color(0x14181d);
@@ -146,8 +173,8 @@ function buildFigure(o = {}) {
       for (const f of [1, -1]) for (let n = 0; n < 4; n++) { const q = [at2(n, f, .09), at2(n + 1, f, n === 3 ? .2 : .09), at2(n + 1, f, n === 3 ? .8 : .91), at2(n, f, .91)]; helm.add(flat(f > 0 ? [q[1], q[2], q[3], q[0]] : q, vis)); } }   /* split on the shell's own diagonal, so the shell never shows through */
     { const sk = soft.clone(); sk.flatShading = true; sk.side = THREE.DoubleSide; const m = at(new THREE.Mesh(new THREE.CylinderGeometry(.088, .08, .03, 10, 1, true), sk), 0, -.128, -.012); m.scale.z = 1.12; helm.add(m); }   /* the neck curtain */
     for (const s of [-1, 1]) { const h = at(new THREE.Mesh(new THREE.CylinderGeometry(.02, .022, .008, 8), sole), s * .1235, .013, .026); h.rotation.z = Math.PI / 2; helm.add(h); const p2 = at(new THREE.Mesh(new THREE.CylinderGeometry(.007, .007, .012, 6), gold), s * .1235, .013, .026); p2.rotation.z = Math.PI / 2; helm.add(p2); } }
-  { const roll = lathe([[.066, -.04], [.086, -.022], [.093, 0], [.09, .022], [.078, .04]], soft.clone(), 1.05, 1.12, 12); roll.material.flatShading = true; F.neck.add(at(roll, 0, -.034, -.006)); }
-  F.helmet = 'on'; F.face.visible = false;
+  { const k = W ? .9 : 1, roll = lathe([[.066, -.04], [.086, -.022], [.093, 0], [.09, .022], [.078, .04]], soft, 1.05 * k, 1.12 * k, 10); F.neck.add(at(roll, 0, -.034, -.006)); }
+  F.helmet = 'on'; F.face.visible = false; F.g.scale.setScalar(F.size);
   F.g.traverse(m => { if (m.isMesh) m.frustumCulled = false; });
   figurePose(F, FIGURE_POSE.stand(0));
   return F;
@@ -172,7 +199,7 @@ function figurePose(F, P) {
     L.foot.quaternion.copy(inv.copy(qb).invert()).multiply(_fq[6].setFromEuler(_fe.set(ft.pitch || 0, ft.yaw || 0, ft.roll || 0, 'YXZ'))); });
   /* arms: shoulder to wrist, the elbow toward its pole */
   const tq = _fq[7].copy(hq).multiply(sq), chestP = new THREE.Vector3(0, FIG.spine, 0).applyQuaternion(hq).add(hp).add(new THREE.Vector3(0, FIG.chest, 0).applyQuaternion(tq)), cqf = new THREE.Quaternion().copy(tq).multiply(cq);
-  F.arm.forEach((A, i) => { const s = i ? -1 : 1, hd = P.hands[i], root = new THREE.Vector3(s * FIG.shX, FIG.shY, 0).applyQuaternion(cqf).add(chestP), tg = new THREE.Vector3(hd.p[0], hd.p[1], hd.p[2]), pole = new THREE.Vector3(...(P.elbows ? P.elbows[i] : [s * .4, -.2, -1]));
+  F.arm.forEach((A, i) => { const s = i ? -1 : 1, hd = P.hands[i], root = new THREE.Vector3(s * F.D.shX, FIG.shY, 0).applyQuaternion(cqf).add(chestP), tg = new THREE.Vector3(hd.p[0] + s * (F.D.shX - FIG.shX), hd.p[1], hd.p[2]), pole = new THREE.Vector3(...(P.elbows ? P.elbows[i] : [s * .4, -.2, -1]));
     _figLimb(root, tg, FIG.upper, FIG.fore, pole, qa, qb, mid); A.sh.quaternion.copy(inv.copy(cqf).invert()).multiply(qa); A.el.quaternion.copy(inv.copy(qa).invert()).multiply(qb);
     A.hand.quaternion.setFromEuler(_fe.set(hd.pitch || 0, hd.yaw || 0, hd.roll || 0, 'YXZ')); });
 }
