@@ -13,6 +13,9 @@ Models from [Sketchfab](https://sketchfab.com), used under their Creative Common
 ## constantinople
 
 - **Hagia Sophia** — "[Hagia Sophia (Ayasofya-i Kebir Camii) 3D Model](https://sketchfab.com/3d-models/hagia-sophia-ayasofya-i-kebir-camii-3d-model-04b270ff57b34b10a787eadb7081366e)" by [mikaillbayramm18](https://sketchfab.com/mikaillbayramm18), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); simplified and recompressed for Moon Racer. File: `models/constantinople/hagia-sophia.glb`
+## crew
+
+- **The pilot (the hover board's rider, grounds.html)** — "[Astronaut character stylized rigged free model](https://sketchfab.com/3d-models/astronaut-character-stylized-rigged-free-model-c8daa753952e454eb3c6195446751e88)" by [Muko_Art](https://sketchfab.com/Muko_Art), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); simplified and recompressed for Moon Racer. File: `models/crew/pilot.glb`
 ## giza
 
 - **Great Pyramid of Khufu** — "[The Great Pyramid of Giza](https://sketchfab.com/3d-models/the-great-pyramid-of-giza-4a251113722f4d969b6cf2ca5f35c502)" by [ianicolo](https://sketchfab.com/ianicolo), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); simplified and recompressed for Moon Racer. File: `models/giza/khufu.glb`
