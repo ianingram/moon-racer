@@ -3,7 +3,8 @@
    REPO: moon-racer/drum.html
    MOON RACER — the drum: the four decks hung under the airship's envelope, ridden on the drop board.
    First build (30 Nov 2026): the drop deck (deck 1) and the ring deck (deck 2) with the board circuit —
-   the Ring, the Channel and its Gap, the Long Jump, the Spiral Down, the Drop-in. Drawings: plans/.
+   the Ring and the Drop-in. 1 Dec: THE SPIRAL from deck 3 down to the drop deck, a slow route and a fast one with
+   drop slots (plans/spiral-plan). Drawings: plans/.
    W faster · S slower · A/D turn · SPACE hop · R back to the start · N sound off (none yet)
    The board is src/js/vortex-board.js and the fleet src/js/craft5.js, pasted between banners.
 -->
@@ -24,8 +25,8 @@ html,body{margin:0;height:100%;background:#07090c;overflow:hidden;font-family:Me
 <div id="top"><a href="index.html">MOON RACER</a><span>THE DRUM · THE STUDIO AT WORK</span></div>
 <div id="links"><a href="board-lab.html">BOARD LAB</a><a href="hangar.html">HANGAR</a></div>
 <div id="call"></div>
-<div id="hud"><div id="zone">THE RING</div><div><b>speed</b><span id="sp"></span></div><div><b>deck</b><span id="dk"></span></div><div><b>ring lap</b><span id="lap">—</span></div></div>
-<div id="keys"><kbd>W</kbd> faster &nbsp; <kbd>S</kbd> slower &nbsp; <kbd>A</kbd><kbd>D</kbd> turn<br><kbd>SPACE</kbd> hop (over the rail: the drop-in) &nbsp; <kbd>E</kbd> a door &nbsp; <kbd>R</kbd> back to the start<br>the drop board studio is room 01, the cyan sign, bow side<br>gaps in the rail: the Channel bow and stern · kickers port and starboard · the Spiral<br><span id="credit"></span></div>
+<div id="hud"><div id="zone">THE RING</div><div><b>speed</b><span id="sp"></span></div><div><b>deck</b><span id="dk"></span></div><div><b>ring lap</b><span id="lap">—</span></div><div><b>spiral</b><span id="run">—</span></div><div><b>best</b><span id="rbest">—</span></div></div>
+<div id="keys"><kbd>W</kbd> faster &nbsp; <kbd>S</kbd> slower &nbsp; <kbd>A</kbd><kbd>D</kbd> turn<br><kbd>SPACE</kbd> hop (over the rail: the drop-in) &nbsp; <kbd>E</kbd> a door &nbsp; <kbd>R</kbd> back to the start<br>the drop board studio is room 01, the cyan sign, bow side<br>the Spiral: the gap in the rail at the bow, or E there to go up to its start<br><span id="credit"></span></div>
 <script type="module">
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -35,6 +36,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, canvas: Object.assign(document.createElement('canvas'), { id: 'gl' }) });
 document.body.appendChild(renderer.domElement); renderer.setPixelRatio(Math.min(1.5, devicePixelRatio));
@@ -58,6 +60,21 @@ const DR = { rad: h => { const u = Math.max(0, h) / 38; return 30 + 12 * u + 16 
   chan: { w: 2.2, r0: 5 }, kick: { r1: 19.5, rise: 1.4, w: 2.5 }, ramp: { a0: 204, turn: 330, r0: 12.6, r1: 16, land: 15 }, vmax: 8.4 };
 const P = (r, a, y = 0) => new THREE.Vector3(r * Math.sin(a * D2R), y, -r * Math.cos(a * D2R));
 const angOf = (x, z) => (Math.atan2(x, -z) / D2R + 360) % 360;
+/* THE SPIRAL (1 Dec 2026; plans/spiral-plan): a board run hung round the inside of the well from deck 3 down to the drop
+   deck. Three laps, 8 m apart, clockwise; it starts at the port bow (A0) so that lap 2 meets the ring deck at the bow.
+   One band 6 m wide in two lanes: the SLOW lane outside against the well wall, the FAST lane inside along the open edge.
+   In the fast lane, six DROP SLOTS: long railed holes entered only through their narrow, flared, LED-lit near end; you
+   fall 8 m to the lap below, the board's vortex brake catches you and you run on. Gold gates on the slow lane, cyan boost
+   pads on the fast. A clock from the start gate to the drop deck floor; best times kept for the slow, fast and mixed
+   routes. θ is degrees run from the start (0 … 1080); round-space radii (the drum is stretched fore and aft by ST). */
+const SP = { a0: 315, top: 24, per: 8, laps: 3, end: 1080, ri: 10, rm: 13, ro: 16, sl: 24, s0: 10.35, s1: 12.75,
+  slots: [40, 220, 490, 670, 760, 940].map((th, i) => ({ th, i })), pads: [12, 160, 455, 590, 820, 1000], gates: [] };
+for (let th = 25; th < 1070; th += 45) SP.gates.push({ th, got: false });
+const spTheta = (x, zr, k) => ((angOf(x, zr) - SP.a0 + 720) % 360) + 360 * k, spY = th => SP.top - SP.per * th / 360;
+const slotAt = (th, r) => SP.slots.find(s => th >= s.th && th <= s.th + SP.sl && r >= SP.s0 && r <= SP.s1);
+/* which lap the board is riding (its underside within reach of the lap's surface), or null */
+function spLap(x, zr, foot) { const r = Math.hypot(x, zr); if (r < SP.ri - .4 || r > SP.ro + .4) return null;
+  for (let k = 0; k < SP.laps; k++) { const th = spTheta(x, zr, k); if (th < -2 || th > SP.end + 2) continue; if (Math.abs(spY(th) - foot) < 1.2) return { k, th, r }; } return null; }
 const M = { steel: new THREE.MeshStandardMaterial({ color: 0x4a5462, metalness: .8, roughness: .45 }), dark: new THREE.MeshStandardMaterial({ color: 0x1b2028, metalness: .6, roughness: .5 }),
   gold: new THREE.MeshStandardMaterial({ color: 0xd4af50, metalness: .9, roughness: .3 }) };
 const ST = 1.5, HULLG = new THREE.Group(); HULLG.scale.z = ST; scene.add(HULLG);   /* the drum is half as long again fore and aft as it is wide: built round, stretched */
@@ -92,34 +109,99 @@ const ST = 1.5, HULLG = new THREE.Group(); HULLG.scale.z = ST; scene.add(HULLG);
   const NAMES = ['DROP BOARD STUDIO', 'AMENTI INTERFACE', 'ASK AMENTI', 'THE MAP ROOM · ATTICA', 'LIBRARY OF LEGENDS', 'AMENTI STUDIOS', 'THE COURT', 'TREASURE CHESS', 'MOON RACER', 'GANNLAB', 'HARBOR · BROADCAST', 'ARCHIVES'];
   NAMES.forEach((n, i) => { const t = canvasTex(512, 96, (x, w, h) => { x.fillStyle = i ? '#10151b' : '#0d2a33'; x.fillRect(0, 0, w, h); x.strokeStyle = i ? '#d4af50' : '#7fe6ff'; x.lineWidth = 4; x.strokeRect(3, 3, w - 6, h - 6); x.fillStyle = i ? '#e8dcc0' : '#bff3ff'; x.font = 'bold 30px Menlo, monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n, w / 2, h / 2 + 2); });
     const s = new THREE.Mesh(new THREE.PlaneGeometry(3.6, .68), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); const a = 15 + 30 * i; s.position.copy(P(DR.wall - .12, a, DR.d2 + 4.9)); s.position.z *= ST; s.lookAt(s.position.x * .2, DR.d2 + 4.9, s.position.z * (1 - .8 * ST * ST) ); scene.add(s); });
-  const ceil = new THREE.Mesh(new THREE.RingGeometry(7.6, DR.wall, 64, 1), M.dark); ceil.rotation.x = Math.PI / 2; ceil.position.y = DR.d3; HULLG.add(ceil);
-  const oc = new THREE.Mesh(new THREE.CircleGeometry(7.6, 48), glowMat(0xcfe8ff, .55)); oc.rotation.x = Math.PI / 2; oc.position.y = DR.d3 + .02; HULLG.add(oc);
-  const ocr = new THREE.Mesh(new THREE.TorusGeometry(7.6, .25, 8, 64), M.gold); ocr.rotation.x = Math.PI / 2; ocr.position.y = DR.d3; HULLG.add(ocr);
-  for (const r of [12, 18.5]) { const st = new THREE.Mesh(new THREE.TorusGeometry(r, .08, 6, 96), glowMat(0xfff0d0, 1.5)); st.rotation.x = Math.PI / 2; st.position.y = DR.d3 - .05; HULLG.add(st); }
-  const sun = new THREE.PointLight(0xdfeeff, 220, 90, 2); sun.position.set(0, DR.d3 - 1.5, 0); scene.add(sun);
+  const ceil = new THREE.Mesh(new THREE.RingGeometry(DR.well, DR.wall, 96, 1), M.dark); ceil.rotation.x = Math.PI / 2; ceil.position.y = DR.d3; HULLG.add(ceil);
+  { const lip3 = new THREE.Mesh(new THREE.CylinderGeometry(DR.well, DR.well, .5, 96, 1, true), new THREE.MeshStandardMaterial({ color: 0x3a4250, metalness: .8, roughness: .4, side: THREE.DoubleSide })); lip3.position.y = DR.d3 - .25; HULLG.add(lip3); }
+  for (const r of [18.5]) { const st = new THREE.Mesh(new THREE.TorusGeometry(r, .08, 6, 96), glowMat(0xfff0d0, 1.5)); st.rotation.x = Math.PI / 2; st.position.y = DR.d3 - .05; HULLG.add(st); }
+  const sun = new THREE.PointLight(0xdfeeff, 260, 90, 2); sun.position.set(0, 31, 0); scene.add(sun);
   scene.add(new THREE.HemisphereLight(0xc8d8ee, 0x3a342c, 1.5));
   /* the rail round the well, broken where the circuit crosses it */
-  const gaps = [[-8, 8], [82, 98], [172, DR.ramp.a0 + 13], [262, 278]], railM = new THREE.MeshStandardMaterial({ color: 0xd4af50, metalness: .9, roughness: .3 });
+  const gaps = [[-12, 12]], railM = new THREE.MeshStandardMaterial({ color: 0xd4af50, metalness: .9, roughness: .3 });
   for (let i = 0; i < gaps.length; i++) { const a = gaps[i][1], b = i + 1 < gaps.length ? gaps[i + 1][0] : gaps[0][0] + 360, n = Math.max(2, Math.round((b - a) / 4));
     for (const h of [.55, 1.1]) { const pts = []; for (let k = 0; k <= n; k++) pts.push(P(DR.well + .12, a + (b - a) * k / n, DR.d2 + h)); HULLG.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n * 3, .045, 6), railM)); }
     for (let k = 0; k <= n; k++) { const post = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 1.1, 6), railM); post.position.copy(P(DR.well + .12, a + (b - a) * k / n, DR.d2 + .55)); HULLG.add(post); } }
-  /* the Channel: two troughs from the track toward the middle, a lit lip at the Gap */
-  for (const s of [-1, 1]) { const L = DR.well - DR.chan.r0, g = new THREE.Group(); g.position.set(0, DR.d2, s * (DR.chan.r0 + L / 2)); HULLG.add(g);
-    const bed = new THREE.Mesh(new THREE.BoxGeometry(DR.chan.w * 2, .3, L), M.dark); bed.position.y = -.15; g.add(bed);
-    for (const sx of [-1, 1]) { const side = new THREE.Mesh(new THREE.BoxGeometry(.12, .45, L), M.steel); side.position.set(sx * DR.chan.w, .2, 0); g.add(side);
-      const ln = new THREE.Mesh(new THREE.BoxGeometry(.06, .03, L), glowMat(0x7fe6ff, 1.3)); ln.position.set(sx * (DR.chan.w - .25), .02, 0); g.add(ln); }
-    const end = new THREE.Mesh(new THREE.BoxGeometry(DR.chan.w * 2, .05, .35), glowMat(0xffb84a, 1.6)); end.position.set(0, .03, -s * (L / 2 - .2)); g.add(end);
-    for (const sx of [-1.6, 1.6]) { const strut = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, 6.5, 6), M.steel); strut.position.set(sx, -1.6, -s * (L / 2 - 1.5)); strut.rotation.x = s * 1.0; g.add(strut); } }
-  /* the kickers, port and starboard: a wedge up to the rail line, lit amber */
-  for (const s of [-1, 1]) { const K = DR.kick, sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(K.r1 - DR.well, 0); sh.lineTo(0, K.rise); sh.lineTo(0, 0);
-    const geo = new THREE.ExtrudeGeometry(sh, { depth: K.w * 2, bevelEnabled: false }); geo.translate(0, 0, -K.w); const m = new THREE.Mesh(geo, M.dark); m.position.set(s * DR.well, DR.d2, 0); if (s < 0) m.rotation.y = Math.PI; HULLG.add(m);
-    const L = Math.hypot(K.r1 - DR.well, K.rise), top = new THREE.Mesh(new THREE.PlaneGeometry(L, K.w * 2 - .5), glowMat(0xffb84a, .55)); top.rotation.set(-Math.PI / 2, 0, 0); const h = new THREE.Group(); h.position.set(s * (DR.well + (K.r1 - DR.well) / 2), DR.d2 + K.rise / 2 + .02, 0); h.rotation.z = s * Math.atan2(K.rise, K.r1 - DR.well); h.add(top); HULLG.add(h); }
-  /* the Spiral Down: a ramp hung round the inside of the well, one turn from the ring deck to the drop deck */
-  { const R = DR.ramp, n = 120, pos = [], idx = [], uv = []; for (let k = -8; k <= n; k++) { const t = Math.max(0, k / n), a = k < 0 ? R.a0 + R.land * k / 8 : R.a0 + R.turn * t, y = DR.d2 * (1 - t) + .02; for (const r of [R.r0, R.r1]) { const p = P(r, a, y); pos.push(p.x, p.y, p.z); uv.push(r === R.r0 ? 0 : 1, t * 30); } if (k < n) { const i = (k + 8) * 2; idx.push(i, i + 2, i + 1, i + 1, i + 2, i + 3); } }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
-    const rt = canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#2b3138'; x.fillRect(0, 0, w, h); x.fillStyle = '#8fe6a0'; x.fillRect(0, 0, 4, h); x.fillRect(w - 4, 0, 4, h); x.fillStyle = 'rgba(143,230,160,.35)'; x.beginPath(); x.moveTo(w / 2, 14); x.lineTo(w / 2 + 12, 34); x.lineTo(w / 2 - 12, 34); x.fill(); }); rt.wrapS = rt.wrapT = THREE.RepeatWrapping;
-    HULLG.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: rt, metalness: .4, roughness: .5, side: THREE.DoubleSide })));
-    for (let k = 6; k < n; k += 12) { const t = k / n, y = DR.d2 * (1 - t); if (y < 1) continue; const c = new THREE.Mesh(new THREE.CylinderGeometry(.1, .1, y, 6), M.steel); c.position.copy(P(R.r1 - .15, R.a0 + R.turn * t, y / 2)); HULLG.add(c); } }
+  /* ---- THE SPIRAL, built (round space, in HULLG) */
+  { const sp = (r, th, dy = 0) => P(r, SP.a0 + th, spY(th) + dy);
+    const ribbon = (r0, r1, th0, th1, step, skip, vlen = 4) => { const pos = [], uv = [], idx = [], n = Math.max(1, Math.round((th1 - th0) / step)); let L = 0, prev = null;
+      for (let i = 0; i <= n; i++) { const th = th0 + (th1 - th0) * i / n, a = sp(r0, th), b = sp(r1, th); if (prev) L += a.distanceTo(prev); prev = a; pos.push(a.x, a.y, a.z, b.x, b.y, b.z); uv.push(0, L / vlen, 1, L / vlen);
+        if (i < n && !(skip && skip(th + (th1 - th0) / n / 2))) { const q = i * 2; idx.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g; };
+    const wallStrip = (r, th0, th1, step, h0, h1) => { const pos = [], uv = [], idx = [], n = Math.round((th1 - th0) / step);
+      for (let i = 0; i <= n; i++) { const th = th0 + (th1 - th0) * i / n, a = sp(r, th, h0), b = sp(r, th, h1); pos.push(a.x, a.y, a.z, b.x, b.y, b.z); uv.push(i / n, 0, i / n, 1); if (i < n) { const q = i * 2; idx.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g; };
+    const tube = (pts, rad) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), Math.max(4, pts.length * 2), rad, 5);
+    const lane = (edge, mid, arrow) => canvasTex(64, 128, (x, w, h) => { x.fillStyle = mid; x.fillRect(0, 0, w, h); x.fillStyle = edge; x.fillRect(0, 0, 4, h); x.fillRect(w - 4, 0, 4, h);
+      x.fillStyle = arrow; x.beginPath(); x.moveTo(w / 2, 44); x.lineTo(w / 2 - 14, 64); x.lineTo(w / 2 + 14, 64); x.fill(); });
+    const tS = lane('#8fe6a0', '#2b3138', 'rgba(143,230,160,.3)'), tF = lane('#ffb84a', '#20262d', 'rgba(255,184,74,.28)'); for (const t of [tS, tF]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
+    const mS = new THREE.MeshStandardMaterial({ map: tS, metalness: .4, roughness: .5, side: THREE.DoubleSide }), mF = new THREE.MeshStandardMaterial({ map: tF, metalness: .4, roughness: .5, side: THREE.DoubleSide });
+    const inSlot = th => SP.slots.some(s => th > s.th && th < s.th + SP.sl);
+    HULLG.add(new THREE.Mesh(ribbon(SP.rm, SP.ro, 0, SP.end, 2), mS));                                                   /* the slow lane */
+    HULLG.add(new THREE.Mesh(mergeGeometries([ribbon(SP.ri, 10.5, 0, SP.end, 2), ribbon(10.5, 12.6, 0, SP.end, 1, inSlot), ribbon(12.6, SP.rm, 0, SP.end, 2)]), mF));   /* the fast lane, open at the slots */
+    HULLG.add(new THREE.Mesh(mergeGeometries([wallStrip(SP.ri, 0, SP.end, 3, -.4, 0), wallStrip(SP.ro, 0, SP.end, 3, -.4, 0)]), M.dark));   /* its edges */
+    /* the rails, both edges: open at the start (onto deck 3) and at the ring deck junction (lap 2, at the bow) */
+    const gold = new THREE.MeshStandardMaterial({ color: 0xd4af50, metalness: .9, roughness: .3 }), railG = [], postsAt = [];
+    const runs = (r, gaps) => { let th = 0; const out = []; for (const [a, b] of [...gaps, [SP.end, SP.end]]) { if (a > th) out.push([th, a]); th = b; } return out; };
+    for (const [r, gaps] of [[SP.ri + .08, []], [SP.ro - .08, [[0, 10], [393, 417]]]]) for (const [a, b] of runs(r, gaps)) {
+      for (const h of [.55, 1.1]) { const pts = []; for (let th = a; th <= b + .01; th += 4) pts.push(sp(r, Math.min(th, b), h)); if (pts.length > 1) railG.push(tube(pts, .045)); }
+      for (let th = a; th <= b; th += 6) postsAt.push(sp(r, th, .55)); }
+    HULLG.add(new THREE.Mesh(mergeGeometries(railG), gold));
+    { const im = new THREE.InstancedMesh(new THREE.CylinderGeometry(.04, .04, 1.1, 5), gold, postsAt.length), m4 = new THREE.Matrix4(); postsAt.forEach((p, i) => im.setMatrixAt(i, m4.makeTranslation(p.x, p.y, p.z))); HULLG.add(im); }
+    /* hangers: each lap hung from the one above (the top one from deck 4's floor) on steel rods */
+    { const rods = []; for (let th = 15; th < SP.end; th += 30) for (const r of [SP.ri + .2, SP.ro - .2]) { const y0 = spY(th) - .4, y1 = th < 360 ? 33 : spY(th - 360) - .4, p = sp(r, th); rods.push([p.x, (y0 + y1) / 2, p.z, y1 - y0]); }
+      const im = new THREE.InstancedMesh(new THREE.CylinderGeometry(.05, .05, 1, 5), M.steel, rods.length), m4 = new THREE.Matrix4(); rods.forEach((q, i) => im.setMatrixAt(i, m4.makeScale(1, q[3], 1).setPosition(q[0], q[1], q[2]))); HULLG.add(im); }
+    /* the DROP SLOTS: hazard stripes round the hole, rails down both long sides and across the far end, the near end
+       flared and lit — LED caps on the rails, an arch with an LED lintel and a DROP sign, LED chevrons on the approach */
+    const hz = canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#16191d'; x.fillRect(0, 0, w, h); x.fillStyle = '#f2c230'; for (let i = -2; i < 4; i++) { x.beginPath(); x.moveTo(i * 24, 0); x.lineTo(i * 24 + 12, 0); x.lineTo(i * 24 + 12 + h, h); x.lineTo(i * 24 + h, h); x.fill(); } }); hz.wrapS = hz.wrapT = THREE.RepeatWrapping;
+    const hzM = new THREE.MeshStandardMaterial({ map: hz, metalness: .2, roughness: .6, side: THREE.DoubleSide, emissive: 0x332400 }), hzG = [], lowG = [], postG = [];
+    const dropTex = canvasTex(256, 64, (x, w, h) => { x.fillStyle = '#100c04'; x.fillRect(0, 0, w, h); x.fillStyle = '#ffd25a'; x.font = 'bold 40px Menlo, monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('▼ DROP ▼', w / 2, h / 2 + 2); });
+    for (const S_ of SP.slots) { const a = S_.th, b = a + SP.sl, ledG = [];
+      hzG.push(ribbon(10.2, 10.5, a, b, 2, null, .6), ribbon(12.6, 12.9, a, b, 2, null, .6), ribbon(10.2, 12.9, a - 1.6, a, .8, null, .6), ribbon(10.2, 12.9, b, b + 1.2, .6, null, .6));
+      /* the rails: inner side flaring in to the band's rail, outer side flaring out toward the slow lane; across the far end */
+      const side = (r, rf) => { const pts = [sp(rf, a - 4), sp(r, a + .5)]; for (let th = a + 3; th <= b; th += 3) pts.push(sp(r, th)); return pts; };
+      for (const [r, rf] of [[10.42, 10.12], [12.74, 13.35]]) { const base = side(r, rf);
+        lowG.push(tube(base.map(p => p.clone().setY(p.y + .55)), .045)); ledG.push(tube(base.map(p => p.clone().setY(p.y + 1.12)), .06));
+        for (const p of base) postG.push(p); }
+      { const pts = []; for (let r = 10.42; r <= 12.75; r += .4) pts.push(sp(r, b)); pts.push(sp(12.74, b)); lowG.push(tube(pts.map(p => p.clone().setY(p.y + .55)), .045)); ledG.push(tube(pts.map(p => p.clone().setY(p.y + 1.12)), .06)); }
+      /* the arch over the mouth: two posts and a lintel, LED along the lintel's underside */
+      const pA = sp(10.1, a - 3), pB = sp(13.35, a - 3); for (const p of [pA, pB]) { const g = new THREE.CylinderGeometry(.08, .08, 3.0, 6); g.translate(p.x, p.y + 1.5, p.z); postG.push(null); lowG.push(g); }
+      const lint = tube([pA.clone().setY(pA.y + 3.0), pB.clone().setY(pB.y + 3.0)], .09); lowG.push(lint); ledG.push(tube([pA.clone().setY(pA.y + 2.86), pB.clone().setY(pB.y + 2.86)], .055));
+      for (const k of [1, 2, 3]) { const th = a - 4 - k * 3.2, c = sp(11.55, th, .03), l = sp(10.6, th - 1.6, .03), rr = sp(12.5, th - 1.6, .03); ledG.push(tube([l, c, rr], .07)); }   /* chevrons */
+      S_.mat = glowMat(0xffc83a, 1.2); const led = new THREE.Mesh(mergeGeometries(ledG), S_.mat); HULLG.add(led);
+      const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.4, .6), new THREE.MeshBasicMaterial({ map: dropTex, toneMapped: false, side: THREE.DoubleSide })); const c = sp(11.72, a - 3, 3.0 + .45); sg.position.copy(c);
+      const t = sp(11.72, a - 2, 3.45); sg.lookAt(t.x, t.y, t.z); sg.rotateY(Math.PI); HULLG.add(sg); S_.sign = sg; }
+    HULLG.add(new THREE.Mesh(mergeGeometries(hzG), hzM)); HULLG.add(new THREE.Mesh(mergeGeometries(lowG), gold));
+    { const pts = postG.filter(Boolean), im = new THREE.InstancedMesh(new THREE.CylinderGeometry(.04, .04, 1.12, 5), gold, pts.length), m4 = new THREE.Matrix4(); pts.forEach((p, i) => im.setMatrixAt(i, m4.makeTranslation(p.x, p.y + .56, p.z))); HULLG.add(im); }
+    /* boost pads on the fast lane: cyan chevrons laid in the deck */
+    { const g = []; for (const th of SP.pads) for (let k = 0; k < 3; k++) { const t0 = th + k * 2.2; g.push(tube([sp(10.7, t0, .03), sp(11.55, t0 + 1.6, .03), sp(12.4, t0, .03)], .08)); } SP.padMat = glowMat(0x7fe6ff, 1.4); HULLG.add(new THREE.Mesh(mergeGeometries(g), SP.padMat)); }
+    /* gold gates over the slow lane: an arch each, lit; cyan once taken */
+    for (const G_ of SP.gates) { const c = sp(14.5, G_.th), a = (SP.a0 + G_.th) * D2R, m = new THREE.Mesh(new THREE.TorusGeometry(1.45, .07, 6, 20, Math.PI), glowMat(0xffd070, .9));
+      m.position.copy(c); m.rotation.y = Math.PI / 2 - a; HULLG.add(m); G_.m = m; }
+    /* the start gate (deck 3, across the band) and the finish (the drop deck floor) */
+    const banner = (txt, col) => new THREE.MeshBasicMaterial({ toneMapped: false, side: THREE.DoubleSide, map: canvasTex(512, 96, (x, w, h) => { x.fillStyle = '#0d1116'; x.fillRect(0, 0, w, h); x.strokeStyle = col; x.lineWidth = 6; x.strokeRect(4, 4, w - 8, h - 8); x.fillStyle = col; x.font = 'bold 40px Menlo, monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, w / 2, h / 2 + 2); }) });
+    for (const [th, txt, col] of [[3, 'THE SPIRAL · START', '#ffd070'], [SP.end - 6, 'FINISH', '#8fe6a0']]) { const pA = sp(SP.ri - .3, th), pB = sp(SP.ro + .3, th), h = 3.6;
+      for (const p of [pA, pB]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, h, 8), gold); post.position.set(p.x, p.y + h / 2, p.z); HULLG.add(post); }
+      const mid = pA.clone().add(pB).multiplyScalar(.5), bn = new THREE.Mesh(new THREE.PlaneGeometry(pA.distanceTo(pB) * .82, 1.1), banner(txt, col)); bn.position.set(mid.x, mid.y + h - .3, mid.z); const q = sp(SP.rm, th + 1, h - .3); bn.lookAt(q.x, q.y, q.z); bn.rotateY(Math.PI); HULLG.add(bn);
+      HULLG.add(new THREE.Mesh(tube([pA.clone().setY(pA.y + h - .95), pB.clone().setY(pB.y + h - .95)], .06), glowMat(col === '#8fe6a0' ? 0x8fe6a0 : 0xffd070, 1.5))); }
+    /* the junction on the ring deck, at the bow: a banner over the gap */
+    { const p = P(16.8, 0, DR.d2 + 3.6), bn = new THREE.Mesh(new THREE.PlaneGeometry(4.6, .9), banner('THE SPIRAL ↓  ·  E: TO THE START', '#7fe6ff')); bn.position.copy(p); bn.rotation.y = 0; HULLG.add(bn);
+      for (const s of [-1, 1]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, DR.d3 - DR.d2 - 3.6, 5), M.steel); r.position.set(s * 2, (DR.d3 + DR.d2 + 3.6) / 2, -16.8); HULLG.add(r); } }
+  }
+  /* ---- DECK 3 round the well: its floor (on the ring deck's ceiling), a rail with the Spiral's start gap, the wall of
+     the briefing room (bow half) and the observation deck (stern half), the ceiling under deck 4 with its skylight */
+  { const fl3 = canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#262b31'; x.fillRect(0, 0, w, h); x.translate(w / 2, h / 2); const k = w / 44; x.strokeStyle = '#d4af50'; x.lineWidth = 2; for (const r of [16.6, 20.6]) { x.beginPath(); x.arc(0, 0, r * k, 0, 7); x.stroke(); } });
+    const f3 = new THREE.Mesh(new THREE.RingGeometry(DR.well, DR.wall, 96, 1), new THREE.MeshStandardMaterial({ map: fl3, metalness: .4, roughness: .45 })); f3.rotation.x = -Math.PI / 2; f3.position.y = DR.d3 + .01; HULLG.add(f3);
+    { const uv = f3.geometry.attributes.uv, p = f3.geometry.attributes.position; for (let i = 0; i < p.count; i++) uv.setXY(i, .5 + p.getX(i) / 44, .5 + p.getY(i) / 44); }
+    const railM3 = new THREE.MeshStandardMaterial({ color: 0xd4af50, metalness: .9, roughness: .3 }), a0 = SP.a0 + 11, a1 = SP.a0 + 360 - 1, rg = [];
+    for (const h of [.55, 1.1]) { const pts = []; for (let a = a0; a <= a1; a += 4) pts.push(P(DR.well + .12, a, DR.d3 + h)); rg.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 180, .045, 5)); }
+    HULLG.add(new THREE.Mesh(mergeGeometries(rg), railM3));
+    const wt = canvasTex(512, 256, (x, w, h) => { x.fillStyle = '#2b333e'; x.fillRect(0, 0, w, h); x.fillStyle = '#1d242d'; x.fillRect(0, 0, 8, h); for (const cx of [128, 384]) { x.fillStyle = '#ffe3b0'; x.beginPath(); x.moveTo(cx - 60, h - 20); x.lineTo(cx - 60, 110); x.quadraticCurveTo(cx - 60, 40, cx, 26); x.quadraticCurveTo(cx + 60, 40, cx + 60, 110); x.lineTo(cx + 60, h - 20); x.fill(); x.strokeStyle = '#d4af50'; x.lineWidth = 5; x.stroke(); } });
+    wt.wrapS = THREE.RepeatWrapping; wt.repeat.set(12, 1);
+    const w3 = new THREE.Mesh(new THREE.CylinderGeometry(DR.wall, DR.wall, 9, 96, 1, true), new THREE.MeshStandardMaterial({ map: wt, metalness: .4, roughness: .55, side: THREE.BackSide, emissive: 0xffffff, emissiveMap: wt, emissiveIntensity: .35 })); w3.position.y = DR.d3 + 4.5; HULLG.add(w3);
+    const c3 = new THREE.Mesh(new THREE.CircleGeometry(DR.wall, 96), M.dark); c3.rotation.x = Math.PI / 2; c3.position.y = 33; HULLG.add(c3);
+    const sky = new THREE.Mesh(new THREE.CircleGeometry(8, 64), glowMat(0xcfe8ff, .6)); sky.rotation.x = Math.PI / 2; sky.position.y = 32.97; HULLG.add(sky);
+    const skr = new THREE.Mesh(new THREE.TorusGeometry(8, .25, 8, 64), M.gold); skr.rotation.x = Math.PI / 2; skr.position.y = 32.95; HULLG.add(skr);
+    for (const r of [12.5, 18.5]) { const st = new THREE.Mesh(new THREE.TorusGeometry(r, .08, 6, 96), glowMat(0xfff0d0, 1.5)); st.rotation.x = Math.PI / 2; st.position.y = 32.9; HULLG.add(st); }
+    for (const [a, n] of [[0, 'THE BRIEFING ROOM'], [180, 'THE OBSERVATION DECK']]) { const t = canvasTex(512, 96, (x, w, h) => { x.fillStyle = '#10151b'; x.fillRect(0, 0, w, h); x.strokeStyle = '#d4af50'; x.lineWidth = 4; x.strokeRect(3, 3, w - 6, h - 6); x.fillStyle = '#e8dcc0'; x.font = 'bold 30px Menlo, monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n, w / 2, h / 2 + 2); });
+      const sg = new THREE.Mesh(new THREE.PlaneGeometry(5, .95), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); sg.position.copy(P(DR.wall - .15, a, 31.6)); sg.position.z *= ST; sg.lookAt(0, 31.6, 0); scene.add(sg); } }
 }
 
 /* ==== THE FLEET, five on the drop deck round the bow side of the bay (src/js/craft5.js, pasted) */
@@ -1224,27 +1306,33 @@ function stepStudio(dt) { stepDoors(dt); if (S.room) { for (const Pn of STU.peop
   for (const q of STU.puffs) { const s = (q.s + T * .9) % 1, ang = s * 10 - T * 9 + q.strand * Math.PI, r = .1 + .32 * Math.pow(s, .7); q.sp.position.set(Math.cos(ang) * r, .1 + s * 2.2, Math.sin(ang) * r); const sz = .2 + s * .5; q.sp.scale.set(sz, sz, 1); q.sp.material.opacity = Math.sin(Math.min(1, s * 6) * 1.57) * Math.pow(1 - s, 1.3) * .32; } }
 
 /* ==== riding. What is under the board at (x, z), no higher than a step above y: the drop deck, the ring deck, the
-   Channel's troughs, a kicker's slope, the Spiral. Nothing there (the open well) is the drop deck far below. */
+   deck 3, the Spiral's three laps (not where a drop slot is open). Nothing there (the open well) is the drop deck far below. */
 const HOVER = .38;
 function under(x, z, y) {
   const r = Math.hypot(x, z), top = y + .7; let g = -1e9; const put = h => { if (h <= top && h > g) g = h; };
   if (r < DR.rad(0) - .3) put(0);
-  if (r >= DR.well) { put(DR.d2); const K = DR.kick; if (Math.abs(z) < K.w && Math.abs(x) >= DR.well && Math.abs(x) <= K.r1) put(DR.d2 + K.rise * (K.r1 - Math.abs(x)) / (K.r1 - DR.well)); }
-  if (Math.abs(x) < DR.chan.w && Math.abs(z) >= DR.chan.r0 && r < DR.well + .2) put(DR.d2);
-  const R = DR.ramp; if (r >= R.r0 && r <= R.r1 + .25) { const a = angOf(x, z), t = ((a - R.a0 + 720) % 360) / R.turn; if (t <= 1) put(DR.d2 * (1 - t)); else if ((a - R.a0 + 720) % 360 > 360 - R.land) put(DR.d2); }
+  if (r >= DR.well) put(DR.d2);
+  if (r >= DR.well) put(DR.d3);                                                     /* deck 3's floor round the well */
+  if (r >= SP.ri - .05 && r <= SP.ro + .05) for (let k = 0; k < SP.laps; k++) { const th = spTheta(x, z, k); if (th < 0 || th > SP.end || slotAt(th, r)) continue; put(spY(th)); }
   return g < -1e8 ? 0 : g;
 }
-const railOpen = (x, z) => { const a = angOf(x, z); return Math.abs(x) < DR.chan.w - .2 || Math.abs(z) < DR.kick.w - .1 || (a > DR.ramp.a0 - 14 && a < DR.ramp.a0 + 12); };
-const S = { x: 0, z: 18.5 * ST, y: DR.d2 + HOVER, yaw: Math.PI / 2, v: 0, vy: 0, air: false, power: 0, turn: 0, keys: {}, hold: null, lapA: null, lapT: 0, lapSum: 0, best: null, zone: '', boost: 0, room: null };
-function reset() { setFoot(false); Object.assign(S, { x: 0, z: 18.5 * ST, y: DR.d2 + HOVER, yaw: Math.PI / 2, v: 0, vy: 0, air: false, turn: 0, power: 0, boost: 0, room: null, lapA: null, lapSum: 0 }); CAMP.set(-6, DR.d2 + 3, 18.5 * ST); }
+const railOpen = (x, z) => { const a = angOf(x, z); return a < 11.5 || a > 348.5; };   /* the one gap in the ring deck's rail: the Spiral's junction at the bow */
+const S = { x: 0, z: 18.5 * ST, y: DR.d2 + HOVER, yaw: Math.PI / 2, v: 0, vy: 0, air: false, power: 0, turn: 0, keys: {}, hold: null, lapA: null, lapT: 0, lapSum: 0, best: null, zone: '', boost: 0, room: null, drop: false, run: null, pad: null };
+function reset() { setFoot(false); S.run = null; S.drop = false; Object.assign(S, { x: 0, z: 18.5 * ST, y: DR.d2 + HOVER, yaw: Math.PI / 2, v: 0, vy: 0, air: false, turn: 0, power: 0, boost: 0, room: null, lapA: null, lapSum: 0 }); CAMP.set(-6, DR.d2 + 3, 18.5 * ST); }
 const CAMP = new THREE.Vector3(-6, DR.d2 + 3, 18.5 * ST), CAML = new THREE.Vector3();
+const showBest = () => { let B_ = {}; try { B_ = JSON.parse(localStorage.getItem('moonracer.spiral') || '{}'); } catch (e) {} const t = ['FAST', 'MIXED', 'SLOW'].filter(k => B_[k]).map(k => k.toLowerCase() + ' ' + B_[k].toFixed(1)); document.getElementById('rbest').textContent = t.length ? t.join(' · ') : '—'; };
 let callT = 0; const call = t => { const e = document.getElementById('call'); e.textContent = t; e.style.opacity = 1; callT = 1.6; };
 addEventListener('keydown', e => { S.keys[e.code] = true; if (e.code === 'KeyR') reset(); if (e.code === 'KeyE') useDoor(); if (e.code === 'KeyL' && S.room) location.href = 'board-lab.html'; if (e.code === 'Space') e.preventDefault(); });
 addEventListener('keyup', e => { S.keys[e.code] = false; });
 let T = 0;
 const DOOR = (() => { const p = P(DR.wall - 1.2, STU.door); return { x: p.x, z: p.z * ST }; })();
 const nearDoor = () => !S.room && !S.air && S.y > DR.d2 - 1 && Math.hypot(S.x - DOOR.x, S.z - DOOR.z) < 3.2;
+const JUNC = { x: 0, z: -17.6 * ST };   /* the Spiral's junction on the ring deck, at the bow */
+const nearJunc = () => !S.room && !S.air && Math.abs(S.y - (DR.d2 + HOVER)) < 1 && Math.hypot(S.x - JUNC.x, S.z - JUNC.z) < 3.6;
+function toStart() { const p = P(14.5, SP.a0 + .5, SP.top + HOVER), a = (SP.a0 + .5) * D2R, tx = Math.cos(a), tz = Math.sin(a) * ST; Object.assign(S, { x: p.x, z: p.z * ST, y: p.y, v: 0, vy: 0, air: false, drop: false, run: null, yaw: Math.atan2(-tx, -tz), lapA: null });
+  CAMP.set(S.x - tx * 4, S.y + 2.3, S.z - tz * 4); call('THE SPIRAL · W TO GO'); }
 function useDoor() {
+  if (nearJunc()) { toStart(); return; }
   if (!S.room && nearDoor()) { S.room = 'studio'; S.x = 0; S.z = 5.4 + STU.DZ; S.y = STU.y + HOVER; S.yaw = 0; S.v = 0; CAMP.set(0, STU.y + 3, 7.2 + STU.DZ); call('THE DROP BOARD STUDIO'); }
   else if (S.room && S.z > 4.6 + STU.DZ && Math.abs(S.x) < 2.6) { S.room = null; setFoot(false); S.x = DOOR.x; S.z = DOOR.z; S.y = DR.d2 + HOVER; S.yaw = Math.atan2(DOOR.x, DOOR.z / (ST * ST)); S.v = 0; CAMP.set(DOOR.x * 1.05, DR.d2 + 3, DOOR.z * 1.05); S.lapA = null; }
 }
@@ -1284,23 +1372,30 @@ function step(dt) {
   T += dt; const K = S.keys, H = S.hold || {};
   const acc = H.acc != null ? H.acc : (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0), trn = H.turn != null ? H.turn : (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0), hop = H.hop || K.Space;
   S.turn = lerp(S.turn, trn, Math.min(1, dt * 6)); S.yaw -= S.turn * dt * (S.air ? 1.0 : 1.9);
-  if (!S.air) { if (acc > 0) S.v = Math.min(Math.max(S.v, 0) + 5 * dt, Math.max(DR.vmax, S.v)); else if (acc < 0) S.v = Math.max(S.v - 9 * dt, -2); else S.v -= S.v * .5 * dt; if (S.v > DR.vmax) S.v = Math.max(DR.vmax, S.v - 8 * dt); }
+  if (!S.air) { if (acc > 0) S.v = Math.min(Math.max(S.v, 0) + 5 * dt, Math.max(DR.vmax, S.v)); else if (acc < 0) S.v = Math.max(S.v - 9 * dt, -2); else S.v -= S.v * .5 * dt; if (S.v > DR.vmax) S.v = Math.max(DR.vmax, S.v - (S.boost > 0 ? 2.5 : 8) * dt); }
+  if (S.drop && S.air) { const zq = S.z / ST, a = angOf(S.x, zq) * D2R, tx = Math.cos(a), tz = Math.sin(a) * ST; S.yaw = Math.atan2(-tx, -tz); S.v = clamp(S.v, 4, 7); }   /* down the slot's shaft, still running along the lane */
   const fxd = -Math.sin(S.yaw), fzd = -Math.cos(S.yaw); let nx = S.x + fxd * S.v * dt, nz = S.z + fzd * S.v * dt;
   let nr = nz / ST; const zr0 = S.z / ST, r0 = Math.hypot(S.x, zr0); let r1 = Math.hypot(nx, nr); const g0 = under(S.x, zr0, S.y);
   /* walls: the rooms' wall and the rail on the ring deck, the shell on the drop deck. A wall takes the speed that ran into it. */
   const slide = lim => { const k = lim / r1; nx *= k; nr *= k; r1 = lim; S.v *= .7; };
+  /* on the Spiral: rails down both edges (open at the start and at the junction); a drop slot only through its mouth */
+  const L0 = S.air ? null : spLap(S.x, zr0, S.y - HOVER); let thN = null;
+  if (L0) { thN = spTheta(nx, nr, L0.k); if (thN - L0.th > 180) thN -= 360; if (thN - L0.th < -180) thN += 360;
+    const open = (L0.k === 0 && thN < 10) || (L0.k === 1 && thN > 393 && thN < 417);
+    if (r1 < SP.ri + .25) slide(SP.ri + .25); else if (!open && r1 > SP.ro - .25) slide(SP.ro - .25);
+    const sN = slotAt(thN, r1), sO = slotAt(L0.th, r0); if (sN && sN !== sO && !(L0.th < sN.th + 1.5 && thN >= L0.th)) { nx = S.x; nr = zr0; r1 = r0; S.v *= .5; thN = L0.th; } }
+  if (!S.air && S.y > DR.d3 - .5) { const a1 = (angOf(nx, nr) - SP.a0 + 360) % 360; if (a1 > 10 && r0 >= DR.well + .2 && r1 < DR.well + .2) slide(DR.well + .3); }   /* deck 3's rail round the well */
   if (S.y > DR.d2 - 1) { if (r1 > DR.wall - .6) slide(DR.wall - .6);
     const low = S.y - (DR.d2 + HOVER) < .75, crossIn = r0 >= DR.well + .3 && r1 < DR.well + .3, crossOut = r0 <= DR.well - .05 && r1 > DR.well - .05;
     if (low && crossIn && !railOpen(nx, nr)) slide(DR.well + .33); else if (low && crossOut && !railOpen(nx, nr) && g0 > DR.d2 - 1) slide(DR.well - .08); }
   else if (r1 > DR.rad(Math.max(0, S.y - HOVER)) - 1) slide(DR.rad(Math.max(0, S.y - HOVER)) - 1);
+  if (S.drop && S.air) { const rr = Math.hypot(nx, nr), k = clamp(rr, 10.7, 12.4) / rr; nx *= k; nr *= k; }
   S.x = nx; S.z = nr * ST; const zr = nr, g = under(S.x, zr, S.y), want = g + HOVER;
-  /* the launches: off the Channel's lip over the Gap; off a kicker over the whole well */
-  if (!S.air && Math.abs(S.x) < DR.chan.w && Math.abs(zr) < DR.chan.r0 + .5 && g0 > DR.d2 - .1 && g < g0 - 3 && S.v > 5) { S.vy = 7.8; S.v = Math.max(S.v, 15.5); S.air = true; S.boost = .5; call('THE GAP'); }
-  if (!S.air && Math.abs(zr) < DR.kick.w && g0 > DR.d2 + .9 && g < g0 - 3 && S.v > 3) { S.vy = 9.6; S.v = 24.5; S.air = true; S.boost = 1; call('THE LONG JUMP'); }
   if (!S.air && hop) { S.vy = 5.6; S.air = true; }
-  if (!S.air && S.y - want > .6) { S.air = true; if (S.y - want > 6) call('THE DROP-IN'); }
-  if (S.air) { S.vy -= 14 * dt; const hgt = S.y - want; if (S.vy < -6 && hgt < 9) S.vy = lerp(S.vy, -3.2, Math.min(1, dt * 3.2));    /* the vortex brake catches a long fall */
-    S.y += S.vy * dt; if (S.y <= want && S.vy <= 0) { S.y = want; S.vy = 0; S.air = false; } }
+  if (!S.air && S.y - want > .6) { S.air = true; if (L0 && thN != null && slotAt(thN, Math.hypot(S.x, zr))) { S.drop = true; if (S.run) S.run.drops++; call('DROP'); } else if (S.y - want > 6) call('THE DROP-IN'); }
+  if (S.air) { S.vy -= 14 * dt; const hgt = S.y - want; if (S.drop) { if (S.vy < -4 && hgt < 3.4) S.vy = lerp(S.vy, -2.4, Math.min(1, dt * 9)); }   /* a slot: free fall, caught near the bottom */
+    else if (S.vy < -6 && hgt < 9) S.vy = lerp(S.vy, -3.2, Math.min(1, dt * 3.2));    /* the vortex brake catches a long fall */
+    S.y += S.vy * dt; if (S.y <= want && S.vy <= 0) { S.y = want; S.vy = 0; S.air = false; if (S.drop) { S.drop = false; S.v = Math.max(S.v, 7); } } }
   else S.y = lerp(S.y, want, Math.min(1, dt * 12));
   S.boost = Math.max(0, S.boost - dt * .8);
   const falling = S.air && S.y - want > 2.5 && S.vy < -1, braking = falling && S.vy < -2.5 && S.y - want < 9;
@@ -1315,16 +1410,30 @@ function step(dt) {
   const back = S.air && falling ? 6 : 4.3, cx = S.x - fxd * back, cz = (S.z - fzd * back) / ST, cr = Math.hypot(cx, cz), lim = S.y > DR.d2 - 1 ? DR.wall - 1 : DR.rad(0) - 1.5, k = cr > lim ? lim / cr : 1;
   CAML.set(cx * k, S.y + 2.3, cz * k * ST); CAMP.lerp(CAML, Math.min(1, dt * 4)); camera.position.copy(CAMP); camera.lookAt(S.x + fxd * 2, S.y + 1.1, S.z + fzd * 2);
   /* where she is, and the Ring's lap (once round the well, either way, on the track) */
-  const r = Math.hypot(S.x, zr), onTrack = !S.air && S.y > DR.d2 - 1 && r >= DR.well, a = angOf(S.x, zr);
-  const zone = nearDoor() ? 'E · ENTER THE DROP BOARD STUDIO' : falling ? 'IN THE AIR' : S.y < DR.d2 - 1 ? (g > .3 ? 'THE SPIRAL' : 'THE DROP DECK') : !onTrack && r < DR.well ? (g > DR.d2 - .1 && Math.abs(S.x) < DR.chan.w ? 'THE CHANNEL' : g > .3 ? 'THE SPIRAL' : 'IN THE AIR') : 'THE RING';
+  const r = Math.hypot(S.x, zr), onTrack = !S.air && S.y > DR.d2 - 1 && S.y < DR.d3 - 1 && r >= DR.well, a = angOf(S.x, zr);
+  /* the Spiral: the clock, the gates, the pads, the slots' lights */
+  const L1 = S.air ? null : spLap(S.x, zr, S.y - HOVER);
+  if (L1) { const th = L1.th;
+    if (L1.k === 0 && th > 3 && th < 9 && !S.run && S.v > .5) { S.run = { t: 0, drops: 0, gates: 0 }; for (const G_ of SP.gates) { G_.got = false; G_.m.material.color.setRGB(1, .82, .44).multiplyScalar(.9); } call('GO'); }
+    if (S.run) for (const G_ of SP.gates) if (!G_.got && Math.abs(th - G_.th) < 2.5 && L1.r > SP.rm) { G_.got = true; S.run.gates++; G_.m.material.color.setRGB(.5, .9, 1).multiplyScalar(1.8); }
+    const pad = SP.pads.find(p => th >= p - 1 && th <= p + 7 && L1.r < SP.rm); if (pad != null && pad !== S.pad) { S.v = Math.max(S.v, 13); S.boost = .9; call('BOOST'); } S.pad = pad ?? null; }
+  if (S.run) { S.run.t += dt;
+    if (!S.air && g < .2 && S.y < 2) { const route = S.run.drops >= 2 ? 'FAST' : S.run.drops ? 'MIXED' : 'SLOW', t_ = S.run.t; let B_ = {}; try { B_ = JSON.parse(localStorage.getItem('moonracer.spiral') || '{}'); } catch (e) {}
+      const pb = !B_[route] || t_ < B_[route]; if (pb) B_[route] = +t_.toFixed(2); try { localStorage.setItem('moonracer.spiral', JSON.stringify(B_)); } catch (e) {}
+      call(route + ' · ' + t_.toFixed(1) + ' S' + (pb ? ' · BEST' : '')); document.getElementById('run').textContent = route.toLowerCase() + ' ' + t_.toFixed(1) + ' s · gates ' + S.run.gates + '/' + SP.gates.length; S.run = null; showBest(); }
+    else if (!S.air && S.y > DR.d2 - 1 && r > DR.well + .3 && S.y < DR.d3 - 1) { S.run = null; document.getElementById('run').textContent = 'left the run'; }
+    else document.getElementById('run').textContent = S.run.t.toFixed(1) + ' s · drops ' + S.run.drops + ' · gates ' + S.run.gates; }
+  for (const S_ of SP.slots) { const lap = Math.floor(S_.th / 360), near = L1 && L1.k === lap && L1.th > S_.th - 50 && L1.th < S_.th + 2 && L1.r < SP.rm + .3; S_.mat.color.setRGB(1, .78, .23).multiplyScalar(near ? 2.2 + .8 * Math.sin(T * 14) : 1.0 + .35 * Math.sin(T * 3 + S_.i)); }
+  SP.padMat.color.setRGB(.5, .9, 1).multiplyScalar(1.1 + .5 * Math.sin(T * 6));
+  const zone = nearDoor() ? 'E · ENTER THE DROP BOARD STUDIO' : nearJunc() ? 'E · UP TO THE SPIRAL\'S START' : S.drop ? 'DROP' : falling ? 'IN THE AIR' : L1 ? 'THE SPIRAL · LAP ' + (L1.k + 1) + (L1.r < SP.rm ? ' · FAST' : ' · SLOW') : S.y > DR.d3 - .5 ? 'DECK 3' : S.y < DR.d2 - 1 ? (g > .3 ? 'THE SPIRAL' : 'THE DROP DECK') : !onTrack && r < DR.well ? (g > DR.d2 - .1 && Math.abs(S.x) < DR.chan.w ? 'THE CHANNEL' : g > .3 ? 'THE SPIRAL' : 'IN THE AIR') : 'THE RING';
   if (zone !== S.zone) { S.zone = zone; document.getElementById('zone').textContent = zone; }
   if (onTrack) { if (S.lapA == null) { S.lapA = a; S.lapSum = 0; S.lapT = 0; } else { let d = a - S.lapA; if (d > 180) d -= 360; if (d < -180) d += 360; S.lapSum += d; S.lapA = a; S.lapT += dt;
       if (Math.abs(S.lapSum) >= 360) { if (!S.best || S.lapT < S.best) S.best = S.lapT; document.getElementById('lap').textContent = S.lapT.toFixed(1) + ' s · best ' + S.best.toFixed(1) + ' s'; S.lapSum = 0; S.lapT = 0; call('LAP'); } } } else S.lapA = null;
-  document.getElementById('sp').textContent = Math.round(Math.abs(S.v) * 3.6) + ' km/h'; document.getElementById('dk').textContent = S.y > DR.d2 - 1 ? '2 · the ring deck' : S.y < 2 ? '1 · the drop deck' : 'between decks';
+  document.getElementById('sp').textContent = Math.round(Math.abs(S.v) * 3.6) + ' km/h'; document.getElementById('dk').textContent = S.y > DR.d3 - .5 ? '3 · briefing, observation' : S.y > DR.d2 - 1 ? '2 · the ring deck' : S.y < 2 ? '1 · the drop deck' : 'between decks';
   if (callT > 0) { callT -= dt; if (callT <= 0) document.getElementById('call').style.opacity = 0; }
 }
 let last = performance.now(), frames = 0, t0 = last; const frame = now => { const dt = Math.min(.05, (now - last) / 1000); last = now; if (!window.__drum.manual) step(dt); composer.render(); frames++;
   if (now - t0 > 5000 && now - t0 < 21000 && frames % 300 === 0) console.log('[moon-racer] drum fps ' + (frames * 1000 / (now - t0)).toFixed(0)); requestAnimationFrame(frame); };
-window.__drum = { camera, composer, S, B, DR, ME, CAMP, STU, DOOR, useDoor, under, reset, manual: false, run(secs, hold = {}, quiet) { S.hold = hold; for (let t = 0; t < secs - 1e-6; t += 1 / 60) step(1 / 60); S.hold = null; if (!quiet) composer.render(); return { x: +S.x.toFixed(2), y: +S.y.toFixed(2), z: +S.z.toFixed(2), v: +S.v.toFixed(2), air: S.air, zone: S.zone }; } };
-reset(); requestAnimationFrame(frame); console.log('[moon-racer] the drum ready');
+window.__drum = { camera, composer, S, B, DR, SP, ME, toStart, spLap, spY, slotAt, CAMP, STU, DOOR, useDoor, under, reset, manual: false, run(secs, hold = {}, quiet) { S.hold = hold; for (let t = 0; t < secs - 1e-6; t += 1 / 60) step(1 / 60); S.hold = null; if (!quiet) composer.render(); return { x: +S.x.toFixed(2), y: +S.y.toFixed(2), z: +S.z.toFixed(2), v: +S.v.toFixed(2), air: S.air, zone: S.zone }; } };
+reset(); showBest(); requestAnimationFrame(frame); console.log('[moon-racer] the drum ready');
 </script></body></html>
