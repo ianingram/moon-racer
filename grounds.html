@@ -192,7 +192,15 @@ function relief(x, z) {
   const R = G.region, e = Math.min(x - R.x[0], R.x[1] - x, z + R.n[1], -R.n[0] - z); if (e <= 0) return 0;
   return ((fbm(x / 90, z / 90, 61, 4096, 2) - .47) * 4.2 + (vnoise(x / 35, z / 35, 67, 4096) - .5) * 1.3) * Math.min(1, e / 220);
 }
+/* outside the zone the board rides the far ground as it is drawn: the scan on its coarse grid, triangle by triangle */
+function farY(x, z) {
+  const [lat, lon] = toLL(x, z), F = G.far; if (!F) return scanAt(lat, lon) - 1.2;
+  const fi = clamp((lon - F.W) / (F.E - F.W) * F.fs, 0, F.fs - 1e-4), fj = clamp((F.N - lat) / (F.N - F.S) * F.fs, 0, F.fs - 1e-4), i = fi | 0, j = fj | 0, u = fi - i, v = fj - j, n = F.fs + 1, H = F.H;
+  const h00 = H[j * n + i], h10 = H[j * n + i + 1], h01 = H[(j + 1) * n + i], h11 = H[(j + 1) * n + i + 1];
+  return u + v <= 1 ? h00 + u * (h10 - h00) + v * (h01 - h00) : h11 + (1 - u) * (h01 - h11) + (1 - v) * (h10 - h11);
+}
 function groundY(x, z) {
+  { const R = G.region; if (x < R.x[0] || x > R.x[1] || z < -R.n[1] || z > -R.n[0]) return farY(x, z); }
   const [lat, lon] = toLL(x, z); let h = scanAt(lat, lon) + relief(x, z);
   for (const f of G.flats) { const d = Math.max(Math.abs(x - f.x) - f.hx, Math.abs(z - f.z) - f.hz);
     if (d <= 0) return f.h; if (d < f.blend) h = lerp(f.h, h, sstep(d / f.blend)); }
@@ -261,6 +269,8 @@ function buildGround() {
   const [N, S, W, E] = G.close.bounds, fs = 160, fn = fs + 1, fp = new Float32Array(fn * fn * 3), fu = new Float32Array(fn * fn * 2);
   for (let j = 0; j < fn; j++) for (let i = 0; i < fn; i++) { const lat = N - (N - S) * j / fs, lon = W + (E - W) * i / fs, k = j * fn + i, [x, z] = toXZ(lat, lon), [u, v] = layerUV(G.close, lat, lon);
     fp[k * 3] = x; fp[k * 3 + 1] = scanAt(lat, lon) - 1.2; fp[k * 3 + 2] = z; fu[k * 2] = u; fu[k * 2 + 1] = v; }
+  { const H = new Float32Array(fn * fn); for (let k = 0; k < fn * fn; k++) H[k] = fp[k * 3 + 1]; G.far = { N, S, W, E, fs, H };
+    const [xw, zn] = toXZ(N, W), [xe, zs] = toXZ(S, E); G.ext = { x0: xw + 500, x1: xe - 500, z0: zn + 500, z1: zs - 500, r: Math.min(-xw, xe, -zn, zs) - 1100 }; }   /* how far the scan runs: the board's and the ship's limits */
   const fi = []; for (let j = 0; j < fs; j++) for (let i = 0; i < fs; i++) { const k = j * fn + i;
     const cx = (fp[k * 3] + fp[(k + fn + 1) * 3]) / 2, cz = (fp[k * 3 + 2] + fp[(k + fn + 1) * 3 + 2]) / 2;
     if (cx > x0 + 120 && cx < x1 - 120 && cz > z0 + 120 && cz < z1 - 120) continue;
@@ -1482,7 +1492,7 @@ function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<':
 const RVSAY = () => (G.mission.say && G.mission.say.pickup) || 'south of the pyramids';
 function callPickup(why) {
   if (SMOKE.on || T.state === 'insert' || T.state === 'fall') return; popSmoke(); drawMission(); DS.mode = 'rv';
-  talk('DROP SHIP', why === 'all' ? 'Good work down there. Pickup is marked with red smoke, ' + RVSAY() + '. Ride in under her and she will clamp the board.' : 'Copy, coming for you. Pickup is marked with red smoke, ' + RVSAY() + '.', 8);
+  talk(CP, why === 'all' ? 'Good work down there. Pickup is marked with red smoke, ' + RVSAY() + '. Ride in under her and she will clamp the board.' : 'Copy, coming for you. Pickup is marked with red smoke, ' + RVSAY() + '.', 8);
 }
 
 /* ==== state and the flow: insert (aboard, running in) → fall → ride ⇄ inside → extract → done */
@@ -1493,7 +1503,7 @@ const DSS = { pos: new THREE.Vector3(), yaw: 0, v: 50, alt: 152 };
 function startInsert() {
   const [ax, az] = EN(G.mission.approach), [dx, dz] = EN(G.mission.dz);
   DSS.pos.set(ax, groundY(dx, dz) + DSS.alt, az); DSS.yaw = Math.atan2(dx - ax, -(dz - az)); DSS.v = 55;
-  talk('DROP SHIP', (G.mission.say && G.mission.say.insert) || 'Out of the bay and clear of the airship. Running in over ' + G.site.name.split(' ·')[0].replace(/\B\w+/g, w => w.toLowerCase()) + ' at five hundred feet, the board on the belly clamps.', 6);
+  talk(CP, 'Out of the bay and clear of the airship. I am Lieutenant Mercer, your co-pilot, and I have the aircraft. ' + ((G.mission.say && G.mission.say.over) || 'The site is ahead') + ', five hundred feet. Take her whenever you like, any flight key. Or sit back, and I will run you in.', 10);
 }
 function dsForward() { return new THREE.Vector3(Math.sin(DSS.yaw), 0, -Math.cos(DSS.yaw)); }
 function stepDropShip(dt) {
@@ -1502,7 +1512,7 @@ function stepDropShip(dt) {
   else if (T.state === 'insert') { if (KC.KeyW || KC.KeyS || KC.KeyA || KC.KeyD || KC.ArrowLeft || KC.ArrowRight || KC.ArrowUp || KC.ArrowDown) takeControl();
     const [dx, dz] = EN(G.mission.dz), d = Math.hypot(dx - DSS.pos.x, dz - DSS.pos.z);
     DSS.v = lerp(DSS.v, clamp(20 + d * .03, 20, 50), dt * .8); DSS.yaw = Math.atan2(dx - DSS.pos.x, -(dz - DSS.pos.z)) * (d > 40 ? 1 : 0) + (d > 40 ? 0 : DSS.yaw);
-    DS.open = Math.min(1, DS.open + (d < 900 ? dt * .35 : 0)); if (d < 260 && !T.green) { T.green = T.clock; talk('DROP SHIP', 'Green light. Clamps off on your call — go! (SPACE)', 5); } if (T.green && T.clock - T.green > 6) jump(); }
+    DS.open = Math.min(1, DS.open + (d < 900 ? dt * .35 : 0)); if (d < 260 && !T.green) { T.green = T.clock; talk(CP + ' · GREEN LIGHT', 'Green light, over the zone. Eject on your call, SPACE, or I let you go in six seconds.', 5); } if (T.green && T.clock - T.green > 6) jump(); }
   else if (DS.mode === 'away') { const c = new THREE.Vector3(-100, 0, 300), r = DSS.pos.clone().sub(c); r.y = 0; const ang = Math.atan2(r.z, r.x) + dt * 40 / 1300;
     const want = new THREE.Vector3(c.x + Math.cos(ang) * 1300, 320, c.z + Math.sin(ang) * 1300), to = want.sub(DSS.pos); DSS.yaw = Math.atan2(to.x, -to.z); DSS.v = lerp(DSS.v, 40, dt * .3);
     DSS.pos.y += clamp(320 - DSS.pos.y, -8, 8) * dt; DS.open = Math.max(0, DS.open - dt * .3); }
@@ -1522,25 +1532,47 @@ function stepDropShip(dt) {
    then the autopilot takes her back, turns for the drop zone, climbs to a thousand feet and lets you go. Hands off
    from the start, she simply runs in and drops you at five hundred feet as before. */
 const KC = {}, FL = { on: false, auto: false, t: 0, roll: 0, pitch: 0, vy: 0, vmax: 120, limit: 120 };
-function takeControl() { FL.on = true; FL.t = 0; T.green = T.clock; talk('DROP SHIP', 'You have control. W and S for speed, arrows to turn, climb and dive. Space lets you go over the zone. You have two minutes; then the autopilot climbs to a thousand feet and ejects you. I will warn you first.', 9); }
+function takeControl() { FL.on = true; FL.auto = false; FL.by = null; FL.eject = null; if (!FL.started) { FL.started = true; FL.t = 0; } T.green = T.clock;
+  talk(CP, FL.taken ? 'You have the aircraft.' : 'You have the aircraft. W and S for speed. Arrows to turn, climb and dive. When you have had enough, H hands her back to me and you get ready on the board. SPACE ejects you, any time. Two minutes, then I take her.', FL.taken ? 3 : 10); FL.taken = true; FL.coach = T.clock + 6; }
+/* H: hand her to the co-pilot and get ready to go (or, while he has her at your word and there is time left, take her back) */
+function handOver() {
+  if (!FL.on) { talk(CP, 'I already have her. Get ready on the board; SPACE when you want to go.', 4); return; }
+  if (FL.auto && FL.by === 'you' && FL.t < FL.limit - 5 && FL.eject == null) { takeControl(); return; }
+  if (FL.auto) return;
+  FL.auto = true; FL.by = 'you'; chime();
+  talk(CP, 'I have the aircraft. Get yourself ready: boots on the plates, knees soft, visor down. I am turning for the drop zone, five hundred feet. You will get a green light over it. Eject when you are ready, SPACE, any time.', 10);
+}
+/* the co-pilot's coaching while you fly: each said once, never on top of another line */
+function coach(turn, climb, agl) {
+  if (T.clock < (FL.coach || 0)) return; const C = FL.said2 || (FL.said2 = {}), say = (k, t, secs = 6) => { C[k] = true; FL.coach = T.clock + secs + 4; talk(CP, t, secs); };
+  if (Math.abs(FL.roll) > .6) FL.turnT = (FL.turnT || 0) + 1; 
+  if (!C.turn && FL.turnT > 40) return say('turn', 'That is it. She banks into the turn. Ease off and she levels herself.');
+  if (!C.low && agl < 55) return say('low', 'Low level. Good. I will hold her off the ground and clear of the stone, so fly her as low as you like.', 7);
+  if (!C.fast && DSS.v > 105) return say('fast', 'That is all she has, better than four hundred an hour. S brings her back.');
+  if (!C.high && agl > 420) return say('high', 'High enough to see the whole site. It is a long fall if you go from here, but the board will take it.', 7);
+  if (!C.hand && FL.t > 28) return say('hand', 'Whenever you have had enough: H, and I take her while you get ready on the board. Or SPACE, and you are out.', 7);
+}
 function overZone() { const R = G.region; return DSS.pos.x > R.x[0] + 160 && DSS.pos.x < R.x[1] - 160 && DSS.pos.z > -R.n[1] + 160 && DSS.pos.z < -R.n[0] - 160; }
 function flyShip(dt) {
   let thr, turn, climb; const [dx, dz] = EN(G.mission.dz), gy = groundY(DSS.pos.x, DSS.pos.z), d = Math.hypot(dx - DSS.pos.x, dz - DSS.pos.z);
   if (!FL.auto) { FL.t += dt;
+    coach(0, 0, DSS.pos.y - gy);
     thr = (KC.KeyW ? 1 : 0) - (KC.KeyS ? 1 : 0); turn = (KC.ArrowRight || KC.KeyD ? 1 : 0) - (KC.ArrowLeft || KC.KeyA ? 1 : 0); climb = (KC.ArrowUp ? 1 : 0) - (KC.ArrowDown ? 1 : 0);
     /* the warnings: at thirty seconds and at ten, each saying what is coming — the climb to a thousand feet, and the ejection */
-    if (FL.t > FL.limit - 30 && !FL.warn30) { FL.warn30 = true; chime(); talk('DROP SHIP · WARNING', 'Thirty seconds of flying left. Then the autopilot takes her, climbs to a thousand feet over the drop zone and ejects you. Drop yourself with SPACE before then if you would rather.', 8); }
-    if (FL.t > FL.limit - 10 && !FL.warn10) { FL.warn10 = true; chime(); talk('DROP SHIP · WARNING', 'Ten seconds. Autopilot climb to a thousand feet and ejection coming.', 5); }
-    if (FL.t >= FL.limit) { FL.auto = true; chime(); talk('DROP SHIP · AUTOPILOT', 'Autopilot has her. Climbing to a thousand feet over the drop zone. You will be ejected there: stand by for the count.', 8); }
+    if (FL.t > FL.limit - 30 && !FL.warn30) { FL.warn30 = true; chime(); talk(CP + ' · WARNING', 'Thirty seconds of flying left. Then I take her, climb to a thousand feet over the drop zone, and you are ejected. Hand her to me with H before then, or eject with SPACE, if you would rather.', 9); }
+    if (FL.t > FL.limit - 10 && !FL.warn10) { FL.warn10 = true; chime(); talk(CP + ' · WARNING', 'Ten seconds. Then my aircraft, a climb to a thousand feet, and ejection.', 5); }
+    if (FL.t >= FL.limit) { FL.auto = true; FL.by = 'time'; chime(); talk(CP, 'Time. I have the aircraft. Get ready on the board: boots on the plates, visor down. Climbing to a thousand feet over the drop zone; you will be ejected there on my count, or go now with SPACE.', 9); }
     /* too far out: she is turned back toward the site */
-    if (Math.hypot(DSS.pos.x, DSS.pos.z) > 6500) { const back = Math.atan2(-DSS.pos.x, DSS.pos.z), e = Math.atan2(Math.sin(back - DSS.yaw), Math.cos(back - DSS.yaw)); turn = clamp(e * 2, -1, 1); if (!FL.far || T.clock - FL.far > 8) { FL.far = T.clock; talk('DROP SHIP', 'That is far enough out. Bringing her round toward the site.', 4); } }
-  } else {   /* the autopilot: round toward the zone, up to a thousand feet above it, and away */
-    const want = Math.atan2(dx - DSS.pos.x, -(dz - DSS.pos.z)), e = Math.atan2(Math.sin(want - DSS.yaw), Math.cos(want - DSS.yaw)), top = groundY(dx, dz) + 305;
+    if (Math.hypot(DSS.pos.x, DSS.pos.z) > G.ext.r) { const back = Math.atan2(-DSS.pos.x, DSS.pos.z), e = Math.atan2(Math.sin(back - DSS.yaw), Math.cos(back - DSS.yaw)); turn = clamp(e * 2, -1, 1); if (!FL.far || T.clock - FL.far > 8) { FL.far = T.clock; talk(CP, 'That is far enough out. Bringing her round toward the site.', 4); } }
+  } else {   /* the co-pilot has her: round toward the zone — at five hundred feet if you handed her over, up to a thousand if your time ran out — and away */
+    if (FL.by === 'you') FL.t += dt;
+    const want = Math.atan2(dx - DSS.pos.x, -(dz - DSS.pos.z)), e = Math.atan2(Math.sin(want - DSS.yaw), Math.cos(want - DSS.yaw)), top = groundY(dx, dz) + (FL.by === 'you' ? 152 : 305);
     const slow = FL.eject != null || d < 500;
     turn = d > 120 && FL.eject == null ? clamp(e * 2, -1, 1) : 0; climb = clamp((top - DSS.pos.y) / 40, -1, 1); thr = DSS.v < (slow ? 30 : 62) ? 1 : DSS.v > (slow ? 36 : 70) ? -1 : 0;
     /* at height over the zone: a count of five before she lets you go */
-    if (FL.eject == null && Math.abs(top - DSS.pos.y) < 12 && d < 260 && overZone()) { FL.eject = 5; FL.said = 6; }
-    if (FL.eject != null) { FL.eject -= dt; const n = Math.ceil(FL.eject); if (n < FL.said && n > 0) { FL.said = n; chime(); talk('DROP SHIP · EJECTING', n === 5 ? 'One thousand feet, over the zone. Ejecting in five.' : String(n) + '…', 1.6); }
+    if (FL.eject == null && Math.abs(top - DSS.pos.y) < 12 && d < 260 && overZone()) { FL.eject = FL.by === 'you' ? 14 : 5; FL.said = 6; T.green = T.clock;
+      if (FL.by === 'you') { chime(); talk(CP + ' · GREEN LIGHT', 'Green light. Over the zone, five hundred feet. Go when you are ready, SPACE. Or I will count you out.', 6); } }
+    if (FL.eject != null) { FL.eject -= dt; const n = Math.ceil(FL.eject); if (n < FL.said && n > 0) { FL.said = n; chime(); talk(CP + ' · EJECTING', n === 5 ? (FL.by === 'you' ? 'Ejecting in five.' : 'One thousand feet, over the zone. Ejecting in five.') : String(n) + '…', 1.6); }
       if (FL.eject <= 0) { jump(); return; } }
   }
   DSS.v = clamp(DSS.v + (thr > 0 ? 24 : thr < 0 ? -34 : 0) * dt, 18, FL.vmax);
@@ -1555,17 +1587,25 @@ function flyShip(dt) {
 }
 function jump() {
   if (T.state !== 'insert') return;
-  if (FL.on && !overZone()) { talk('DROP SHIP', 'Not here: the drop zone is back toward the site. Bring her round.', 4); return; } T.state = 'fall'; const f = dsForward(), wp = new THREE.Vector3();
+ T.state = 'fall'; const f = dsForward(), wp = new THREE.Vector3();
   DS.g.updateMatrixWorld(true); BOARD.g.getWorldPosition(wp); scene.attach(BOARD.g);
   BD.x = wp.x; BD.y = wp.y; BD.z = wp.z; BD.yaw = DSS.yaw; BD.v = 3; BD.vx = f.x * DSS.v - f.x * 3; BD.vz = f.z * DSS.v - f.z * 3; BD.vy = -1; BD.air = true;
-  DS.mode = 'away'; talk('DROP SHIP', 'Rider away. Fans will catch you low. We will be up top; call us with X when you want out.', 7); whoosh();
+  DS.mode = 'away'; thump(); whoosh();
+  { const out = Math.hypot(BD.x, BD.z); talk(CP, 'Clamps off. Rider away' + (out > 1800 ? ', ' + (out / 1000).toFixed(1) + ' km from the site: follow the markers in' : '') + '. Arrows steer the fall, W glides, S brakes; the fans catch you low. Call us with X when you want out.', 8); }
 }
+/* the fall is flown too: ← → turn the board, W leans her forward into a glide (up to 250 km/h over the ground), S
+   stands her on her tail to brake. She falls at up to 200 km/h; the fans catch her in the last four hundred feet. */
 function stepFall(dt) {
-  const g = groundY(BD.x, BD.z), agl = BD.y - g;
-  BD.vy -= 9.81 * dt; if (agl < 120 && BD.vy < 0) { const need = BD.vy * BD.vy / (2 * Math.max(.5, agl - .75)); BD.vy += Math.min(need + 9.81, 70) * dt; BD.fan = 1; }
-  BD.vx *= 1 - dt * .25; BD.vz *= 1 - dt * .25; BD.x += BD.vx * dt; BD.z += BD.vz * dt; BD.y += BD.vy * dt;
-  const turn = Math.atan2(Math.sin(Math.atan2(BD.vx, -BD.vz) - BD.yaw), Math.cos(Math.atan2(BD.vx, -BD.vz) - BD.yaw)); if (Math.hypot(BD.vx, BD.vz) > 2) BD.yaw += turn * Math.min(1, dt * 1.5);
-  if (BD.y <= g + .75) { BD.y = g + .75; BD.v = Math.hypot(BD.vx, BD.vz); BD.air = false; T.state = 'ride'; complete('land'); thump(); vxBurst(BD.x, BD.z, 1.1, 4.5); }
+  const g = groundY(BD.x, BD.z), agl = BD.y - g, turn = (K.tr || K.sr ? 1 : 0) - (K.tl || K.sl ? 1 : 0), fwd = (K.f ? 1 : 0) - (K.b ? 1 : 0);
+  BD.vy = Math.max(BD.vy - 9.81 * dt, -56); if (agl < 120 && BD.vy < 0) { const need = BD.vy * BD.vy / (2 * Math.max(.5, agl - .75)); BD.vy += Math.min(need + 9.81, 70) * dt; BD.fan = 1; }
+  BD.yaw += turn * 1.3 * dt; const fx = Math.sin(BD.yaw), fz = -Math.cos(BD.yaw); let sp = Math.hypot(BD.vx, BD.vz);
+  sp = clamp(sp + (fwd > 0 ? 16 : fwd < 0 ? -22 : -sp * .1) * dt, 0, 70);
+  const d0 = sp > .5 ? Math.atan2(BD.vx, -BD.vz) : BD.yaw, dd = d0 + Math.atan2(Math.sin(BD.yaw - d0), Math.cos(BD.yaw - d0)) * Math.min(1, dt * 1.6);   /* her track comes round to her heading */
+  BD.vx = Math.sin(dd) * sp; BD.vz = -Math.cos(dd) * sp;
+  const X = G.ext; BD.x = clamp(BD.x + BD.vx * dt, X.x0, X.x1); BD.z = clamp(BD.z + BD.vz * dt, X.z0, X.z1); BD.y += BD.vy * dt;
+  BD.roll = lerp(BD.roll || 0, -turn * .5, Math.min(1, dt * 4)); BD.pitch = lerp(BD.pitch || 0, fwd > 0 ? -.35 : fwd < 0 ? .4 : -.1, Math.min(1, dt * 3)); BD.v = sp;
+  if (BD.y <= g + .75) { BD.y = g + .75; BD.v = sp; BD.yaw = sp > 2 ? dd : BD.yaw; BD.air = false; T.state = 'ride'; complete('land'); thump(); vxBurst(BD.x, BD.z, 1.1, 4.5);
+    talk(CP, 'Good exit. You are down. W and S for speed, A and D to turn, and the markers show the way. We will be up top.', 7); }
   placeBoard(dt);
 }
 const WRAY = new THREE.Raycaster();
@@ -1588,8 +1628,9 @@ function stepRide(dt) {
     const hit = WRAY.intersectObject(m.grp, true).find(h => h.face && Math.abs(h.face.normal.clone().transformDirection(h.object.matrixWorld).y) < .6);
     if (hit) { nx = BD.x; nz = BD.z; if (Math.abs(BD.v) > 5) thump(); BD.v *= -.2; } }
   for (const o of ORDER) if (o.at && !o.done && (!o.after || OBJ[o.after].done)) { const [ox, oz] = EN(o.at); if (Math.hypot(BD.x - ox, BD.z - oz) < (o.r || 20)) complete(o.id); }
-  const R = G.region; nx = clamp(nx, R.x[0] + 60, R.x[1] - 60); nz = clamp(nz, -R.n[1] + 60, -R.n[0] + 60);
-  if ((nx === R.x[0] + 60 || nx === R.x[1] - 60 || nz === -R.n[1] + 60 || nz === -R.n[0] + 60) && Math.abs(BD.v) > 4) { talk('DROP SHIP', (G.mission.say && G.mission.say.edge) || 'That is the edge of the drop zone. Turn back toward the pyramids.', 3); BD.v *= .5; }
+  const X = G.ext; nx = clamp(nx, X.x0, X.x1); nz = clamp(nz, X.z0, X.z1);
+  if ((nx === X.x0 || nx === X.x1 || nz === X.z0 || nz === X.z1) && Math.abs(BD.v) > 4) { talk(CP, 'That is the edge of the map. Turn back toward the site.', 3); BD.v *= .5; }
+  if (Math.hypot(nx, nz) > 2200 && (!T.farSaid || T.clock - T.farSaid > 45)) { T.farSaid = T.clock; talk(CP, 'You are ' + (Math.hypot(nx, nz) / 1000).toFixed(1) + ' km out. The site is at the markers; X twice and I will come for you.', 6); }
   BD.x = nx; BD.z = nz;
   const g = groundY(BD.x, BD.z), hov = g + .75;
   if (K.hop && !BD.air) { BD.vy = 6.5; BD.air = true; K.hop = false; whoosh(.4); vxBurst(BD.x, BD.z, .7, 3.2); }
@@ -1629,7 +1670,7 @@ function setInside(on) {
   camera.near = on ? .03 : .05; camera.updateProjectionMatrix();
 }
 function extract() {
-  T.state = 'extract'; T.t = 0; setPrompt(null); talk('DROP SHIP', 'Got you. Clamping the board.', 4);
+  T.state = 'extract'; T.t = 0; setPrompt(null); talk(CP, 'Got you. Clamping the board.', 4);
   const from = BOARD.g.position.clone(); T.ex = { from };
 }
 function stepExtract(dt) {
@@ -1659,7 +1700,8 @@ function stepCamOut(dt) {
   if (T.state === 'insert') { const f = dsForward(), side = new THREE.Vector3(-f.z, 0, f.x);
     want = DSS.pos.clone().addScaledVector(f, -30).addScaledVector(side, 9).add(new THREE.Vector3(0, 6, 0));
     look = DSS.pos.clone().addScaledVector(f, 220).add(new THREE.Vector3(0, -95, 0));
-    if (FL.on) { want = DSS.pos.clone().addScaledVector(f, -27 - DSS.v * .06).add(new THREE.Vector3(0, 8, 0)); look = DSS.pos.clone().addScaledVector(f, 70).add(new THREE.Vector3(0, -14 + FL.vy * .4, 0)); } }
+    if (FL.on && FL.auto) { want = DSS.pos.clone().addScaledVector(f, -10).addScaledVector(side, 4.5).add(new THREE.Vector3(0, DS.clamp.y + 1.2, 0)); look = DSS.pos.clone().addScaledVector(f, 30).add(new THREE.Vector3(0, DS.clamp.y - 3, 0)); }
+    else if (FL.on) { want = DSS.pos.clone().addScaledVector(f, -27 - DSS.v * .06).add(new THREE.Vector3(0, 8, 0)); look = DSS.pos.clone().addScaledVector(f, 70).add(new THREE.Vector3(0, -14 + FL.vy * .4, 0)); } }
   else { const yaw = BD.yaw + BD.camYaw, back = new THREE.Vector3(-Math.sin(yaw), 0, Math.cos(yaw)), d = T.state === 'fall' ? 9 : 6.5 + Math.min(4, Math.abs(BD.v) * .12);
     want = new THREE.Vector3(BD.x, BD.y, BD.z).addScaledVector(back, d * Math.cos(BD.camPitch)).add(new THREE.Vector3(0, 1.5 + d * Math.sin(BD.camPitch) + (T.state === 'fall' ? 3 : 0), 0));
     look = new THREE.Vector3(BD.x, BD.y + 1.1, BD.z).addScaledVector(back, -4);
@@ -1695,15 +1737,29 @@ function stepHud() {
   if (T.state === 'inside') { const above = WK.y; h.innerHTML = '<span class="big">ON FOOT · TORCH</span><br>' + (above >= 0 ? Math.round(above) + ' M ABOVE THE BASE' : Math.round(-above) + ' M BELOW THE BASE, IN THE BEDROCK') + (headroom(WK.run, WK.x, WK.n) < 1.5 ? ' · CROUCHING' : '') +
     '<br>W/S WALK · A/D STEP · ←→ TURN · DRAG TO LOOK · SHIFT QUICKER · O MISSION'; return; }
   if (T.state === 'insert' && FL.on) { const left = Math.max(0, FL.limit - FL.t), ft = Math.round((DSS.pos.y - groundY(DSS.pos.x, DSS.pos.z)) * 3.281 / 10) * 10;
-    h.innerHTML = '<span class="big">' + (FL.auto ? (FL.eject != null ? 'EJECTING IN ' + Math.max(1, Math.ceil(FL.eject)) : 'AUTOPILOT · CLIMBING TO 1,000 FT · THEN EJECTION') : 'YOU HAVE THE DROP SHIP · ' + Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0')) + '</span><br>' + Math.round(DSS.v * 3.6) + ' KM/H · ' + ft.toLocaleString('en-US') + ' FT' +
-      '<br>' + (FL.auto ? 'STAND BY' : FL.t > FL.limit - 30 ? 'WARNING · AUTOPILOT CLIMB AND EJECTION AT 0:00 · SPACE LETS YOU GO NOW' : 'W/S SPEED · ←→ TURN · ↑↓ CLIMB / DIVE · SPACE ' + (overZone() ? 'LET GO' : '(NOT OVER THE ZONE)')); return; }
-  if (T.state === 'insert') { h.innerHTML = '<span class="big">ABOARD THE DROP SHIP</span><br>' + Math.round(DSS.v * 3.6) + ' KM/H · 500 FT<br>' + (T.green ? 'SPACE LET GO' : 'ANY FLIGHT KEY (W S ← → ↑ ↓) TAKES THE CONTROLS · OR RIDE IN'); return; }
+    h.innerHTML = '<span class="big">' + (FL.auto ? (FL.eject != null ? (FL.eject > 5 ? 'GREEN LIGHT · EJECT WHEN READY' : 'EJECTING IN ' + Math.max(1, Math.ceil(FL.eject))) : FL.by === 'you' ? 'LT MERCER HAS HER · READY ON THE BOARD' : 'LT MERCER HAS HER · CLIMBING TO 1,000 FT · THEN EJECTION') : 'YOU HAVE THE DROP SHIP · ' + Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0')) + '</span><br>' + Math.round(DSS.v * 3.6) + ' KM/H · ' + ft.toLocaleString('en-US') + ' FT' +
+      '<br>' + (FL.auto ? 'SPACE EJECT' + (FL.by === 'you' && FL.eject == null ? ' · H TAKE HER BACK' : ' · OR STAND BY FOR THE COUNT') : FL.t > FL.limit - 30 ? 'WARNING · AUTOPILOT CLIMB AND EJECTION AT 0:00 · SPACE EJECTS NOW' : 'W/S SPEED · ←→ TURN · ↑↓ CLIMB / DIVE · H HAND OVER · SPACE EJECT'); return; }
+  if (T.state === 'insert') { h.innerHTML = '<span class="big">ABOARD THE DROP SHIP</span><br>' + Math.round(DSS.v * 3.6) + ' KM/H · 500 FT · LT MERCER FLYING<br>ANY FLIGHT KEY (W S ← → ↑ ↓) TAKES THE CONTROLS · SPACE EJECT · V VOICE'; return; }
   const agl = BD.y - groundY(BD.x, BD.z), hd = ((BD.yaw / D2R) % 360 + 360) % 360;
   h.innerHTML = '<span class="big">' + (T.state === 'fall' ? 'FALLING · ' + Math.round(agl * 3.281) + ' FT' : 'HOVER BOARD · ' + Math.round(Math.abs(BD.v) * 3.6) + ' KM/H') + '</span><br>HEADING ' + String(Math.round(hd)).padStart(3, '0') + '° · ' + agl.toFixed(1) + ' M UP' +
-    '<br>W/S SPEED · A/D TURN · SHIFT BOOST · SPACE HOP · O MISSION · X PICKUP';
+    (T.state === 'fall' ? '<br>←→ STEER · W GLIDE AHEAD · S BRAKE · THE FANS CATCH YOU LOW' : '<br>W/S SPEED · A/D TURN · SHIFT BOOST · SPACE HOP · O MISSION · X PICKUP');
 }
 const sayBox = document.getElementById('say'); let sayT = 0;
-function talk(who, text, secs = 5) { sayBox.innerHTML = (who ? '<span class="who">' + esc(who) + '</span>' : '') + esc(text); sayBox.style.display = 'block'; sayT = secs; }
+/* ==== THE CO-PILOT (30 Nov). A human in the drop ship's other seat, Lieutenant Mercer, who talks you through it: he
+   has her out of the bay, hands her to you when you take the controls, coaches the flying, takes her back when you
+   say (H) so you can get ready on the board, and calls the green light and the count. His lines are spoken aloud
+   (the browser's own voices; V turns them off) as well as written. */
+const CP = 'LT MERCER · CO-PILOT';
+const VOICE = { on: (() => { try { return localStorage.getItem('moonracer.voice') !== 'off'; } catch (e) { return true; } })(), list: [] };
+function loadVoices() { if ('speechSynthesis' in window) VOICE.list = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)); }
+if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+function speak(text) {
+  if (!VOICE.on || !('speechSynthesis' in window)) return; try { speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(String(text).replace(/[←→↑↓·…]/g, ' ').replace(/\bSPACE\b/g, 'space').replace(/\s+/g, ' ').trim());
+    const male = VOICE.list.filter(v => /daniel|alex|fred|oliver|arthur|aaron|tom|gordon|george|james|david|mark|ryan|thomas|lee|bruce|\bmale/i.test(v.name)), gb = male.filter(v => /en-GB/i.test(v.lang));
+    const v = gb[0] || male[0] || VOICE.list[0]; if (v) u.voice = v; u.rate = 1.08; u.pitch = .95; speechSynthesis.speak(u); } catch (e) {}
+}
+function talk(who, text, secs = 5) { sayBox.innerHTML = (who ? '<span class="who">' + esc(who) + '</span>' : '') + esc(text); sayBox.style.display = 'block'; sayT = secs; if (who && who.startsWith(CP)) speak(text); }
 const promptEl = document.getElementById('prompt'); let PROMPT = null;
 function setPrompt(p) { PROMPT = p; promptEl.style.display = p ? 'block' : 'none'; if (p) promptEl.textContent = p.say; }
 const fadeEl = document.getElementById('fade');
@@ -1749,11 +1805,13 @@ const KEYMAP = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'sl',
 addEventListener('keydown', e => {
   auInit(); if (e.metaKey || e.ctrlKey) return; KC[e.code] = true;
   const k = KEYMAP[e.code]; if (k) { K[k] = true; e.preventDefault(); }
-  if (e.code === 'Space') { e.preventDefault(); if (T.state === 'insert' && T.green && !FL.auto) jump(); else if (T.state === 'ride') K.hop = true; }
+  if (e.code === 'Space') { e.preventDefault(); if (T.state === 'insert') jump(); else if (T.state === 'ride') K.hop = true; }
   if (e.code === 'KeyE' && PROMPT) { const p = PROMPT; setPrompt(null); p.go(); }
   if (e.code === 'KeyO') document.getElementById('mission').classList.toggle('on');
   if (e.code === 'KeyX' && T.state === 'ride' && !SMOKE.on) { if (T.xAsk && T.clock - T.xAsk < 4) callPickup('early'); else { T.xAsk = T.clock; talk('', 'Call the drop ship now? Press X again.', 4); } }
   if (e.code === 'KeyP' || e.code === 'Escape') { T.paused = !T.paused; talk('', T.paused ? 'Paused — P to carry on.' : '', T.paused ? 1e9 : 0); if (!T.paused) sayBox.style.display = 'none'; }
+  if (e.code === 'KeyV') { VOICE.on = !VOICE.on; try { localStorage.setItem('moonracer.voice', VOICE.on ? 'on' : 'off'); } catch (err) {} if (!VOICE.on && 'speechSynthesis' in window) speechSynthesis.cancel(); talk('', VOICE.on ? 'Voices on.' : 'Voices off.', 2); }
+  if (e.code === 'KeyH' && T.state === 'insert') handOver();
   if (e.code === 'KeyN') { AU.on = !AU.on; try { localStorage.setItem('moonracer.sound', AU.on ? 'on' : 'off'); } catch (err) {} auInit(); }
   if (e.code === 'KeyG') { glowOn = !glowOn; try { localStorage.setItem('moonracer.glow', glowOn ? 'on' : 'off'); } catch (err) {} }
 });
@@ -1825,5 +1883,5 @@ function simulate(dt) {
   }
 }
 boot().catch(e => console.log('[moon-racer] ' + e.message));
-window.__gm = { RIG, KC, FL, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get DS() { return DS; } };
+window.__gm = { RIG, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get DS() { return DS; } };
 </script></body></html>
