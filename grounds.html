@@ -1800,6 +1800,23 @@ const CLOUD = {};
    envelope, the flared drum of four decks under it, four fins, four vortex cores on her flanks — holding a slow
    orbit of the site at twenty-one thousand feet, where the drop ship left her. */
 let AIRSHIP = null;
+/* THE AIR (foreground): what goes by close to the eye in the fall. Streaks of air, longer the faster she falls; in a
+   cloud deck, torn cloud whipping past; the view widening with speed. All of it stands still in the sky: she passes it. */
+const AIR = { n: 90, box: 26, on: false };
+function buildAir() { const n = AIR.n; AIR.p = new Float32Array(n * 3); AIR.buf = new Float32Array(n * 6); for (let i = 0; i < n * 3; i++) AIR.p[i] = (Math.random() - .5) * 2 * AIR.box;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(AIR.buf, 3)); AIR.lines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, fog: false })); AIR.lines.frustumCulled = false; AIR.lines.visible = false; scene.add(AIR.lines);
+  AIR.wisps = []; for (let k = 0; k < 18; k++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: VB_PUFF, color: 0xf2f5f8, transparent: true, opacity: 0, depthWrite: false, fog: false })); sp.visible = false; scene.add(sp); AIR.wisps.push({ sp, o: new THREE.Vector3((Math.random() - .5) * 60, (Math.random() - .5) * 60, (Math.random() - .5) * 60), s: 9 + Math.random() * 16 }); } }
+function stepAir() { if (!AIR.lines) return; const fall = T.state === 'fall', sp = fall ? Math.hypot(BD.vx || 0, BD.vy || 0, BD.vz || 0) : 0, c = camera.position, B = AIR.box;
+  const fov = 62 + 9 * clamp((sp - 60) / 190, 0, 1); if (Math.abs(camera.fov - fov) > .05) { camera.fov = lerp(camera.fov, fov, .06); camera.updateProjectionMatrix(); }
+  AIR.lines.visible = fall && sp > 20; if (fall && sp > 20) { const vx = BD.vx / sp, vy = BD.vy / sp, vz = BD.vz / sp, len = Math.min(9, sp * .028), p = AIR.p, b = AIR.buf;
+    for (let i = 0; i < AIR.n; i++) { const k = i * 3; let x = p[k] - c.x, y = p[k + 1] - c.y, z = p[k + 2] - c.z;
+      if (Math.abs(x) > B || Math.abs(y) > B || Math.abs(z) > B) { x = (Math.random() - .5) * 2 * B + vx * B * .8; y = (Math.random() - .5) * 2 * B + vy * B * .8; z = (Math.random() - .5) * 2 * B + vz * B * .8; if (Math.hypot(x - vx * (x * vx + y * vy + z * vz), y - vy * (x * vx + y * vy + z * vz), z - vz * (x * vx + y * vy + z * vz)) < 2.5) x += 5; p[k] = c.x + x; p[k + 1] = c.y + y; p[k + 2] = c.z + z; }
+      b.set([p[k], p[k + 1], p[k + 2], p[k] - vx * len, p[k + 1] - vy * len, p[k + 2] - vz * len], i * 6); }
+    AIR.lines.geometry.attributes.position.needsUpdate = true; AIR.lines.material.opacity = .1 + .3 * clamp(sp / 250, 0, 1); }
+  /* torn cloud, inside a deck */
+  const inC = fall ? (CLOUD.inK || 0) : 0; for (const w of AIR.wisps) { w.sp.visible = inC > .02; if (inC <= .02) continue; let x = w.o.x - c.x, y = w.o.y - c.y, z = w.o.z - c.z; const W = 34;
+      if (Math.abs(x) > W || Math.abs(y) > W || Math.abs(z) > W) { w.o.set(c.x + (Math.random() - .5) * 2 * W + (BD.vx || 0) * .12, c.y + (Math.random() - .5) * W + (BD.vy || 0) * .12, c.z + (Math.random() - .5) * 2 * W + (BD.vz || 0) * .12); }
+      w.sp.position.copy(w.o); w.sp.scale.set(w.s, w.s * .7, 1); w.sp.material.opacity = .5 * inC; } }
 function buildAirship() {
   const g = new THREE.Group(), skin = new THREE.MeshStandardMaterial({ color: 0xdfe3e8, metalness: .35, roughness: .5 }), dark = new THREE.MeshStandardMaterial({ color: 0x3a4250, metalness: .6, roughness: .45 }), gold = new THREE.MeshStandardMaterial({ color: 0xd4af50, metalness: .85, roughness: .3 });
   const P0 = [[-340, 0], [-326, 9], [-305, 21], [-270, 35], [-225, 48], [-170, 57], [-100, 62], [-20, 62.5], [40, 61], [70, 58], [92, 46], [106, 27], [112, 0]];
@@ -1818,12 +1835,12 @@ function buildAirship() {
     const arm = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 14, 6), dark); arm.rotation.z = Math.PI / 2; arm.position.x = -sx * 7; c.add(arm); g.userData.cores.push(c); }
   g.traverse(o => { if (o.isMesh) o.frustumCulled = false; }); scene.add(g); AIRSHIP = g;
 }
-function stepAirship() { if (!AIRSHIP) return; const [dx, dz] = EN(G.mission.dz), [ax, az] = EN(G.mission.approach), R = 3400, a0 = Math.atan2(az - dz, ax - dx) + .5, a = a0 + T.clock * 32 / R;
+function stepAirship() { if (!AIRSHIP) return; const [dx, dz] = EN(G.mission.dz), [ax, az] = EN(G.mission.approach), R = Math.hypot(ax - dx, az - dz) + 330, a0 = Math.atan2(az - dz, ax - dx) - 60 / R, a = a0 + T.clock * 26 / R;
   AIRSHIP.visible = T.state !== 'inside'; AIRSHIP.position.set(dx + Math.cos(a) * R, (G.base || 0) + 6480, dz + Math.sin(a) * R); AIRSHIP.rotation.y = -a + Math.PI; }
 function stepClouds(h) { if (!CLOUDS.length) return; const k = clamp((h - 400) / 1200, 0, 1), on = k > .01 && T.state !== 'inside', sd = sunDir(), cy = camera.position.y;
   for (const c of CLOUDS) { c.visible = on; const u = c.material.uniforms; u.uFade.value = k; u.uT.value = T.clock; u.uSun.value.set(sd.x, sd.z).normalize(); u.uFog.value.copy(scene.fog.color); u.uEye.value.copy(camera.position); c.position.x = camera.position.x; c.position.z = camera.position.z; }
   /* through the deck: the world goes white for a moment */
-  let w = 0; for (const D of CLOUD.decks) { const d = cy > D.y1 ? cy - D.y1 : cy < D.y0 ? D.y0 - cy : 0; w = Math.max(w, (D.y0 < CLOUD.top ? .35 : .7) * clamp(1 - d / 110, 0, 1)); } CLOUD.wash.style.opacity = on ? w.toFixed(2) : 0;
+  let w = 0; for (const D of CLOUD.decks) { const d = cy > D.y1 ? cy - D.y1 : cy < D.y0 ? D.y0 - cy : 0; w = Math.max(w, (D.y0 < CLOUD.top ? .35 : .7) * clamp(1 - d / 190, 0, 1)); } CLOUD.wash.style.opacity = on ? (w * .75).toFixed(2) : 0; CLOUD.inK = on ? clamp(w / .7 * 1.6, 0, 1) : 0; stepAir();
   /* the shadows the main deck throws: where the cloud stands between the ground and the sun */
   { const sl = sunDir(true), reach = (CLOUD.top - (G.base || 0)) / Math.max(.25, sl.y); CSH.csT.value = T.clock; CSH.csK.value = T.state === 'inside' ? 0 : 1; CSH.csOff.value.set(sl.x * reach, sl.z * reach); }
   stepAirship(); }
@@ -1921,10 +1938,11 @@ function stepCamOut(dt) {
   if (T.state === 'insert') { const f = dsForward(), side = new THREE.Vector3(-f.z, 0, f.x);
     want = DSS.pos.clone().addScaledVector(f, -30).addScaledVector(side, 9).add(new THREE.Vector3(0, 6, 0));
     look = DSS.pos.clone().addScaledVector(f, 220).add(new THREE.Vector3(0, -95, 0));
-    if (FL.on && FL.auto) { want = DSS.pos.clone().addScaledVector(f, -10).addScaledVector(side, 4.5).add(new THREE.Vector3(0, DS.clamp.y + 1.2, 0)); look = DSS.pos.clone().addScaledVector(f, 30).add(new THREE.Vector3(0, DS.clamp.y - 3, 0)); }
+    if (!FL.on && T.clock < 5.5 && AIRSHIP) { want = DSS.pos.clone().addScaledVector(f, 46).addScaledVector(side, 15).add(new THREE.Vector3(0, -7, 0)); look = DSS.pos.clone().lerp(AIRSHIP.position, .13); if (T.clock < .3) CAM.init = false; }   /* the opening shot: back past her at the airship she has just left */
+    else if (FL.on && FL.auto) { want = DSS.pos.clone().addScaledVector(f, -10).addScaledVector(side, 4.5).add(new THREE.Vector3(0, DS.clamp.y + 1.2, 0)); look = DSS.pos.clone().addScaledVector(f, 30).add(new THREE.Vector3(0, DS.clamp.y - 3, 0)); }
     else if (FL.on) { want = DSS.pos.clone().addScaledVector(f, -27 - DSS.v * .06).add(new THREE.Vector3(0, 8, 0)); look = DSS.pos.clone().addScaledVector(f, 70).add(new THREE.Vector3(0, -14 + FL.vy * .4, 0)); } }
-  else { const yaw = BD.yaw + BD.camYaw, back = new THREE.Vector3(-Math.sin(yaw), 0, Math.cos(yaw)), d = T.state === 'fall' ? 9 : 6.5 + Math.min(4, Math.abs(BD.v) * .12);
-    want = new THREE.Vector3(BD.x, BD.y, BD.z).addScaledVector(back, d * Math.cos(BD.camPitch)).add(new THREE.Vector3(0, 1.5 + d * Math.sin(BD.camPitch) + (T.state === 'fall' ? 3 : 0), 0));
+  else { const yaw = BD.yaw + BD.camYaw, back = new THREE.Vector3(-Math.sin(yaw), 0, Math.cos(yaw)), d = T.state === 'fall' ? 4.6 : 6.5 + Math.min(4, Math.abs(BD.v) * .12);
+    want = new THREE.Vector3(BD.x, BD.y, BD.z).addScaledVector(back, d * Math.cos(BD.camPitch)).add(new THREE.Vector3(0, 1.5 + d * Math.sin(BD.camPitch) + (T.state === 'fall' ? 1.2 : 0), 0));
     look = new THREE.Vector3(BD.x, BD.y + 1.1, BD.z).addScaledVector(back, -4);
     if (!drag) { BD.camT += dt; if (BD.camT > 2) { BD.camYaw *= 1 - dt * 1.5; BD.camPitch = lerp(BD.camPitch, .18, dt * 1.5); } } }
   if (!CAM.init) { CAM.pos.copy(want); CAM.look.copy(look); CAM.init = true; }
@@ -2075,7 +2093,7 @@ async function boot() {
   { let pk = q.get('craft'), sd = q.get('side'); try { const h = JSON.parse(localStorage.getItem('moonracer.hangar') || '{}'); pk ||= ['king', 'queen', 'rook', 'bishop', 'knight'][h.at || 0]; sd ||= h.side; } catch (e) {}
     G.craft = ['king', 'queen', 'rook', 'bishop', 'knight'].includes(pk) ? pk : 'king'; G.side = sd === 'b' ? 'b' : 'w'; }
   buildVortex(); DS = buildCraftShip(G.craft, G.side); BOARD = buildBoard();
-  { const [bx, bz] = EN(G.mission.dz); G.base = groundY(bx, bz); buildClouds(); buildAirship(); }
+  { const [bx, bz] = EN(G.mission.dz); G.base = groundY(bx, bz); buildClouds(); buildAirship(); buildAir(); }
   { const pe = (mj.models || []).find(e => e.id === 'crew-pilot' && e.status === 'ok' && e.file); if (pe) loadPilot(pe); } DS.g.add(BOARD.g); BOARD.g.position.copy(DS.clamp); BOARD.g.rotation.set(0, 0, 0);
   document.getElementById('where').textContent = G.mission.title;
   const bar = document.getElementById('bar'); bar.appendChild(btn('◇ THE MISSION (O)', () => document.getElementById('mission').classList.toggle('on')));
