@@ -847,7 +847,9 @@ bar.appendChild(Object.assign(document.createElement('span'), { className: 'gap'
 /* ==== missions (29 Nov): every stage starts here, out through the bay. A mission launches as the run does, and out of
    the cloud's white its stage page opens (with ?bay=1, so it fades in from that white). A stage page opened on its
    own sends you back here with ?mission=<its name>, and the launch begins by itself. */
+const ASHORE = new URLSearchParams(location.search).get('ashore');
 const MISSIONS = {
+  'ashore':       { n: '⬇  GO ASHORE', page: 'grounds.html', about: 'Choose your drop ship from the five: she drops through the bay with the board clamped under her and carries you down to the site; you let go at five hundred feet.' },
   'cape':         { n: '◎  THE CAPE RING', page: 'cape.html', about: 'Off the board and down to the deck: round the ring through the gold gates, Port Canaveral to Walker\'s Cay and home. About 790 km.' },
   'globe':        { n: '▲  GIZA · THE LANE', page: 'globe.html', about: 'Leg one: up out of Giza and along the lane, 2,000 km up, to Hells Canyon.' },
   'hells-canyon': { n: '≈  HELLS CANYON', page: 'hells-canyon.html', about: 'Stage one: down the Snake River through Hells Canyon, low and fast, to the pyramid on Craig Mountain.' },
@@ -860,7 +862,8 @@ const misBtn = (label, sub, fn) => { const b = document.createElement('button');
 misBtn('◉  THE BRIEFING ROOM', 'Up the stair: the map table, the manual, the instructor, the board.', () => { location.href = 'briefing.html'; });
 misBtn('✈  TEST FLIGHT', 'Learn to fly her: four gates over the Cape, and land back aboard.', () => startFlight());
 misBtn('▲  THE GIZA RACE', 'Choose your route from Giza; each flown leg starts from the bay.', () => { location.href = 'start.html'; });
-for (const [id, M] of Object.entries(MISSIONS)) if (id !== 'globe') misBtn(M.n, M.about, () => launchMission(id));
+for (const [id, M] of Object.entries(MISSIONS)) if (id !== 'globe' && id !== 'ashore') misBtn(M.n, M.about, () => launchMission(id));
+misBtn(MISSIONS.ashore.n, MISSIONS.ashore.about, () => openAshore((() => { try { return localStorage.getItem('moonracer.at'); } catch (e) { return null; } })() || 'giza'));
 document.body.appendChild(misPanel);
 { const b = document.createElement('button'); b.type = 'button'; b.textContent = '◉ BRIEFING ROOM'; b.onclick = () => { if (!drop && !flight && !run) location.href = 'briefing.html'; }; bar.appendChild(b); }
 { const b = document.createElement('button'); b.type = 'button'; b.textContent = '☰ MISSIONS'; b.onclick = () => { if (!drop && !flight && !run) misPanel.style.display = misPanel.style.display === 'none' ? 'flex' : 'none'; }; bar.appendChild(b); }
@@ -870,7 +873,18 @@ function launchMission(id) {
   say(M.n, 'MISSION · OUT THROUGH THE BAY', M.about + ' Any key skips the launch; Esc stays in the hangar.');
 }
 function goMission(id) { whiteout.style.transition = 'opacity .35s'; whiteout.style.opacity = '1'; setTimeout(() => { location.href = missionURL(id); }, 380); }
-function missionURL(id) { const q = new URLSearchParams(location.search).get('q'); return MISSIONS[id].page + '?bay=1' + (q ? '&' + q : ''); }
+function missionURL(id) { if (id === 'ashore') return 'grounds.html?bay=1&site=' + encodeURIComponent(ASH.site || 'giza') + '&craft=' + PIECES[at][0] + '&side=' + side;
+  const q = new URLSearchParams(location.search).get('q'); return MISSIONS[id].page + '?bay=1' + (q ? '&' + q : ''); }
+/* ==== going ashore (30 Nov): the cockpit's GO ASHORE (or the missions list) brings you down the fire pole with ?ashore=<site>.
+   Choose the drop ship from the five on the stand (the piece buttons, or ← →), then launch her through the bay. */
+const ASH = { site: null, el: null };
+function openAshore(site) { ASH.site = site; if (!ASH.el) { ASH.el = document.createElement('div'); ASH.el.style.cssText = 'position:fixed;right:20px;bottom:64px;z-index:5;max-width:min(380px,calc(100vw - 40px));padding:12px 14px;background:rgba(20,16,12,.9);border:1px solid rgba(212,175,80,.55);font:12px ui-monospace,Menlo,monospace;letter-spacing:.08em;line-height:1.6;color:#f2efe6'; document.body.appendChild(ASH.el); }
+  ASH.el.style.display = 'block'; drawAshore(); }
+function drawAshore() { if (!ASH.el || ASH.el.style.display === 'none') return; const [k, g, n] = PIECES[at];
+  ASH.el.innerHTML = '<div style="color:#ffd070;letter-spacing:.26em;font-size:13px">⬇ GO ASHORE · ' + String(ASH.site).toUpperCase() + '</div><div style="color:#9fb3c2;margin:6px 0 10px">Choose your drop ship from the five (the piece buttons above, or ← →). She carries you and the board down; you let go at five hundred feet.</div>';
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = '▼ LAUNCH THE ' + g + ' ' + n; b.style.cssText = 'background:#d4af50;color:#1c140b;border:1px solid #d4af50;font:inherit;letter-spacing:.16em;padding:8px 12px;cursor:pointer;margin-right:6px';
+  b.onclick = () => { ASH.el.style.display = 'none'; launchMission('ashore'); }; ASH.el.appendChild(b);
+  const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.style.cssText = 'background:rgba(7,9,12,.6);color:#f2efe6;border:1px solid rgba(212,175,80,.35);font:inherit;padding:8px 10px;cursor:pointer'; x.onclick = () => { ASH.el.style.display = 'none'; }; ASH.el.appendChild(x); }
 { const b = document.createElement('button'); b.type = 'button'; b.textContent = '✈ TEST FLIGHT'; b.onclick = () => flight || (drop && drop.flight) ? endFlight(false) : startFlight(); bar.appendChild(b); btn.flight = b; }
 { const b = document.createElement('button'); b.type = 'button'; b.textContent = '▶ HYPERSONIC RUN'; b.onclick = () => startRun(); bar.appendChild(b); btn.run = b; }
 { const b = document.createElement('button'); b.type = 'button'; const lab = () => { b.textContent = SND.on ? '♪ SOUND' : '♪ OFF'; b.classList.toggle('on', SND.on); };
@@ -887,6 +901,7 @@ function show(i) {
   for (const [kk] of PIECES) btn[kk].classList.toggle('on', kk === k);
   for (const s of ['w', 'b']) btn[s].classList.toggle('on', s === side);
   try { localStorage.setItem('moonracer.hangar', JSON.stringify({ at, side })); } catch (e) {}
+  drawAshore();
 }
 show(at);
 addEventListener('keydown', e => {
@@ -1301,6 +1316,80 @@ console.log('[moon-racer] the hangar: ' + PIECES.map(p => p[2]).join(', '));
   if (id && MISSIONS[id]) { const M = MISSIONS[id]; spin = false;
     setTimeout(() => say(M.n, 'MISSION · CLEARING THE BAY', M.about + ' Any key skips the launch; Esc stays in the hangar.'), 300);
     setTimeout(() => launchMission(id), 2600); }
-  else if (new URLSearchParams(location.search).get('flight')) setTimeout(() => startFlight(), 1200); }     // ?flight=1: the briefing room's TEST FLIGHT
+  else if (new URLSearchParams(location.search).get('flight')) setTimeout(() => startFlight(), 1200);
+  else if (ASHORE) { spin = false; setTimeout(() => openAshore(ASHORE), 600); } }
+/* the fire pole lands here, the bottom deck: on the port side of the hall, by the stand */
+{ const brass = new THREE.MeshStandardMaterial({ color: 0xc9a24a, roughness: .3, metalness: .95 }), xp = -24; firePole(hall, xp, -4, HALL.floor, HALL.floor + Math.sqrt(HALL.R * HALL.R - xp * xp) - .4, brass, true); }
+/* ==== the fire pole (30 Nov), as every deck has it: brass, down through a hole in the floor ringed in hazard stripes
+   and up through a collar in the ceiling (src/js/pole-snippet.html is its slide; keep the two the same on every deck) */
+function firePole(parent, x, z, y0, y1, brass, bottom) {
+  const g = new THREE.Group(); g.position.set(x, y0, z); parent.add(g); const H = y1 - y0;
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, H + (bottom ? .3 : 2.2), 16), brass); rod.position.y = bottom ? (H + .3) / 2 : H / 2 - .95; g.add(rod);
+  const stripe = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 16; const x2 = c.getContext('2d');
+    for (let i = 0; i < 16; i++) { x2.fillStyle = i % 2 ? '#111' : '#e8b820'; x2.fillRect(i * 16, 0, 16, 16); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const ring = new THREE.Mesh(new THREE.RingGeometry(.55, .74, 40, 1), new THREE.MeshStandardMaterial({ map: stripe, roughness: .6 })); ring.rotation.x = -Math.PI / 2; ring.position.y = .006; g.add(ring);
+  const hole = new THREE.Mesh(new THREE.CircleGeometry(.55, 40), new THREE.MeshBasicMaterial({ color: bottom ? 0x5a1d18 : 0x020304 })); hole.rotation.x = -Math.PI / 2; hole.position.y = .005; g.add(hole);
+  if (bottom) { const mat = new THREE.Mesh(new THREE.TorusGeometry(.5, .1, 10, 32), new THREE.MeshStandardMaterial({ color: 0x7a2a20, roughness: .8 })); mat.rotation.x = Math.PI / 2; mat.position.y = .1; g.add(mat); }
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(.5, .06, 8, 32), brass); collar.rotation.x = Math.PI / 2; collar.position.y = H - .03; g.add(collar);
+  const top = new THREE.Mesh(new THREE.CircleGeometry(.5, 32), new THREE.MeshBasicMaterial({ color: 0x020304, side: THREE.DoubleSide })); top.rotation.x = Math.PI / 2; top.position.y = H - .01; g.add(top);
+  return g;
+}
+     // ?flight=1: the briefing room's TEST FLIGHT
 window.__hangar = { show, scene, camera, runT: () => run ? run.t : -1, dropT: () => drop ? drop.t : -1, flight: () => flight, keyDown, GATES, APPROACH, controls };
-</script></body></html>
+</script>
+<!-- ==== THE FIRE POLE (30 Nov): the quick way down between the airship's decks. One brass pole runs down through every
+     deck, top to bottom: the flight deck (cockpit), the briefing deck (the briefing room, and its observation gallery),
+     the engineering deck, and the hangar bay at the bottom. ⇩ FIRE POLE (or the pole itself, where the deck shows it)
+     offers each deck below; the slide passes the decks on the way and lands you with ?pole=1, which plays the landing.
+     window.POLE.to(page, query) slides straight to a deck (the cockpit's GO ASHORE uses it for the hangar).
+     The same block is pasted into each deck's page (src/js/pole-snippet.html): keep them the same. -->
+<style>
+#poleBtn{position:fixed;left:20px;top:72px;z-index:6;background:rgba(7,9,12,.62);color:#f2efe6;border:1px solid rgba(212,175,80,.45);font:12px ui-monospace,Menlo,monospace;letter-spacing:.16em;padding:7px 10px;cursor:pointer}
+#poleBtn:hover{border-color:#d4af50}
+#poleMenu{position:fixed;left:20px;top:110px;z-index:7;display:none;flex-direction:column;gap:6px;min-width:240px;padding:10px;background:rgba(20,16,12,.92);border:1px solid rgba(212,175,80,.5);font:12px ui-monospace,Menlo,monospace;letter-spacing:.14em;color:#9fb3c2}
+#poleMenu button{text-align:left;background:rgba(7,9,12,.62);color:#f2efe6;border:1px solid rgba(212,175,80,.35);font:inherit;letter-spacing:.14em;padding:7px 10px;cursor:pointer}
+#poleMenu button:hover{border-color:#d4af50;color:#ffd070}
+#poleRide{position:fixed;inset:0;z-index:99990;display:none;overflow:hidden;background:#07090c;font:12px ui-monospace,Menlo,monospace;letter-spacing:.3em;color:#ffd070}
+#poleRide .rod{position:absolute;left:50%;top:-10%;width:22px;height:120%;margin-left:-11px;background:linear-gradient(90deg,#6b4c16,#f6d58a 35%,#fff1c4 45%,#c9952e 70%,#4d3510)}
+#poleRide .deck{position:absolute;left:0;right:0;height:34px;background:linear-gradient(#3a3f47,#1b1e23);border-top:2px solid #d4af50;border-bottom:1px solid #000;text-align:center;line-height:34px;color:#9fb3c2;font-size:11px;letter-spacing:.32em}
+#poleRide .deck i{position:absolute;left:50%;top:0;width:90px;height:34px;margin-left:-45px;background:radial-gradient(ellipse at center,#000 55%,rgba(0,0,0,0) 72%)}
+#poleRide .lab{position:absolute;left:0;right:0;bottom:12%;text-align:center;text-shadow:0 0 8px #000}
+</style>
+<button id="poleBtn" type="button" style="display:none">⇩ FIRE POLE</button>
+<div id="poleMenu"></div>
+<div id="poleRide"><div class="rod"></div><div class="lab"></div></div>
+<script>
+(function () {
+  var DECKS = [['cockpit.html', 'THE FLIGHT DECK'], ['briefing.html', 'THE BRIEFING DECK'], ['engineering.html', 'THE ENGINEERING DECK'], ['hangar.html', 'THE HANGAR BAY']];
+  var page = (location.pathname.match(/([\w-]+\.html)$/) || [, 'index.html'])[1]; if (page === 'observation.html') page = 'briefing.html';
+  var here = DECKS.findIndex(function (d) { return d[0] === page; });
+  var ride = document.getElementById('poleRide'), lab = ride.querySelector('.lab'), btn = document.getElementById('poleBtn'), menu = document.getElementById('poleMenu');
+  function boom() { try { var C = window.AudioContext || window.webkitAudioContext; if (!C || localStorage.getItem('moonracer.sound') === 'off') return; var c = new C(), t = c.currentTime;
+    var n = c.createBuffer(1, c.sampleRate * 1.2, c.sampleRate), d = n.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2);
+    var s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = n; f.type = 'bandpass'; f.frequency.setValueAtTime(2600, t); f.frequency.exponentialRampToValueAtTime(500, t + 1.1); g.gain.value = .18;
+    s.connect(f).connect(g).connect(c.destination); s.start(t); } catch (e) {} }
+  /* the slide: the pole streaks past, a deck floor for each deck you go through, and the name of the one you land on */
+  function to(target, query) {
+    var ti = DECKS.findIndex(function (d) { return d[0] === target; }), n = Math.max(1, ti - Math.max(0, here)), dur = 500 + n * 420;
+    menu.style.display = 'none'; lab.textContent = '▼  ' + (ti >= 0 ? DECKS[ti][1] : 'DOWN'); ride.style.display = 'block'; ride.style.opacity = '0';
+    ride.style.transition = 'opacity .18s'; requestAnimationFrame(function () { ride.style.opacity = '1'; });
+    for (var k = 0; k < n; k++) { var dk = document.createElement('div'); dk.className = 'deck'; dk.innerHTML = '<i></i>' + (DECKS[Math.min(DECKS.length - 1, Math.max(0, here) + k + 1)] || ['', ''])[1];
+      dk.style.top = '110%'; dk.style.transition = 'top ' + (dur / 1000 * .9) + 's linear ' + (k * 420 / 1000 + .15) + 's'; ride.appendChild(dk);
+      (function (e) { requestAnimationFrame(function () { requestAnimationFrame(function () { e.style.top = '-20%'; }); }); })(dk); }
+    boom(); setTimeout(function () { location.href = target + '?pole=1' + (query ? '&' + query : ''); }, dur + 250);
+  }
+  function open() {
+    if (here < 0 || here >= DECKS.length - 1) return;
+    menu.innerHTML = '<div style="margin-bottom:2px">THE FIRE POLE · SLIDE DOWN TO</div>';
+    DECKS.slice(here + 1).forEach(function (d) { var b = document.createElement('button'); b.type = 'button'; b.textContent = '▼ ' + d[1]; b.onclick = function () { to(d[0]); }; menu.appendChild(b); });
+    var x = document.createElement('button'); x.type = 'button'; x.textContent = '✕ STAY'; x.onclick = function () { menu.style.display = 'none'; }; menu.appendChild(x);
+    menu.style.display = menu.style.display === 'flex' ? 'none' : 'flex';
+  }
+  if (here >= 0 && here < DECKS.length - 1) { btn.style.display = 'block'; btn.onclick = open; }
+  /* landing: the pole slows into the deck and lets you go */
+  if (new URLSearchParams(location.search).get('pole')) { lab.textContent = here >= 0 ? DECKS[here][1] : ''; ride.style.display = 'block'; ride.style.opacity = '1';
+    setTimeout(function () { ride.style.transition = 'opacity .7s'; ride.style.opacity = '0'; setTimeout(function () { ride.style.display = 'none'; }, 750); }, 450); }
+  window.POLE = { to: to, open: open, here: here, DECKS: DECKS };
+})();
+</script>
+</body></html>
