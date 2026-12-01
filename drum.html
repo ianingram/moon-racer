@@ -19,14 +19,18 @@ html,body{margin:0;height:100%;background:#07090c;overflow:hidden;font-family:Me
 #call{position:fixed;left:0;right:0;top:22%;text-align:center;font-size:26px;letter-spacing:.35em;color:#ffb84a;opacity:0;transition:opacity .5s;pointer-events:none;text-shadow:0 0 18px rgba(255,160,40,.6)}
 #keys{position:fixed;right:18px;bottom:16px;font-size:12px;line-height:1.8;text-align:right;color:#aab4be}#keys kbd{color:#e8dcc0;border:1px solid rgba(232,220,192,.4);padding:0 5px;border-radius:3px}
 #links{position:fixed;right:18px;top:14px;font-size:12px;letter-spacing:.15em}#links a{color:#d4af50;text-decoration:none;margin-left:14px}
+#over{position:fixed;inset:4vh 4vw;z-index:20;display:none;flex-direction:column;background:#0b0e13;border:1px solid rgba(212,175,80,.6);box-shadow:0 0 60px rgba(0,0,0,.7)}#over.on{display:flex}
+#overBar{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;font-size:12px;letter-spacing:.16em;color:#d4af50;border-bottom:1px solid rgba(212,175,80,.35)}#overBar a{color:#7fe6ff;margin-right:16px;text-decoration:none}#overBar button{background:none;border:1px solid rgba(212,175,80,.6);color:#f2efe6;font:12px Menlo,monospace;letter-spacing:.14em;padding:4px 10px;cursor:pointer}
+#overFrame{flex:1;border:0;background:#fff}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
 <div id="top"><a href="index.html">MOON RACER</a><span>THE DRUM · THE STUDIO AT WORK</span></div>
 <div id="links"><a href="board-lab.html">BOARD LAB</a><a href="hangar.html">HANGAR</a></div>
 <div id="call"></div>
+<div id="over"><div id="overBar"><span id="overTitle"></span><span><a id="overNew" target="_blank" rel="noopener">OPEN IN A NEW TAB</a><button id="overX">✕ CLOSE (ESC)</button></span></div><iframe id="overFrame" src="about:blank"></iframe></div>
 <div id="hud"><div id="zone">THE RING</div><div><b>speed</b><span id="sp"></span></div><div><b>deck</b><span id="dk"></span></div><div><b>ring lap</b><span id="lap">—</span></div><div><b>spiral</b><span id="run">—</span></div><div><b>best</b><span id="rbest">—</span></div></div>
-<div id="keys"><kbd>W</kbd> faster &nbsp; <kbd>S</kbd> slower &nbsp; <kbd>A</kbd><kbd>D</kbd> turn<br><kbd>SPACE</kbd> hop (over the rail: the drop-in) &nbsp; <kbd>E</kbd> a door &nbsp; <kbd>R</kbd> back to the start<br>the drop board studio is room 01, the cyan sign, bow side<br>the Spiral: the gap in the rail at the bow, or E there to go up to its start<br><span id="credit"></span></div>
+<div id="keys"><kbd>W</kbd> faster &nbsp; <kbd>S</kbd> slower &nbsp; <kbd>A</kbd><kbd>D</kbd> turn<br><kbd>SPACE</kbd> hop (over the rail: the drop-in) &nbsp; <kbd>E</kbd> a door &nbsp; <kbd>B</kbd> off / on the board &nbsp; <kbd>C</kbd> call the board &nbsp; <kbd>R</kbd> back to the start<br>the drop board studio is room 01, the cyan sign, bow side · every door opens: E parks your board in the rack and takes you in<br>the Spiral: the gap in the rail at the bow, or E there to go up to its start<br><span id="credit"></span></div>
 <script type="module">
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -67,6 +71,7 @@ const angOf = (x, z) => (Math.atan2(x, -z) / D2R + 360) % 360;
    fall 8 m to the lap below, the board's vortex brake catches you and you run on. Gold gates on the slow lane, cyan boost
    pads on the fast. A clock from the start gate to the drop deck floor; best times kept for the slow, fast and mixed
    routes. θ is degrees run from the start (0 … 1080); round-space radii (the drum is stretched fore and aft by ST). */
+let NAMES_ALL = [];
 const SP = { a0: 315, top: 24, per: 8, laps: 3, end: 1080, ri: 10, rm: 13, ro: 16, sl: 24, s0: 10.35, s1: 12.75,
   slots: [40, 220, 490, 670, 760, 940].map((th, i) => ({ th, i })), pads: [12, 160, 455, 590, 820, 1000], gates: [] };
 for (let th = 25; th < 1070; th += 45) SP.gates.push({ th, got: false });
@@ -106,7 +111,7 @@ const ST = 1.5, HULLG = new THREE.Group(); HULLG.scale.z = ST; scene.add(HULLG);
   wtex.wrapS = THREE.RepeatWrapping; wtex.repeat.set(12, 1);
   const wall = new THREE.Mesh(new THREE.CylinderGeometry(DR.wall, DR.wall, DR.d3 - DR.d2, 96, 1, true), new THREE.MeshStandardMaterial({ map: wtex, metalness: .5, roughness: .5, side: THREE.BackSide, emissive: 0xffffff, emissiveMap: wtex, emissiveIntensity: .12 }));
   wall.position.y = (DR.d2 + DR.d3) / 2; wall.rotation.y = -Math.PI / 2; HULLG.add(wall);
-  const NAMES = ['DROP BOARD STUDIO', 'AMENTI INTERFACE', 'ASK AMENTI', 'THE MAP ROOM · ATTICA', 'LIBRARY OF LEGENDS', 'AMENTI STUDIOS', 'THE COURT', 'TREASURE CHESS', 'MOON RACER', 'GANNLAB', 'HARBOR · BROADCAST', 'ARCHIVES'];
+  const NAMES = NAMES_ALL = ['DROP BOARD STUDIO', 'AMENTI INTERFACE', 'ASK AMENTI', 'THE MAP ROOM · ATTICA', 'LIBRARY OF LEGENDS', 'AMENTI STUDIOS', 'THE COURT', 'TREASURE CHESS', 'MOON RACER', 'GANNLAB', 'HARBOR · BROADCAST', 'ARCHIVES'];
   NAMES.forEach((n, i) => { const t = canvasTex(512, 96, (x, w, h) => { x.fillStyle = i ? '#10151b' : '#0d2a33'; x.fillRect(0, 0, w, h); x.strokeStyle = i ? '#d4af50' : '#7fe6ff'; x.lineWidth = 4; x.strokeRect(3, 3, w - 6, h - 6); x.fillStyle = i ? '#e8dcc0' : '#bff3ff'; x.font = 'bold 30px Menlo, monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n, w / 2, h / 2 + 2); });
     const s = new THREE.Mesh(new THREE.PlaneGeometry(3.6, .68), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); const a = 15 + 30 * i; s.position.copy(P(DR.wall - .12, a, DR.d2 + 4.9)); s.position.z *= ST; s.lookAt(s.position.x * .2, DR.d2 + 4.9, s.position.z * (1 - .8 * ST * ST) ); scene.add(s); });
   const ceil = new THREE.Mesh(new THREE.RingGeometry(DR.well, DR.wall, 96, 1), M.dark); ceil.rotation.x = Math.PI / 2; ceil.position.y = DR.d3; HULLG.add(ceil);
@@ -1062,7 +1067,22 @@ const FIGURE_POSE = {
   sit(t = 0) { const b = Math.sin(t * 1.4) * .004; return { hips: [0, .54 + b, 0], bend: .12, twist: 0, head: { yaw: Math.sin(t * .35) * .25, pitch: .02 },
       feet: [{ p: [.14, FIG.ankle, .44], yaw: .12 }, { p: [-.14, FIG.ankle, .44], yaw: -.12 }], knees: [[.1, 1, .6], [-.1, 1, .6]],
       hands: [{ p: [.16, .64, .34], roll: .2 }, { p: [-.16, .64, .34], roll: -.2 }], elbows: [[.8, -.2, -.5], [-.8, -.2, -.5]] }; },
+  /* under a canopy: legs together and toes down, a toggle in each hand above the shoulders */
+  hang(t = 0) { const hy = FIG.hip + .012, sy = hy + FIG.spine + FIG.chest + FIG.shY, s = Math.sin(t * 1.7) * .03;
+    return { hips: [0, hy, 0], bend: .05, twist: 0, head: { yaw: Math.sin(t * .5) * .2, pitch: -.15 }, feet: [{ p: [.09, FIG.ankle + .02, .06], yaw: .05, pitch: .5 }, { p: [-.09, FIG.ankle + .05, .02], yaw: -.05, pitch: .5 }], knees: [[.05, 0, 1], [-.05, 0, 1]],
+      hands: [{ p: [.3, sy + .42 + s, .05], roll: .3 }, { p: [-.3, sy + .42 - s, .05], roll: -.3 }], elbows: [[1, .2, 0], [-1, .2, 0]] }; },
+  /* free fall, belly to the earth (lay the figure's group forward, x by a right angle): arms out and bent, legs apart and bent */
+  skydive(t = 0) { const hy = FIG.hip, sy = hy + FIG.spine + FIG.chest + FIG.shY, w = Math.sin(t * 9) * .02;
+    return { hips: [0, hy, 0], bend: -.15, twist: 0, head: { yaw: 0, pitch: -.6 }, feet: [{ p: [.3, FIG.ankle + .25, -.32], yaw: .3, pitch: .9 }, { p: [-.3, FIG.ankle + .25, -.32], yaw: -.3, pitch: .9 }], knees: [[.4, 0, -1], [-.4, 0, -1]],
+      hands: [{ p: [.62, sy + .2 + w, -.12], roll: .9 }, { p: [-.62, sy + .2 - w, -.12], roll: -.9 }], elbows: [[.2, -.4, -1], [-.2, -.4, -1]] }; },
 };
+/* the safety chute: a ram-air canopy of seven cells in gold and ivory, its lines down to the harness. Hang it over the
+   figure's group (y 6.6 for a man) and scale it from nothing as it opens. */
+function buildChute() { const g = new THREE.Group(), cells = 7, gold = new THREE.MeshStandardMaterial({ color: 0xd4af50, roughness: .6, side: THREE.DoubleSide }), ivory = new THREE.MeshStandardMaterial({ color: 0xe8e0cc, roughness: .7, side: THREE.DoubleSide }), pts = [];
+  for (let i = 0; i < cells; i++) { const a = (i - (cells - 1) / 2) * .17, c = new THREE.Mesh(new THREE.BoxGeometry(1.02, .42, 2.3), i % 2 ? ivory : gold); c.position.set(Math.sin(a) * 4.2, Math.cos(a) * 4.2 - 4.2, 0); c.rotation.z = -a; g.add(c);
+    for (const z of [-.9, .2, 1.0]) pts.push(c.position.x, c.position.y - .21, z, Math.sign(c.position.x) * .18, -5.15, .05); }
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); g.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x9aa3ad, transparent: true, opacity: .7 })));
+  g.position.y = 6.6; g.visible = false; g.scale.setScalar(.01); return g; }
 
 /* the rider is ours (src/js/figure.js): a man by default, a woman with ?rider=f (remembered) */
 const RIDER = (() => { const q = /[?&]rider=([mf])/.exec(location.search); let r = q ? q[1] : null; try { if (r) localStorage.setItem('moonracer.rider', r); else r = localStorage.getItem('moonracer.rider'); } catch (e) {} return { sex: r === 'f' ? 'f' : 'm' }; })();
@@ -1301,7 +1321,7 @@ const _pd = new THREE.Vector3();
 function posePerson(Pn, t) { const Fg = Pn.F; figurePose(Fg, Pn.mode === 'work' ? FIGURE_POSE.work(t, Pn.ph, .5 / Fg.size, 1.29 / Fg.size) : Pn.mode === 'sit' ? FIGURE_POSE.sit(t + Pn.ph) : FIGURE_POSE.stand(0)); }
 function stepDoors(dt) { const near = S.room ? (S.z > 7.5 + STU.DZ - 5.5 && Math.abs(S.x) < 4.5) : Math.hypot(S.x - DOOR.x, S.z - DOOR.z) < 5.2 && S.y > DR.d2 - 1;
   for (const D_ of [STU.doorIn, STU.doorOut]) { const want = near && (D_ === STU.doorIn) === !!S.room ? 1 : 0; D_.k = lerp(D_.k, want, Math.min(1, dt * 3.5)); for (const l of D_.leaves) l.L.position.x = l.x0 + l.sx * D_.k * (D_.W / 2 - .12); } }
-function stepStudio(dt) { stepDoors(dt); if (S.room) { for (const Pn of STU.people) if (Pn.mode !== 'stand') posePerson(Pn, T); for (const q of STU.gim) { q.a.rotation.x = Math.sin(T * .9 + q.ph) * .7; q.b.rotation.y = Math.sin(T * 1.3 + q.ph) * .9; } for (const q of STU.gyro) { q.w.rotation.y += dt * 30; q.cage.rotation.z = Math.sin(T * .6 + q.ph) * .25; q.cage.rotation.x = Math.cos(T * .5 + q.ph) * .2; } }
+function stepStudio(dt) { stepDoors(dt); if (S.room === 'studio') { for (const Pn of STU.people) if (Pn.mode !== 'stand') posePerson(Pn, T); for (const q of STU.gim) { q.a.rotation.x = Math.sin(T * .9 + q.ph) * .7; q.b.rotation.y = Math.sin(T * 1.3 + q.ph) * .9; } for (const q of STU.gyro) { q.w.rotation.y += dt * 30; q.cage.rotation.z = Math.sin(T * .6 + q.ph) * .25; q.cage.rotation.x = Math.cos(T * .5 + q.ph) * .2; } }
   const a = Math.sin(T * .7) * .35; STU.g1.rotation.x = a; STU.g2.rotation.z = Math.sin(T * .9 + 1) * .25; STU.rotor.rotation.y += dt * 26;
   for (const q of STU.puffs) { const s = (q.s + T * .9) % 1, ang = s * 10 - T * 9 + q.strand * Math.PI, r = .1 + .32 * Math.pow(s, .7); q.sp.position.set(Math.cos(ang) * r, .1 + s * 2.2, Math.sin(ang) * r); const sz = .2 + s * .5; q.sp.scale.set(sz, sz, 1); q.sp.material.opacity = Math.sin(Math.min(1, s * 6) * 1.57) * Math.pow(1 - s, 1.3) * .32; } }
 
@@ -1318,23 +1338,170 @@ function under(x, z, y) {
 }
 const railOpen = (x, z) => { const a = angOf(x, z); return a < 11.5 || a > 348.5; };   /* the one gap in the ring deck's rail: the Spiral's junction at the bow */
 const S = { x: 0, z: 18.5 * ST, y: DR.d2 + HOVER, yaw: Math.PI / 2, v: 0, vy: 0, air: false, power: 0, turn: 0, keys: {}, hold: null, lapA: null, lapT: 0, lapSum: 0, best: null, zone: '', boost: 0, room: null, drop: false, run: null, pad: null };
-function reset() { setFoot(false); S.run = null; S.drop = false; Object.assign(S, { x: 0, z: 18.5 * ST, y: DR.d2 + HOVER, yaw: Math.PI / 2, v: 0, vy: 0, air: false, turn: 0, power: 0, boost: 0, room: null, lapA: null, lapSum: 0 }); CAMP.set(-6, DR.d2 + 3, 18.5 * ST); }
+function reset() { if (S.room === 'dept') leaveDept(); S.foot = false; S.chute = false; CANOPY.visible = false; BRD.mode = 'under'; setFoot(false); S.run = null; S.drop = false; Object.assign(S, { x: 0, z: 18.5 * ST, y: DR.d2 + HOVER, yaw: Math.PI / 2, v: 0, vy: 0, air: false, turn: 0, power: 0, boost: 0, room: null, lapA: null, lapSum: 0 }); CAMP.set(-6, DR.d2 + 3, 18.5 * ST); }
 const CAMP = new THREE.Vector3(-6, DR.d2 + 3, 18.5 * ST), CAML = new THREE.Vector3();
 const showBest = () => { let B_ = {}; try { B_ = JSON.parse(localStorage.getItem('moonracer.spiral') || '{}'); } catch (e) {} const t = ['FAST', 'MIXED', 'SLOW'].filter(k => B_[k]).map(k => k.toLowerCase() + ' ' + B_[k].toFixed(1)); document.getElementById('rbest').textContent = t.length ? t.join(' · ') : '—'; };
 let callT = 0; const call = t => { const e = document.getElementById('call'); e.textContent = t; e.style.opacity = 1; callT = 1.6; };
-addEventListener('keydown', e => { S.keys[e.code] = true; if (e.code === 'KeyR') reset(); if (e.code === 'KeyE') useDoor(); if (e.code === 'KeyL' && S.room) location.href = 'board-lab.html'; if (e.code === 'Space') e.preventDefault(); });
+addEventListener('keydown', e => { if (e.code === 'Escape') { closeLive(); return; } if (over.classList.contains('on')) return; S.keys[e.code] = true; if (e.code === 'KeyR') reset(); if (e.code === 'KeyE') useDoor(); if (e.code === 'KeyB') boardKey(); if (e.code === 'KeyC') fetchKey(); if (e.code === 'KeyL' && S.room === 'studio') location.href = 'board-lab.html'; if (e.code === 'Space') e.preventDefault(); });
 addEventListener('keyup', e => { S.keys[e.code] = false; });
 let T = 0;
 const DOOR = (() => { const p = P(DR.wall - 1.2, STU.door); return { x: p.x, z: p.z * ST }; })();
 const nearDoor = () => !S.room && !S.air && S.y > DR.d2 - 1 && Math.hypot(S.x - DOOR.x, S.z - DOOR.z) < 3.2;
+/* ==== THE DEPARTMENT ROOMS (1 Dec 2026). The eleven rooms of the engineering bay, behind their doors on the ring
+   deck's gallery (plans/drum-atrium). Each is built from its entry in departments.json the first time you walk in, and
+   only one is kept at a time (the iMac): wall monitors showing the department's pages (bay/*.jpg; E opens the live page
+   over the drum), a dais with the Amenti pyramid turning over it, six consoles in a ring, each with one of the ship's
+   crew at work, and pointed windows in the outer wall.
+   BOARDS ARE PARKED before you go in: every door has a board rack on the wall beside it, and E at the door stands your
+   board in the rack's empty slot; you take it back when you come out. (The drop board studio is the one exception:
+   there your board follows you at heel, a foot off the deck.) */
+const DEPT = { y: 600, RW: 18, RD: 14, RH: 4.8, list: [], room: null, i: 0, parked: null, mon: null, loaded: false };
+const PAGES_BASE = 'https://ianingram.github.io/moon-racer/';
+fetch('departments.json').then(r => r.ok ? r.json() : fetch(PAGES_BASE + 'departments.json').then(q => q.json())).catch(() => fetch(PAGES_BASE + 'departments.json').then(q => q.json()))
+  .then(j => { DEPT.list = j.departments || []; DEPT.loaded = true; }).catch(e => console.log('[moon-racer] departments.json: ' + e.message));
+const TEXL = new THREE.TextureLoader(); TEXL.setCrossOrigin('anonymous');
+const loadImg = (file, done) => TEXL.load(file, t => { t.colorSpace = THREE.SRGBColorSpace; done(t); }, undefined, () => TEXL.load(PAGES_BASE + file, t => { t.colorSpace = THREE.SRGBColorSpace; done(t); }));
+/* the doors on the gallery: room i (1 … 11) at 15 + 30 i degrees; the board racks beside every door (studio's too) */
+const doorAt = i => { const a = 15 + 30 * i, p = P(DR.wall - 1.2, a); return { a, x: p.x, z: p.z * ST }; };
+const wallFrame = (r, a, y) => { const p = P(r, a, y); p.z *= ST; const n = new THREE.Vector3(-p.x, 0, -p.z / (ST * ST)).normalize(); return { p, n, ry: Math.atan2(n.x, n.z) }; };
+const RACK = { slots: [] };
+{ const goldM = new THREE.MeshStandardMaterial({ color: 0xd4af50, metalness: .9, roughness: .3 }), frameG = [], deckG = [], edgeG = [];
+  const stadium = () => { const s = new THREE.Shape(), L = VB.L / 2 - VB.W / 2, w = VB.W / 2; s.moveTo(-w, -L); s.lineTo(-w, L); s.absarc(0, L, w, Math.PI, 0, true); s.lineTo(w, -L); s.absarc(0, -L, w, 0, -Math.PI, true); return new THREE.ExtrudeGeometry(s, { depth: .035, bevelEnabled: false, curveSegments: 8 }); };
+  const crew = [0x34414f, 0xc9b08a, 0x9fb89a, 0xa8b0c8, 0x8fa3b8];
+  for (let i = 0; i < 12; i++) { const a = 15 + 30 * i + 5.2, F_ = wallFrame(DR.wall - .2, a, DR.d2), g = new THREE.Group(); g.position.copy(F_.p); g.rotation.y = F_.ry; scene.add(g);
+    /* a gold frame: two uprights, a top bar, a floor tray with three cradles; a plate over it */
+    for (const x of [-1.15, 1.15]) { const u = new THREE.Mesh(new THREE.BoxGeometry(.07, 2.3, .07), goldM); u.position.set(x, 1.15, .1); g.add(u); }
+    for (const y of [.12, 1.55, 2.26]) { const b = new THREE.Mesh(new THREE.BoxGeometry(2.37, .06, .07), goldM); b.position.set(0, y, .14); g.add(b); }
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.9, .3), new THREE.MeshBasicMaterial({ toneMapped: false, map: canvasTex(384, 60, (x, w, h) => { x.fillStyle = '#0e1318'; x.fillRect(0, 0, w, h); x.strokeStyle = '#d4af50'; x.lineWidth = 3; x.strokeRect(2, 2, w - 4, h - 4); x.fillStyle = '#e8dcc0'; x.font = 'bold 26px Menlo, monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('PARK BOARDS HERE', w / 2, h / 2 + 1); }) }));
+    plate.position.set(0, 2.55, .12); g.add(plate);
+    const xs = [-.72, 0, .72];
+    xs.forEach((x, k) => { const c = new THREE.Mesh(new THREE.BoxGeometry(.5, .05, .16), goldM); c.position.set(x, .2, .2); g.add(c);
+      if (k === 0) { /* your slot: lit until your board is in it */ const led = new THREE.Mesh(new THREE.BoxGeometry(.46, .03, .03), glowMat(0x7fe6ff, 1.8)); led.position.set(x, .25, .3); g.add(led);
+        const w_ = new THREE.Vector3(x, .25, .22).applyEuler(g.rotation).add(g.position); RACK.slots.push({ g, led, at: w_, ry: F_.ry }); }
+      else if ((i + k) % 3) { /* a crew member's board standing in it */ const bd = new THREE.Mesh(stadium(), new THREE.MeshStandardMaterial({ color: crew[(i + k) % crew.length], metalness: .3, roughness: .5 }));
+        bd.position.set(x, .25 + VB.L / 2, .14); g.add(bd);
+        const ln = new THREE.Mesh(new THREE.BoxGeometry(.03, VB.L * .7, .01), glowMat(0x7fe6ff, 1.2)); ln.position.set(x, .25 + VB.L / 2, .2 + .04); g.add(ln); } });
+  }
+}
+/* parking: your board stood upright in the empty slot, its deck to the gallery; taken back on the way out */
+function parkBoard(i) { const s = RACK.slots[i]; DEPT.parked = i; BRD.mode = 'parked'; B.g.position.copy(s.at).add(new THREE.Vector3(0, VB.L / 2 - .02, 0)); B.g.rotation.set(-Math.PI / 2, s.ry + Math.PI, 0, 'YXZ');
+  s.led.material.color.setRGB(1, .72, .29).multiplyScalar(1.6);
+  for (const C of B.cores) { for (const q of C.puffs) q.sp.material.opacity = 0; C.glow.material.opacity = .04; C.lamp.intensity = 0; } for (const m of B.flow) m.material.opacity = .05; }
+function unparkBoard() { if (DEPT.parked == null) return; RACK.slots[DEPT.parked].led.material.color.setRGB(.5, .9, 1).multiplyScalar(1.8); DEPT.parked = null; }
+const nearDept = () => { if (S.room || S.air || S.y < DR.d2 - 1 || S.y > DR.d3 - 1) return 0; for (let i = 1; i < 12; i++) { const d = doorAt(i); if (Math.hypot(S.x - d.x, S.z - d.z) < 3.2) return i; } return 0; };
+
+/* the live page over the drum */
+const over = document.getElementById('over'), overFrame = document.getElementById('overFrame');
+function openLive(title, url) { overFrame.src = url; document.getElementById('overTitle').textContent = title.toUpperCase(); document.getElementById('overNew').href = url; over.classList.add('on'); S.keys = {}; }
+function closeLive() { over.classList.remove('on'); overFrame.src = 'about:blank'; }
+document.getElementById('overX').onclick = closeLive;
+
+function disposeTree(o) { o.traverse(m => { if (m.geometry) m.geometry.dispose(); const ms = m.material ? (Array.isArray(m.material) ? m.material : [m.material]) : []; for (const x of ms) { for (const k of ['map', 'emissiveMap']) if (x[k] && x[k].userData.own) x[k].dispose(); x.dispose(); } }); }
+function buildDept(d, idx) {
+  if (DEPT.room) { scene.remove(DEPT.room.g); disposeTree(DEPT.room.g); DEPT.room = null; }
+  const { RW, RD, RH } = DEPT, g = new THREE.Group(); g.position.y = DEPT.y; scene.add(g);
+  const col = new THREE.Color(d.color || '#d4af50'), own = t => { t.userData.own = true; return t; };
+  /* the shell: a dark floor with two rings in the department's colour; steel walls with a lit band; light strips overhead */
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(RW, RD), new THREE.MeshStandardMaterial({ color: 0x0d1117, roughness: .35, metalness: .5 })); fl.rotation.x = -Math.PI / 2; g.add(fl);
+  for (const rr of [3.0, 5.7]) { const ring = new THREE.Mesh(new THREE.RingGeometry(rr - .03, rr + .03, 96), glowMat(col, .9)); ring.rotation.x = -Math.PI / 2; ring.position.y = .005; g.add(ring); }
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(RW, RD), M.dark); ceil.rotation.x = Math.PI / 2; ceil.position.y = RH; g.add(ceil);
+  for (let x = -RW / 2 + 3; x < RW / 2; x += 3) { const s = new THREE.Mesh(new THREE.BoxGeometry(.06, .03, RD - 1), glowMat(0xffe7c0, 1)); s.position.set(x, RH - .02, 0); g.add(s); }
+  const wt = own(canvasTex(512, 256, (x, w, h) => { x.fillStyle = '#56606e'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(0,0,0,.25)'; x.lineWidth = 2; for (let i = 0; i <= w; i += 128) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, h); x.stroke(); } x.beginPath(); x.moveTo(0, h * .55); x.lineTo(w, h * .55); x.stroke(); }));
+  wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.repeat.set(4, 1);
+  const wallM = new THREE.MeshStandardMaterial({ map: wt, metalness: .45, roughness: .55 });
+  /* the outer wall (−z) with three pointed windows onto the sky */
+  const sky = own(canvasTex(128, 256, (x, w, h) => { const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#5f8fc8'); gr.addColorStop(.55, '#a9c7e6'); gr.addColorStop(.78, '#f1e2c4'); gr.addColorStop(1, '#c9b48e'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
+    x.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 9; i++) { x.beginPath(); x.ellipse(Math.random() * w, h * (.45 + Math.random() * .25), 20 + Math.random() * 30, 5 + Math.random() * 5, 0, 0, 7); x.fill(); } }));
+  const lancet = (w, h) => { const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(-w / 2, h - w * .8); s.quadraticCurveTo(-w / 2, h - w * .15, 0, h); s.quadraticCurveTo(w / 2, h - w * .15, w / 2, h - w * .8); s.lineTo(w / 2, 0); s.lineTo(-w / 2, 0); return s; };
+  { const outer = new THREE.Shape(); outer.moveTo(-RW / 2, 0); outer.lineTo(RW / 2, 0); outer.lineTo(RW / 2, RH); outer.lineTo(-RW / 2, RH); outer.lineTo(-RW / 2, 0);
+    const WX = [-6, 0, 6]; for (const x of WX) { const h = lancet(1.7, 3.3); h.getPoints(16).forEach(() => {}); const hole = new THREE.Path(h.getPoints(20).map(p => new THREE.Vector2(p.x + x, p.y + .9))); outer.holes.push(hole); }
+    const wg = new THREE.ShapeGeometry(outer, 20); { const uv = wg.attributes.uv, p = wg.attributes.position; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / RW * 4, p.getY(i) / RH); }
+    const back = new THREE.Mesh(wg, wallM); back.position.z = -RD / 2; g.add(back);
+    for (const x of WX) { const pane = new THREE.Mesh(new THREE.ShapeGeometry(lancet(1.7, 3.3), 16), new THREE.MeshBasicMaterial({ map: sky, toneMapped: false, color: 0xdde6f0 })); pane.position.set(x, .9, -RD / 2 - .25); g.add(pane);
+      const fr = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lancet(1.7, 3.3).getPoints(24).map(p => new THREE.Vector3(p.x, p.y, 0))), 48, .05, 5), M.gold); fr.position.set(x, .9, -RD / 2 + .02); g.add(fr);
+      const shaft = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 5.5), new THREE.MeshBasicMaterial({ color: 0xfff0d8, transparent: true, opacity: .07, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+      shaft.position.set(x, 1.4, -RD / 2 + 2.4); shaft.rotation.x = -1.05; g.add(shaft); } }
+  for (const [w, x, z, ry] of [[RW, 0, RD / 2, Math.PI], [RD, -RW / 2, 0, Math.PI / 2], [RD, RW / 2, 0, -Math.PI / 2]]) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, RH), wallM); m.position.set(x, RH / 2, z); m.rotation.y = ry; g.add(m);
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(w, .05, .03), glowMat(col, 1.2)); trim.position.set(x + Math.sin(ry) * .02, .9, z + Math.cos(ry) * .02); trim.rotation.y = ry; g.add(trim); }
+  g.add(new THREE.HemisphereLight(0xdfe8ff, 0x10141a, .9));
+  for (const [x, z] of [[-5, -2], [5, -2], [0, 4]]) { const l = new THREE.PointLight(0xffe2b8, 14, 14, 1.5); l.position.set(x, RH - .5, z); g.add(l); }
+  /* the door back to the gallery, in the middle of the near wall */
+  { const glow = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 2.7), glowMat(0xcfe8ff, .7)); glow.position.set(0, 1.35, RD / 2 - .03); glow.rotation.y = Math.PI; g.add(glow);
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(3.2, .5), new THREE.MeshBasicMaterial({ toneMapped: false, map: own(canvasTex(512, 80, (x, w, h) => { x.fillStyle = '#0e1318'; x.fillRect(0, 0, w, h); x.strokeStyle = '#7fe6ff'; x.lineWidth = 3; x.strokeRect(2, 2, w - 4, h - 4); x.fillStyle = '#bff3ff'; x.font = 'bold 28px Menlo, monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('↩  THE GALLERY · YOUR BOARD', w / 2, h / 2 + 1); })) }));
+    sg.position.set(0, 3.0, RD / 2 - .04); sg.rotation.y = Math.PI; g.add(sg); }
+  /* the name over the outer wall */
+  { const sg = new THREE.Mesh(new THREE.PlaneGeometry(7, .7), new THREE.MeshBasicMaterial({ toneMapped: false, map: own(canvasTex(1024, 104, (x, w, h) => { x.fillStyle = '#0e1318'; x.fillRect(0, 0, w, h); x.strokeStyle = d.color || '#d4af50'; x.lineWidth = 4; x.strokeRect(3, 3, w - 6, h - 6); x.fillStyle = '#efe6cf'; x.font = 'bold 40px Menlo, monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(d.name + '  ·  ' + d.room.title, w / 2, h / 2 + 2); })) }));
+    sg.position.set(0, RH - .55, -RD / 2 + .04); g.add(sg); }
+  /* the monitors: two on the outer wall between the windows, four down each side, two either side of the door */
+  const slots = [...[-3, 3].map(x => ({ p: new THREE.Vector3(x, 2.4, -RD / 2 + .06), ry: 0 })), ...[-4.6, -1.55, 1.55, 4.6].map(z => ({ p: new THREE.Vector3(-RW / 2 + .06, 2.4, z), ry: Math.PI / 2 })),
+    ...[-4.6, -1.55, 1.55, 4.6].map(z => ({ p: new THREE.Vector3(RW / 2 - .06, 2.4, z), ry: -Math.PI / 2 })), ...[-5.2, 5.2].map(x => ({ p: new THREE.Vector3(x, 2.4, RD / 2 - .06), ry: Math.PI }))];
+  const SW = 2.6, SH = SW * .625, MON = [];
+  d.room.monitors.forEach((m, i) => { const s = slots[i]; if (!s) return; const mg = new THREE.Group(); mg.position.copy(s.p); mg.rotation.y = s.ry; g.add(mg);
+    const bez = new THREE.Mesh(new THREE.BoxGeometry(SW + .14, SH + .14, .06), M.dark); bez.position.z = -.02; mg.add(bez);
+    const edge = new THREE.Mesh(new THREE.BoxGeometry(SW + .2, .025, .07), glowMat(col, 1.3)); edge.position.y = -SH / 2 - .1; mg.add(edge);
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH), new THREE.MeshBasicMaterial({ color: 0x1a2430, toneMapped: false })); scr.position.z = .015; mg.add(scr);
+    const cap = new THREE.Mesh(new THREE.PlaneGeometry(SW, .26), new THREE.MeshBasicMaterial({ toneMapped: false, map: own(canvasTex(512, 52, (x, w, h) => { x.fillStyle = '#0e1318'; x.fillRect(0, 0, w, h); x.fillStyle = d.color || '#d4af50'; x.font = 'bold 22px Menlo, monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(i + 1).padStart(2, '0') + '  ' + m.title, w / 2, h / 2 + 1); })) }));
+    cap.position.set(0, -SH / 2 - .3, .02); mg.add(cap);
+    const M_ = { m, i, mg, scr, front: new THREE.Vector3(Math.sin(s.ry), 0, Math.cos(s.ry)).multiplyScalar(1.9).add(s.p) };
+    loadImg(m.img, t => { own(t); scr.material.map = t; scr.material.color.setScalar(.95); scr.material.needsUpdate = true; for (const c of CON) if (c.mi === i) { c.scr.material.map = t; c.scr.material.color.setScalar(.85); c.scr.material.needsUpdate = true; } });
+    MON.push(M_); });
+  /* the dais and the pyramid turning over it */
+  const dais = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.8, .25, 48), new THREE.MeshStandardMaterial({ color: 0x1a2028, metalness: .6, roughness: .35 })); dais.position.y = .125; g.add(dais);
+  const daisRim = new THREE.Mesh(new THREE.TorusGeometry(1.6, .03, 6, 64), glowMat(col, 1.4)); daisRim.rotation.x = Math.PI / 2; daisRim.position.y = .25; g.add(daisRim);
+  const pyr = new THREE.Group(); pyr.position.y = 1.55; g.add(pyr);
+  const pyGeo = new THREE.ConeGeometry(.95, 1.1, 4, 1); pyGeo.rotateY(Math.PI / 4);
+  pyr.add(new THREE.Mesh(pyGeo, new THREE.MeshStandardMaterial({ color: 0x0a0a0c, metalness: .7, roughness: .2, transparent: true, opacity: .85 })));
+  pyr.add(new THREE.LineSegments(new THREE.EdgesGeometry(pyGeo), new THREE.LineBasicMaterial({ color: col.clone().multiplyScalar(2), toneMapped: false })));
+  { const cp = new THREE.Mesh(new THREE.ConeGeometry(.24, .28, 4, 1).rotateY(Math.PI / 4), glowMat(0xffd070, 1.8)); cp.position.y = .42; pyr.add(cp); }
+  /* six consoles in a ring, facing out, each with one of the crew at work on it */
+  const CON = [], crew = [], N = 6, deskM = new THREE.MeshStandardMaterial({ color: 0x232b35, metalness: .6, roughness: .4 });
+  for (let k = 0; k < N; k++) { const a = (k + .5) / N * Math.PI * 2, cg = new THREE.Group(); cg.position.set(Math.sin(a) * 4.2, 0, Math.cos(a) * 4.2); cg.rotation.y = a; g.add(cg);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(1.5, .95, .55), deskM); base.position.y = .475; cg.add(base);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.6, .05, .7), deskM); top.position.set(0, .97, .05); top.rotation.x = .18; cg.add(top);
+    const edge = new THREE.Mesh(new THREE.BoxGeometry(1.6, .02, .03), glowMat(col, 1.4)); edge.position.set(0, 1.0, .4); cg.add(edge);
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(1.3, .8), new THREE.MeshBasicMaterial({ color: 0x1a2430, toneMapped: false })); scr.position.set(0, 1.55, -.18); scr.rotation.x = -.12; cg.add(scr);
+    const bz = new THREE.Mesh(new THREE.BoxGeometry(1.38, .88, .04), M.dark); bz.position.set(0, 1.55, -.2); bz.rotation.x = -.12; cg.add(bz);
+    const mi = (k * 2) % Math.max(1, d.room.monitors.length); CON.push({ scr, mi });
+    const look = STU.CREW[(idx * 2 + k) % STU.CREW.length], F_ = buildFigure(look); figureHelmet(F_, 'off');
+    F_.g.position.set(Math.sin(a) * 4.72, 0, Math.cos(a) * 4.72); F_.g.rotation.y = a + Math.PI; g.add(F_.g); crew.push({ F: F_, ph: k * 1.7 + idx }); }
+  DEPT.room = { d, g, MON, pyr, crew, idx }; console.log('[moon-racer] built ' + d.name + ': ' + MON.length + ' monitors, ' + N + ' consoles');
+}
+function enterDept(i) { const d = DEPT.list[i - 1]; if (!d || !d.room) { call('THE ' + (NAMES_ALL[i] || 'ROOM') + ' · NOT OPEN YET'); return; }
+  DEPT.foot = !!S.foot; if (!S.foot || BRD.mode === 'heel') parkBoard(i); else DEPT.parked = null; if (!DEPT.room || DEPT.room.d !== d) buildDept(d, i);
+  DEPT.i = i; S.room = 'dept'; S.x = 0; S.z = DEPT.RD / 2 - 1.6; S.y = DEPT.y + HOVER; S.yaw = 0; S.v = 0; setFoot(true); CAMP.set(0, DEPT.y + 2.4, DEPT.RD / 2 - .4);
+  call(d.name + ' · ' + d.room.title); }
+function leaveDept() { const D = doorAt(DEPT.i), had = DEPT.parked != null; unparkBoard(); S.room = null; S.x = D.x; S.z = D.z; S.chute = false;
+  if (had && !DEPT.foot) { S.foot = false; BRD.mode = 'under'; setFoot(false); S.y = DR.d2 + HOVER; } else { S.foot = true; S.y = DR.d2; if (had) { const s_ = RACK.slots[DEPT.i]; BRD.mode = 'heel'; BRD.x = s_.at.x; BRD.y = DR.d2 + .305; BRD.z = s_.at.z; } } S.yaw = Math.atan2(D.x, D.z / (ST * ST)); S.v = 0; CAMP.set(D.x * 1.05, DR.d2 + 3, D.z * 1.05); S.lapA = null; DEPT.mon = null; }
+function stepDept(dt) { const K = S.keys, H = S.hold || {}, R_ = DEPT.room, { RW, RD } = DEPT;
+  const acc = H.acc != null ? H.acc : (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0), trn = H.turn != null ? H.turn : (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0);
+  S.turn = lerp(S.turn, trn, Math.min(1, dt * 6)); S.yaw -= S.turn * dt * 2.1; const vm = K.ShiftLeft || K.ShiftRight ? 3.6 : 1.9;
+  S.v = acc > 0 ? Math.min(S.v + 5 * dt, vm) : acc < 0 ? Math.max(S.v - 7 * dt, -.9) : S.v * (1 - Math.min(1, dt * 6));
+  const fxd = -Math.sin(S.yaw), fzd = -Math.cos(S.yaw); let nx = clamp(S.x + fxd * S.v * dt, -RW / 2 + .6, RW / 2 - .6), nz = clamp(S.z + fzd * S.v * dt, -RD / 2 + .6, RD / 2 - .6);
+  const d = Math.hypot(nx, nz), put = r => { nx = nx / d * r; nz = nz / d * r; };
+  if (d < 2.25) put(2.25); else if (d > 3.55 && d < 5.35) { const a = ((Math.atan2(nx, nz) / (Math.PI * 2 / 6)) % 1 + 1) % 1; if (a > .2 && a < .8) put(d < 4.45 ? 3.55 : 5.35); }   /* the dais; the consoles, with a way through between each */
+  S.x = nx; S.z = nz; S.y = DEPT.y + HOVER; poseWalk(dt, S.v, S.turn);
+  R_.pyr.rotation.y += dt * .5; R_.pyr.position.y = 1.55 + Math.sin(T * 1.2) * .05;
+  for (const c of R_.crew) figurePose(c.F, FIGURE_POSE.work(T, c.ph, .36 / c.F.size, 1.06 / c.F.size));
+  CAML.set(clamp(S.x - fxd * 3.1, -RW / 2 + .8, RW / 2 - .8), DEPT.y + 2.3, clamp(S.z - fzd * 3.7, -RD / 2 + .8, RD / 2 - .8)); CAMP.lerp(CAML, Math.min(1, dt * 4)); camera.position.copy(CAMP); camera.lookAt(S.x + fxd * 1.5, DEPT.y + 1.4, S.z + fzd * 1.5);
+  DEPT.mon = null; let best = 1.6; for (const M_ of R_.MON) { const q = Math.hypot(S.x - M_.front.x, S.z - M_.front.z); if (q < best) { best = q; DEPT.mon = M_; } }
+  const atDoor = S.z > RD / 2 - 1.5 && Math.abs(S.x) < 1.8;
+  const z = atDoor ? 'E · BACK TO THE GALLERY (AND YOUR BOARD)' : DEPT.mon ? 'E · OPEN ' + DEPT.mon.m.title : R_.d.name + ' · ON FOOT'; if (z !== S.zone) { S.zone = z; document.getElementById('zone').textContent = z; }
+  document.getElementById('sp').textContent = Math.round(Math.abs(S.v) * 3.6) + ' km/h'; document.getElementById('dk').textContent = '2 · ' + R_.d.name.toLowerCase();
+  if (callT > 0) { callT -= dt; if (callT <= 0) document.getElementById('call').style.opacity = 0; } }
+function useDept() { const R_ = DEPT.room, { RD } = DEPT; if (S.z > RD / 2 - 1.5 && Math.abs(S.x) < 1.8) { leaveDept(); return; } if (DEPT.mon) openLive(R_.d.name + ' · ' + DEPT.mon.m.title, DEPT.mon.m.url); }
+
 const JUNC = { x: 0, z: -17.6 * ST };   /* the Spiral's junction on the ring deck, at the bow */
 const nearJunc = () => !S.room && !S.air && Math.abs(S.y - (DR.d2 + HOVER)) < 1 && Math.hypot(S.x - JUNC.x, S.z - JUNC.z) < 3.6;
 function toStart() { const p = P(14.5, SP.a0 + .5, SP.top + HOVER), a = (SP.a0 + .5) * D2R, tx = Math.cos(a), tz = Math.sin(a) * ST; Object.assign(S, { x: p.x, z: p.z * ST, y: p.y, v: 0, vy: 0, air: false, drop: false, run: null, yaw: Math.atan2(-tx, -tz), lapA: null });
   CAMP.set(S.x - tx * 4, S.y + 2.3, S.z - tz * 4); call('THE SPIRAL · W TO GO'); }
 function useDoor() {
+  if (over.classList.contains('on')) return;
+  if (S.room === 'dept') { useDept(); return; }
   if (nearJunc()) { toStart(); return; }
-  if (!S.room && nearDoor()) { S.room = 'studio'; S.x = 0; S.z = 5.4 + STU.DZ; S.y = STU.y + HOVER; S.yaw = 0; S.v = 0; CAMP.set(0, STU.y + 3, 7.2 + STU.DZ); call('THE DROP BOARD STUDIO'); }
-  else if (S.room && S.z > 4.6 + STU.DZ && Math.abs(S.x) < 2.6) { S.room = null; setFoot(false); S.x = DOOR.x; S.z = DOOR.z; S.y = DR.d2 + HOVER; S.yaw = Math.atan2(DOOR.x, DOOR.z / (ST * ST)); S.v = 0; CAMP.set(DOOR.x * 1.05, DR.d2 + 3, DOOR.z * 1.05); S.lapA = null; }
+  { const i = nearDept(); if (i) { enterDept(i); return; } }
+  if (!S.room && nearDoor()) { STU.entryFoot = !!S.foot; STU.noHeel = !!S.foot && BRD.mode !== 'heel'; S.room = 'studio'; FOOT.bx = 0; FOOT.bz = 6.6 + STU.DZ; S.x = 0; S.z = 5.4 + STU.DZ; S.y = STU.y + HOVER; S.yaw = 0; S.v = 0; CAMP.set(0, STU.y + 3, 7.2 + STU.DZ); call('THE DROP BOARD STUDIO'); }
+  else if (S.room && S.z > 4.6 + STU.DZ && Math.abs(S.x) < 2.6) { S.room = null; S.x = DOOR.x; S.z = DOOR.z; if (STU.entryFoot) { S.foot = true; S.y = DR.d2; if (!STU.noHeel) { BRD.mode = 'heel'; BRD.x = S.x; BRD.y = S.y + .305; BRD.z = S.z; } } else { S.foot = false; BRD.mode = 'under'; setFoot(false); S.y = DR.d2 + HOVER; } S.yaw = Math.atan2(DOOR.x, DOOR.z / (ST * ST)); S.v = 0; CAMP.set(DOOR.x * 1.05, DR.d2 + 3, DOOR.z * 1.05); S.lapA = null; }
 }
 /* ON FOOT in the shop (no surfing): she steps off at the door and walks; the board follows a pace behind her, twelve
    inches off the deck. The walk is made on her own bones: thighs swung from the hip, knees bent on the lift, arms
@@ -1346,7 +1513,40 @@ function setFoot(on) { if (FOOT.on === on) return; FOOT.on = on;
   else { B.g.add(ME.g); ME.g.position.set(0, VB.DECK_Y - .01, 0); ME.g.rotation.set(0, -Math.PI / 2, 0); figureHelmet(ME, 'on'); composer.passes[1].strength = .4; renderer.toneMappingExposure = 1.1; } }
 function poseWalk(dt, speed, turn) { const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw);
   FOOT.amp = lerp(FOOT.amp, clamp(Math.abs(speed) / 1.5, 0, 1), Math.min(1, dt * 6)); FOOT.ph += dt * (2.2 + 5.2 * FOOT.amp) * Math.sign(speed || 1);
-  WALK.position.set(S.x, STU.y, S.z); WALK.rotation.y = 0; ME.g.rotation.set(0, Math.atan2(fx, fz), 0); figurePose(ME, FOOT.amp < .02 ? FIGURE_POSE.stand(T, true) : FIGURE_POSE.walk(FOOT.ph, FOOT.amp, turn, true)); }
+  WALK.position.set(S.x, S.room === 'dept' ? DEPT.y : S.room ? STU.y : S.y, S.z); WALK.rotation.y = 0; ME.g.rotation.set(0, Math.atan2(fx, fz), 0); figurePose(ME, FOOT.amp < .02 ? FIGURE_POSE.stand(T, true) : FIGURE_POSE.walk(FOOT.ph, FOOT.amp, turn, true)); }
+/* ==== OFF THE BOARD (1 Dec 2026): the board rules.
+   B steps off the board at any time, and back on when it is beside you. On foot the board follows at heel, a pace
+   behind and a foot (0.305 m) off the deck, as it does in the studio. Step off in the air and the safety chute fires
+   at 500 ft — inside the drum you are always lower than that, so it fires at once — and you come down under the canopy,
+   steering with A and D; the board catches itself on its own vortex and waits where it lands. Get separated (a chute,
+   a drop it cannot follow, a long way ahead) and C calls it: the remote fetch flies it to you. */
+const BRD = { mode: 'under', x: 0, y: 0, z: 0, yaw: 0, vy: 0, said: 0 };   /* under: you are riding it · heel · idle · fall · fetch · parked */
+const CANOPY = buildChute();
+WALK.add(CANOPY);
+function boardIdle(dt, on) { for (const C of B.cores) { C.rotor.rotation.y -= (on ? 9 : 1.2) * dt; for (const q of C.puffs) q.sp.material.opacity = on ? q.sp.material.opacity : 0; C.glow.material.opacity = on ? .25 : .06; C.lamp.intensity = on ? .5 : .05; } for (const m of B.flow) m.material.opacity = on ? .35 : .08; }
+function dismount() { const g = under(S.x, S.z / ST, S.y), h = S.y - g;
+  BRD.x = S.x; BRD.y = S.y; BRD.z = S.z; BRD.yaw = S.yaw; BRD.vy = S.air ? S.vy : 0; S.foot = true; S.run = null; S.drop = false; setFoot(true);
+  if (S.air && h > 2.5) { S.chute = true; BRD.mode = 'fall'; S.vy = Math.min(S.vy, -1); CANOPY.visible = true; CANOPY.scale.setScalar(.05); figureHelmet(ME, 'on'); call('CHUTE'); }
+  else { S.chute = false; S.air = false; S.y = g; BRD.mode = 'heel'; BRD.y = g + .305; call('ON FOOT · THE BOARD AT HEEL'); } }
+function mount() { S.foot = false; S.chute = false; CANOPY.visible = false; BRD.mode = 'under'; setFoot(false); S.y = under(S.x, S.z / ST, S.y + .5) + HOVER; S.air = false; S.vy = 0; S.v = 0; call('ON THE BOARD'); }
+function boardKey() { if (S.room || over.classList.contains('on')) return;
+  if (!S.foot) { dismount(); return; }
+  if (S.chute) return; const d = Math.hypot(BRD.x - S.x, BRD.z - S.z); if (d < 2.6 && Math.abs(BRD.y - S.y) < 1.6) mount(); else call('THE BOARD IS ' + Math.round(d) + ' M AWAY · C CALLS IT'); }
+function fetchKey() { if (S.room || !S.foot || BRD.mode === 'parked') return; if (BRD.mode === 'heel') { call('THE BOARD IS AT YOUR HEEL'); return; } BRD.mode = 'fetch'; call('REMOTE FETCH · THE BOARD IS COMING'); }
+/* the board when you are not on it */
+function stepBoardFree(dt) { const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw);
+  if (BRD.mode === 'heel') { const tx = S.x - fx * 1.25 - fz * .55, tz = S.z - fz * 1.25 + fx * .55, gt = under(tx, tz / ST, S.y + .4), k = Math.min(1, dt * 3.2);
+    if (Math.abs(gt - S.y) > 1.5 && !S.air) { /* it cannot follow you there */ }
+    else { BRD.x = lerp(BRD.x, tx, k); BRD.z = lerp(BRD.z, tz, k); BRD.y = lerp(BRD.y, gt + .305, Math.min(1, dt * 6)); }
+    if (Math.hypot(BRD.x - S.x, BRD.z - S.z) > 7 || Math.abs(BRD.y - .305 - S.y) > 2) { BRD.mode = 'idle'; call('SEPARATED · C CALLS THE BOARD'); } }
+  else if (BRD.mode === 'fall') { const g = under(BRD.x, BRD.z / ST, BRD.y); BRD.vy -= 14 * dt; if (BRD.vy < -5 && BRD.y - g < 6) BRD.vy = lerp(BRD.vy, -2, Math.min(1, dt * 6)); BRD.y += BRD.vy * dt;   /* it catches itself */
+    if (BRD.y <= g + .305) { BRD.y = g + .305; BRD.vy = 0; BRD.mode = 'idle'; } }
+  else if (BRD.mode === 'fetch') { const tx = S.x - fx * 1.25, tz = S.z - fz * 1.25, ty = S.y + .305 + (S.chute ? 0 : 0), dx = tx - BRD.x, dy = ty - BRD.y, dz = tz - BRD.z, d = Math.hypot(dx, dy, dz), v = Math.min(9, 1.5 + d * 1.2) * dt;
+    if (d < .3 || (!S.chute && d < 1.2)) BRD.mode = S.chute ? 'fetch' : 'heel'; else { BRD.x += dx / d * Math.min(v, d); BRD.y += dy / d * Math.min(v, d) + (d > 4 ? Math.sin(T * 3) * .01 : 0); BRD.z += dz / d * Math.min(v, d); }
+    const wy = Math.atan2(-dx, -dz); BRD.yaw += Math.atan2(Math.sin(wy - BRD.yaw), Math.cos(wy - BRD.yaw)) * Math.min(1, dt * 4); }
+  if (BRD.mode === 'heel') { const wy = Math.atan2(-(S.x - BRD.x), -(S.z - BRD.z)); if (Math.hypot(S.x - BRD.x, S.z - BRD.z) > .9) BRD.yaw += Math.atan2(Math.sin(wy - BRD.yaw), Math.cos(wy - BRD.yaw)) * Math.min(1, dt * 4); }
+  if (BRD.mode !== 'parked') { B.g.position.set(BRD.x, BRD.y + Math.sin(T * 2.1) * .012, BRD.z); B.g.rotation.set(Math.sin(T * 1.3) * .015, BRD.yaw, Math.sin(T * 1.7) * .02, 'YXZ');
+    stepVortexBoard(B, { power: BRD.mode === 'fetch' ? .5 : 0, turn: 0, fall: BRD.mode === 'fall', speed: 0, dir: new THREE.Vector3(fx, 0, fz) }, dt, T); boardIdle(dt, BRD.mode === 'fetch' || BRD.mode === 'fall'); } }
 function stepRoom(dt) { const K = S.keys, H = S.hold || {}; setFoot(true);
   const acc = H.acc != null ? H.acc : (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0), trn = H.turn != null ? H.turn : (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0);
   S.turn = lerp(S.turn, trn, Math.min(1, dt * 6)); S.yaw -= S.turn * dt * 2.1; const vmaxF = FOOT.on ? (K.ShiftLeft || K.ShiftRight ? 3.6 : 1.9) : 5.5; S.v = acc > 0 ? Math.min(S.v + 5 * dt, vmaxF) : acc < 0 ? Math.max(S.v - 7 * dt, -.9) : S.v * (1 - Math.min(1, dt * 6)); if (S.v > vmaxF) S.v = vmaxF;
@@ -1354,7 +1554,8 @@ function stepRoom(dt) { const K = S.keys, H = S.hold || {}; setFoot(true);
   const dx = nx - STU.stand.position.x, dz = nz - STU.stand.position.z, d = Math.hypot(dx, dz); const put = r => { nx = STU.stand.position.x + dx / d * r; nz = STU.stand.position.z + dz / d * r; }; if (d < 2.0 * STU.SR) put(2.0 * STU.SR);   /* round the test stand */
   else if (d > 2.75 * STU.SR && d < 4.1 * STU.SR) { const a = ((Math.atan2(dz, dx) % (Math.PI / 2)) + Math.PI / 2) % (Math.PI / 2), gap = a < .17 || a > Math.PI / 2 - .17; if (!gap) put(d < 3.4 * STU.SR ? 2.75 * STU.SR : 4.1 * STU.SR); }   /* the benches: through at the four quarters */
   S.x = nx; S.z = nz; S.y = STU.y + HOVER + Math.sin(T * 1.7) * .015; S.power = lerp(S.power, acc > 0 ? .3 : acc < 0 && S.v > .3 ? -.5 : 0, Math.min(1, dt * 6));
-  if (FOOT.on) { poseWalk(dt, S.v, S.turn);   /* the board at heel: a pace behind and to her left, twelve inches (0.305 m) off the deck */
+  if (FOOT.on && STU.noHeel) poseWalk(dt, S.v, S.turn);
+  else if (FOOT.on) { poseWalk(dt, S.v, S.turn);   /* the board at heel: a pace behind and to her left, twelve inches (0.305 m) off the deck */
     const tx = S.x - fxd * 1.25 - fzd * .55, tz = S.z - fzd * 1.25 + fxd * .55, k = Math.min(1, dt * 3.2); FOOT.bx = lerp(FOOT.bx, tx, k); FOOT.bz = lerp(FOOT.bz, tz, k);
     const mv = Math.hypot(tx - FOOT.bx, tz - FOOT.bz); if (mv > .05) { const wy = Math.atan2(-(tx - FOOT.bx), -(tz - FOOT.bz)); FOOT.byaw += Math.atan2(Math.sin(wy - FOOT.byaw), Math.cos(wy - FOOT.byaw)) * Math.min(1, dt * 4); }
     SHP.position.x = S.x; SHP.position.z = S.z; SHB.position.x = FOOT.bx; SHB.position.z = FOOT.bz; SHB.rotation.z = FOOT.byaw;
@@ -1368,32 +1569,35 @@ function stepRoom(dt) { const K = S.keys, H = S.hold || {}; setFoot(true);
   document.getElementById('sp').textContent = Math.round(Math.abs(S.v) * 3.6) + ' km/h'; document.getElementById('dk').textContent = '2 · room 01 · on foot';
   if (callT > 0) { callT -= dt; if (callT <= 0) document.getElementById('call').style.opacity = 0; } }
 function step(dt) {
-  stepStudio(dt); if (S.room) { T += dt; stepRoom(dt); return; }
-  T += dt; const K = S.keys, H = S.hold || {};
+  stepStudio(dt); if (S.room === 'dept') { T += dt; stepDept(dt); return; } if (S.room) { T += dt; stepRoom(dt); return; }
+  T += dt; const K = S.keys, H = S.hold || {}, foot = !!S.foot, hv = foot ? 0 : HOVER;
   const acc = H.acc != null ? H.acc : (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0), trn = H.turn != null ? H.turn : (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0), hop = H.hop || K.Space;
-  S.turn = lerp(S.turn, trn, Math.min(1, dt * 6)); S.yaw -= S.turn * dt * (S.air ? 1.0 : 1.9);
-  if (!S.air) { if (acc > 0) S.v = Math.min(Math.max(S.v, 0) + 5 * dt, Math.max(DR.vmax, S.v)); else if (acc < 0) S.v = Math.max(S.v - 9 * dt, -2); else S.v -= S.v * .5 * dt; if (S.v > DR.vmax) S.v = Math.max(DR.vmax, S.v - (S.boost > 0 ? 2.5 : 8) * dt); }
+  S.turn = lerp(S.turn, trn, Math.min(1, dt * 6)); S.yaw -= S.turn * dt * (foot ? (S.chute ? 1.2 : 2.1) : S.air ? 1.0 : 1.9);
+  if (S.chute) S.v = lerp(S.v, 2.6 + acc * 1.6, Math.min(1, dt * 2));
+  else if (foot) { if (!S.air) { const vm = K.ShiftLeft || K.ShiftRight ? 3.6 : 1.9; S.v = acc > 0 ? Math.min(S.v + 5 * dt, vm) : acc < 0 ? Math.max(S.v - 7 * dt, -.9) : S.v * (1 - Math.min(1, dt * 6)); } }
+  else if (!S.air) { if (acc > 0) S.v = Math.min(Math.max(S.v, 0) + 5 * dt, Math.max(DR.vmax, S.v)); else if (acc < 0) S.v = Math.max(S.v - 9 * dt, -2); else S.v -= S.v * .5 * dt; if (S.v > DR.vmax) S.v = Math.max(DR.vmax, S.v - (S.boost > 0 ? 2.5 : 8) * dt); }
   if (S.drop && S.air) { const zq = S.z / ST, a = angOf(S.x, zq) * D2R, tx = Math.cos(a), tz = Math.sin(a) * ST; S.yaw = Math.atan2(-tx, -tz); S.v = clamp(S.v, 4, 7); }   /* down the slot's shaft, still running along the lane */
   const fxd = -Math.sin(S.yaw), fzd = -Math.cos(S.yaw); let nx = S.x + fxd * S.v * dt, nz = S.z + fzd * S.v * dt;
   let nr = nz / ST; const zr0 = S.z / ST, r0 = Math.hypot(S.x, zr0); let r1 = Math.hypot(nx, nr); const g0 = under(S.x, zr0, S.y);
   /* walls: the rooms' wall and the rail on the ring deck, the shell on the drop deck. A wall takes the speed that ran into it. */
   const slide = lim => { const k = lim / r1; nx *= k; nr *= k; r1 = lim; S.v *= .7; };
   /* on the Spiral: rails down both edges (open at the start and at the junction); a drop slot only through its mouth */
-  const L0 = S.air ? null : spLap(S.x, zr0, S.y - HOVER); let thN = null;
+  const L0 = S.air ? null : spLap(S.x, zr0, S.y - hv); let thN = null;
   if (L0) { thN = spTheta(nx, nr, L0.k); if (thN - L0.th > 180) thN -= 360; if (thN - L0.th < -180) thN += 360;
     const open = (L0.k === 0 && thN < 10) || (L0.k === 1 && thN > 393 && thN < 417);
     if (r1 < SP.ri + .25) slide(SP.ri + .25); else if (!open && r1 > SP.ro - .25) slide(SP.ro - .25);
     const sN = slotAt(thN, r1), sO = slotAt(L0.th, r0); if (sN && sN !== sO && !(L0.th < sN.th + 1.5 && thN >= L0.th)) { nx = S.x; nr = zr0; r1 = r0; S.v *= .5; thN = L0.th; } }
   if (!S.air && S.y > DR.d3 - .5) { const a1 = (angOf(nx, nr) - SP.a0 + 360) % 360; if (a1 > 10 && r0 >= DR.well + .2 && r1 < DR.well + .2) slide(DR.well + .3); }   /* deck 3's rail round the well */
   if (S.y > DR.d2 - 1) { if (r1 > DR.wall - .6) slide(DR.wall - .6);
-    const low = S.y - (DR.d2 + HOVER) < .75, crossIn = r0 >= DR.well + .3 && r1 < DR.well + .3, crossOut = r0 <= DR.well - .05 && r1 > DR.well - .05;
+    const low = S.y - (DR.d2 + hv) < .75, crossIn = r0 >= DR.well + .3 && r1 < DR.well + .3, crossOut = r0 <= DR.well - .05 && r1 > DR.well - .05;
     if (low && crossIn && !railOpen(nx, nr)) slide(DR.well + .33); else if (low && crossOut && !railOpen(nx, nr) && g0 > DR.d2 - 1) slide(DR.well - .08); }
-  else if (r1 > DR.rad(Math.max(0, S.y - HOVER)) - 1) slide(DR.rad(Math.max(0, S.y - HOVER)) - 1);
+  else if (r1 > DR.rad(Math.max(0, S.y - hv)) - 1) slide(DR.rad(Math.max(0, S.y - hv)) - 1);
   if (S.drop && S.air) { const rr = Math.hypot(nx, nr), k = clamp(rr, 10.7, 12.4) / rr; nx *= k; nr *= k; }
-  S.x = nx; S.z = nr * ST; const zr = nr, g = under(S.x, zr, S.y), want = g + HOVER;
-  if (!S.air && hop) { S.vy = 5.6; S.air = true; }
-  if (!S.air && S.y - want > .6) { S.air = true; if (L0 && thN != null && slotAt(thN, Math.hypot(S.x, zr))) { S.drop = true; if (S.run) S.run.drops++; call('DROP'); } else if (S.y - want > 6) call('THE DROP-IN'); }
-  if (S.air) { S.vy -= 14 * dt; const hgt = S.y - want; if (S.drop) { if (S.vy < -4 && hgt < 3.4) S.vy = lerp(S.vy, -2.4, Math.min(1, dt * 9)); }   /* a slot: free fall, caught near the bottom */
+  S.x = nx; S.z = nr * ST; const zr = nr, g = under(S.x, zr, S.y), want = g + hv;
+  if (!S.air && hop && !foot) { S.vy = 5.6; S.air = true; }
+  if (!S.air && S.y - want > .6) { S.air = true; if (foot) { if (S.y - want > 2.5) { S.chute = true; CANOPY.visible = true; CANOPY.scale.setScalar(.05); figureHelmet(ME, 'on'); if (BRD.mode === 'heel') BRD.mode = 'idle'; call('CHUTE'); } } else if (L0 && thN != null && slotAt(thN, Math.hypot(S.x, zr))) { S.drop = true; if (S.run) S.run.drops++; call('DROP'); } else if (S.y - want > 6) call('THE DROP-IN'); }
+  if (S.air && S.chute) { S.vy = lerp(S.vy, -3.2, Math.min(1, dt * 2.2)); CANOPY.scale.setScalar(Math.min(1, CANOPY.scale.x + dt * 1.6)); S.y += S.vy * dt; if (S.y <= want) { S.y = want; S.vy = 0; S.air = false; S.chute = false; CANOPY.visible = false; figureHelmet(ME, 'carry'); S.v = 0; call('DOWN · ' + (BRD.mode === 'heel' ? 'THE BOARD AT HEEL' : 'C CALLS THE BOARD')); } }
+  else if (S.air) { S.vy -= 14 * dt; const hgt = S.y - want; if (S.drop) { if (S.vy < -4 && hgt < 3.4) S.vy = lerp(S.vy, -2.4, Math.min(1, dt * 9)); }   /* a slot: free fall, caught near the bottom */
     else if (S.vy < -6 && hgt < 9) S.vy = lerp(S.vy, -3.2, Math.min(1, dt * 3.2));    /* the vortex brake catches a long fall */
     S.y += S.vy * dt; if (S.y <= want && S.vy <= 0) { S.y = want; S.vy = 0; S.air = false; if (S.drop) { S.drop = false; S.v = Math.max(S.v, 7); } } }
   else S.y = lerp(S.y, want, Math.min(1, dt * 12));
@@ -1402,21 +1606,22 @@ function step(dt) {
   S.power = lerp(S.power, braking ? -1 : S.boost > 0 ? 1 : falling ? 0 : acc > 0 ? .25 + .5 * (1 - S.v / DR.vmax) : acc < 0 && S.v > .5 ? -.6 : 0, Math.min(1, dt * 6));
   /* the board in the world: level, banked into the turn, nose up the slope */
   const ahead = under(S.x + fxd * .8, (S.z + fzd * .8) / ST, S.y) - g, pitch = S.air ? clamp(S.vy * .03, -.3, .3) : clamp(Math.atan2(ahead, .8), -.4, .4);
-  B.g.position.set(S.x, S.y, S.z); B.g.rotation.set(pitch, S.yaw, -S.turn * .3 * clamp(Math.abs(S.v) / 5, 0, 1), 'YXZ');
+  if (foot) { stepBoardFree(dt); if (S.chute) { WALK.position.set(S.x, S.y, S.z); ME.g.rotation.set(0, Math.atan2(fxd, fzd), 0); CANOPY.rotation.y = Math.atan2(fxd, fzd); figurePose(ME, FIGURE_POSE.hang(T)); } else poseWalk(dt, S.v, S.turn); }
+  else { B.g.position.set(S.x, S.y, S.z); B.g.rotation.set(pitch, S.yaw, -S.turn * .3 * clamp(Math.abs(S.v) / 5, 0, 1), 'YXZ');
   stepVortexBoard(B, { power: S.power, turn: S.turn, fall: falling, speed: falling ? Math.abs(S.vy) * 4 : Math.abs(S.v), dir: falling ? new THREE.Vector3(0, -1, 0) : new THREE.Vector3(fxd, 0, fzd) }, dt, T);
-  figurePose(ME, FIGURE_POSE.board(S.air ? .7 : .2 + .35 * Math.abs(S.power), S.turn, T));
+  figurePose(ME, FIGURE_POSE.board(S.air ? .7 : .2 + .35 * Math.abs(S.power), S.turn, T)); }
   DR.bayRing.material.color.setRGB(.5, .9, 1).multiplyScalar(.8 + .3 * Math.sin(T * 2));
   /* the eye: behind her and above, kept inside the wall she rides along */
-  const back = S.air && falling ? 6 : 4.3, cx = S.x - fxd * back, cz = (S.z - fzd * back) / ST, cr = Math.hypot(cx, cz), lim = S.y > DR.d2 - 1 ? DR.wall - 1 : DR.rad(0) - 1.5, k = cr > lim ? lim / cr : 1;
-  CAML.set(cx * k, S.y + 2.3, cz * k * ST); CAMP.lerp(CAML, Math.min(1, dt * 4)); camera.position.copy(CAMP); camera.lookAt(S.x + fxd * 2, S.y + 1.1, S.z + fzd * 2);
+  const back = S.chute ? 7 : foot ? 3.3 : S.air && falling ? 6 : 4.3, cx = S.x - fxd * back, cz = (S.z - fzd * back) / ST, cr = Math.hypot(cx, cz), lim = S.y > DR.d2 - 1 ? DR.wall - 1 : DR.rad(0) - 1.5, k = cr > lim ? lim / cr : 1;
+  CAML.set(cx * k, S.y + (S.chute ? 3.5 : foot ? 1.9 : 2.3), cz * k * ST); CAMP.lerp(CAML, Math.min(1, dt * 4)); camera.position.copy(CAMP); camera.lookAt(S.x + fxd * 2, S.y + 1.1, S.z + fzd * 2);
   /* where she is, and the Ring's lap (once round the well, either way, on the track) */
   const r = Math.hypot(S.x, zr), onTrack = !S.air && S.y > DR.d2 - 1 && S.y < DR.d3 - 1 && r >= DR.well, a = angOf(S.x, zr);
   /* the Spiral: the clock, the gates, the pads, the slots' lights */
-  const L1 = S.air ? null : spLap(S.x, zr, S.y - HOVER);
+  const L1 = S.air ? null : spLap(S.x, zr, S.y - hv);
   if (L1) { const th = L1.th;
-    if (L1.k === 0 && th > 3 && th < 9 && !S.run && S.v > .5) { S.run = { t: 0, drops: 0, gates: 0 }; for (const G_ of SP.gates) { G_.got = false; G_.m.material.color.setRGB(1, .82, .44).multiplyScalar(.9); } call('GO'); }
+    if (L1.k === 0 && th > 3 && th < 9 && !S.run && S.v > .5 && !foot) { S.run = { t: 0, drops: 0, gates: 0 }; for (const G_ of SP.gates) { G_.got = false; G_.m.material.color.setRGB(1, .82, .44).multiplyScalar(.9); } call('GO'); }
     if (S.run) for (const G_ of SP.gates) if (!G_.got && Math.abs(th - G_.th) < 2.5 && L1.r > SP.rm) { G_.got = true; S.run.gates++; G_.m.material.color.setRGB(.5, .9, 1).multiplyScalar(1.8); }
-    const pad = SP.pads.find(p => th >= p - 1 && th <= p + 7 && L1.r < SP.rm); if (pad != null && pad !== S.pad) { S.v = Math.max(S.v, 13); S.boost = .9; call('BOOST'); } S.pad = pad ?? null; }
+    const pad = foot ? null : SP.pads.find(p => th >= p - 1 && th <= p + 7 && L1.r < SP.rm); if (pad != null && pad !== S.pad) { S.v = Math.max(S.v, 13); S.boost = .9; call('BOOST'); } S.pad = pad ?? null; }
   if (S.run) { S.run.t += dt;
     if (!S.air && g < .2 && S.y < 2) { const route = S.run.drops >= 2 ? 'FAST' : S.run.drops ? 'MIXED' : 'SLOW', t_ = S.run.t; let B_ = {}; try { B_ = JSON.parse(localStorage.getItem('moonracer.spiral') || '{}'); } catch (e) {}
       const pb = !B_[route] || t_ < B_[route]; if (pb) B_[route] = +t_.toFixed(2); try { localStorage.setItem('moonracer.spiral', JSON.stringify(B_)); } catch (e) {}
@@ -1425,7 +1630,7 @@ function step(dt) {
     else document.getElementById('run').textContent = S.run.t.toFixed(1) + ' s · drops ' + S.run.drops + ' · gates ' + S.run.gates; }
   for (const S_ of SP.slots) { const lap = Math.floor(S_.th / 360), near = L1 && L1.k === lap && L1.th > S_.th - 50 && L1.th < S_.th + 2 && L1.r < SP.rm + .3; S_.mat.color.setRGB(1, .78, .23).multiplyScalar(near ? 2.2 + .8 * Math.sin(T * 14) : 1.0 + .35 * Math.sin(T * 3 + S_.i)); }
   SP.padMat.color.setRGB(.5, .9, 1).multiplyScalar(1.1 + .5 * Math.sin(T * 6));
-  const zone = nearDoor() ? 'E · ENTER THE DROP BOARD STUDIO' : nearJunc() ? 'E · UP TO THE SPIRAL\'S START' : S.drop ? 'DROP' : falling ? 'IN THE AIR' : L1 ? 'THE SPIRAL · LAP ' + (L1.k + 1) + (L1.r < SP.rm ? ' · FAST' : ' · SLOW') : S.y > DR.d3 - .5 ? 'DECK 3' : S.y < DR.d2 - 1 ? (g > .3 ? 'THE SPIRAL' : 'THE DROP DECK') : !onTrack && r < DR.well ? (g > DR.d2 - .1 && Math.abs(S.x) < DR.chan.w ? 'THE CHANNEL' : g > .3 ? 'THE SPIRAL' : 'IN THE AIR') : 'THE RING';
+  const nd = nearDept(), zone = nearDoor() ? 'E · ENTER THE DROP BOARD STUDIO' : nd ? 'E · PARK YOUR BOARD · ENTER ' + NAMES_ALL[nd] : nearJunc() ? 'E · UP TO THE SPIRAL\'S START' : S.chute ? 'UNDER THE CHUTE · A D STEER' : foot ? (BRD.mode === 'heel' ? 'ON FOOT · B BACK ON THE BOARD' : BRD.mode === 'fetch' ? 'REMOTE FETCH · THE BOARD IS COMING' : 'ON FOOT · C CALLS THE BOARD') : S.drop ? 'DROP' : falling ? 'IN THE AIR' : L1 ? 'THE SPIRAL · LAP ' + (L1.k + 1) + (L1.r < SP.rm ? ' · FAST' : ' · SLOW') : S.y > DR.d3 - .5 ? 'DECK 3' : S.y < DR.d2 - 1 ? (g > .3 ? 'THE SPIRAL' : 'THE DROP DECK') : !onTrack && r < DR.well ? (g > DR.d2 - .1 && Math.abs(S.x) < DR.chan.w ? 'THE CHANNEL' : g > .3 ? 'THE SPIRAL' : 'IN THE AIR') : 'THE RING';
   if (zone !== S.zone) { S.zone = zone; document.getElementById('zone').textContent = zone; }
   if (onTrack) { if (S.lapA == null) { S.lapA = a; S.lapSum = 0; S.lapT = 0; } else { let d = a - S.lapA; if (d > 180) d -= 360; if (d < -180) d += 360; S.lapSum += d; S.lapA = a; S.lapT += dt;
       if (Math.abs(S.lapSum) >= 360) { if (!S.best || S.lapT < S.best) S.best = S.lapT; document.getElementById('lap').textContent = S.lapT.toFixed(1) + ' s · best ' + S.best.toFixed(1) + ' s'; S.lapSum = 0; S.lapT = 0; call('LAP'); } } } else S.lapA = null;
@@ -1434,6 +1639,6 @@ function step(dt) {
 }
 let last = performance.now(), frames = 0, t0 = last; const frame = now => { const dt = Math.min(.05, (now - last) / 1000); last = now; if (!window.__drum.manual) step(dt); composer.render(); frames++;
   if (now - t0 > 5000 && now - t0 < 21000 && frames % 300 === 0) console.log('[moon-racer] drum fps ' + (frames * 1000 / (now - t0)).toFixed(0)); requestAnimationFrame(frame); };
-window.__drum = { camera, composer, S, B, DR, SP, ME, toStart, spLap, spY, slotAt, CAMP, STU, DOOR, useDoor, under, reset, manual: false, run(secs, hold = {}, quiet) { S.hold = hold; for (let t = 0; t < secs - 1e-6; t += 1 / 60) step(1 / 60); S.hold = null; if (!quiet) composer.render(); return { x: +S.x.toFixed(2), y: +S.y.toFixed(2), z: +S.z.toFixed(2), v: +S.v.toFixed(2), air: S.air, zone: S.zone }; } };
+window.__drum = { camera, composer, S, B, BRD, boardKey, fetchKey, DR, SP, DEPT, RACK, doorAt, enterDept, leaveDept, closeLive, ME, toStart, spLap, spY, slotAt, CAMP, STU, DOOR, useDoor, under, reset, manual: false, run(secs, hold = {}, quiet) { S.hold = hold; for (let t = 0; t < secs - 1e-6; t += 1 / 60) step(1 / 60); S.hold = null; if (!quiet) composer.render(); return { x: +S.x.toFixed(2), y: +S.y.toFixed(2), z: +S.z.toFixed(2), v: +S.v.toFixed(2), air: S.air, zone: S.zone }; } };
 reset(); showBest(); requestAnimationFrame(frame); console.log('[moon-racer] the drum ready');
 </script></body></html>

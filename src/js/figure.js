@@ -255,4 +255,19 @@ const FIGURE_POSE = {
   sit(t = 0) { const b = Math.sin(t * 1.4) * .004; return { hips: [0, .54 + b, 0], bend: .12, twist: 0, head: { yaw: Math.sin(t * .35) * .25, pitch: .02 },
       feet: [{ p: [.14, FIG.ankle, .44], yaw: .12 }, { p: [-.14, FIG.ankle, .44], yaw: -.12 }], knees: [[.1, 1, .6], [-.1, 1, .6]],
       hands: [{ p: [.16, .64, .34], roll: .2 }, { p: [-.16, .64, .34], roll: -.2 }], elbows: [[.8, -.2, -.5], [-.8, -.2, -.5]] }; },
+  /* under a canopy: legs together and toes down, a toggle in each hand above the shoulders */
+  hang(t = 0) { const hy = FIG.hip + .012, sy = hy + FIG.spine + FIG.chest + FIG.shY, s = Math.sin(t * 1.7) * .03;
+    return { hips: [0, hy, 0], bend: .05, twist: 0, head: { yaw: Math.sin(t * .5) * .2, pitch: -.15 }, feet: [{ p: [.09, FIG.ankle + .02, .06], yaw: .05, pitch: .5 }, { p: [-.09, FIG.ankle + .05, .02], yaw: -.05, pitch: .5 }], knees: [[.05, 0, 1], [-.05, 0, 1]],
+      hands: [{ p: [.3, sy + .42 + s, .05], roll: .3 }, { p: [-.3, sy + .42 - s, .05], roll: -.3 }], elbows: [[1, .2, 0], [-1, .2, 0]] }; },
+  /* free fall, belly to the earth (lay the figure's group forward, x by a right angle): arms out and bent, legs apart and bent */
+  skydive(t = 0) { const hy = FIG.hip, sy = hy + FIG.spine + FIG.chest + FIG.shY, w = Math.sin(t * 9) * .02;
+    return { hips: [0, hy, 0], bend: -.15, twist: 0, head: { yaw: 0, pitch: -.6 }, feet: [{ p: [.3, FIG.ankle + .25, -.32], yaw: .3, pitch: .9 }, { p: [-.3, FIG.ankle + .25, -.32], yaw: -.3, pitch: .9 }], knees: [[.4, 0, -1], [-.4, 0, -1]],
+      hands: [{ p: [.62, sy + .2 + w, -.12], roll: .9 }, { p: [-.62, sy + .2 - w, -.12], roll: -.9 }], elbows: [[.2, -.4, -1], [-.2, -.4, -1]] }; },
 };
+/* the safety chute: a ram-air canopy of seven cells in gold and ivory, its lines down to the harness. Hang it over the
+   figure's group (y 6.6 for a man) and scale it from nothing as it opens. */
+function buildChute() { const g = new THREE.Group(), cells = 7, gold = new THREE.MeshStandardMaterial({ color: 0xd4af50, roughness: .6, side: THREE.DoubleSide }), ivory = new THREE.MeshStandardMaterial({ color: 0xe8e0cc, roughness: .7, side: THREE.DoubleSide }), pts = [];
+  for (let i = 0; i < cells; i++) { const a = (i - (cells - 1) / 2) * .17, c = new THREE.Mesh(new THREE.BoxGeometry(1.02, .42, 2.3), i % 2 ? ivory : gold); c.position.set(Math.sin(a) * 4.2, Math.cos(a) * 4.2 - 4.2, 0); c.rotation.z = -a; g.add(c);
+    for (const z of [-.9, .2, 1.0]) pts.push(c.position.x, c.position.y - .21, z, Math.sign(c.position.x) * .18, -5.15, .05); }
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); g.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x9aa3ad, transparent: true, opacity: .7 })));
+  g.position.y = 6.6; g.visible = false; g.scale.setScalar(.01); return g; }

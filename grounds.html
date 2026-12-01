@@ -83,6 +83,25 @@ button.primary{color:#1c140b;background:var(--gold);border-color:var(--gold)}
 #card p{letter-spacing:.05em;line-height:1.6}
 #card .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 #nogl{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:20px}
+#reticle{position:fixed;left:50%;top:50%;z-index:3;display:none;pointer-events:none}
+#reticle:before,#reticle:after{content:'';position:absolute;background:var(--cyan);box-shadow:0 0 6px var(--cyan)}
+#reticle:before{left:-34px;top:-1px;width:68px;height:2px}#reticle:after{left:-1px;top:-34px;width:2px;height:68px}
+#reticle u{position:absolute;left:-14px;top:-14px;width:24px;height:24px;border:2px solid var(--cyan);border-radius:50%}
+#rRead{position:absolute;left:46px;top:12px;color:var(--cyan);font-size:11px;letter-spacing:.14em;line-height:1.6;white-space:nowrap;background:rgba(7,9,12,.6);padding:3px 7px}
+#bubble{position:fixed;right:40px;top:90px;z-index:3;width:150px;height:150px;border-radius:50%;background:rgba(7,9,12,.7);border:1px solid var(--dim);display:none}
+#bubble:before{content:'LEVEL';position:absolute;top:-22px;left:0;right:0;text-align:center;color:var(--dim);font-size:10px;letter-spacing:.3em}
+#bubble b{position:absolute;left:61px;top:61px;width:24px;height:24px;border:2px solid var(--dim);border-radius:50%}
+#bubble i{position:absolute;left:66px;top:66px;width:18px;height:18px;border-radius:50%;background:#e9e4d8}
+#bubble.ok b{border-color:#8fe6a0}#bubble.ok i{background:#8fe6a0}
+#tab{position:fixed;right:20px;top:60px;z-index:5;width:500px;max-width:calc(100vw - 40px);background:#1a1f26;border:2px solid #5a6573;border-radius:16px;padding:8px;display:none}
+#tab.on{display:block}
+#tab .tt{display:flex;gap:6px;margin-bottom:6px}#tab .tt b{flex:1;text-align:center;font-weight:400;font-size:10px;letter-spacing:.14em;padding:6px 0;border:1px solid var(--cyan);color:var(--cyan);border-radius:4px;cursor:pointer}
+#tab .tt b.on{background:var(--cyan);color:#08121a;font-weight:600}
+#tab .bd{background:#08121a;border:1px solid rgba(127,230,255,.5);border-radius:8px;padding:8px 12px;min-height:150px;max-height:64vh;overflow:auto}
+#tab p{margin:5px 0;font-size:11.5px;letter-spacing:.04em;white-space:pre-wrap;line-height:1.45}#tab p.g{color:var(--gold);font-weight:600}#tab p.c{color:var(--cyan)}#tab p.d{color:var(--dim)}#tab p.w{color:#ff7a4a}
+#tab .ph{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}#tab figure{margin:0}#tab img{width:100%;display:block;border:1px solid #2b3644}#tab figcaption{font-size:9px;color:var(--dim);letter-spacing:.04em;margin-top:2px}
+#tab canvas{width:100%;display:block;border:1px solid #2b3644}
+#tab .ft{display:flex;justify-content:space-between;font-size:9.5px;color:var(--dim);padding:6px 4px 0}#tab .ft .sy{color:#8fe6a0}
 @media (max-width:760px){#mission{top:auto;bottom:90px;right:10px;width:auto;left:10px}#credit{display:none}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -94,6 +113,9 @@ button.primary{color:#1c140b;background:var(--gold);border-color:var(--gold)}
 <div id="say"></div>
 <div id="prompt"></div>
 <div id="credit"></div>
+<div id="reticle"><u></u><div id="rRead"></div></div>
+<div id="bubble"><b></b><i></i></div>
+<div id="tab"></div>
 <div id="fade"></div>
 <div id="card"><div class="in" id="cardIn"></div></div>
 <div id="nogl"><h1 style="font-weight:400;letter-spacing:.3em">MOON RACER</h1><p>The ground mission needs WebGL, which this browser has turned off.</p><p><a href="cockpit.html" style="color:#d4af50">THE COCKPIT</a></p></div>
@@ -107,6 +129,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /* ==== the renderer. A logarithmic depth buffer: the eye is a metre off the sand (or a few centimetres from a passage
    wall) and the horizon is fifteen kilometres away, all in one frame. */
@@ -1402,7 +1425,22 @@ const FIGURE_POSE = {
   sit(t = 0) { const b = Math.sin(t * 1.4) * .004; return { hips: [0, .54 + b, 0], bend: .12, twist: 0, head: { yaw: Math.sin(t * .35) * .25, pitch: .02 },
       feet: [{ p: [.14, FIG.ankle, .44], yaw: .12 }, { p: [-.14, FIG.ankle, .44], yaw: -.12 }], knees: [[.1, 1, .6], [-.1, 1, .6]],
       hands: [{ p: [.16, .64, .34], roll: .2 }, { p: [-.16, .64, .34], roll: -.2 }], elbows: [[.8, -.2, -.5], [-.8, -.2, -.5]] }; },
+  /* under a canopy: legs together and toes down, a toggle in each hand above the shoulders */
+  hang(t = 0) { const hy = FIG.hip + .012, sy = hy + FIG.spine + FIG.chest + FIG.shY, s = Math.sin(t * 1.7) * .03;
+    return { hips: [0, hy, 0], bend: .05, twist: 0, head: { yaw: Math.sin(t * .5) * .2, pitch: -.15 }, feet: [{ p: [.09, FIG.ankle + .02, .06], yaw: .05, pitch: .5 }, { p: [-.09, FIG.ankle + .05, .02], yaw: -.05, pitch: .5 }], knees: [[.05, 0, 1], [-.05, 0, 1]],
+      hands: [{ p: [.3, sy + .42 + s, .05], roll: .3 }, { p: [-.3, sy + .42 - s, .05], roll: -.3 }], elbows: [[1, .2, 0], [-1, .2, 0]] }; },
+  /* free fall, belly to the earth (lay the figure's group forward, x by a right angle): arms out and bent, legs apart and bent */
+  skydive(t = 0) { const hy = FIG.hip, sy = hy + FIG.spine + FIG.chest + FIG.shY, w = Math.sin(t * 9) * .02;
+    return { hips: [0, hy, 0], bend: -.15, twist: 0, head: { yaw: 0, pitch: -.6 }, feet: [{ p: [.3, FIG.ankle + .25, -.32], yaw: .3, pitch: .9 }, { p: [-.3, FIG.ankle + .25, -.32], yaw: -.3, pitch: .9 }], knees: [[.4, 0, -1], [-.4, 0, -1]],
+      hands: [{ p: [.62, sy + .2 + w, -.12], roll: .9 }, { p: [-.62, sy + .2 - w, -.12], roll: -.9 }], elbows: [[.2, -.4, -1], [-.2, -.4, -1]] }; },
 };
+/* the safety chute: a ram-air canopy of seven cells in gold and ivory, its lines down to the harness. Hang it over the
+   figure's group (y 6.6 for a man) and scale it from nothing as it opens. */
+function buildChute() { const g = new THREE.Group(), cells = 7, gold = new THREE.MeshStandardMaterial({ color: 0xd4af50, roughness: .6, side: THREE.DoubleSide }), ivory = new THREE.MeshStandardMaterial({ color: 0xe8e0cc, roughness: .7, side: THREE.DoubleSide }), pts = [];
+  for (let i = 0; i < cells; i++) { const a = (i - (cells - 1) / 2) * .17, c = new THREE.Mesh(new THREE.BoxGeometry(1.02, .42, 2.3), i % 2 ? ivory : gold); c.position.set(Math.sin(a) * 4.2, Math.cos(a) * 4.2 - 4.2, 0); c.rotation.z = -a; g.add(c);
+    for (const z of [-.9, .2, 1.0]) pts.push(c.position.x, c.position.y - .21, z, Math.sign(c.position.x) * .18, -5.15, .05); }
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); g.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x9aa3ad, transparent: true, opacity: .7 })));
+  g.position.y = 6.6; g.visible = false; g.scale.setScalar(.01); return g; }
 /* ---- end of the figure's code */
 const RIDER = (() => { const q = /[?&]rider=([mf])/.exec(location.search); let r = q ? q[1] : null; try { if (r) localStorage.setItem('moonracer.rider', r); else r = localStorage.getItem('moonracer.rider'); } catch (e) {} return { sex: r === 'f' ? 'f' : 'm' }; })();
 
@@ -2004,6 +2042,324 @@ function placeBoard(dt) {
     _vbDir.set(Math.sin(BD.yaw), 0, -Math.cos(BD.yaw)); if (falling && sp > 1) _vbDir.set(BD.vx, BD.vy, BD.vz).divideScalar(sp);
     stepVortexBoard(BOARD.vb, { power: T.state === 'ride' || falling ? BD.pw || 0 : 0, turn: clamp(-(BD.roll || 0) / .4, -1, 1), fall: falling, speed: sp, dir: _vbDir }, dt || .016, T.clock); }
 }
+/* ==== OFF THE BOARD (1 Dec 2026): the board rules. B steps off the board at any time, and back on when it is beside
+   you. On the ground the board then follows at heel, a foot off the earth. Step off in the air and you fall free; the
+   safety chute fires at 500 ft (152 m) above the ground, or at once if you are lower than that, and you fly the canopy
+   down (A D steer, W ahead, S flares); the board catches itself on its own vortex and waits where it lands. Separated
+   from it, C calls it: the remote fetch flies it to you. The drop ship only clamps a board, so ride it to a pickup. */
+const BRD = { mode: 'under', x: 0, y: 0, z: 0, yaw: 0, vy: 0, vx: 0, vz: 0 }, CHUTE_AT = 152.4;
+let RIDERG = null, CHUTE = null;
+function riderOff() { if (!RIDERG) { RIDERG = new THREE.Group(); scene.add(RIDERG); CHUTE = buildChute(); RIDERG.add(CHUTE); }
+  RIDERG.add(BOARD.rider.g); BOARD.rider.g.position.set(0, 0, 0); BOARD.rider.g.rotation.set(0, 0, 0); RIDERG.visible = true; }
+function riderOn() { BOARD.g.add(BOARD.rider.g); BOARD.rider.g.position.set(0, VB.DECK_Y - .01, 0); BOARD.rider.g.rotation.set(0, -Math.PI / 2, 0); figureHelmet(BOARD.rider, 'on'); if (CHUTE) CHUTE.visible = false; }
+function dismount() { SV.helm = 'off'; const g = groundY(BD.x, BD.z), agl = BD.y - g;
+  BRD.x = BD.x; BRD.y = BD.y; BRD.z = BD.z; BRD.yaw = BD.yaw; riderOff();
+  if (T.state === 'fall' || (BD.air && agl > 3)) { BRD.mode = 'fall'; BRD.vx = BD.vx || 0; BRD.vz = BD.vz || 0; BRD.vy = BD.vy || 0;
+    if (agl > CHUTE_AT) { T.state = 'sky'; talk(CP, 'Rider off the board! You are in free fall: the chute fires at five hundred feet. The board will catch itself.', 6); }
+    else openChute(); }
+  else { T.state = 'foot'; BRD.mode = 'heel'; BD.y = g; BD.v = 0; BD.air = false; talk('', 'On foot. The board follows at heel; B to ride again.', 3); } }
+function openChute() { T.state = 'chute'; CHUTE.visible = true; CHUTE.scale.setScalar(.05); BD.v = Math.min(9, Math.hypot(BD.vx || 0, BD.vz || 0)); whoosh(.6); talk(CP, 'Chute out. A and D to steer, S to flare at the bottom.', 5); }
+function mount() { const d = Math.hypot(BRD.x - BD.x, BRD.z - BD.z); if (d > 3 || BRD.mode === 'fall') { talk('', 'The board is ' + Math.round(d) + ' m away — C calls it.', 3); return; }
+  riderOn(); RIDERG.visible = false; BRD.mode = 'under'; T.state = 'ride'; BD.y = groundY(BD.x, BD.z) + .75; BD.v = 0; BD.air = false; BD.vy = 0; placeBoard(.016); talk('', 'On the board.', 2); }
+function boardKey() { if (SV.mode) svPack(); if (SV.busy) return; if (T.state === 'ride' || T.state === 'fall') dismount(); else if (T.state === 'foot') mount(); }
+function fetchKey() { if (SV.mode) { svPack(); return; } if (!(T.state === 'foot' || T.state === 'chute' || T.state === 'sky')) return; if (BRD.mode === 'heel') { talk('', 'The board is at your heel.', 2); return; }
+  BRD.mode = 'fetch'; talk('', 'Remote fetch: the board is on its way — ' + Math.round(Math.hypot(BRD.x - BD.x, BRD.z - BD.z)) + ' m.', 4); }
+/* the rider, off the board: falling free, under the canopy, on foot */
+function stepSkyDive(dt) { const g = groundY(BD.x, BD.z), turn = (K.tr || K.sr ? 1 : 0) - (K.tl || K.sl ? 1 : 0), fwd = K.f ? 1 : 0;
+  BD.vy = Math.max(BD.vy - 9.81 * dt, -55); BD.yaw += turn * 1.1 * dt; let sp = Math.hypot(BD.vx || 0, BD.vz || 0); sp = lerp(sp, fwd ? 15 : 3, Math.min(1, dt * .8));
+  BD.vx = Math.sin(BD.yaw) * sp; BD.vz = -Math.cos(BD.yaw) * sp; const X = G.ext; BD.x = clamp(BD.x + BD.vx * dt, X.x0, X.x1); BD.z = clamp(BD.z + BD.vz * dt, X.z0, X.z1); BD.y += BD.vy * dt;
+  { const ft = (BD.y - g) * 3.281; BD.calls = BD.calls || {}; for (const [h, line] of [[10000, 'Ten thousand.'], [5000, 'Five thousand.'], [2000, 'Two thousand. Chute at five hundred.']]) if (ft < h && !BD.calls['s' + h]) { BD.calls['s' + h] = true; if (ft > h * .6) talk(CP, line, 3); } }
+  if (BD.y - g <= CHUTE_AT) openChute();
+  RIDERG.position.set(BD.x, BD.y, BD.z); RIDERG.rotation.set(Math.PI / 2 * .9, -BD.yaw + Math.PI, 0, 'YXZ'); figurePose(BOARD.rider, FIGURE_POSE.skydive(T.clock)); }
+function stepChute(dt) { const g = groundY(BD.x, BD.z), turn = (K.tr || K.sr ? 1 : 0) - (K.tl || K.sl ? 1 : 0), agl = BD.y - g, flare = K.b ? 1 : 0;
+  CHUTE.scale.setScalar(Math.min(1, CHUTE.scale.x + dt * 1.4)); const open = CHUTE.scale.x;
+  BD.vy = lerp(BD.vy, flare ? -1.6 : -5, Math.min(1, dt * (1 + 3 * open))); BD.yaw += turn * .9 * dt; BD.v = lerp(BD.v, flare ? 3 : K.f ? 11 : 8, Math.min(1, dt * 1.5));
+  BD.vx = Math.sin(BD.yaw) * BD.v; BD.vz = -Math.cos(BD.yaw) * BD.v; const X = G.ext; BD.x = clamp(BD.x + BD.vx * dt, X.x0, X.x1); BD.z = clamp(BD.z + BD.vz * dt, X.z0, X.z1); BD.y += BD.vy * dt;
+  RIDERG.position.set(BD.x, BD.y, BD.z); RIDERG.rotation.set(0, -BD.yaw + Math.PI, -turn * .15, 'YXZ'); figurePose(BOARD.rider, FIGURE_POSE.hang(T.clock));
+  if (BD.y <= groundY(BD.x, BD.z)) { BD.y = groundY(BD.x, BD.z); T.state = 'foot'; BD.v = 0; CHUTE.visible = false; SV.helm = 'off'; figureHelmet(BOARD.rider, 'off'); thump();
+    talk(CP, 'Down and walking. ' + (BRD.mode === 'heel' ? 'The board is with you.' : 'Your board is ' + Math.round(Math.hypot(BRD.x - BD.x, BRD.z - BD.z)) + ' m off — C to call it.'), 6); } }
+function stepFoot(dt) { figureHelmet(BOARD.rider, SV.helm); const thr = (K.f ? 1 : 0) - (K.b ? 1 : 0), turn = (K.tr || K.sr ? 1 : 0) - (K.tl || K.sl ? 1 : 0), vm = K.boost ? 4.5 : 2;
+  BD.yaw += turn * 2.1 * dt; BD.v = thr > 0 ? Math.min(BD.v + 5 * dt, vm) : thr < 0 ? Math.max(BD.v - 7 * dt, -1) : BD.v * (1 - Math.min(1, dt * 6));
+  let nx = BD.x + Math.sin(BD.yaw) * BD.v * dt, nz = BD.z - Math.cos(BD.yaw) * BD.v * dt;
+  for (const s of G.solids) { const dx = nx - s.x, dz = nz - s.z; if (Math.abs(dx) < s.hx && Math.abs(dz) < s.hz) { const px = s.hx - Math.abs(dx), pz = s.hz - Math.abs(dz); if (px < pz) nx = s.x + Math.sign(dx) * s.hx; else nz = s.z + Math.sign(dz) * s.hz; BD.v *= .3; } }
+  const X = G.ext; BD.x = clamp(nx, X.x0, X.x1); BD.z = clamp(nz, X.z0, X.z1); BD.y = groundY(BD.x, BD.z);
+  for (const o of ORDER) if (o.at && !o.done && (!o.after || OBJ[o.after].done)) { const [ox, oz] = EN(o.at); if (Math.hypot(BD.x - ox, BD.z - oz) < (o.r || 20)) complete(o.id); }
+  BD.ph = (BD.ph || 0) + dt * (2.2 + 5.2 * Math.min(1, Math.abs(BD.v) / 1.5)); const amp = Math.min(1, Math.abs(BD.v) / 1.5);
+  RIDERG.position.set(BD.x, BD.y, BD.z); RIDERG.rotation.set(0, -BD.yaw + Math.PI, 0); figurePose(BOARD.rider, amp < .03 ? FIGURE_POSE.stand(T.clock) : FIGURE_POSE.walk(BD.ph, amp, turn));
+  let p = null; if (PYR.foot && Math.hypot(BD.x - PYR.foot.x, BD.z - PYR.foot.z) < 26) p = { say: 'E — climb to the entrance, 17 m up the north face', go: goIn }; setPrompt(p); }
+/* ==== THE SURVEY KIT (1 Dec 2026). Reconnaissance at the site, with the board as the instrument.
+   T plants the tripod where you stand and docks the board on its head; level it with the arrows until the bubble sits
+   in the ring; then the board is a theodolite: its nose throws an LED cross wherever you aim (arrows or drag, SHIFT
+   for fine) and SPACE reads the elevation and bearing. Two stations in line with the apex and the baseline between
+   them give the height: with Δ the far station's ground over the near one's (levelled), the rise over the near eye is
+   tanβ·(b·tanα + Δ)/(tanβ − tanα) — the textbook b·tanα·tanβ/(tanβ − tanα) when Δ = 0 — plus 1.5 m and the near station to the base.
+   L lays a seismic and resistivity line ahead of you (24 geophones, 10 m apart) and the board thumps it; K cores the
+   bedrock; F takes a photograph with its bearing. Every reading lands on the tablet on your chest (I), the sums shown,
+   and is kept for the debrief aboard (localStorage 'moonracer.findings').
+   The facts: the water table under the plateau lies 4–7 m down in the fractured limestone (Sharafeldin et al. 2019,
+   Geosci. Instrum. Method. Data Syst. 8, 29); the plateau is Middle–Upper Eocene limestone (same). The height is graded
+   against the top as it stands today, 138.5 m (the atlas); Petrie's original apex, 5776 in = 146.7 m, is shown beside
+   it. What the line finds far below the water table is our story, not the record. */
+const SV = { helm: 'off', jE: 0, jA: 0, mode: null, st: [], reads: [], photos: [], samples: [], scans: [], az: 0, el: 0, bub: [0, 0], ok: 0, busy: 0, snap: false, tab: 'sums', open: false, top: null, line: null, aimT: 0, hit: null };
+const SV_INST = 1.5, SV_TODAY = 138.5, SV_PETRIE = 146.7;
+const svFmt = (v, n = 2) => (Math.round(v * 10 ** n) / 10 ** n).toFixed(n);
+const svClock = () => { const s = Math.floor(T.clock); return 'T+' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function svTop() { if (SV.top) return SV.top; const m = G.models[G.mission.pyramid.model]; if (!m) return null; m.grp.updateMatrixWorld(true);
+  let best = null; const v = new THREE.Vector3(); m.grp.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); o.localToWorld(v); if (!best || v.y > best.y) best = v.clone(); } });
+  return SV.top = best; }
+/* the tripod: three legs and a head, the board docked on it */
+let SV_TRI = null, SV_CROSS = null;
+function svBuild() {
+  const g = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: 0xcfd6dd, roughness: .4, metalness: .7 }), dark = new THREE.MeshStandardMaterial({ color: 0x2b3644, roughness: .5, metalness: .5 });
+  for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2, L = new THREE.Mesh(new THREE.CylinderGeometry(.018, .012, 1.62, 6), steel), foot = new THREE.Vector3(Math.sin(a) * .62, 0, Math.cos(a) * .62), top = new THREE.Vector3(Math.sin(a) * .06, SV_INST - .1, Math.cos(a) * .06);
+    L.position.copy(foot).lerp(top, .5); L.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), top.clone().sub(foot).normalize()); g.add(L); }
+  const head = new THREE.Mesh(new THREE.CylinderGeometry(.09, .11, .08, 12), dark); head.position.y = SV_INST - .08; g.add(head);
+  const fork = new THREE.Mesh(new THREE.BoxGeometry(.05, .16, .05), steel); fork.position.y = SV_INST - .02; g.add(fork);
+  g.visible = false; scene.add(g); SV_TRI = g;
+  const dr = new THREE.Group(), mot = new THREE.Mesh(new THREE.BoxGeometry(.14, .2, .14), dark), bit = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .9, 8), steel), grip = new THREE.Mesh(new THREE.CylinderGeometry(.015, .015, .44, 6), steel);
+  mot.position.y = .95; bit.position.y = .45; grip.rotation.z = Math.PI / 2; grip.position.y = .98; dr.add(mot, bit, grip); dr.visible = false; scene.add(dr); SV.drill = dr;
+  const cm = new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.6, 2), toneMapped: false, transparent: true, opacity: .9, depthTest: false });
+  const c = new THREE.Group(); c.add(new THREE.Mesh(new THREE.PlaneGeometry(1, .12), cm), new THREE.Mesh(new THREE.PlaneGeometry(.12, 1), cm));
+  const ring = new THREE.Mesh(new THREE.RingGeometry(.3, .36, 24), cm); c.add(ring); c.visible = false; c.renderOrder = 9; scene.add(c); SV_CROSS = c;
+  /* the line's geophones: little cyan spikes, instanced */
+  const gp = new THREE.InstancedMesh(new THREE.CylinderGeometry(.035, .035, .7, 5), new THREE.MeshBasicMaterial({ color: new THREE.Color(.6, 1.8, 2.2), toneMapped: false }), 24); gp.count = 0; gp.frustumCulled = false; scene.add(gp); SV.geo = gp;
+  /* the tablet on the chest */
+  const F = BOARD.rider, tab = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(.19, .13, .014), dark), scr = new THREE.Mesh(new THREE.PlaneGeometry(.165, .105), new THREE.MeshBasicMaterial({ color: new THREE.Color(.35, .9, 1.2), toneMapped: false }));
+  scr.position.z = .008; tab.add(body, scr); F.chest.add(tab); tab.position.set(0, .1, .16); tab.rotation.x = -.35; SV.tabMesh = tab;
+}
+function svStation() { const n = SV.st.length; return 'ABCDEFGHJK'[n % 10]; }
+function svPlant() {
+  if (SV.mode) return svPack(); if (SV.busy) return;
+  if (T.state !== 'foot') { talk('', 'The tripod goes up on foot: step off the board first (B).', 4); return; }
+  const d = Math.hypot(BRD.x - BD.x, BRD.z - BD.z); if (d > 4) { talk('', 'The board docks on the tripod: call it first (C).', 4); return; }
+  const fx = Math.sin(BD.yaw), fz = -Math.cos(BD.yaw), x = BD.x + fx * 1.1, z = BD.z + fz * 1.1, gy = groundY(x, z);
+  const s = { id: svStation(), x, z, gy }; SV.st.push(s); SV.cur = s; SV.mode = 'level'; SV.ok = 0; SV.bub = [(Math.random() - .5) * 1.6, (Math.random() - .5) * 1.6];
+  SV.az = BD.yaw; SV.el = 0; BRD.mode = 'tripod'; SV_TRI.position.set(x, gy, z); SV_TRI.visible = true; BD.v = 0; thump();
+  talk('', 'Station ' + s.id + '. Level the head: arrows until the bubble sits in the ring.', 5); svUI();
+}
+function svPack() { if (!SV.mode) return; SV.mode = null; SV_TRI.visible = false; SV_CROSS.visible = false; BRD.mode = 'heel'; camera.fov = 62; camera.updateProjectionMatrix(); svUI(); talk('', 'Tripod packed. The board is at your heel.', 3); }
+function svAimHit() {   /* where the cross lands: the monuments first, then the ground */
+  const s = SV.cur, az = SV.az + SV.jA, el = SV.el + SV.jE, o = new THREE.Vector3(s.x, s.gy + SV_INST, s.z), d = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
+  TRAY.set(o, d); TRAY.far = 6000; const objs = []; for (const k in G.models) objs.push(G.models[k].grp); if (GROUND.near) objs.push(GROUND.near);
+  const h = TRAY.intersectObjects(objs, true)[0]; SV.hit = h ? { p: h.point.clone(), d: h.distance } : null; }
+function stepSight(dt) {
+  const ax = (K.tr || K.sr ? 1 : 0) - (K.tl || K.sl ? 1 : 0), ay = (K.f ? 1 : 0) - (K.b ? 1 : 0);
+  { const w = WX.gust * WX.sp / 8 + WX.k; SV.bub[0] += Math.sin(T.clock * 3.1) * w * dt * .25; SV.bub[1] += Math.sin(T.clock * 2.3 + 1) * w * dt * .25; }   /* gusts shake the tripod */
+  { const a = wxShimmer(SV.hit ? SV.hit.d : 300) * D2R, t = T.clock; SV.jE = a * (Math.sin(t * 7.3) * .6 + Math.sin(t * 13.1 + 1) * .4); SV.jA = a * .7 * (Math.sin(t * 6.1 + 2) * .6 + Math.sin(t * 11.7) * .4); }
+  if (SV.mode === 'level') { SV.bub[0] = clamp(SV.bub[0] - ax * dt * .7, -1, 1); SV.bub[1] = clamp(SV.bub[1] + ay * dt * .7, -1, 1);
+    if (Math.hypot(SV.bub[0], SV.bub[1]) < .1) { SV.ok += dt; if (SV.ok > .5) { SV.mode = 'sight'; chime(); talk('', 'Level. The cross is live: aim with the arrows (SHIFT fine) or drag, SPACE to read.', 6); svUI(); } } else SV.ok = 0; }
+  else { const r = (K.boost ? 1.2 : 9) * D2R; SV.az += ax * r * dt; SV.el = clamp(SV.el + ay * r * dt, -.3, 1.2); }
+  /* the board on the head, nose along the aim; the rider stood beside it */
+  BRD.x = SV.cur.x; BRD.z = SV.cur.z; BRD.y = SV.cur.gy + SV_INST + .03;
+  BOARD.g.position.set(BRD.x, BRD.y, BRD.z); BOARD.g.rotation.set(0, 0, 0); BOARD.g.rotateY(-SV.az); BOARD.g.rotateX(SV.mode === 'sight' ? SV.el : 0);
+  _vbDir.set(0, 0, -1); stepVortexBoard(BOARD.vb, { power: 0, turn: 0, fall: false, speed: 0, dir: _vbDir }, dt || .016, T.clock);
+  const side = SV.az + Math.PI / 2; BD.x = SV.cur.x + Math.sin(side) * .75 - Math.sin(SV.az) * .35; BD.z = SV.cur.z - Math.cos(side) * .75 + Math.cos(SV.az) * .35; BD.y = groundY(BD.x, BD.z);
+  RIDERG.position.set(BD.x, BD.y, BD.z); RIDERG.rotation.set(0, -SV.az + Math.PI, 0); figurePose(BOARD.rider, FIGURE_POSE.work(T.clock, 0, .5, 1.42)); figureHelmet(BOARD.rider, SV.helm);
+  if (SV.mode === 'sight') { SV.aimT -= dt; if (SV.aimT <= 0) { SV.aimT = .12; svAimHit(); }
+    if (SV.hit) { SV_CROSS.visible = true; SV_CROSS.position.copy(SV.hit.p); SV_CROSS.quaternion.copy(camera.quaternion); SV_CROSS.scale.setScalar(Math.max(.4, SV.hit.d * .012)); } else SV_CROSS.visible = false; }
+  svUI(true);
+}
+function sightCam() {
+  const s = SV.cur, e = new THREE.Vector3(s.x, s.gy + SV_INST + .12, s.z);
+  if (SV.mode !== 'sight') { const back = new THREE.Vector3(-Math.sin(SV.az), 0, Math.cos(SV.az)); camera.position.copy(e).addScaledVector(back, 3.2).add(new THREE.Vector3(.9, .9, 0)); camera.lookAt(e); if (camera.fov !== 62) { camera.fov = 62; camera.updateProjectionMatrix(); } CAM.init = false; return; }
+  const az = SV.az + SV.jA, el = SV.el + SV.jE, d = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
+  camera.position.copy(e).addScaledVector(d, 1.0); camera.lookAt(camera.position.clone().add(d)); if (camera.fov !== 20) { camera.fov = 20; camera.updateProjectionMatrix(); } CAM.init = false;
+}
+function svRead() {
+  if (SV.mode !== 'sight') return; svAimHit(); if (WX.k > .5 && (!SV.hit || SV.hit.d > 120)) { talk('', 'The cross is lost in the dust. Wait for it to clear.', 3); return; }
+  const top = svTop(), eye = new THREE.Vector3(SV.cur.x, SV.cur.gy + SV_INST, SV.cur.z), az = SV.az + SV.jA, el = SV.el + SV.jE;
+  const aim = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)), to = top ? top.clone().sub(eye) : null;
+  const apex = !!(to && aim.angleTo(to) * to.length() < 6);   /* the cross within 6 m of the top, on it or just over it */
+  const r = { st: SV.cur.id, el: (SV.el + SV.jE) / D2R, brg: (((SV.az + SV.jA) / D2R) % 360 + 360) % 360, apex, on: apex ? 'THE APEX' : SV.hit ? ( SV.hit.p.y > PYR.base + 2 && Math.hypot(SV.hit.p.x - PYR.cx, SV.hit.p.z - PYR.cz) < PYR.half + 5 ? 'THE NORTH FACE' : 'THE GROUND') : 'SKY', t: svClock() };
+  if (SV.hit && !apex && SV.hit.p.y > PYR.base + 2) { const near = (G.site.monuments || []).map(m => [m, Math.hypot(...toXZ(m.lat, m.lon).map((v, i) => v - [SV.hit.p.x, SV.hit.p.z][i]))]).sort((a, b) => a[1] - b[1])[0]; if (near && near[1] < 200) r.on = near[0].name.toUpperCase(); }
+  SV.reads.push(r); chime(); talk('', 'Station ' + r.st + ': elevation ' + svFmt(r.el, 1) + '°, bearing ' + svFmt(r.brg, 1) + '° — on ' + r.on.toLowerCase() + '.', 4);
+  svSum(); svSave(); svUI();
+}
+/* the height from the two latest apex readings at different stations */
+function svSum() {
+  const ap = SV.reads.filter(r => r.apex), by = {}; for (const r of ap) (by[r.st] = by[r.st] || []).push(r);
+  const mean = (L, k) => L.reduce((a, r) => a + r[k], 0) / L.length, last = {}; for (const id in by) { const L = by[id], m = mean(L, 'el'); last[id] = { st: id, el: m, brg: mean(L, 'brg'), n: L.length, sd: Math.sqrt(L.reduce((a, r) => a + (r.el - m) ** 2, 0) / L.length) }; }
+  SV.means = last; const ids = Object.keys(last); if (ids.length < 2) { SV.height = null; return; }
+  const [ra, rb] = ids.slice(-2).map(i => last[i]).sort((a, b) => a.el - b.el), A = SV.st.find(s => s.id === ra.st), B = SV.st.find(s => s.id === rb.st);
+  const b = Math.hypot(A.x - B.x, A.z - B.z), ta = Math.tan(ra.el * D2R), tb = Math.tan(rb.el * D2R), dh = A.gy - B.gy, rise = tb * (b * ta + dh) / (tb - ta), lev = B.gy - PYR.base, H = rise + SV_INST + lev;   /* dh: the far station over the near one, by levelling */
+  const off = Math.abs(((ra.brg - rb.brg + 540) % 360) - 180), err = Math.abs(H - SV_TODAY) / SV_TODAY * 100, grade = err <= 1 ? 'GOLD' : err <= 3 ? 'SILVER' : err <= 5 ? 'BRONZE' : null;
+  SV.height = { nA: ra.n, nB: rb.n, sA: ra.sd, sB: rb.sd, A: ra.st, B: rb.st, b, dh, al: ra.el, be: rb.el, ta, tb, rise, lev, H, off, err, grade };
+  if (grade && OBJ.height && !OBJ.height.done) complete('height'); else if (!grade) talk('', 'The sum gives ' + svFmt(H, 1) + ' m — ' + svFmt(err, 1) + '% off. ' + (off > 3 ? 'Your stations are ' + svFmt(off, 1) + '° out of line with the apex: put B on the line from A.' : 'The shimmer moves the cross: take more readings at each station and the tablet averages them.'), 7);
+}
+/* L: lay the line ahead and thump it */
+function svLine() {
+  if (T.state !== 'foot') { talk('', 'The line is laid on foot: B to step off.', 3); return; } if (SV.mode || SV.busy) return; const d = Math.hypot(BRD.x - BD.x, BRD.z - BD.z); if (d > 4) { talk('', 'The board lays the line: call it first (C).', 4); return; }
+  if (WX.k > .3) { talk('', 'Too much wind noise for the line. Wait for the storm to pass.', 4); return; }
+  SV.busy = 4.5; SV.job = 'line'; BD.camYaw = .75; BD.camPitch = .3; BD.camT = -4; SV.line = { x: BD.x, z: BD.z, yaw: BD.yaw, n: 0 }; talk('', 'Laying the line: 24 geophones and electrodes, 10 m apart, straight ahead.', 4);
+}
+function svLineStep(dt) {
+  const L = SV.line, fx = Math.sin(L.yaw), fz = -Math.cos(L.yaw), n = Math.min(24, Math.floor((4.5 - SV.busy) / 3.6 * 24) + 1), m = new THREE.Matrix4();
+  if (n !== L.n) { for (let i = L.n; i < n; i++) { const x = L.x + fx * (6 + i * 10), z = L.z + fz * (6 + i * 10); m.makeTranslation(x, groundY(x, z) + .35, z); SV.geo.setMatrixAt(i, m); } SV.geo.count = n; SV.geo.instanceMatrix.needsUpdate = true; L.n = n;
+    const x = L.x + fx * (6 + (n - 1) * 10), z = L.z + fz * (6 + (n - 1) * 10); BRD.mode = 'line'; BRD.x = x; BRD.z = z; BRD.y = groundY(x, z) + 1.2; BRD.yaw = L.yaw; }
+  if (SV.busy <= .6 && !L.thumped) { L.thumped = true; thump(); vxBurst(BRD.x, BRD.z, .6, 3); }
+}
+function svLineDone() {
+  const L = SV.line, mx = L.x + Math.sin(L.yaw) * 121, mz = L.z - Math.cos(L.yaw) * 121, wt = 4 + 3 * hash(Math.round(mx / 50), Math.round(mz / 50), 3);
+  const dist = Math.hypot(mx - PYR.cx, mz - PYR.cz), k = clamp(1.2 - dist / 900, 0, 1);
+  const s = { noise: clamp((WX.sp - 4) / 10, 0, 1), n: SV.scans.length + 1, x: mx, z: mz, brg: ((L.yaw / D2R) % 360 + 360) % 360, wt, k, seed: Math.round(mx * 3 + mz * 7), t: svClock(), dist };
+  SV.scans.push(s); BRD.mode = 'fetch'; svDrawScan(s); SV.tab = 'scan'; SV.open = true; svSave(); svUI();
+  if (OBJ.scan && !OBJ.scan.done) complete('scan');
+  talk(CP, k > .3 ? 'Water table at ' + svFmt(wt, 1) + ' m, wet below it, as it should be. But far below, 45 to 70 m down, it reads dry. High resistance where everything should be soaked. That is a network, and someone sealed it.' : 'Water table at ' + svFmt(wt, 1) + ' m and wet below. Nothing odd here; try a line nearer the pyramid.', 10);
+}
+/* K: core the bedrock */
+function svCore() {
+  if (T.state !== 'foot') { talk('', 'Coring is done on foot: B to step off.', 3); return; } if (SV.mode || SV.busy) return; SV.busy = 3; SV.job = 'core'; BD.camYaw = 1.15; BD.camPitch = .22; BD.camT = -3; talk('', 'Coring the bedrock…', 3);
+}
+function svCoreDone() {
+  const n = SV.samples.length + 1, dist = Math.hypot(BD.x - PYR.cx, BD.z - PYR.cz);
+  SV.samples.push({ id: 'GZ-' + String(n).padStart(2, '0'), x: BD.x, z: BD.z, depth: 1.0, rock: 'Eocene limestone', note: dist < PYR.half + 40 ? 'by the Great Pyramid' : Math.round(dist) + ' m from the Great Pyramid', t: svClock() });
+  chime(); talk('', SV.samples[n - 1].id + ' in the rack: a metre of Eocene limestone.', 4); svSave(); svUI(); if (n >= 3 && OBJ.samples && !OBJ.samples.done) complete('samples');
+}
+/* F: a photograph, taken just after the next frame is drawn */
+function svPhoto() { if (T.state === 'insert' || T.state === 'inside') return; SV.snap = true; }
+function svSnapNow() {
+  SV.snap = false; const c = document.createElement('canvas'); c.width = 320; c.height = 180; const x = c.getContext('2d'), src = renderer.domElement, ar = src.width / src.height;
+  const sw = ar > 16 / 9 ? src.height * 16 / 9 : src.width, sh = sw * 9 / 16; x.drawImage(src, (src.width - sw) / 2, (src.height - sh) / 2, sw, sh, 0, 0, 320, 180);
+  const d = new THREE.Vector3(); camera.getWorldDirection(d); const brg = ((Math.atan2(d.x, -d.z) / D2R) % 360 + 360) % 360;
+  let img = ''; try { img = c.toDataURL('image/jpeg', .72); } catch (e) {}
+  SV.photos.push({ n: SV.photos.length + 1, img, brg, t: svClock() }); if (SV.photos.length > 12) SV.photos.shift();
+  whoosh(.3); talk('', 'Photo ' + SV.photos[SV.photos.length - 1].n + ' · bearing ' + Math.round(brg) + '°', 2); svSave(); svUI(); if (SV.photos.length >= 6 && OBJ.photos && !OBJ.photos.done) complete('photos');
+}
+/* the busy jobs (coring, the line) hold you still, working */
+function stepBusy(dt) {
+  SV.busy -= dt; BD.v = 0; figureHelmet(BOARD.rider, SV.helm); BD.y = groundY(BD.x, BD.z); RIDERG.position.set(BD.x, BD.y, BD.z); RIDERG.rotation.set(0, -BD.yaw + Math.PI, 0);
+  figurePose(BOARD.rider, SV.job === 'core' ? FIGURE_POSE.work(T.clock, 0, .4, 1.0 - clamp((3 - SV.busy) / 2.5, 0, 1) * .45) : FIGURE_POSE.stand(T.clock));
+  if (SV.job === 'line') svLineStep(dt);
+  SV.drill.visible = SV.job === 'core'; if (SV.drill.visible) { const fx = Math.sin(BD.yaw), fz = -Math.cos(BD.yaw), x = BD.x + fx * .42, z = BD.z + fz * .42, sink = clamp((3 - SV.busy) / 2.5, 0, 1) * .5; SV.drill.position.set(x, groundY(x, z) - sink, z); SV.drill.rotation.y = -BD.yaw + Math.sin(T.clock * 40) * .02; }
+  if (SV.busy <= 0) { SV.busy = 0; SV.drill.visible = false; if (SV.job === 'core') svCoreDone(); else svLineDone(); SV.job = null; }
+}
+/* the scan as a section: depth down to 80 m along the line's 240 m */
+function svDrawScan(s) {
+  const c = s.cv || (s.cv = document.createElement('canvas')); c.width = 460; c.height = 250; const x = c.getContext('2d'), W = 460, H = 250, top = 22, dy = (H - top - 18) / 80;
+  x.fillStyle = '#08121a'; x.fillRect(0, 0, W, H);
+  for (let i = 0; i < W; i += 4) for (let d = 0; d < 80; d += 2) { const wet = d > s.wt, v = .25 + .25 * hash(i + s.seed, d, 1); x.fillStyle = wet ? 'rgba(127,230,255,' + (.10 + v * .25) + ')' : 'rgba(201,164,106,' + (.18 + v * .3) + ')'; x.fillRect(i, top + d * dy, 4, 2 * dy); }
+  if (s.k > 0) { x.save(); x.globalAlpha = Math.min(1, s.k * 1.1); const R = (i, j) => hash(i + s.seed, j, 9);
+    const nodes = []; for (let i = 0; i < 9; i++) for (let j = 0; j < 2; j++) nodes.push([20 + i * 52 + (R(i, j) - .5) * 30, top + (47 + j * 15 + (R(j, i) - .5) * 8) * dy]);
+    x.strokeStyle = 'rgba(255,208,112,.95)'; x.lineWidth = 4; x.lineCap = 'round';
+    for (let a = 0; a < nodes.length; a++) for (let b = a + 1; b < nodes.length; b++) { const [p, q] = [nodes[a], nodes[b]]; if (Math.abs(p[0] - q[0]) < 64 && R(a, b) < .7) { x.beginPath(); x.moveTo(...p); x.lineTo(...q); x.stroke(); } }
+    x.fillStyle = 'rgba(255,208,112,1)'; for (const [p, q] of nodes) { x.beginPath(); x.ellipse(p, q, 9, 5, 0, 0, 6.3); x.fill(); } x.restore(); }
+  if (s.noise) { x.fillStyle = 'rgba(242,239,230,' + (.25 * s.noise) + ')'; for (let i = 0; i < 900 * s.noise; i++) x.fillRect(hash(i, s.seed, 4) * W, top + hash(s.seed, i, 5) * (H - top), 2, 2); }   /* wind noise */
+  x.strokeStyle = '#c9a46a'; x.lineWidth = 2; x.beginPath(); x.moveTo(0, top); x.lineTo(W, top); x.stroke();
+  x.setLineDash([6, 5]); x.strokeStyle = '#7fe6ff'; x.beginPath(); x.moveTo(0, top + s.wt * dy); x.lineTo(W, top + s.wt * dy); x.stroke(); x.setLineDash([]);
+  x.fillStyle = '#7fe6ff'; x.font = '10px Menlo,monospace'; x.fillText('WATER TABLE ' + svFmt(s.wt, 1) + ' M', W - 130, top + s.wt * dy - 4);
+  x.fillStyle = '#9fb3c2'; for (let d = 0; d <= 80; d += 20) { x.fillText(d + ' M', 4, top + d * dy + 10); }
+  x.fillStyle = '#c9a46a'; x.fillText('LINE ' + s.n + ' · 240 M · BRG ' + Math.round(s.brg) + '° · ' + Math.round(s.dist) + ' M FROM THE PYRAMID', 4, 14);
+  if (s.k > .3) { x.fillStyle = '#ffd070'; x.fillText('DRY · HIGH RESISTANCE · 45–70 M', W - 200, H - 6); }
+}
+/* the tablet, and what goes home */
+function svSave() { try { localStorage.setItem('moonracer.findings', JSON.stringify({ site: G.site.id, at: Date.now(), height: SV.height, reads: SV.reads, samples: SV.samples, scans: SV.scans.map(({ cv, ...s }) => s), photos: SV.photos })); SV.synced = true; } catch (e) { SV.synced = false; } }
+function svUI(quick) {
+  const R = document.getElementById('reticle'), Bb = document.getElementById('bubble');
+  R.style.display = SV.mode === 'sight' ? 'block' : 'none'; Bb.style.display = SV.mode === 'level' ? 'block' : 'none';
+  if (SV.mode === 'level') { const k = Math.hypot(...SV.bub) < .1; Bb.querySelector('i').style.transform = 'translate(' + (SV.bub[0] * 46) + 'px,' + (SV.bub[1] * 46) + 'px)'; Bb.classList.toggle('ok', k); }
+  if (SV.mode === 'sight') document.getElementById('rRead').innerHTML = 'STATION ' + SV.cur.id + '<br>ELEV ' + svFmt(SV.el / D2R, 1) + '°<br>BRG ' + svFmt(((SV.az / D2R) % 360 + 360) % 360, 1) + '°' + (SV.hit ? '<br>' + Math.round(SV.hit.d) + ' M' : '');
+  if (quick) return;
+  const P = document.getElementById('tab'); P.classList.toggle('on', SV.open);
+  const tabs = [['sums', 'SUMS'], ['photos', 'PHOTOS ' + SV.photos.length], ['samples', 'SAMPLES ' + SV.samples.length], ['scan', 'SCAN']];
+  let h = '<div class="tt">' + tabs.map(([k, l]) => '<b data-t="' + k + '" class="' + (SV.tab === k ? 'on' : '') + '">' + l + '</b>').join('') + '</div><div class="bd">';
+  if (SV.tab === 'sums') { const S = SV.height;
+    h += '<p class="g">GIZA · GREAT PYRAMID · HEIGHT</p>';
+    if (!SV.reads.length) h += '<p class="d">No readings yet. T plants the tripod; level it; aim the cross on the apex; SPACE reads. Then move straight back from the pyramid, plant again, read again.</p>';
+    else h += SV.reads.slice(-3).map(r => '<p class="d">' + r.t + ' · ' + r.st + ' · ELEV ' + svFmt(r.el, 2) + '° · BRG ' + svFmt(r.brg, 1) + '° · ' + r.on + '</p>').join('');
+    if (SV.means) h += Object.values(SV.means).map(m => '<p class="c">' + m.st + ' · ' + m.n + (m.n > 1 ? ' READINGS · MEAN ' : ' READING · ') + svFmt(m.el, 2) + '°' + (m.n > 1 ? ' ± ' + svFmt(m.sd, 2) + '°' : '') + '</p>').join('');
+    if (S) h += '<p>b = ' + svFmt(S.b, 1) + ' m   α = ' + svFmt(S.al, 2) + '° (' + S.A + ')   β = ' + svFmt(S.be, 2) + '° (' + S.B + ')</p><p>tan α = ' + svFmt(S.ta, 4) + '   tan β = ' + svFmt(S.tb, 4) + '   Δ ' + S.A + ' over ' + S.B + ' = ' + svFmt(S.dh, 2) + ' m</p>' +
+      '<p>rise = tan β × (b × tan α + Δ) ÷ (tan β − tan α)</p><p>     = ' + svFmt(S.tb, 4) + ' × (' + svFmt(S.b, 1) + ' × ' + svFmt(S.ta, 4) + ' ' + (S.dh < 0 ? '− ' : '+ ') + svFmt(Math.abs(S.dh), 2) + ') ÷ ' + svFmt(S.tb - S.ta, 4) + ' = ' + svFmt(S.rise, 1) + ' m</p>' +
+      '<p class="c">+ ' + SV_INST + ' inst. ' + (S.lev >= 0 ? '+ ' : '− ') + svFmt(Math.abs(S.lev), 1) + ' ' + S.B + ' to the base = ' + svFmt(S.H, 1) + ' m</p>' +
+      '<p class="d">THE TOP TODAY: ' + SV_TODAY + ' m · PETRIE’S ORIGINAL APEX: 5776 in = ' + SV_PETRIE + ' m</p>' + (S.off > 3 ? '<p class="w">STATIONS ' + svFmt(S.off, 1) + '° OUT OF LINE WITH THE APEX</p>' : '') +
+      '<p class="g">DIFFERENCE ' + svFmt(S.err, 1) + '%   ' + (S.grade ? '★ ' + S.grade : 'RE-SHOOT') + '</p>';
+    else if (SV.reads.some(r => r.apex)) h += '<p class="d">One station on the apex. Pace straight back, plant again, read the apex again.</p>'; }
+  if (SV.tab === 'photos') h += SV.photos.length ? '<div class="ph">' + SV.photos.map(p => '<figure><img src="' + p.img + '"><figcaption>' + p.n + ' · BRG ' + Math.round(p.brg) + '° · ' + p.t + '</figcaption></figure>').join('') + '</div>' : '<p class="d">F takes a photograph from where you look.</p>';
+  if (SV.tab === 'samples') h += SV.samples.length ? SV.samples.map(s => '<p>' + s.id + ' · ' + s.rock + ' · core ' + s.depth.toFixed(1) + ' m · ' + esc(s.note) + ' · ' + s.t + '</p>').join('') : '<p class="d">K cores the bedrock where you stand.</p>';
+  if (SV.tab === 'scan') h += SV.scans.length ? '<div id="scanHost"></div><p class="d">Seismic for the layers, resistivity for wet against dry. Water table 4–7 m (Sharafeldin et al. 2019). What lies far below is our survey’s own finding.</p>' : '<p class="d">L lays a line of geophones and electrodes ahead of you; the board thumps it.</p>';
+  h += '</div><div class="ft"><span>I CLOSES</span><span class="' + (SV.synced ? 'sy' : '') + '">● ' + (SV.synced ? 'SYNCED TO SHIP' : 'NOT SYNCED') + '</span></div>';
+  P.innerHTML = h; for (const b of P.querySelectorAll('.tt b')) b.onclick = () => { SV.tab = b.dataset.t; svUI(); };
+  if (SV.tab === 'scan' && SV.scans.length) { const s = SV.scans[SV.scans.length - 1]; if (!s.cv) svDrawScan(s); document.getElementById('scanHost').appendChild(s.cv); }
+}
+function svKey(code) {
+  if (code === 'KeyT') { svPlant(); return true; }
+  if (code === 'KeyI') { SV.open = !SV.open; svUI(); return true; }
+  if (code === 'KeyH' && T.state === 'foot') { SV.helm = SV.helm === 'on' ? 'off' : 'on'; figureHelmet(BOARD.rider, SV.helm); talk('', SV.helm === 'on' ? 'Helmet on.' : 'Helmet in the pack.', 2); return true; }
+  if (code === 'KeyF') { svPhoto(); return true; }
+  if (code === 'KeyK') { svCore(); return true; }
+  if (code === 'KeyL') { svLine(); return true; }
+  return false;
+}
+
+/* ==== THE WEATHER (1 Dec 2026): wind, heat shimmer and the khamsin, and what they do to the survey.
+   Wind blows sand along the ground in streamers; gusts shake the tripod (the bubble drifts) and put noise on the line.
+   Heat shimmer makes the cross dance, more the longer the sight and the stronger the wind: take several readings at
+   each station and the tablet averages them. The khamsin, Egypt's spring dust storm (usually April, March to May;
+   sand and dust from the desert, winds up to 140 km/h, a yellow fog over the sun — Wikipedia, Khamsin), comes up from
+   the south once a mission, a minute after the first reading (?weather=khamsin brings it in 20 s, ?weather=clear never).
+   A real one lasts hours; ours passes in two minutes, and the cooler air behind it shimmers less. */
+const WX = { sp: 4, dir: 0, gust: 0, heat: .6, k: 0, phase: 'calm', t: 0, at: null, clearUntil: 0, mode: (new URLSearchParams(location.search).get('weather') || '') };
+const WX_DUST = new THREE.Color(0xb48c58);
+let WX_STREAK = null, WX_SHELL = null; const WX_N = 240, _wxM = new THREE.Matrix4(), _wxQ = new THREE.Quaternion(), _wxS = new THREE.Vector3(), _wxP = new THREE.Vector3(), _wxE = new THREE.Euler();
+function buildWeather() {
+  const tex = canvasTex(128, 16, (x, w, h) => { const g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, 'rgba(226,200,150,0)'); g.addColorStop(.35, 'rgba(226,200,150,.55)'); g.addColorStop(.7, 'rgba(226,200,150,.35)'); g.addColorStop(1, 'rgba(226,200,150,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    const v = x.createLinearGradient(0, 0, 0, h); v.addColorStop(0, 'rgba(0,0,0,1)'); v.addColorStop(.5, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,1)'); x.globalCompositeOperation = 'destination-out'; x.fillStyle = v; x.fillRect(0, 0, w, h); });
+  const a = new THREE.PlaneGeometry(1, 1), b = a.clone().rotateX(Math.PI / 2), geo = mergeGeometries([a, b]);
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true, opacity: 0 });
+  WX_STREAK = new THREE.InstancedMesh(geo, mat, WX_N); WX_STREAK.frustumCulled = false; WX_STREAK.renderOrder = 3; scene.add(WX_STREAK);
+  WX.p = []; for (let i = 0; i < WX_N; i++) WX.p.push({ x: (Math.random() - .5) * 90, z: (Math.random() - .5) * 90, h: Math.random(), L: 2 + Math.random() * 4, v: .7 + Math.random() * .6 });
+  WX_SHELL = new THREE.Mesh(new THREE.SphereGeometry(260, 24, 16), new THREE.MeshBasicMaterial({ color: WX_DUST, side: THREE.BackSide, transparent: true, opacity: 0, depthWrite: false, fog: false })); WX_SHELL.renderOrder = 2; scene.add(WX_SHELL);
+  if (WX.mode === 'khamsin') WX.at = 20;
+}
+function wxStart() { if (WX.phase !== 'calm' || WX.mode === 'clear') return; WX.phase = 'warn'; WX.t = 0;
+  talk(CP, 'Khamsin coming up from the south. Visibility is about to go to nothing for a couple of minutes. Helmet on (H), and pack the tripod or ride it out.', 8); }
+function stepWeather(dt) {
+  if (!WX_STREAK) return; const t = T.clock;
+  if (WX.at == null && SV.reads.length && WX.mode !== 'clear') WX.at = t + 60;
+  if (WX.at != null && t > WX.at && WX.phase === 'calm') wxStart();
+  WX.t += dt; let tk = 0;
+  if (WX.phase === 'warn') { tk = 0; if (WX.t > 12) { WX.phase = 'build'; WX.t = 0; } }
+  else if (WX.phase === 'build') { tk = sstep(Math.min(1, WX.t / 15)); if (WX.t > 15) { WX.phase = 'storm'; WX.t = 0; } }
+  else if (WX.phase === 'storm') { tk = 1; if (WX.t > 70) { WX.phase = 'clear'; WX.t = 0; } }
+  else if (WX.phase === 'clear') { tk = 1 - sstep(Math.min(1, WX.t / 25)); if (WX.t > 25) { WX.phase = 'done'; WX.clearUntil = t + 150; talk(CP, 'It has blown through. Cooler air behind it, and the shimmer is down: shoot your angles now.', 7); } }
+  WX.k = lerp(WX.k, tk, Math.min(1, dt * 2));
+  /* the wind: a breeze with gusts, turned to blow from the south as the storm comes */
+  const n = Math.sin(t * .23) * .5 + Math.sin(t * .61 + 1) * .3 + Math.sin(t * 1.7 + 2) * .2; WX.gust = Math.max(0, n);
+  WX.sp = 3.5 + 5 * WX.gust + WX.k * 20; WX.dir = lerp(.9 + Math.sin(t * .05) * .3, Math.PI, WX.k);   /* the direction it blows toward; π is north */
+  WX.heat = t < WX.clearUntil ? .2 : .6;
+  /* the streamers: along the ground near the eye, lifting higher in the storm */
+  const c = camera.position, wx = Math.sin(WX.dir), wz = -Math.cos(WX.dir), show = clamp((WX.sp - 4) / 6, 0, 1), up = WX.k;
+  WX_STREAK.material.opacity = (.35 - .1 * up) * show; WX_STREAK.material.color.setRGB(1 - .3 * up, 1 - .35 * up, 1 - .45 * up); WX_STREAK.visible = show > .01 && T.state !== 'inside';
+  if (WX_STREAK.visible) { const ang = Math.atan2(wx, wz) - Math.PI / 2;
+    for (let i = 0; i < WX_N; i++) { const q = WX.p[i]; q.x += wx * WX.sp * q.v * dt * 1.6; q.z += wz * WX.sp * q.v * dt * 1.6;
+      let dx = q.x - c.x, dz = q.z - c.z; if (Math.abs(dx) > 45) { q.x -= Math.sign(dx) * 90; dx = q.x - c.x; } if (Math.abs(dz) > 45) { q.z -= Math.sign(dz) * 90; dz = q.z - c.z; }
+      const y = groundY(q.x, q.z) + .08 + q.h * q.h * (.5 + up * 6), L = q.L * (1 + WX.sp / 20);
+      _wxP.set(q.x, y, q.z); _wxQ.setFromEuler(_wxE.set(0, ang, 0)); const near = Math.hypot(q.x - c.x, y - c.y, q.z - c.z) < 5 ? 0 : 1; _wxS.set(L * near, (.1 + up * .12) * near, (.1 + up * .12) * near); _wxM.compose(_wxP, _wxQ, _wxS); WX_STREAK.setMatrixAt(i, _wxM); }
+    WX_STREAK.instanceMatrix.needsUpdate = true; }
+  /* the yellow fog over everything */
+  WX_SHELL.visible = WX.k > .01 && T.state !== 'inside'; WX_SHELL.position.copy(c); WX_SHELL.material.opacity = Math.min(.97, WX.k * 1.05);
+  if (WX.k > .01 && T.state !== 'inside') { scene.fog.color.lerp(WX_DUST, WX.k); scene.fog.near = lerp(scene.fog.near, 8, WX.k); scene.fog.far = lerp(scene.fog.far, 170, WX.k); sunL.intensity = 2.2 * (1 - .65 * WX.k); hemi.color.setHex(0xfff1e0).lerp(WX_DUST, .5 * WX.k); }
+  else if (T.state !== 'inside' && WX.was) { sunL.intensity = 2.2; hemi.color.setHex(0xfff1e0); }
+  WX.was = WX.k > .01;
+  /* the storm's hiss */
+  if (AU.ctx && AU.on) { if (!WX.au) { const ctx = AU.ctx, b = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = .6; const g = ctx.createGain(); g.gain.value = 0; s.connect(f).connect(g).connect(AU.master); s.start(); WX.au = { g, f }; }
+    WX.au.g.gain.value = lerp(WX.au.g.gain.value, T.state === 'inside' ? 0 : .012 * show + .16 * WX.k, Math.min(1, dt * 2)); WX.au.f.frequency.value = 500 + WX.sp * 40; }
+}
+/* how much the cross dances, in degrees, over a sight of d metres */
+function wxShimmer(d) { return (.008 + .035 * WX.heat) * (d / 100) * (1 + WX.sp / 12); }
+
+/* the board, off on its own */
+function stepFreeBoard(dt) { if (BRD.mode === 'under' || BRD.mode === 'tripod') return; const fx = Math.sin(BD.yaw), fz = -Math.cos(BD.yaw);
+  if (BRD.mode === 'heel') { const tx = BD.x - fx * 1.25 - fz * .55, tz = BD.z - fz * 1.25 + fx * .55, k = Math.min(1, dt * 3.2); BRD.x = lerp(BRD.x, tx, k); BRD.z = lerp(BRD.z, tz, k); BRD.y = lerp(BRD.y, groundY(BRD.x, BRD.z) + .305, Math.min(1, dt * 6)); }
+  else if (BRD.mode === 'fall') { const g = groundY(BRD.x, BRD.z), agl = BRD.y - g, down = -BRD.vy;
+    if (agl < down * down / 110 + 45 && down > 0) { BRD.vy += Math.min(down * down / (2 * Math.max(.5, agl - .3)), 95) * dt; if (agl < 4) BRD.vy = Math.min(BRD.vy, -1.6); } else BRD.vy = Math.max(BRD.vy - 9.81 * dt, -56);   /* it catches itself */
+    BRD.vx *= 1 - Math.min(1, dt * .3); BRD.vz *= 1 - Math.min(1, dt * .3); BRD.x += BRD.vx * dt; BRD.z += BRD.vz * dt; BRD.y += BRD.vy * dt; if (BRD.y <= g + .305) { BRD.y = g + .305; BRD.mode = 'idle'; } }
+  else if (BRD.mode === 'fetch') { const tx = BD.x - fx * 1.25, tz = BD.z - fz * 1.25, dx = tx - BRD.x, dz = tz - BRD.z, d = Math.hypot(dx, dz), sp = Math.min(30, 2 + d * .8) * dt, gy = groundY(BRD.x, BRD.z);
+    BRD.x += dx / Math.max(d, 1e-3) * Math.min(sp, d); BRD.z += dz / Math.max(d, 1e-3) * Math.min(sp, d); BRD.y = lerp(BRD.y, gy + (d > 20 ? 8 : .305 + d * .3), Math.min(1, dt * 2));
+    for (const s of G.solids) if (Math.abs(BRD.x - s.x) < s.hx + 4 && Math.abs(BRD.z - s.z) < s.hz + 4) BRD.y = Math.max(BRD.y, groundY(s.x, s.z) + s.h + 4);   /* over the stones, not through them */
+    if (d < 1.4 && T.state === 'foot') { BRD.mode = 'heel'; talk('', 'The board is at your heel. B to ride.', 3); } BRD.yaw = Math.atan2(dx, -dz); }
+  BOARD.g.position.set(BRD.x, BRD.y + Math.sin(T.clock * 2.1) * .012, BRD.z); BOARD.g.rotation.set(0, 0, 0); BOARD.g.rotateY(-BRD.yaw);
+  _vbDir.set(fx, 0, fz); stepVortexBoard(BOARD.vb, { power: BRD.mode === 'fetch' ? .6 : BRD.mode === 'fall' ? -.6 : 0, turn: 0, fall: BRD.mode === 'fall', speed: BRD.mode === 'fetch' ? 15 : 0, dir: _vbDir }, dt || .016, T.clock); }
 function goIn() {
   if (!OBJ.entrance.done) complete('entrance');
   fade(() => { T.state = 'inside'; BOARD.g.visible = true; BD.v = 0; const s = G.mission.inside.start; WK.run = IN.runs[s.run]; WK.n = s.n; WK.x = (WK.run.x[0] + WK.run.x[1]) / 2; WK.y = floorAt(WK.run, WK.n);
@@ -2056,12 +2412,12 @@ function stepCamOut(dt) {
     if (!FL.on && T.clock < 5.5 && AIRSHIP) { want = DSS.pos.clone().addScaledVector(f, 46).addScaledVector(side, 15).add(new THREE.Vector3(0, -7, 0)); look = DSS.pos.clone().lerp(AIRSHIP.position, .13); if (T.clock < .3) CAM.init = false; }   /* the opening shot: back past her at the airship she has just left */
     else if (FL.on && FL.auto) { want = DSS.pos.clone().addScaledVector(f, -10).addScaledVector(side, 4.5).add(new THREE.Vector3(0, DS.clamp.y + 1.2, 0)); look = DSS.pos.clone().addScaledVector(f, 30).add(new THREE.Vector3(0, DS.clamp.y - 3, 0)); }
     else if (FL.on) { want = DSS.pos.clone().addScaledVector(f, -27 - DSS.v * .06).add(new THREE.Vector3(0, 8, 0)); look = DSS.pos.clone().addScaledVector(f, 70).add(new THREE.Vector3(0, -14 + FL.vy * .4, 0)); } }
-  else { const yaw = BD.yaw + BD.camYaw, back = new THREE.Vector3(-Math.sin(yaw), 0, Math.cos(yaw)), d = T.state === 'fall' ? 4.6 : 6.5 + Math.min(4, Math.abs(BD.v) * .12);
-    want = new THREE.Vector3(BD.x, BD.y, BD.z).addScaledVector(back, d * Math.cos(BD.camPitch)).add(new THREE.Vector3(0, 1.5 + d * Math.sin(BD.camPitch) + (T.state === 'fall' ? 1.2 : 0), 0));
+  else { const yaw = BD.yaw + BD.camYaw, back = new THREE.Vector3(-Math.sin(yaw), 0, Math.cos(yaw)), d = T.state === 'fall' || T.state === 'sky' ? 4.6 : T.state === 'chute' ? 12 : T.state === 'foot' ? 3.8 : 6.5 + Math.min(4, Math.abs(BD.v) * .12);
+    want = new THREE.Vector3(BD.x, BD.y, BD.z).addScaledVector(back, d * Math.cos(BD.camPitch)).add(new THREE.Vector3(0, 1.5 + d * Math.sin(BD.camPitch) + (T.state === 'fall' || T.state === 'sky' ? 1.2 : T.state === 'chute' ? 5 : 0), 0));
     look = new THREE.Vector3(BD.x, BD.y + 1.1, BD.z).addScaledVector(back, -4);
     if (!drag) { BD.camT += dt; if (BD.camT > 2) { BD.camYaw *= 1 - dt * 1.5; BD.camPitch = lerp(BD.camPitch, .18, dt * 1.5); } } }
   if (!CAM.init) { CAM.pos.copy(want); CAM.look.copy(look); CAM.init = true; }
-  if (T.state === 'fall') { _vbDir.set(BD.vx || 0, BD.vy || 0, BD.vz || 0).multiplyScalar(dt); CAM.pos.add(_vbDir); CAM.look.add(_vbDir); }   /* the eye falls with her */
+  if (T.state === 'fall' || T.state === 'sky' || T.state === 'chute') { _vbDir.set(BD.vx || 0, BD.vy || 0, BD.vz || 0).multiplyScalar(dt); CAM.pos.add(_vbDir); CAM.look.add(_vbDir); }   /* the eye falls with her */
   CAM.pos.lerp(want, Math.min(1, dt * (T.state === 'insert' ? 3 : 5))); CAM.look.lerp(look, Math.min(1, dt * 6));
   const gy = groundY(CAM.pos.x, CAM.pos.z) + .6; if (CAM.pos.y < gy) CAM.pos.y = gy;
   camera.position.copy(CAM.pos); camera.lookAt(CAM.look);
@@ -2096,8 +2452,13 @@ function stepHud() {
       '<br>' + (FL.auto ? 'SPACE EJECT' + (FL.by === 'you' && FL.eject == null ? ' · H TAKE HER BACK' : ' · OR STAND BY FOR THE COUNT') : FL.t > FL.limit - 30 ? 'WARNING · AUTOPILOT CLIMB AND EJECTION AT 0:00 · SPACE EJECTS NOW' : 'W/S SPEED · ←→ TURN · ↑↓ CLIMB / DIVE · H HAND OVER · SPACE EJECT'); return; }
   if (T.state === 'insert') { h.innerHTML = '<span class="big">ABOARD THE DROP SHIP</span><br>' + Math.round(DSS.v * 3.6) + ' KM/H · ' + (Math.round((DSS.pos.y - groundY(DSS.pos.x, DSS.pos.z)) * 3.281 / 100) * 100).toLocaleString('en-US') + ' FT · LT MERCER FLYING<br>ANY FLIGHT KEY (W S ← → ↑ ↓) TAKES THE CONTROLS · SPACE EJECT · V VOICE'; return; }
   const agl = BD.y - groundY(BD.x, BD.z), hd = ((BD.yaw / D2R) % 360 + 360) % 360;
+  if (T.state === 'foot' && SV.mode) { h.innerHTML = '<span class="big">' + (SV.mode === 'level' ? 'STATION ' + SV.cur.id + ' · LEVELLING' : 'STATION ' + SV.cur.id + ' · SIGHTING') + '</span><br>' + (SV.mode === 'level' ? 'ARROWS MOVE THE BUBBLE INTO THE RING' : 'ARROWS AIM THE CROSS · SHIFT FINE · DRAG TO AIM · SPACE READ (SEVERAL: THEY ARE AVERAGED)') + '<br>WIND ' + Math.round(WX.sp) + ' M/S · SHIMMER ±' + svFmt(wxShimmer(SV.hit ? SV.hit.d : 300), 2) + '°' + (WX.phase === 'done' && T.clock < WX.clearUntil ? ' · COOL AIR' : '') + '<br>I TABLET · T PACK THE TRIPOD · B RIDE · C PACK AND CALL'; return; }
+  if (T.state === 'foot' && SV.busy) { h.innerHTML = '<span class="big">' + (SV.job === 'core' ? 'CORING THE BEDROCK' : 'LAYING THE LINE · ' + (SV.line ? SV.line.n : 0) + ' OF 24') + '</span><br>HOLD STILL'; return; }
+  if (T.state === 'sky' || T.state === 'chute' || T.state === 'foot') { const bd = Math.round(Math.hypot(BRD.x - BD.x, BRD.z - BD.z)), bs = BRD.mode === 'heel' ? 'THE BOARD AT HEEL' : BRD.mode === 'fetch' ? 'REMOTE FETCH · ' + bd + ' M' : BRD.mode === 'fall' ? 'THE BOARD FALLING · ' + bd + ' M' : 'THE BOARD ' + bd + ' M AWAY';
+    h.innerHTML = '<span class="big">' + (T.state === 'sky' ? 'FREE FALL · ' + Math.round(agl * 3.281).toLocaleString('en-US') + ' FT · ' + Math.round(-BD.vy * 3.6) + ' KM/H' : T.state === 'chute' ? 'UNDER THE CHUTE · ' + Math.round(agl * 3.281) + ' FT' : 'ON FOOT · ' + Math.round(Math.abs(BD.v) * 3.6) + ' KM/H') + '</span><br>' + bs +
+      (T.state === 'sky' ? '<br>A/D TURN · W TRACK AHEAD · THE CHUTE FIRES AT 500 FT · C CALLS THE BOARD' : T.state === 'chute' ? '<br>A/D STEER · W AHEAD · S FLARE · C CALLS THE BOARD' : '<br>W/S WALK · A/D TURN · SHIFT RUN · B RIDE (BOARD BESIDE YOU) · C CALL THE BOARD · O MISSION<br>SURVEY: T TRIPOD · L LINE · K CORE · F PHOTO · I TABLET · H HELMET ON / IN THE PACK'); return; }
   h.innerHTML = '<span class="big">' + (T.state === 'fall' ? (BD.pw > .3 ? 'VORTEX DIVE · ' : BD.pw < -.3 ? 'VORTEX BRAKE · ' : 'FALLING · ') + Math.round(agl * 3.281).toLocaleString('en-US') + ' FT · ' + Math.round(-BD.vy * 3.6) + ' KM/H' : 'HOVER BOARD · ' + Math.round(Math.abs(BD.v) * 3.6) + ' KM/H') + '</span><br>HEADING ' + String(Math.round(hd)).padStart(3, '0') + '° · ' + agl.toFixed(1) + ' M UP' +
-    (T.state === 'fall' ? '<br>W VORTEX DIVE · S VORTEX BRAKE · ←→ STEER · ↑ GLIDE AHEAD · THE BOARD CATCHES YOU AT THE BOTTOM' : '<br>W/S SPEED · A/D TURN · SHIFT BOOST · SPACE HOP · O MISSION · X PICKUP');
+    (T.state === 'fall' ? '<br>W VORTEX DIVE · S VORTEX BRAKE · ←→ STEER · ↑ GLIDE AHEAD · B STEP OFF (CHUTE AT 500 FT) · THE BOARD CATCHES YOU AT THE BOTTOM' : '<br>W/S SPEED · A/D TURN · SHIFT BOOST · SPACE HOP · B STEP OFF · O MISSION · X PICKUP');
 }
 const sayBox = document.getElementById('say'); let sayT = 0;
 /* ==== THE CO-PILOT (30 Nov). A human in the drop ship's other seat, Lieutenant Mercer, who talks you through it: he
@@ -2159,10 +2520,13 @@ const K = {};
 const KEYMAP = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'sl', KeyD: 'sr', ArrowLeft: 'tl', ArrowRight: 'tr', ShiftLeft: 'boost', ShiftRight: 'boost' };
 addEventListener('keydown', e => {
   auInit(); if (e.metaKey || e.ctrlKey) return; KC[e.code] = true;
+  if (T.state !== 'insert' && T.state !== 'inside' && svKey(e.code)) { e.preventDefault(); return; }
   const k = KEYMAP[e.code]; if (k) { K[k] = true; e.preventDefault(); }
-  if (e.code === 'Space') { e.preventDefault(); if (T.state === 'insert') jump(); else if (T.state === 'ride') K.hop = true; }
+  if (e.code === 'Space') { e.preventDefault(); if (SV.mode === 'sight') svRead(); else if (T.state === 'insert') jump(); else if (T.state === 'ride') K.hop = true; }
   if (e.code === 'KeyE' && PROMPT) { const p = PROMPT; setPrompt(null); p.go(); }
   if (e.code === 'KeyO') document.getElementById('mission').classList.toggle('on');
+  if (e.code === 'KeyB') boardKey(); if (e.code === 'KeyC') fetchKey();
+  if (e.code === 'KeyX' && T.state === 'foot') talk('', 'The drop ship clamps the board: get back on it first (C calls it, B to ride).', 4);
   if (e.code === 'KeyX' && T.state === 'ride' && !SMOKE.on) { if (T.xAsk && T.clock - T.xAsk < 4) callPickup('early'); else { T.xAsk = T.clock; talk('', 'Call the drop ship now? Press X again.', 4); } }
   if (e.code === 'KeyP' || e.code === 'Escape') { T.paused = !T.paused; talk('', T.paused ? 'Paused — P to carry on.' : '', T.paused ? 1e9 : 0); if (!T.paused) sayBox.style.display = 'none'; }
   if (e.code === 'KeyV') { VOICE.on = !VOICE.on; try { localStorage.setItem('moonracer.voice', VOICE.on ? 'on' : 'off'); } catch (err) {} if (!VOICE.on && 'speechSynthesis' in window) speechSynthesis.cancel(); talk('', VOICE.on ? 'Voices on.' : 'Voices off.', 2); }
@@ -2173,9 +2537,10 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) K[k] = false; KC[e.code] = false; });
 addEventListener('blur', () => { for (const k in K) K[k] = false; for (const k in KC) KC[k] = false; });
 let drag = null;
-renderer.domElement.addEventListener('pointerdown', e => { auInit(); drag = { x: e.clientX, y: e.clientY, a: T.state === 'inside' ? WK.yaw : BD.camYaw, b: T.state === 'inside' ? WK.pitch : BD.camPitch }; renderer.domElement.setPointerCapture(e.pointerId); });
+renderer.domElement.addEventListener('pointerdown', e => { auInit(); drag = { x: e.clientX, y: e.clientY, a: T.state === 'inside' ? WK.yaw : SV.mode === 'sight' ? SV.az : BD.camYaw, b: T.state === 'inside' ? WK.pitch : SV.mode === 'sight' ? SV.el : BD.camPitch }; renderer.domElement.setPointerCapture(e.pointerId); });
 renderer.domElement.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
   if (T.state === 'inside') { WK.yaw = drag.a + dx * .005; WK.pitch = clamp(drag.b - dy * .005, -1.3, 1.3); }
+  else if (SV.mode === 'sight') { SV.az = drag.a + dx * .0009; SV.el = clamp(drag.b - dy * .0009, -.3, 1.2); }
   else { BD.camYaw = drag.a - dx * .006; BD.camPitch = clamp(drag.b + dy * .004, -.15, 1.2); BD.camT = 0; } });
 addEventListener('pointerup', () => { drag = null; });
 function size() { renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
@@ -2207,7 +2572,7 @@ async function boot() {
   buildProps();
   { let pk = q.get('craft'), sd = q.get('side'); try { const h = JSON.parse(localStorage.getItem('moonracer.hangar') || '{}'); pk ||= ['king', 'queen', 'rook', 'bishop', 'knight'][h.at || 0]; sd ||= h.side; } catch (e) {}
     G.craft = ['king', 'queen', 'rook', 'bishop', 'knight'].includes(pk) ? pk : 'king'; G.side = sd === 'b' ? 'b' : 'w'; }
-  buildVortex(); DS = buildCraftShip(G.craft, G.side); BOARD = buildBoard();
+  buildVortex(); DS = buildCraftShip(G.craft, G.side); BOARD = buildBoard(); svBuild(); buildWeather();
   { const [bx, bz] = EN(G.mission.dz); G.base = groundY(bx, bz); buildClouds(); buildAirship(); buildAir(); }
   DS.g.add(BOARD.g); BOARD.g.position.copy(DS.clamp); BOARD.g.rotation.set(0, 0, 0);
   document.getElementById('where').textContent = G.mission.title;
@@ -2222,6 +2587,7 @@ function frame() {
   const dt = Math.min(.05, clock.getDelta());
   simulate(dt);
   if (glowOn) composer.render(); else renderer.render(scene, camera);
+  if (SV.snap) svSnapNow();
   frames++; const now = performance.now();
   if (now - t0 > 5000 && logged < 4) { console.log('[moon-racer] ground mission ' + (frames * 1000 / (now - t0)).toFixed(1) + ' fps'); frames = 0; t0 = now; logged++; }
   requestAnimationFrame(frame);
@@ -2232,12 +2598,15 @@ function simulate(dt) {
     if (T.state === 'insert') { stepDropShip(dt); stepCamOut(dt); }
     else if (T.state === 'fall') { stepDropShip(dt); stepFall(dt); stepCamOut(dt); }
     else if (T.state === 'ride') { stepDropShip(dt); stepRide(dt); stepCamOut(dt); }
+    else if (T.state === 'sky') { stepDropShip(dt); stepSkyDive(dt); stepFreeBoard(dt); stepCamOut(dt); }
+    else if (T.state === 'chute') { stepDropShip(dt); stepChute(dt); stepFreeBoard(dt); stepCamOut(dt); }
+    else if (T.state === 'foot') { stepDropShip(dt); if (SV.mode) { stepSight(dt); sightCam(); } else { if (SV.busy) stepBusy(dt); else stepFoot(dt); stepFreeBoard(dt); stepCamOut(dt); } }
     else if (T.state === 'inside') { stepDropShip(dt); stepWalk(dt); }
     else if (T.state === 'extract') { stepDropShip(dt); stepExtract(dt); stepCamOut(dt); }
-    stepSmoke(dt); stepVortex(dt); if (T.state !== 'inside') stepSky(dt); stepMarks(); stepHud(); stepAudio();
+    stepSmoke(dt); stepVortex(dt); if (T.state !== 'inside') stepSky(dt); stepWeather(dt); stepMarks(); stepHud(); stepAudio();
     if (sayT > 0 && sayT < 1e8) { sayT -= dt; if (sayT <= 0) sayBox.style.display = 'none'; }
   }
 }
 boot().catch(e => console.log('[moon-racer] ' + e.message));
-window.__gm = { KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
+window.__gm = { WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
 </script></body></html>
