@@ -583,6 +583,87 @@ function poseRider(R, crouch, lean, t) {
   R.head.rotation.set(0, -.85 - lean * .2, -.1 - crouch * .15);   /* eyes down the board, toward the nose */
 }
 
+/* ==== THE VORTEX under the board (and the drop ship), after the Ingram Manor fleet's take-off and landing: the board
+   flies on vortex propulsion like the racers, so the ground under it is worked into a spiral. Two parts, as there:
+   two swirls drawn on the ground, counter-rotating (which is what stops it reading as one spinning decal), each ring
+   breathing and fluttering on its own; and puffs that ride round the eye — fast and tight at the eye, unwinding as
+   they widen. Three populations: SPRAY (sand and vapour thrown wide and climbing), GAS (cold, heavy vapour that rolls
+   out low and lingers) and ICE (a few bright grains that catch the sun as they tumble). Continuous under the board
+   while it rides — strongest at a hover, thinner at speed — and a burst on every take-off and landing. */
+function vortexTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'), cx = 256, cy = 256; x.lineCap = 'round';
+  for (let arm = 0; arm < 7; arm++) { const a0 = arm / 7 * Math.PI * 2; x.beginPath();
+    for (let i = 0; i <= 90; i++) { const th = a0 + i * .055, r = 14 * Math.exp(.049 * i), px = cx + Math.cos(th) * r, py = cy + Math.sin(th) * r; i ? x.lineTo(px, py) : x.moveTo(px, py); }
+    x.strokeStyle = 'rgba(255,255,255,.5)'; x.lineWidth = 7; x.stroke(); x.strokeStyle = 'rgba(214,240,255,.85)'; x.lineWidth = 2.5; x.stroke(); }
+  const g = x.createRadialGradient(cx, cy, 2, cx, cy, 70); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, 70, 0, Math.PI * 2); x.fill();
+  for (let i = 0; i < 60; i++) { const th = Math.random() * Math.PI * 2, r = 150 + Math.random() * 90; x.fillStyle = `rgba(255,255,255,${.1 + Math.random() * .4})`; x.beginPath();
+    x.ellipse(cx + Math.cos(th) * r, cy + Math.sin(th) * r, 6 + Math.random() * 20, 2 + Math.random() * 5, th, 0, Math.PI * 2); x.fill(); }
+  const fade = x.createRadialGradient(cx, cy, 170, cx, cy, 256); fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(1, 'rgba(0,0,0,1)');
+  x.globalCompositeOperation = 'destination-out'; x.fillStyle = fade; x.fillRect(0, 0, 512, 512);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const VX = { tex: null, puffTex: null, rings: [], puffs: [], free: [], next: 0 };
+function buildVortex() {
+  VX.tex = vortexTex();
+  VX.puffTex = canvasTex(64, 64, (x) => { const g = x.createRadialGradient(32, 32, 1, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.85)'); g.addColorStop(.4, 'rgba(255,255,255,.28)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); });
+  /* three pairs of rings: the board's own (it follows the board), a burst's, the drop ship's */
+  for (let p = 0; p < 3; p++) { const pair = [0, 1].map(i => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: VX.tex, transparent: true, depthWrite: false, opacity: 0, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4 }));
+      m.rotation.x = -Math.PI / 2; m.renderOrder = 3; m.visible = false; m.userData = { spin: i ? -1.9 : 2.7, scale: i ? 1.35 : 1, ph: i * 1.7 }; scene.add(m); return m; });
+    VX.rings.push({ pair, x: 0, z: 0, k: 0, size: 0, op: 0, spinK: 1 }); }
+  for (let i = 0; i < 180; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: VX.puffTex, color: 0xeef6ff, transparent: true, depthWrite: false, opacity: 0 }));
+    sp.visible = false; scene.add(sp); VX.puffs.push({ sp, live: false }); }
+}
+/* one puff, born at (x, z) on the ground, of a kind, for a vortex of size R metres and strength st, turning dir */
+function puff(x, z, R, st, dir, kind) {
+  const q = VX.puffs[VX.next]; VX.next = (VX.next + 1) % VX.puffs.length;
+  const ice = kind === 'ice', heavy = kind === 'gas';
+  Object.assign(q, { live: true, x, z, y: groundY(x, z), t: 0, R, st, dir, ice, heavy,
+    life: (heavy ? 2.4 : ice ? 1.2 : 1.5) * (.8 + Math.random() * .5) * (.7 + st * .5),
+    a0: Math.random() * Math.PI * 2, r0: R * (ice ? .05 + Math.random() * .2 : heavy ? .08 + Math.random() * .3 : .15 + Math.random() * .5),
+    rise: ice ? .5 + Math.random() * 1.9 : heavy ? .04 + Math.random() * .13 : .5 + Math.random() * 1.6,
+    spin: ice ? 3.4 + Math.random() * 2.6 : heavy ? 2.6 + Math.random() * 2.2 : 1.6 + Math.random() * 1.9,
+    size: R * (ice ? .03 + Math.random() * .05 : heavy ? .28 + Math.random() * .4 : .1 + Math.random() * .2), twk: 6 + Math.random() * 9 });
+  const m = q.sp.material; m.blending = ice ? THREE.AdditiveBlending : THREE.NormalBlending;
+  m.color.setHex(ice ? 0xdff2ff : heavy ? 0xf2f6fa : Math.random() < .55 ? 0xd9c49c : 0xeef6ff);   /* the spray is half sand, half vapour */
+  m.needsUpdate = true; q.sp.visible = true;
+}
+function vxEmit(x, z, R, st, n) { for (let i = 0; i < n; i++) { const r = Math.random(); puff(x + (Math.random() - .5) * R * .15, z + (Math.random() - .5) * R * .15, R, st, i % 2 ? 1 : -1, r < .12 ? 'ice' : r < .55 ? 'gas' : 'spray'); } }
+/* a take-off or a landing: a burst of puffs and the burst rings */
+function vxBurst(x, z, st = 1, R = 4) { vxEmit(x, z, R, st, Math.round(26 * st)); const B = VX.rings[1]; Object.assign(B, { x, z, k: 0, life: 2.2 + st * 1.6, size: R, st, on: true }); }
+function stepVortex(dt) {
+  const t = T.clock;
+  /* the board's own: at a hover the downwash is concentrated (strong), at speed it is left behind (thin) */
+  const A = VX.rings[0], riding = T.state === 'ride' || T.state === 'extract' || (T.state === 'fall' && BD.y - groundY(BD.x, BD.z) < 40);
+  const agl = BD.y - groundY(BD.x, BD.z), sp = Math.abs(BD.v || 0), near = clamp(1 - (agl - .6) / 6, 0, 1);
+  const want = riding && BOARD.g.visible ? near * (T.state === 'fall' ? 1 : .55 + .45 * (1 - Math.min(1, sp / 25))) : 0;
+  A.op = lerp(A.op || 0, want, Math.min(1, dt * 4)); A.x = BD.x; A.z = BD.z; A.size = 2.2 + Math.min(2.5, sp * .08); A.on = A.op > .01; A.k = .3;
+  if (want > .05) { A.acc = (A.acc || 0) + dt * (10 + 14 * want); while (A.acc > 1) { A.acc -= 1; const back = sp * .12, fx = Math.sin(BD.yaw), fz = -Math.cos(BD.yaw);
+      const r = Math.random(); puff(BD.x - fx * back, BD.z - fz * back, 2.6 + sp * .05, .55 * want + .2, Math.random() < .5 ? 1 : -1, r < .1 ? 'ice' : r < .5 ? 'gas' : 'spray'); } }
+  /* the drop ship's, when it is down near the ground */
+  const D = VX.rings[2], dg = DSS.pos.y - groundY(DSS.pos.x, DSS.pos.z), dnear = clamp(1 - (dg - 3) / 30, 0, 1);
+  D.op = lerp(D.op || 0, T.state === 'inside' ? 0 : dnear * .9, Math.min(1, dt * 2)); D.x = DSS.pos.x; D.z = DSS.pos.z; D.size = 14; D.on = D.op > .01; D.k = .3;
+  if (dnear > .05 && T.state !== 'inside') { D.acc = (D.acc || 0) + dt * 22 * dnear; while (D.acc > 1) { D.acc -= 1; const r = Math.random(); puff(DSS.pos.x, DSS.pos.z, 13, dnear, Math.random() < .5 ? 1 : -1, r < .1 ? 'ice' : r < .55 ? 'gas' : 'spray'); } }
+  /* the burst rings decay as the manor's do: spreading, spinning to the end, breathing and fluttering */
+  const B = VX.rings[1]; if (B.on) { B.k += dt / B.life; if (B.k >= 1) { B.on = false; B.op = 0; } else B.op = Math.pow(1 - B.k, 1.5) * Math.min(.55, .42 * B.st * 1.3); }
+  for (let ri = 0; ri < VX.rings.length; ri++) { const Rg = VX.rings[ri], burst = ri === 1;
+    for (const v of Rg.pair) { v.visible = !!Rg.on && T.state !== 'inside'; if (!v.visible) continue; const ph = v.userData.ph;
+      const breathe = 1 + .085 * Math.sin(t * 1.35 + ph) + .05 * Math.sin(t * 2.7 + ph * 1.9), grow = burst ? Rg.size * (1 + Rg.k * 2.2) : Rg.size;
+      v.position.set(Rg.x, groundY(Rg.x, Rg.z) + .06 + ph * .01, Rg.z); v.scale.setScalar(grow * v.userData.scale * breathe);
+      v.rotation.z += v.userData.spin * (burst ? .35 + .65 * (1 - Rg.k) : 1) * dt * 2.2 * (1 + .3 * Math.sin(t * .9 + ph));
+      v.material.opacity = (burst ? Rg.op : Rg.op * .42) * (1 + .16 * Math.sin(t * 3.1 + ph * 2.3)); } }
+  /* the puffs: round the eye, out and up (or, the gas, out and low) */
+  for (const q of VX.puffs) { if (!q.live) continue; q.t += dt; const k2 = q.t / q.life;
+    if (k2 >= 1 || T.state === 'inside') { q.live = false; q.sp.visible = false; continue; }
+    const ang = q.a0 + q.dir * q.spin * 6 * Math.pow(k2, .45), st2 = Math.min(1.3, q.st), R = q.R; let rad, y, sz, op;
+    if (q.ice) { rad = q.r0 + Math.pow(k2, .4) * R * .9 * st2; y = .15 + k2 * R * .5 * q.rise * st2; sz = q.size * (1 + k2 * .6);
+      op = Math.sin(Math.min(1, k2 * 8) * Math.PI / 2) * Math.pow(1 - k2, 1.4) * .9 * (.45 + .55 * Math.pow(Math.abs(Math.sin(t * q.twk + q.a0)), 3)); }
+    else if (q.heavy) { rad = q.r0 + Math.pow(k2, .55) * R * 1.1 * st2 + R * .07 * Math.sin(t * 1.1 + q.a0 * 3); y = .1 + k2 * R * .12 * q.rise * st2 + R * .015 * Math.sin(t * 1.6 + q.a0);
+      sz = q.size * (.7 + k2 * 1.9); op = Math.sin(Math.min(1, k2 * 7) * Math.PI / 2) * Math.pow(1 - k2, 1.1) * .5; }
+    else { rad = q.r0 + k2 * R * 1.4 * st2 + R * .06 * Math.sin(t * 1.5 + q.a0 * 2.2); y = .15 + k2 * R * .45 * q.rise * st2 + R * .03 * Math.sin(t * 2.1 + q.a0);
+      sz = q.size * (.5 + k2 * 1.2); op = Math.sin(Math.min(1, k2 * 5) * Math.PI / 2) * Math.pow(1 - k2, 1.7) * .32; }
+    q.sp.position.set(q.x + Math.cos(ang) * rad, q.y + y, q.z + Math.sin(ang) * rad); q.sp.scale.setScalar(sz); q.sp.material.opacity = op * Math.min(1, q.st + .3); }
+}
+
 /* ==== SMOKE: canisters at the pickup, each putting up a column of red-orange smoke that leans on the wind */
 const SMOKE = { on: false, parts: [], cans: [], t: 0, wind: new THREE.Vector3(2.6, 0, .8) };
 const SMOKE_TEX = canvasTex(128, 128, (x, w, h) => { const img = x.createImageData(w, h);
@@ -890,7 +971,7 @@ function stepFall(dt) {
   BD.vy -= 9.81 * dt; if (agl < 70 && BD.vy < 0) { const need = BD.vy * BD.vy / (2 * Math.max(.5, agl - .75)); BD.vy += Math.min(need + 9.81, 34) * dt; BD.fan = 1; }
   BD.vx *= 1 - dt * .25; BD.vz *= 1 - dt * .25; BD.x += BD.vx * dt; BD.z += BD.vz * dt; BD.y += BD.vy * dt;
   const turn = Math.atan2(Math.sin(Math.atan2(BD.vx, -BD.vz) - BD.yaw), Math.cos(Math.atan2(BD.vx, -BD.vz) - BD.yaw)); if (Math.hypot(BD.vx, BD.vz) > 2) BD.yaw += turn * Math.min(1, dt * 1.5);
-  if (BD.y <= g + .75) { BD.y = g + .75; BD.v = Math.hypot(BD.vx, BD.vz); BD.air = false; T.state = 'ride'; complete('land'); thump(); }
+  if (BD.y <= g + .75) { BD.y = g + .75; BD.v = Math.hypot(BD.vx, BD.vz); BD.air = false; T.state = 'ride'; complete('land'); thump(); vxBurst(BD.x, BD.z, 1.1, 4.5); }
   placeBoard(dt);
 }
 /* ==== the board: speed along its heading, a hover over the sand, a hop, the monuments as walls, the zone's edge */
@@ -909,8 +990,8 @@ function stepRide(dt) {
   if ((nx === R.x[0] + 60 || nx === R.x[1] - 60 || nz === -R.n[1] + 60 || nz === -R.n[0] + 60) && Math.abs(BD.v) > 4) { talk('DROP SHIP', 'That is the edge of the drop zone. Turn back toward the pyramids.', 3); BD.v *= .5; }
   BD.x = nx; BD.z = nz;
   const g = groundY(BD.x, BD.z), hov = g + .75;
-  if (K.hop && !BD.air) { BD.vy = 6.5; BD.air = true; K.hop = false; whoosh(.4); }
-  if (BD.air) { BD.vy -= 9.81 * dt; BD.y += BD.vy * dt; if (BD.y <= hov) { BD.y = hov; BD.air = false; BD.vy = 0; } }
+  if (K.hop && !BD.air) { BD.vy = 6.5; BD.air = true; K.hop = false; whoosh(.4); vxBurst(BD.x, BD.z, .7, 3.2); }
+  if (BD.air) { BD.vy -= 9.81 * dt; BD.y += BD.vy * dt; if (BD.y <= hov) { BD.y = hov; BD.air = false; if (BD.vy < -3) vxBurst(BD.x, BD.z, .6, 3); BD.vy = 0; } }
   else { BD.y += (hov - BD.y) * Math.min(1, dt * 10); if (BD.y < hov - .3) BD.y = hov - .3; }
   BD.roll = lerp(BD.roll, -turn * Math.min(1, Math.abs(BD.v) / 15) * .35, dt * 4); BD.pitch = lerp(BD.pitch, Math.atan(slope), dt * 5);
   BD.fan = .35 + Math.min(1, Math.abs(BD.v) / 25) * .5 + (BD.air ? .3 : 0);
@@ -954,7 +1035,7 @@ function stepExtract(dt) {
   const rampEnd = new THREE.Vector3(0, -2.6, 10.4).applyMatrix4(DS.g.matrixWorld), inBay = new THREE.Vector3(0, -.9, 3).applyMatrix4(DS.g.matrixWorld);
   const k = clamp(T.t / 2.2, 0, 1), k2 = clamp((T.t - 2.2) / 1.6, 0, 1), p = k < 1 ? T.ex.from.clone().lerp(rampEnd, sstep(k)) : rampEnd.clone().lerp(inBay, sstep(k2));
   BD.x = p.x; BD.y = p.y; BD.z = p.z; BD.yaw = Math.atan2(inBay.x - rampEnd.x, -(inBay.z - rampEnd.z)); placeBoard(dt);
-  if (T.t > 4) { DS.mode = 'home'; BOARD.g.visible = false; }
+  if (T.t > 4) { if (DS.mode !== 'home') vxBurst(DSS.pos.x, DSS.pos.z, 1.6, 12); DS.mode = 'home'; BOARD.g.visible = false; }
   if (T.t > 6.5 && !T.ended) { T.ended = true; finish(); }
 }
 function finish() {
@@ -1028,7 +1109,13 @@ function auInit() {
   const noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const src = () => { const s = c.createBufferSource(); s.buffer = noise; s.loop = true; s.start(); return s; };
   AU.master = c.createGain(); AU.master.gain.value = .7; AU.master.connect(c.destination);
-  const hum = c.createOscillator(); hum.type = 'sawtooth'; hum.frequency.value = 70; const hf = c.createBiquadFilter(); hf.type = 'lowpass'; hf.frequency.value = 420; AU.hum = c.createGain(); AU.hum.gain.value = 0; hum.connect(hf).connect(AU.hum).connect(AU.master); hum.start(); AU.humO = hum;
+  /* the vortex: a low rumble — filtered noise and a sub-bass tone, throbbing as the vortex turns over (faster with speed) */
+  const rn = src(), rf2 = c.createBiquadFilter(); rf2.type = 'lowpass'; rf2.frequency.value = 120; const sub = c.createOscillator(); sub.type = 'sine'; sub.frequency.value = 38;
+  const subG = c.createGain(); subG.gain.value = .6; const throb = c.createGain(); throb.gain.value = .7; const lfo = c.createOscillator(); lfo.frequency.value = 7; const lfoG = c.createGain(); lfoG.gain.value = .3;
+  lfo.connect(lfoG).connect(throb.gain); AU.hum = c.createGain(); AU.hum.gain.value = 0; rn.connect(rf2).connect(throb); sub.connect(subG).connect(throb); throb.connect(AU.hum).connect(AU.master); sub.start(); lfo.start(); AU.lfo = lfo; AU.sub = sub;
+  /* the motor: an electric car's whine, two close tones (they beat) rising with speed, louder on the throttle */
+  const w1 = c.createOscillator(), w2 = c.createOscillator(); w1.type = 'sine'; w2.type = 'triangle'; const mf = c.createBiquadFilter(); mf.type = 'bandpass'; mf.Q.value = 2.5;
+  AU.whine = c.createGain(); AU.whine.gain.value = 0; w1.connect(mf); w2.connect(mf); mf.connect(AU.whine).connect(AU.master); w1.start(); w2.start(); AU.w1 = w1; AU.w2 = w2; AU.wf = mf;
   const w = src(), wf = c.createBiquadFilter(); wf.type = 'bandpass'; wf.frequency.value = 700; wf.Q.value = .6; AU.wind = c.createGain(); AU.wind.gain.value = 0; w.connect(wf).connect(AU.wind).connect(AU.master); AU.windF = wf;
   const s = src(), sf = c.createBiquadFilter(); sf.type = 'lowpass'; sf.frequency.value = 160; AU.ship = c.createGain(); AU.ship.gain.value = 0; s.connect(sf).connect(AU.ship).connect(AU.master);
   const r = src(), rf = c.createBiquadFilter(); rf.type = 'lowpass'; rf.frequency.value = 220; AU.room = c.createGain(); AU.room.gain.value = 0; r.connect(rf).connect(AU.room).connect(AU.master);
@@ -1036,7 +1123,10 @@ function auInit() {
 function stepAudio() {
   if (!AU.ctx) return; const t = AU.ctx.currentTime, set = (g, v) => g.gain.setTargetAtTime(AU.on ? v : 0, t, .15);
   const inside = T.state === 'inside', riding = T.state === 'ride' || T.state === 'fall' || T.state === 'extract', sp = Math.abs(BD.v);
-  set(AU.hum, riding && !inside ? .03 + Math.min(1, sp / 30) * .05 : 0); AU.humO.frequency.setTargetAtTime(62 + sp * 2.2, t, .2);
+  const on = (riding || T.state === 'insert') && !inside, thr = K.f ? 1 : 0, sk = Math.min(1, sp / 34);
+  set(AU.hum, on ? (T.state === 'insert' ? .05 : .16 + (T.state === 'fall' ? .25 : 0) + (BD.air ? .05 : 0)) : 0); AU.lfo.frequency.setTargetAtTime(6 + sp * .35, t, .3); AU.sub.frequency.setTargetAtTime(34 + sp * .5, t, .3);
+  const f = 820 + sp * 80; AU.w1.frequency.setTargetAtTime(f, t, .12); AU.w2.frequency.setTargetAtTime(f * 2.006, t, .12); AU.wf.frequency.setTargetAtTime(f * 1.4, t, .12);
+  set(AU.whine, on && T.state !== 'insert' ? .008 + sk * .016 + thr * .012 : 0);
   set(AU.wind, inside ? 0 : T.state === 'fall' ? .3 : T.state === 'insert' ? .1 : Math.min(.18, sp / 30 * .16) + .015); AU.windF.frequency.setTargetAtTime(T.state === 'fall' ? 1100 : 600 + sp * 12, t, .3);
   set(AU.ship, inside ? 0 : clamp(1 - camera.position.distanceTo(DSS.pos) / 900, 0, 1) * .5); set(AU.room, inside ? .05 : 0);
 }
@@ -1093,7 +1183,7 @@ async function boot() {
   if (sph) G.sphinx = buildSphinx(sph, sf ? sf.h : groundY(...toXZ(sph.lat, sph.lon)));
   ORDER = G.mission.objectives.map(o => (OBJ[o.id] = { ...o, done: false })); drawMission();
   buildInside();
-  DS = buildDropShip(); BOARD = buildBoard();
+  buildVortex(); DS = buildDropShip(); BOARD = buildBoard();
   { const pe = (mj.models || []).find(e => e.id === 'crew-pilot' && e.status === 'ok' && e.file); if (pe) loadPilot(pe); } DS.g.add(BOARD.g); BOARD.g.position.set(0, -1.1, 4.6); BOARD.g.rotation.set(0, Math.PI, 0);
   document.getElementById('where').textContent = G.mission.title;
   const bar = document.getElementById('bar'); bar.appendChild(btn('◇ THE MISSION (O)', () => document.getElementById('mission').classList.toggle('on')));
@@ -1119,7 +1209,7 @@ function simulate(dt) {
     else if (T.state === 'ride') { stepDropShip(dt); stepRide(dt); stepCamOut(dt); }
     else if (T.state === 'inside') { stepDropShip(dt); stepWalk(dt); }
     else if (T.state === 'extract') { stepDropShip(dt); stepExtract(dt); stepCamOut(dt); }
-    stepSmoke(dt); if (T.state !== 'inside') stepSky(dt); stepMarks(); stepHud(); stepAudio();
+    stepSmoke(dt); stepVortex(dt); if (T.state !== 'inside') stepSky(dt); stepMarks(); stepHud(); stepAudio();
     if (sayT > 0 && sayT < 1e8) { sayT -= dt; if (sayT <= 0) sayBox.style.display = 'none'; }
   }
 }
