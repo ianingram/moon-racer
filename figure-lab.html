@@ -72,17 +72,17 @@ scene.fog = new THREE.Fog(0x5a6f8c, 60, 420);
 
 /* ==== THE MOON RACER FIGURE (1 Dec 2026) — our own rider, built here, owed to no one. Pasted between banners into
    the pages that use it (figure-lab.html first): keep the copies the same.
-   A flight suit in hard panels over a soft undersuit: ivory shells on the chest, shoulders, forearms, shins and boots;
-   dark slate at the joints, ribbed where it flexes; gold piping; a cyan light at the collar, the wrist and the pack.
-   A close helmet with a gold mirror visor. Eight heads tall (1.88 m), the limbs tapered like limbs, not tubes.
-   She is jointed, not skinned: hips, spine, chest, neck, head; shoulder, elbow, wrist; hip, knee, ankle. The poses are
-   given as where things go — the hips, each foot, each hand, where the knees and elbows point, how the body bends and
-   turns — and the joints are solved to suit, so any pose can be written in a few lines.
+   A flight suit, a harness and pack, rider's boots, a full-face helmet with a gold visor that comes off; under it a
+   head built on Loomis's construction. Cut in planes from head to foot. A man or a woman (o.sex 'f'). Eight heads tall.
+   Skinned to its bones: hips, spine, chest, neck, head; shoulder, elbow, wrist; hip, knee, ankle. The poses are given
+   as where things go — the hips, each foot, each hand, where the knees and elbows point, how the body bends and turns —
+   and the joints are solved to suit, so any pose can be written in a few lines. Four or five things to draw.
    She faces +z; her left is +x. Needs: THREE, glowMat(hex, k), clamp, lerp.
 
-   const F = buildFigure({ suit, under, trim, light })      colours (hex), all optional; F.g is her root (feet at y 0)
+   const F = buildFigure({ sex, suit, under, trim, light, skin, hair })   all optional; F.g is the root (feet at y 0)
+   figureHelmet(F, 'on' | 'carry' | 'off' | [x, y, z, turn])
    figurePose(F, P)                                         P as the POSE functions below return it
-   FIGURE_POSE.stand(t) · .walk(phase, amount, turn) · .board(crouch, lean, t) · .sit(t)                              */
+   FIGURE_POSE.stand(t, carry) · .walk(phase, amount, turn, carry) · .board(crouch, lean, t) · .work(t, ph) · .sit(t)                              */
 const FIG = { hip: .98, hipX: .1, thigh: .46, shin: .43, ankle: .09, spine: .12, chest: .14, shY: .36, shX: .215, upper: .3, fore: .27, neck: .44, plate: .29 };
 function buildFigure(o = {}) {
   /* (third version, 1 Dec: cut in planes, head to foot. A body under a flight suit, skinned to its bones so the knees,
@@ -127,7 +127,7 @@ function buildFigure(o = {}) {
     for (const [on, k, k2] of [[capTop, 0, 1], [capBot, n - 1, n - 2]]) if (on) { const r = rings[k], ctr = { p: new THREE.Vector3(r[1], r[0], r[2]), i: [ix(r[5]), ix(r[6] ?? r[5])], w: [1 - (r[7] || 0), r[7] || 0] }, c = paint(0, k ? 1 : 0, 0, 0, k ? n - 2 : 0); out.set(0, Math.sign(r[0] - rings[k2][0]) || 1, 0); for (let i = 0; i < N; i++) face(ctr, R[k][i], R[k][(i + 1) % N], out, c); } };
   /* a rigid band in the same eight-sided shape, to sit round a limb or the waist */
   const hoop = (rx, rz, h, mat, sq = .8, back = 1, flare = 0) => { const P = [], pt = (i, top) => { const th = (i + .5) / N * Math.PI * 2, c = Math.cos(th), sn = Math.sin(th), k = top ? 1 + flare : 1, sz = Math.sign(sn) * Math.abs(sn) ** sq; return [Math.sign(c) * Math.abs(c) ** sq * rx * k, top ? h / 2 : -h / 2, sz * rz * k * (sz < 0 ? back : 1)]; };
-    for (let i = 0; i < N; i++) { const a = pt(i, 0), b = pt(i + 1, 0), c = pt(i, 1), d = pt(i + 1, 1); P.push(...a, ...c, ...b, ...b, ...c, ...d); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); const m2 = mat.clone(); m2.side = THREE.DoubleSide; return new THREE.Mesh(g, m2); };
+    for (let i = 0; i < N; i++) { const a = pt(i, 0), b = pt(i + 1, 0), c = pt(i, 1), d = pt(i + 1, 1); P.push(...a, ...c, ...b, ...b, ...c, ...d); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return new THREE.Mesh(g, mat); };
   const Y0 = FIG.hip, ySp = Y0 + FIG.spine, yCh = ySp + FIG.chest, ySh = yCh + FIG.shY, yNk = yCh + FIG.neck;
   /* the trunk: seat, hips, waist, ribs, chest, shoulders, neck — dark panels down the sides */
   { let T = [[Y0 - .135, 0, 0, .06, .07, F.hips], [Y0 - .095, 0, -.004, .158, .114, F.hips, null, 0, 1.15], [Y0 - .04, 0, -.006, .2, .126, F.hips, null, 0, 1.2], [Y0 + .03, 0, -.004, .192, .122, F.hips, null, 0, 1.15], [Y0 + .1, 0, 0, .166, .11, F.hips, F.spine, .3], [Y0 + .16, 0, .002, .137, .098, F.hips, F.spine, .7],
@@ -164,8 +164,6 @@ function buildFigure(o = {}) {
     A.hand.add(at(box(.03, .085, .074 * a, soft), 0, -.066, 0)); for (let f = 0; f < 4; f++) { const fg = at(box(.016, .06, .015, soft), -s * .008, -.134, (-.027 + f * .018) * a); fg.rotation.z = s * .28; A.hand.add(fg); }
     const th = at(box(.018, .05, .018, soft), -s * .012, -.074, .046 * a); th.rotation.x = -.75; A.hand.add(th);
     A.el.add(at(box(.008, .045, .03, lit), s * .05 * a, -.16, 0)); { const ep = plate(.036, .012, pad); ep.rotation.x = -Math.PI / 2; A.el.add(at(ep, 0, 0, -.052 * a)); } A.sh.add(at(box(.008, .05, .05, gold), s * .07 * a, -.09, 0)); }
-  { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); geo.computeVertexNormals();
-    const body = new THREE.SkinnedMesh(geo, cloth); body.frustumCulled = false; body.add(F.hips); F.g.add(body); F.g.updateMatrixWorld(true); body.bind(new THREE.Skeleton(BONES)); F.body = body; }
   /* the kit: belt, pouches, harness, chest box, collar, pack */
   { const bz = W ? .018 : 0, bw = W ? .87 : 1;
     F.hips.add(at(hoop(.146 * (W ? .86 : 1), .106 * (W ? .92 : 1), .046, soft, .66), 0, .155, .002)); F.hips.add(at(box(.06, .045, .02, gold), 0, .155, .104 * (W ? .92 : 1)));
@@ -225,6 +223,7 @@ function buildFigure(o = {}) {
       const sh = new THREE.Shape(); [[.004, 0], [.02, .006], [.034, -.004], [.036, -.03], [.026, -.056], [.012, -.062], [.004, -.04]].forEach((q, n) => n ? sh.lineTo(q[0], q[1]) : sh.moveTo(q[0], q[1]));
       const ear = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: .009, bevelEnabled: false }), skinP); ear.rotation.y = Math.PI / 2; ear.position.set(SX - .004, .002, 0); const eg = new THREE.Group(); eg.add(ear); eg.rotation.y = -.3; eg.position.set(.0, 0, -.0); side.add(eg); }
     face.add(side); { const other = side.clone(); other.scale.x = -1; face.add(other); }
+    under.color.multiplyScalar(1.12);
     if (W) { const hairM = new THREE.MeshStandardMaterial({ color: C.hair, roughness: .8, flatShading: true });                /* her hair tied back: a knot and a tail */
       face.add(at(new THREE.Mesh(new THREE.IcosahedronGeometry(.03, 0), hairM), 0, .034, -.104)); const tail = at(new THREE.Mesh(new THREE.CylinderGeometry(.02, .01, .15, 5), hairM), 0, -.04, -.118); tail.rotation.x = .16; face.add(tail); } }
   /* the helmet, in the same planes */
@@ -246,6 +245,24 @@ function buildFigure(o = {}) {
     { const sk = soft.clone(); sk.flatShading = true; sk.side = THREE.DoubleSide; const m = at(new THREE.Mesh(new THREE.CylinderGeometry(.088, .08, .03, 10, 1, true), sk), 0, -.128, -.012); m.scale.z = 1.12; helm.add(m); }   /* the neck curtain */
     for (const s of [-1, 1]) { const h = at(new THREE.Mesh(new THREE.CylinderGeometry(.02, .022, .008, 8), sole), s * .1235, .013, .026); h.rotation.z = Math.PI / 2; helm.add(h); const p2 = at(new THREE.Mesh(new THREE.CylinderGeometry(.007, .007, .012, 6), gold), s * .1235, .013, .026); p2.rotation.z = Math.PI / 2; helm.add(p2); } }
   { const k = W ? .9 : 1, roll = lathe([[.066, -.04], [.086, -.022], [.093, 0], [.09, .022], [.078, .04]], soft, 1.05 * k, 1.12 * k, 10); F.neck.add(at(roll, 0, -.034, -.006)); }
+  /* ---- few things to draw (the 2014 iMac): a figure is a hundred small parts, so they are folded together.
+     Everything rigid that hangs on a bone goes into the skinned meshes, bound wholly to that bone — one mesh for all the
+     matte cloth and kit, one for the gold, one for the lights. The bare head is one mesh, the helmet one per material.
+     A crew member with the helmet off is four things to draw. */
+  const _bv = new THREE.Vector3(), _bc = new THREE.Color(), _bm = new THREE.Matrix4(), tris = (m, M4, each) => { let g = m.geometry; if (g.index) g = g.toNonIndexed(); const p = g.attributes.position, cA = m.material.vertexColors ? g.attributes.color : null, order = M4.determinant() < 0 ? [0, 2, 1] : [0, 1, 2];
+    for (let t = 0; t < p.count; t += 3) for (const q of order) { _bv.fromBufferAttribute(p, t + q).applyMatrix4(M4); if (cA) _bc.fromBufferAttribute(cA, t + q); else _bc.copy(m.material.color); each(_bv, _bc); } };
+  const fuse = (grp, byMat, one) => { grp.updateWorldMatrix(true, true); const inv = new THREE.Matrix4().copy(grp.matrixWorld).invert(), sets = new Map(), list = []; grp.traverse(m => { if (m.isMesh) list.push(m); });
+    for (const m of list) { const key = byMat ? m.material : one; if (!sets.has(key)) sets.set(key, { P: [], Cc: [] }); const S2 = sets.get(key); tris(m, _bm.multiplyMatrices(inv, m.matrixWorld), (v, c) => { S2.P.push(v.x, v.y, v.z); S2.Cc.push(c.r, c.g, c.b); }); }
+    grp.clear(); for (const [mat, S2] of sets) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(S2.P, 3)); if (mat.vertexColors) g.setAttribute('color', new THREE.Float32BufferAttribute(S2.Cc, 3)); g.computeVertexNormals(); grp.add(new THREE.Mesh(g, mat)); } };
+  fuse(F.face, false, new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, metalness: 0, roughness: .72, side: THREE.DoubleSide })); fuse(F.helm, true);
+  { const GOLD = { pos: [], si: [], sw: [] }, LIT = { pos: [], si: [], sw: [] }; F.hips.updateMatrixWorld(true);
+    const bake = (o, b) => { for (const c of [...o.children]) { if (c === F.face || c === F.helm) continue; if (c.isBone) { bake(c, c); continue; }
+        if (c.isMesh) { const T = c.material === gold ? GOLD : c.material === lit ? LIT : null, bi = ix(b); tris(c, c.matrixWorld, (v, cl) => { if (T) { T.pos.push(v.x, v.y, v.z); T.si.push(bi, bi, 0, 0); T.sw.push(1, 0, 0, 0); } else { pos.push(v.x, v.y, v.z); col.push(cl.r, cl.g, cl.b); si.push(bi, bi, 0, 0); sw.push(1, 0, 0, 0); } }); }
+        bake(c, b); o.remove(c); } };
+    bake(F.hips, F.hips);
+    const skinned = (P, Cc, I, Wt, mat) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); if (Cc) geo.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(I, 4)); geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(Wt, 4)); geo.computeVertexNormals(); const m = new THREE.SkinnedMesh(geo, mat); m.frustumCulled = false; return m; };
+    const body = skinned(pos, col, si, sw, cloth); body.add(F.hips); F.g.add(body); F.g.updateMatrixWorld(true); const skel = new THREE.Skeleton(BONES); body.bind(skel); F.body = body;
+    for (const [T, mat] of [[GOLD, gold], [LIT, lit]]) if (T.pos.length) { const m = skinned(T.pos, null, T.si, T.sw, mat); F.g.add(m); m.bind(skel, body.bindMatrix); } }
   F.helmet = 'on'; F.face.visible = false; F.g.scale.setScalar(F.size);
   F.g.traverse(m => { if (m.isMesh) m.frustumCulled = false; });
   figurePose(F, FIGURE_POSE.stand(0));
@@ -300,6 +317,12 @@ const FIGURE_POSE = {
     return { hips: [-.01, hy, -.07 - crouch * .05 + lean * .07], pitch: 0, yaw: -.2, roll: 0, bend: .36 + crouch * .34 + lean * .14, twist: -.48, side: .0, head: { yaw: -.95, pitch: -.3 - crouch * .15 },
       feet: [{ p: [FIG.plate, fy, .0], yaw: .16 }, { p: [-FIG.plate, fy, .0], yaw: -.32 }], knees: [[.45, 0, 1], [-.45, 0, 1]],
       hands: [{ p: [.36, hy + .2 - crouch * .05 - sway, .2 - lean * .1], roll: .3 }, { p: [-.52, hy + .22 - crouch * .04 + sway, .26 + lean * .08], roll: -.3 }], elbows: [[.6, -.7, -.6], [-.3, -.8, -.5]] }; },
+  /* at a bench: stood close, bent a little over the work, the head down, both hands forward on it and busy.
+     ph sets each one working out of step with the next; reach how far forward the work is, h how high */
+  work(t, ph = 0, reach = .4, h = 1.2) { const hy = FIG.hip + .012, a = Math.sin(t * 2.1 + ph) * .03, b = Math.sin(t * 1.3 + ph * 2) * .03;
+    return { hips: [0, hy, -.05], bend: .2 + Math.sin(t * .5 + ph) * .03, twist: Math.sin(t * .4 + ph) * .05, head: { yaw: Math.sin(t * .7 + ph) * .12, pitch: .34 + Math.sin(t * .8 + ph) * .06 },
+      feet: [{ p: [.13, FIG.ankle, .02], yaw: .2 }, { p: [-.13, FIG.ankle, -.04], yaw: -.2 }], knees: [[.15, 0, 1], [-.15, 0, 1]],
+      hands: [{ p: [.15 + b, h + a, reach], roll: .3, pitch: -1.2 }, { p: [-.15 + a, h - a, reach - .03 + b], roll: -.3, pitch: -1.2 }], elbows: [[.9, -.6, -.4], [-.9, -.6, -.4]] }; },
   /* seated on something 0.46 m high, hands on her knees */
   sit(t = 0) { const b = Math.sin(t * 1.4) * .004; return { hips: [0, .54 + b, 0], bend: .12, twist: 0, head: { yaw: Math.sin(t * .35) * .25, pitch: .02 },
       feet: [{ p: [.14, FIG.ankle, .44], yaw: .12 }, { p: [-.14, FIG.ankle, .44], yaw: -.12 }], knees: [[.1, 1, .6], [-.1, 1, .6]],
