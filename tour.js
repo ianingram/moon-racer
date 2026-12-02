@@ -105,18 +105,31 @@
   let siteName = null; const site = () => { try { return localStorage.getItem('moonracer.at') || 'giza'; } catch (e) { return 'giza'; } };
   fetch('sites.json').then(r => r.json()).then(j => { const s = (j.sites || []).find(x => x.id === site()); if (s) siteName = s.name; }).catch(() => {});
   const nm = () => (siteName || site().replace(/^./, c => c.toUpperCase())).toUpperCase();
-  function chime() { try { const A = window.__mrtAC || (window.__mrtAC = new (window.AudioContext || window.webkitAudioContext)()); [[880, 0], [660, .32], [990, .64]].forEach(([f, d]) => { const o = A.createOscillator(), g = A.createGain(), t = A.currentTime + d; o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.12, t + .03); g.gain.exponentialRampToValueAtTime(.0008, t + .6); o.connect(g).connect(A.destination); o.start(t); o.stop(t + .65); }); } catch (e) {} }
+  /* THE SHIP'S PA: the two-tone call chime through the drum's loudspeakers (a little echo off the hull), a hiss of open
+     line under the voice, and the announcement read out (en-GB; silent if the voice is off: 'moonracer.voice'). */
+  function ac() { try { return window.__mrtAC || (window.__mrtAC = new (window.AudioContext || window.webkitAudioContext)()); } catch (e) { return null; } }
+  function chime() { const A = ac(); if (!A) return; try { if (A.state === 'suspended') A.resume();
+    const out = A.createGain(), dl = A.createDelay(), fb = A.createGain(), bp = A.createBiquadFilter(); out.gain.value = .9; dl.delayTime.value = .19; fb.gain.value = .33; bp.type = 'bandpass'; bp.frequency.value = 1500; bp.Q.value = .7;
+    out.connect(bp); bp.connect(A.destination); bp.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(A.destination);
+    [[784, 0], [622, .55]].forEach(([f, d]) => { for (const [m, a] of [[1, .14], [2.01, .035], [3.02, .012]]) { const o = A.createOscillator(), g = A.createGain(), t = A.currentTime + d; o.type = 'sine'; o.frequency.value = f * m; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a, t + .01); g.gain.exponentialRampToValueAtTime(.0005, t + 1.5); o.connect(g).connect(out); o.start(t); o.stop(t + 1.6); } }); } catch (e) {} }
+  function hiss(secs) { const A = ac(); if (!A) return; try { const n = A.createBufferSource(), b = A.createBuffer(1, A.sampleRate * 2, A.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    n.buffer = b; n.loop = true; const f = A.createBiquadFilter(), g = A.createGain(), t = A.currentTime + 1.1; f.type = 'bandpass'; f.frequency.value = 2400; f.Q.value = .5; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.012, t + .15); g.gain.setValueAtTime(.012, t + secs); g.gain.linearRampToValueAtTime(0, t + secs + .3);
+    n.connect(f).connect(g).connect(A.destination); n.start(t); n.stop(t + secs + .4); } catch (e) {} }
+  function pa(text) { chime(); let on = true; try { on = localStorage.getItem('moonracer.voice') !== 'off'; } catch (e) {} if (!on || !('speechSynthesis' in window)) return;
+    const vs = speechSynthesis.getVoices(), v = vs.find(x => /en-GB/i.test(x.lang) && /Daniel|Arthur|Google UK English Male/i.test(x.name)) || vs.find(x => /en-GB/i.test(x.lang)) || vs.find(x => /^en/i.test(x.lang));
+    const u = new SpeechSynthesisUtterance(text); if (v) u.voice = v; u.rate = .94; u.pitch = .88; hiss(Math.max(3, text.length / 13));
+    setTimeout(() => { try { speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }, 1300); }
   function goAshore() { lset(null); leaveTo('hangar.html?ashore=' + encodeURIComponent(site())); }
   function briefingCard(secs) { card(0, { k: 'THE CAPTAIN’S BRIEFING · DECK 3', title: 'GOING ASHORE · ' + nm(), noLeave: true,
       text: 'Captain Ingram: “We are on station over ' + (siteName || site().replace(/^./, c => c.toUpperCase())) + '. Your drop ship is ready on the drop deck. Get down there, survey the site, bring back the readings, and watch the weather.” <br><span style="color:#8fa0b0">The drop ship leaves in <b id="mrtCount">' + secs + '</b> s.</span>',
       buttons: [{ label: '⬇ GO ASHORE · TO THE HANGAR', go: true, fn: goAshore }] }); }
   let briefT = null, callShown = false;
   function tick() { const L = lget(); if (!L) return; const m = (Date.now() - L.t0) / 60000;
-    if (!L.warned && L.len > 6 && m >= L.len - 5) { L.warned = true; lset(L); chime(); card(0, { k: 'SHIP’S ANNOUNCEMENT', title: 'FIVE MINUTES', noLeave: true, text: '“All hands: the captain’s briefing in five minutes, in the briefing room, deck 3.”', buttons: [{ label: 'UNDERSTOOD', go: true, fn: hide }] }); }
-    if (!L.called && m >= L.len) { L.called = true; L.callT = Date.now(); lset(L); chime(); }
+    if (!L.warned && L.len > 6 && m >= L.len - 5) { L.warned = true; lset(L); pa('All hands. The captain’s briefing in five minutes, in the briefing room, deck three.'); card(0, { k: '◉ THE SHIP’S PA', title: 'FIVE MINUTES', noLeave: true, text: '“All hands: the captain’s briefing in five minutes, in the briefing room, deck 3.”', buttons: [{ label: 'UNDERSTOOD', go: true, fn: hide }] }); }
+    if (!L.called && m >= L.len) { L.called = true; L.callT = Date.now(); lset(L); pa('All hands, all hands. Assemble in the briefing room, deck three, for the captain’s briefing. I say again: all hands to the briefing room.'); }
     if (L.called) { const left = Math.max(0, 60 - Math.round((Date.now() - L.callT) / 1000));
       if (PAGE === 'briefing') { if (briefT == null) { briefT = Date.now(); briefingCard(60); } const b = Math.max(0, 60 - Math.round((Date.now() - briefT) / 1000)); const e = document.getElementById('mrtCount'); if (e) e.textContent = b; if (b <= 0) goAshore(); return; }
-      if (!callShown) { callShown = true; card(0, { k: 'SHIP’S ANNOUNCEMENT · ALL HANDS', title: 'ASSEMBLE FOR BRIEFING', noLeave: true, text: 'The deck officer: “All hands, assemble in the briefing room, deck 3. Captain’s briefing. You are going ashore.” <br><span style="color:#8fa0b0">The lift takes you there in <b id="mrtCount">' + left + '</b> s.</span>', buttons: [{ label: '▸ TO THE BRIEFING ROOM', go: true, fn: () => leaveTo('briefing.html?assemble=1') }] }); }
+      if (!callShown) { callShown = true; card(0, { k: '◉ THE SHIP’S PA · ALL HANDS', title: 'ASSEMBLE FOR BRIEFING', noLeave: true, text: 'The deck officer: “All hands, assemble in the briefing room, deck 3. Captain’s briefing. You are going ashore.” <br><span style="color:#8fa0b0">The lift takes you there in <b id="mrtCount">' + left + '</b> s.</span>', buttons: [{ label: '▸ TO THE BRIEFING ROOM', go: true, fn: () => leaveTo('briefing.html?assemble=1') }] }); }
       const e = document.getElementById('mrtCount'); if (e) e.textContent = left; if (left <= 0 && callShown !== 'gone') { callShown = 'gone'; leaveTo('briefing.html?assemble=1'); } } }
   { const q = new URLSearchParams(location.search); if (q.has('liberty')) liberty(true, +q.get('liberty') || LEAVE_MIN);
     if (PAGE === 'briefing' && q.has('assemble')) { const L = lget() || { t0: Date.now() - 16 * 60000, len: 15, warned: true }; L.called = true; L.callT = L.callT || Date.now(); lset(L); }
