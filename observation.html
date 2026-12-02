@@ -69,6 +69,7 @@ button:disabled{opacity:.45;cursor:default}
 #nogl{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:20px}
 @media (max-width:760px){#bar{top:64px;left:20px;right:20px;max-width:none;justify-content:flex-start}#panel{top:auto;height:52vh}#hint,#say{display:none}}
 </style>
+<script src="tour.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
 <div id="top"><a href="index.html">MOON RACER</a><div class="b" id="where">THE OBSERVATION DECK · AMENTI STUDIOS AIRSHIP</div></div>
@@ -721,4 +722,5 @@ window.__obs = { HELM, cam, goView, camera, OUT, CLOUDS };
   window.POLE = { to: to, open: open, here: here, DECKS: DECKS };
 })();
 </script>
+<script>window.MRTour && MRTour.page('observation');</script>
 </body></html>

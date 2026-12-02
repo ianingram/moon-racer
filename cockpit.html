@@ -4,6 +4,8 @@
    ==========================================================================
    MOON RACER — the cockpit: the flight deck of the Amenti Studios airship
    ==========================================================================
+   (1 Dec 2026: the flight deck is deck 4, the top of the drum; the lift comes up
+   to it, and Captain Ingram's suite is beside it. The ship tour's stop 7.)
    The flight deck at the bow: glass wrapped round the front on the horizon,
    the Earth three kilometres below (the Cape, Sentinel-2 cloudless by EOX,
    the hangar's picture), cloud decks drifting under her, and her own white
@@ -90,6 +92,7 @@ button:disabled{opacity:.45;cursor:default}
 #nogl{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:20px}
 @media (max-width:760px){#bar{top:64px;left:20px;right:20px;max-width:none;justify-content:flex-start}#panel{top:auto;height:52vh}#hint,#say{display:none}}
 </style>
+<script src="tour.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
 <div id="top"><a href="index.html">MOON RACER</a><div class="b" id="where">THE COCKPIT · AMENTI STUDIOS AIRSHIP</div></div>
@@ -2017,4 +2020,5 @@ window.__cockpit = { sim: (n, dt = .05) => { for (let i = 0; i < n; i++) stepSim
   window.POLE = { to: to, open: open, here: here, DECKS: DECKS };
 })();
 </script>
+<script>window.MRTour && MRTour.page('cockpit');</script>
 </body></html>

@@ -5,6 +5,8 @@
    First build (30 Nov 2026): the drop deck (deck 1) and the ring deck (deck 2) with the board circuit —
    the Ring and the Drop-in. 1 Dec: THE SPIRAL from deck 3 down to the drop deck, a slow route and a fast one with
    drop slots (plans/spiral-plan). Drawings: plans/.
+   1 Dec (later): THE SHIP TOUR (tour.js, plans/ship-tour): the arrival through the opening iris, the deck crew's salute,
+   THE LIFT (starboard, all four decks), deck 3's doors to the briefing room and the observation deck. H: helmet.
    W faster · S slower · A/D turn · SPACE hop · R back to the start · N sound off (none yet)
    The board is src/js/vortex-board.js and the fleet src/js/craft5.js, pasted between banners.
 -->
@@ -23,6 +25,7 @@ html,body{margin:0;height:100%;background:#07090c;overflow:hidden;font-family:Me
 #overBar{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;font-size:12px;letter-spacing:.16em;color:#d4af50;border-bottom:1px solid rgba(212,175,80,.35)}#overBar a{color:#7fe6ff;margin-right:16px;text-decoration:none}#overBar button{background:none;border:1px solid rgba(212,175,80,.6);color:#f2efe6;font:12px Menlo,monospace;letter-spacing:.14em;padding:4px 10px;cursor:pointer}
 #overFrame{flex:1;border:0;background:#fff}
 </style>
+<script src="tour.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
 <div id="top"><a href="index.html">MOON RACER</a><span>THE DRUM · THE STUDIO AT WORK</span></div>
@@ -30,7 +33,7 @@ html,body{margin:0;height:100%;background:#07090c;overflow:hidden;font-family:Me
 <div id="call"></div>
 <div id="over"><div id="overBar"><span id="overTitle"></span><span><a id="overNew" target="_blank" rel="noopener">OPEN IN A NEW TAB</a><button id="overX">✕ CLOSE (ESC)</button></span></div><iframe id="overFrame" src="about:blank"></iframe></div>
 <div id="hud"><div id="zone">THE RING</div><div><b>speed</b><span id="sp"></span></div><div><b>deck</b><span id="dk"></span></div><div><b>ring lap</b><span id="lap">—</span></div><div><b>spiral</b><span id="run">—</span></div><div><b>best</b><span id="rbest">—</span></div></div>
-<div id="keys"><kbd>W</kbd> faster &nbsp; <kbd>S</kbd> slower &nbsp; <kbd>A</kbd><kbd>D</kbd> turn<br><kbd>SPACE</kbd> hop (over the rail: the drop-in) &nbsp; <kbd>E</kbd> a door &nbsp; <kbd>B</kbd> off / on the board &nbsp; <kbd>C</kbd> call the board &nbsp; <kbd>R</kbd> back to the start<br>the drop board studio is room 01, the cyan sign, bow side · every door opens: E parks your board in the rack and takes you in<br>the Spiral: the gap in the rail at the bow, or E there to go up to its start<br><span id="credit"></span></div>
+<div id="keys"><kbd>W</kbd> faster &nbsp; <kbd>S</kbd> slower &nbsp; <kbd>A</kbd><kbd>D</kbd> turn<br><kbd>SPACE</kbd> hop (over the rail: the drop-in) &nbsp; <kbd>E</kbd> a door &nbsp; <kbd>B</kbd> off / on the board &nbsp; <kbd>C</kbd> call the board &nbsp; <kbd>R</kbd> back to the start &nbsp; <kbd>H</kbd> helmet (on foot)<br>the lift: starboard, all four decks (E) &nbsp; <a href="drum.html?tour=1" style="color:#d4af50">◉ TAKE THE SHIP TOUR</a><br>the drop board studio is room 01, the cyan sign, bow side · every door opens: E parks your board in the rack and takes you in<br>the Spiral: the gap in the rail at the bow, or E there to go up to its start<br><span id="credit"></span></div>
 <script type="module">
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -47,7 +50,7 @@ document.body.appendChild(renderer.domElement); renderer.setPixelRatio(Math.min(
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1; renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x07090c);
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-const camera = new THREE.PerspectiveCamera(64, innerWidth / innerHeight, 0.1, 400);
+const camera = new THREE.PerspectiveCamera(64, innerWidth / innerHeight, 0.1, 900);   /* far enough to see the ground through the open bay */
 const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera));
 composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.4, 0.5, 0.92)); composer.addPass(new OutputPass());
 const fit = () => { renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }; addEventListener('resize', fit); fit();
@@ -94,7 +97,9 @@ const ST = 1.5, HULLG = new THREE.Group(); HULLG.scale.z = ST; scene.add(HULLG);
     x.strokeStyle = '#d9b84a'; x.lineWidth = 3; for (const r of [14.2, 26]) { x.beginPath(); x.arc(0, 0, r * k, 0, 7); x.stroke(); }
     x.save(); x.scale(1, 1 / ST); x.fillStyle = '#14171b'; x.beginPath(); x.arc(0, 0, DR.bay * k, 0, 7); x.fill(); x.strokeStyle = '#3a4250'; x.lineWidth = 2; for (let a = 0; a < 12; a++) { x.rotate(Math.PI / 6); x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(DR.bay * k * .6, DR.bay * k * .25, DR.bay * k, 0); x.stroke(); } x.restore();
     x.fillStyle = '#d9b84a'; x.font = 'bold 22px Menlo, monospace'; x.textAlign = 'center'; x.fillText('MR · 01', 0, -17.5 * k); });
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 96), new THREE.MeshStandardMaterial({ map: fl, metalness: .2, roughness: .7 })); floor.rotation.x = -Math.PI / 2; HULLG.add(floor);
+  /* the bay is a real hole in the floor (the iris closes it: THE IRIS, below) */
+  const flA = canvasTex(1024, 1024, (x, w, h) => { x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.translate(w / 2, h / 2); x.scale(1, 1 / ST); x.fillStyle = '#000'; x.beginPath(); x.arc(0, 0, DR.bay * w / 60, 0, 7); x.fill(); }, false);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 96), new THREE.MeshStandardMaterial({ map: fl, alphaMap: flA, alphaTest: .5, metalness: .2, roughness: .7 })); floor.rotation.x = -Math.PI / 2; HULLG.add(floor); DR.floor = floor;
   const ring = new THREE.Mesh(new THREE.TorusGeometry(12.6, .22, 10, 96), glowMat(0x7fe6ff, 1.1)); ring.rotation.x = Math.PI / 2; ring.position.y = .05; scene.add(ring); DR.bayRing = ring;
   const bl = new THREE.PointLight(0x7fe6ff, 60, 40, 2); bl.position.set(0, 2, 0); scene.add(bl);
   /* the landing doors, aft */
@@ -671,7 +676,7 @@ const build = function (cls, side, hue, lite) {
 build.actuate = actuate; build.sweep = sweepCraft; build.thrust = thrust; return build;
 })();
 /* ---- end of the fleet's code */
-{ const kinds = ['rook', 'knight', 'king', 'queen', 'bishop']; kinds.forEach((k, i) => { try { const c = buildCraft5(k, 'w', 0x35e6ff); const a = -64 + 32 * i, p = P(21.5, a); c.position.set(p.x, 1.3, p.z * ST); c.rotation.y = -a * D2R; buildCraft5.thrust(c, 0); scene.add(c); } catch (e) { console.log('[moon-racer] drum: craft ' + k + ' ' + e.message); } }); }
+DR.fleet = {}; { const kinds = ['rook', 'knight', 'king', 'queen', 'bishop']; kinds.forEach((k, i) => { try { const c = buildCraft5(k, 'w', 0x35e6ff); const a = -64 + 32 * i, p = P(21.5, a); c.position.set(p.x, 1.3, p.z * ST); c.rotation.y = -a * D2R; buildCraft5.thrust(c, 0); scene.add(c); DR.fleet[k] = c; } catch (e) { console.log('[moon-racer] drum: craft ' + k + ' ' + e.message); } }); }
 
 /* ==== THE BOARD and her rider */
 const fx = new THREE.Group(); scene.add(fx);
@@ -1342,7 +1347,7 @@ function reset() { if (S.room === 'dept') leaveDept(); S.foot = false; S.chute =
 const CAMP = new THREE.Vector3(-6, DR.d2 + 3, 18.5 * ST), CAML = new THREE.Vector3();
 const showBest = () => { let B_ = {}; try { B_ = JSON.parse(localStorage.getItem('moonracer.spiral') || '{}'); } catch (e) {} const t = ['FAST', 'MIXED', 'SLOW'].filter(k => B_[k]).map(k => k.toLowerCase() + ' ' + B_[k].toFixed(1)); document.getElementById('rbest').textContent = t.length ? t.join(' · ') : '—'; };
 let callT = 0; const call = t => { const e = document.getElementById('call'); e.textContent = t; e.style.opacity = 1; callT = 1.6; };
-addEventListener('keydown', e => { if (e.code === 'Escape') { closeLive(); return; } if (over.classList.contains('on')) return; S.keys[e.code] = true; if (e.code === 'KeyR') reset(); if (e.code === 'KeyE') useDoor(); if (e.code === 'KeyB') boardKey(); if (e.code === 'KeyC') fetchKey(); if (e.code === 'KeyL' && S.room === 'studio') location.href = 'board-lab.html'; if (e.code === 'Space') e.preventDefault(); });
+addEventListener('keydown', e => { if (tourKey(e)) return; if (e.code === 'Escape') { closeLive(); return; } if (over.classList.contains('on')) return; S.keys[e.code] = true; if (e.code === 'KeyR') reset(); if (e.code === 'KeyE') useDoor(); if (e.code === 'KeyB') boardKey(); if (e.code === 'KeyC') fetchKey(); if (e.code === 'KeyH' && S.foot && !S.chute) { ME.helmKeep = ME.helmet === 'on' ? 'off' : 'on'; figureHelmet(ME, ME.helmKeep); call(ME.helmKeep === 'on' ? 'HELMET ON' : 'HELMET IN THE PACK'); } if (e.code === 'KeyL' && S.room === 'studio') location.href = 'board-lab.html'; if (e.code === 'Space') e.preventDefault(); });
 addEventListener('keyup', e => { S.keys[e.code] = false; });
 let T = 0;
 const DOOR = (() => { const p = P(DR.wall - 1.2, STU.door); return { x: p.x, z: p.z * ST }; })();
@@ -1495,9 +1500,173 @@ const JUNC = { x: 0, z: -17.6 * ST };   /* the Spiral's junction on the ring dec
 const nearJunc = () => !S.room && !S.air && Math.abs(S.y - (DR.d2 + HOVER)) < 1 && Math.hypot(S.x - JUNC.x, S.z - JUNC.z) < 3.6;
 function toStart() { const p = P(14.5, SP.a0 + .5, SP.top + HOVER), a = (SP.a0 + .5) * D2R, tx = Math.cos(a), tz = Math.sin(a) * ST; Object.assign(S, { x: p.x, z: p.z * ST, y: p.y, v: 0, vy: 0, air: false, drop: false, run: null, yaw: Math.atan2(-tx, -tz), lapA: null });
   CAMP.set(S.x - tx * 4, S.y + 2.3, S.z - tz * 4); call('THE SPIRAL · W TO GO'); }
+/* ==== THE SHIP TOUR (1 Dec 2026; plans/ship-tour, tour.js). You land in the open bay, step down onto the drop deck,
+   and work up through the drum: the lift to the ring deck, deck 3 (the briefing room, the observation deck), the
+   flight deck (cockpit.html, quarters.html); then ride the Spiral home. drum.html?tour=1 starts it; ?tour=8 is the
+   way down; ?at=brief|obs|deck1|deck2|deck3 puts you at a door. The stops' words are in tour.js. */
+const TOUR = { stop: 0, cine: null, beacons: [], done: false };
+const MRT = window.MRTour || null;
+/* a salute: the right hand (−x) up to the brow, palm down, the elbow out; k blends it in from standing at ease */
+FIGURE_POSE.salute = (t, k) => { const Q = FIGURE_POSE.stand(t, false); if (k <= 0) return Q; const sy = Q.hips[1] + FIG.spine + FIG.chest + FIG.shY, h = Q.hands[1], tg = [-.165, sy + .27, .09];
+  Q.hands[1] = { p: h.p.map((v, i) => lerp(v, tg[i], k)), roll: lerp(h.roll, -1.55, k), pitch: lerp(0, -.15, k), yaw: lerp(0, .5, k) };
+  Q.elbows[1] = Q.elbows[1].map((v, i) => lerp(v, [-1, .25, -.15][i], k)); Q.head = { yaw: Q.head.yaw * (1 - k), pitch: -.04 }; Q.bend = lerp(Q.bend, -.01, k); return Q; };
+/* ---- THE IRIS: twelve leaves that slide out under the floor to open the bay; below it the keel's throat and the sky */
+const IRIS = { k: 0, leaves: [], g: new THREE.Group() };
+{ const leafM = new THREE.MeshStandardMaterial({ color: 0x15181c, metalness: .55, roughness: .5 }), seamM = new THREE.LineBasicMaterial({ color: 0x3a4250 });
+  for (let i = 0; i < 12; i++) { const th0 = i * Math.PI / 6, g = new THREE.CircleGeometry(DR.bay + .05, 6, th0 + .004, Math.PI / 6 - .008); g.rotateX(-Math.PI / 2);
+    const m = new THREE.Mesh(g, leafM), ph = th0 + Math.PI / 12, dir = new THREE.Vector3(Math.cos(ph), 0, -Math.sin(ph));
+    const e = new THREE.LineSegments(new THREE.EdgesGeometry(g), seamM); m.add(e); IRIS.g.add(m); IRIS.leaves.push({ m, dir }); }
+  IRIS.g.position.y = .004; scene.add(IRIS.g);
+  const throat = new THREE.Mesh(new THREE.CylinderGeometry(DR.bay, DR.bay, 4, 48, 1, true), new THREE.MeshStandardMaterial({ color: 0x2a313a, metalness: .7, roughness: .45, side: THREE.BackSide })); throat.position.y = -2; scene.add(throat);
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(DR.bay, .14, 6, 64), glowMat(0x7fe6ff, 1.2)); lip.rotation.x = Math.PI / 2; lip.position.y = -3.9; scene.add(lip);
+  const haze = new THREE.Mesh(new THREE.CircleGeometry(300, 48), new THREE.MeshBasicMaterial({ color: 0xcfe2f2, transparent: true, opacity: .2, depthWrite: false })); haze.rotation.x = -Math.PI / 2; haze.position.y = -60; scene.add(haze);
+  const earth = new THREE.Mesh(new THREE.PlaneGeometry(1300, 1300), new THREE.MeshBasicMaterial({ color: 0x9fb8cc })); earth.rotation.x = -Math.PI / 2; earth.position.y = -300; scene.add(earth);
+  /* the Cape far below (Sentinel-2 cloudless by EOX, CC BY 4.0) */
+  const tryTex = (urls) => { const u = urls.shift(); if (!u) return; TEXL.load(u, t => { t.colorSpace = THREE.SRGBColorSpace; earth.material.map = t; earth.material.color.set(0xd6e4ee); earth.material.needsUpdate = true; }, undefined, () => tryTex(urls)); };
+  tryTex(['hangar-earth.jpg', LIVE + 'hangar-earth.jpg']);
+  IRIS.below = [throat, lip, haze, earth]; }
+function setIris(k) { IRIS.k = k; const o = k > .001; for (const L of IRIS.leaves) { L.m.position.copy(L.dir).multiplyScalar(k * (DR.bay + .3)); L.m.position.y = o ? -.07 : 0; } for (const m of IRIS.below) m.visible = o; }
+setIris(0);
+/* ---- THE LIFT, starboard (90°): a glass shaft on the drop deck, its doors in the wall on the ring deck and deck 3; on
+   up to the flight deck */
+const LIFT = { x: 22.4, z: 0, r: 1.35, stand: 19.6, ys: [0, 0, DR.d2, DR.d3, 33], menu: false };
+{ const glass = new THREE.MeshStandardMaterial({ color: 0x9fdfff, metalness: .2, roughness: .05, transparent: true, opacity: .16, side: THREE.DoubleSide, depthWrite: false });
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(LIFT.r, LIFT.r, DR.d2, 28, 1, true), glass); tube.position.set(LIFT.x, DR.d2 / 2, LIFT.z); scene.add(tube);
+  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, p = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, DR.d2, 6), M.steel); p.position.set(LIFT.x + Math.cos(a) * LIFT.r, DR.d2 / 2, LIFT.z + Math.sin(a) * LIFT.r); scene.add(p); }
+  for (const y of [.05, 3.1, 7.5, 11.2]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(LIFT.r, .06, 6, 28), M.gold); ring.rotation.x = Math.PI / 2; ring.position.set(LIFT.x, y, LIFT.z); scene.add(ring); }
+  const car = new THREE.Group(); car.position.set(LIFT.x, 0, LIFT.z); scene.add(car); LIFT.car = car;
+  const cf = new THREE.Mesh(new THREE.CylinderGeometry(LIFT.r - .08, LIFT.r - .08, .12, 28), M.dark); cf.position.y = .06; car.add(cf);
+  const cr = new THREE.Mesh(new THREE.CylinderGeometry(LIFT.r - .08, LIFT.r - .08, .1, 28), M.dark); cr.position.y = 2.75; car.add(cr);
+  const cl = new THREE.Mesh(new THREE.TorusGeometry(LIFT.r - .12, .04, 6, 28), glowMat(0x8fe6a0, 1.4)); cl.rotation.x = Math.PI / 2; cl.position.y = 2.68; car.add(cl);
+  const sign = (txt, sub) => new THREE.MeshBasicMaterial({ toneMapped: false, map: canvasTex(512, 128, (x, w, h) => { x.fillStyle = '#0d1612'; x.fillRect(0, 0, w, h); x.strokeStyle = '#8fe6a0'; x.lineWidth = 5; x.strokeRect(4, 4, w - 8, h - 8); x.fillStyle = '#c8f5d2'; x.font = 'bold 40px Menlo, monospace'; x.textAlign = 'center'; x.fillText(txt, w / 2, 58); x.font = '22px Menlo, monospace'; x.fillStyle = '#8fe6a0'; x.fillText(sub, w / 2, 98); }) });
+  /* a door at each deck, facing the well (−x) */
+  for (const [d, y] of [[1, 0], [2, DR.d2], [3, DR.d3]]) { const fx = d === 1 ? LIFT.x - LIFT.r - .02 : DR.wall - .06, g = new THREE.Group(); g.position.set(fx, y, 0); g.rotation.y = -Math.PI / 2; scene.add(g);
+    for (const s of [-1, 1]) { const leaf = new THREE.Mesh(new THREE.PlaneGeometry(.78, 2.4), new THREE.MeshStandardMaterial({ color: 0x2b3440, metalness: .8, roughness: .35, side: THREE.DoubleSide })); leaf.position.set(s * .4, 1.2, d === 1 ? 0 : .02); g.add(leaf); }
+    const seam = new THREE.Mesh(new THREE.PlaneGeometry(.04, 2.4), glowMat(0x8fe6a0, 1.6)); seam.position.set(0, 1.2, .03); g.add(seam);
+    for (const s of [-1, 1]) { const jamb = new THREE.Mesh(new THREE.BoxGeometry(.14, 2.6, .14), M.gold); jamb.position.set(s * .88, 1.3, .03); g.add(jamb); }
+    const lint = new THREE.Mesh(new THREE.BoxGeometry(1.9, .14, .14), M.gold); lint.position.set(0, 2.62, .03); g.add(lint);
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.9, .48), sign('THE LIFT', 'DECKS 1 · 2 · 3 · 4')); sg.position.set(0, 3.05, .04); g.add(sg); } }
+const nearLift = () => !S.room && !S.air && Math.abs(S.z - LIFT.z) < 2.2 && Math.abs(S.x - (LIFT.stand + .4)) < 1.7 && [0, DR.d2, DR.d3].some(y => Math.abs(S.y - (S.foot ? 0 : HOVER) - y) < .8);
+const liftDeck = () => S.y > DR.d3 - .8 ? 3 : S.y > DR.d2 - .8 ? 2 : 1;
+/* the panel: one button a deck */
+const liftEl = document.createElement('div'); liftEl.id = 'liftMenu';
+liftEl.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:25;display:none;background:rgba(7,12,10,.94);border:1px solid #8fe6a0;padding:14px 18px;font:12px Menlo,monospace;color:#e8dcc0;letter-spacing:.14em;min-width:280px;box-shadow:0 0 50px rgba(0,0,0,.7)';
+document.body.appendChild(liftEl);
+const fadeEl = document.createElement('div'); fadeEl.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .4s;z-index:24'; document.body.appendChild(fadeEl);
+const DECKN = ['', '1 · THE DROP DECK', '2 · THE RING DECK', '3 · BRIEFING · OBSERVATION', '4 · THE FLIGHT DECK · COCKPIT · SUITE'];
+function openLift() { const here = liftDeck(); LIFT.menu = true; S.v = 0; S.keys = {};
+  const want = TOUR.stop === 3 || TOUR.stop === 4 ? 2 : TOUR.stop === 5 ? 3 : TOUR.stop === 6 ? 4 : 0;
+  liftEl.innerHTML = '<div style="color:#8fe6a0;margin-bottom:8px">THE LIFT · YOU ARE ON DECK ' + here + '</div>' + [4, 3, 2, 1].map(d => `<button data-d="${d}" ${d === here ? 'disabled' : ''} style="display:block;width:100%;text-align:left;margin:4px 0;background:${d === want ? 'rgba(212,175,80,.2)' : 'none'};border:1px solid ${d === want ? '#d4af50' : 'rgba(143,230,160,.45)'};color:${d === here ? '#55606c' : '#f2efe6'};font:12px Menlo,monospace;letter-spacing:.12em;padding:7px 10px;cursor:pointer">${d} &nbsp;${DECKN[d].slice(4)}${d === want ? ' ◂' : ''}</button>`).join('') + '<div style="color:#8fa0b0;margin-top:8px;font-size:11px">1 – 4 TO CHOOSE · ESC TO STAY</div>';
+  liftEl.querySelectorAll('button').forEach(b => b.onclick = () => liftTo(+b.dataset.d)); liftEl.style.display = 'block'; if (TOUR.stop === 3) tourGo(4); }
+function closeLift() { LIFT.menu = false; liftEl.style.display = 'none'; }
+function liftTo(d) { closeLift(); if (d === liftDeck() && !S.room) return;
+  if (d === 4) { const url = 'cockpit.html' + (TOUR.stop ? '?tour=7' : ''); if (MRT && TOUR.stop) MRT.go(7); fadeEl.style.opacity = 1; setTimeout(() => { location.href = url; }, 420); return; }
+  fadeEl.style.opacity = 1; setTimeout(() => { placeAt('deck' + d); fadeEl.style.opacity = 0; call(DECKN[d]); if (TOUR.stop && TOUR.stop < 7) tourGo(d === 2 ? 5 : d === 3 ? 6 : TOUR.stop); }, 430); }
+/* put her somewhere: at a deck's lift door, or out of the briefing room or the observation deck */
+function placeAt(w) { if (S.room === 'dept') leaveDept(); S.room = null; S.air = false; S.vy = 0; S.v = 0; S.chute = false; CANOPY.visible = false; S.run = null; S.drop = false;
+  let x, z, y, yaw;
+  if (w === 'brief' || w === 'obs') { const sgn = w === 'brief' ? -1 : 1; x = 0; z = sgn * 19.2 * ST; y = DR.d3; yaw = w === 'brief' ? Math.PI : 0; }
+  else { const d = +w.slice(4) || 1; x = LIFT.stand - .5; z = LIFT.z - .7; y = LIFT.ys[d]; yaw = 0; }   /* out of the lift, facing along the deck toward the bow */
+  Object.assign(S, { x, z, yaw, y: y + (S.foot ? 0 : HOVER), lapA: null });
+  if (S.foot && (BRD.mode === 'heel' || BRD.mode === 'idle' || BRD.mode === 'fetch')) { BRD.mode = 'heel'; BRD.x = x - Math.sin(yaw) * -1.25; BRD.z = z; BRD.y = y + .305; }
+  const fx = -Math.sin(yaw), fz = -Math.cos(yaw); CAMP.set(x - fx * 3.3, S.y + 2, z - fz * 3.3); }
+/* deck 3's two doors: the briefing room at the bow (0°), the observation deck at the stern (180°) */
+{ const dm = new THREE.MeshStandardMaterial({ color: 0x2b333e, metalness: .7, roughness: .4 });
+  for (const a of [0, 180]) { const sgn = a ? 1 : -1, g = new THREE.Group(); g.position.set(0, DR.d3, sgn * (DR.wall - .08) * ST); g.rotation.y = a ? Math.PI : 0; scene.add(g);
+    for (const s of [-1, 1]) { const leaf = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 3.0), dm); leaf.position.set(s * .6, 1.5, 0); g.add(leaf); }
+    const seam = new THREE.Mesh(new THREE.PlaneGeometry(.05, 3.0), glowMat(0xffd070, 1.4)); seam.position.set(0, 1.5, .02); g.add(seam);
+    for (const s of [-1, 1]) { const j = new THREE.Mesh(new THREE.BoxGeometry(.16, 3.25, .16), M.gold); j.position.set(s * 1.28, 1.62, .04); g.add(j); }
+    const arch = new THREE.Mesh(new THREE.TorusGeometry(1.28, .08, 6, 20, Math.PI), M.gold); arch.position.set(0, 3.2, .04); g.add(arch);
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(2.4, .42), new THREE.MeshBasicMaterial({ toneMapped: false, map: canvasTex(512, 90, (x, w, h) => { x.fillStyle = '#10151b'; x.fillRect(0, 0, w, h); x.fillStyle = '#ffd070'; x.font = 'bold 30px Menlo, monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('E · ' + (a ? 'OBSERVATION DECK' : 'BRIEFING ROOM'), w / 2, h / 2 + 2); }) }));
+    plate.position.set(0, 4.75, .05); g.add(plate); } }
+const nearDeck3Door = () => { if (S.room || S.air || Math.abs(S.y - (S.foot ? 0 : HOVER) - DR.d3) > .8) return null; const zr = S.z / ST, r = Math.hypot(S.x, zr), a = angOf(S.x, zr); if (r < DR.wall - 3.2) return null; return a < 9 || a > 351 ? 'brief' : Math.abs(a - 180) < 9 ? 'obs' : null; };
+function useDeck3Door(w) { const url = (w === 'brief' ? 'briefing.html' : 'observation.html') + (TOUR.stop ? '?tour=6' : ''); fadeEl.style.opacity = 1; setTimeout(() => { location.href = url; }, 420); }
+/* ---- the deck crew and the deck officer, lined up starboard of the bay along the path to the lift */
+const CREW_LINE = [];
+{ const spots = [[13.6, 1.75, Math.PI], [16.1, 1.75, Math.PI], [13.6, -1.75, 0], [16.1, -1.75, 0], [18.5, -2.6, -Math.PI / 2 + .5]];
+  spots.forEach(([x, z, yaw], i) => { const look = i === 4 ? { suit: 0x2c3a52, under: 0x161b24, trim: 0xd4af50, light: 0xffd070, skin: 0x8a5a3c, hair: 0x1a120c } : STU.CREW[(i * 3 + 1) % STU.CREW.length];
+    const F = buildFigure(look); figureHelmet(F, 'off'); F.g.position.set(x, 0, z); F.g.rotation.y = yaw; F.g.visible = false; scene.add(F.g); CREW_LINE.push({ F, ph: i * 1.7, k: 0, want: 0, delay: i * .12 + (i === 4 ? .25 : 0) }); }); }
+function stepCrew(dt) { for (const c of CREW_LINE) { if (!c.F.g.visible) continue; c.k = clamp(c.k + (c.want > c.k ? dt * 3.5 : -dt * 2.2) * (c.delay > 0 ? 0 : 1), 0, 1); if (c.want && c.delay > 0) c.delay -= dt; figurePose(c.F, FIGURE_POSE.salute(T + c.ph, c.k * c.k * (3 - 2 * c.k))); } }
+const crewShow = on => { for (const c of CREW_LINE) c.F.g.visible = on; };
+/* ---- your craft: the piece you fly, from the hangar's choice; its twin steps off the fleet's stand while you are aboard */
+let MYCRAFT = null;
+function myCraft() { if (MYCRAFT) return MYCRAFT; let pk = 'king', sd = 'w'; try { const h = JSON.parse(localStorage.getItem('moonracer.hangar') || '{}'); pk = ['king', 'queen', 'rook', 'bishop', 'knight'][h.at || 0] || 'king'; sd = h.side === 'b' ? 'b' : 'w'; } catch (e) {}
+  try { MYCRAFT = buildCraft5(pk, sd, sd === 'b' ? 0xffb84a : 0x35e6ff); } catch (e) { MYCRAFT = new THREE.Group(); }
+  if (sd === 'w' && DR.fleet[pk]) DR.fleet[pk].visible = false; scene.add(MYCRAFT); return MYCRAFT; }
+/* ---- gold beacons: where the tour goes next */
+const BEAM_M = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.2, .45), transparent: true, opacity: .32, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide });
+function beacons(list) { for (const b of TOUR.beacons) scene.remove(b); TOUR.beacons = [];
+  for (const [x, y, z] of list) { const g = new THREE.Group(); g.position.set(x, y, z); const c = new THREE.Mesh(new THREE.CylinderGeometry(.35, .35, 7, 16, 1, true), BEAM_M); c.position.y = 3.5; g.add(c);
+    const r = new THREE.Mesh(new THREE.TorusGeometry(.9, .05, 6, 32), glowMat(0xffd070, 1.6)); r.rotation.x = Math.PI / 2; r.position.y = .06; g.add(r); scene.add(g); TOUR.beacons.push(g); } }
+const BEACON = { lift1: [LIFT.stand, 0, 0], lift2: [LIFT.stand, DR.d2, 0], lift3: [LIFT.stand, DR.d3, 0], brief: [0, DR.d3, -19.4 * ST], obs: [0, DR.d3, 19.4 * ST] };
+/* ---- the stops in the drum */
+function tourGo(n) { TOUR.stop = n; if (MRT) MRT.go(n); const card = (k, buttons) => MRT && MRT.card(k, { buttons, onLeave: () => { TOUR.stop = 0; beacons([]); } });
+  if (n === 2) { card(2, [{ label: '▸ ON', go: true, fn: () => tourGo(3) }]); beacons([]); }
+  else if (n === 3) { card(3, [{ label: '▴ STRAIGHT UP TO THE RING DECK', fn: () => liftTo(2) }]); beacons([BEACON.lift1]); }
+  else if (n === 4) { card(4, []); beacons([BEACON.lift1]); }
+  else if (n === 5) { card(5, [{ label: '▴ UP TO DECK 3', go: true, fn: () => liftTo(3) }]); beacons([BEACON.lift2]); }
+  else if (n === 6) { card(6, [{ label: 'THE BRIEFING ROOM', go: true, fn: () => useDeck3Door('brief') }, { label: 'THE OBSERVATION DECK', fn: () => useDeck3Door('obs') }, { label: '▴ THE FLIGHT DECK', fn: () => liftTo(4) }]); beacons([BEACON.brief, BEACON.obs, BEACON.lift3]); }
+  else if (n === 8) { card(8, []); beacons([]); }
+  console.log('[moon-racer] the ship tour: stop ' + n); }
+function tourEnd() { TOUR.stop = 0; TOUR.done = true; beacons([]); if (MRT) { MRT.set(null); MRT.card(0, { title: 'TOUR COMPLETE', k: 'THE SHIP TOUR', noLeave: true, text: 'Bay to flight deck and home again. She is yours to ride: the Ring, the Spiral, the studio, every door. Welcome aboard.', buttons: [{ label: 'STAY ABOARD', go: true, fn: () => MRT.hide() }, { label: 'THE HANGAR', fn: () => { location.href = 'hangar.html'; } }] }); } call('TOUR COMPLETE'); }
+/* each frame on the decks: what moves the tour on */
+function tourStep(dt) { stepCrew(dt);
+  /* things you walk round on the drop deck: the lift's glass, your craft, the crew */
+  if (S.y < 2 && !S.room) { const out = (cx, cz, r) => { const dx = S.x - cx, dz = S.z - cz, d = Math.hypot(dx, dz); if (d < r && d > 1e-4) { S.x = cx + dx / d * r; S.z = cz + dz / d * r; } };
+    out(LIFT.x, LIFT.z, LIFT.r + .45); if (CREW_LINE[0].F.g.visible) for (const c of CREW_LINE) out(c.F.g.position.x, c.F.g.position.z, .5);
+    if (MYCRAFT && S.foot && Math.abs(S.x) < 2.6 && Math.abs(S.z) < 6.4) { const ex = 2.6 - Math.abs(S.x), ez = 6.4 - Math.abs(S.z); if (ex < ez) S.x = Math.sign(S.x || 1) * 2.6; else S.z = Math.sign(S.z || 1) * 6.4; } }
+  if (MYCRAFT && TOUR.stop) { MYCRAFT.userData.k = Math.max(0, (MYCRAFT.userData.k || 0) - dt * .4); buildCraft5.thrust(MYCRAFT, MYCRAFT.userData.k, T); }
+  for (const b of TOUR.beacons) { const d = Math.hypot(b.position.x - S.x, b.position.z - S.z, (b.position.y - S.y) * 3); b.children[0].visible = d > 2.2; b.children[0].scale.set(1, 1, 1); } BEAM_M.opacity = .22 + .1 * Math.sin(T * 3);
+  if (TOUR.stop === 2 && S.foot && Math.hypot(S.x, S.z) > 9) tourGo(3);
+  if (TOUR.stop === 8 && !S.air && S.y < 1.2 && Math.hypot(S.x, S.z / ST) < 29 && TOUR.rode) tourEnd();
+  if (TOUR.stop === 8 && S.y > 5) TOUR.rode = true;
+  if (LIFT.menu && !nearLift()) closeLift(); }
+function tourKey(e) { if (LIFT.menu) { if (e.code === 'Escape') closeLift(); const d = { Digit1: 1, Digit2: 2, Digit3: 3, Digit4: 4 }[e.code]; if (d) liftTo(d); e.preventDefault(); return true; }
+  if (TOUR.cine) { if (['Space', 'Enter', 'Escape', 'KeyE'].includes(e.code)) { TOUR.cine.t = Math.max(TOUR.cine.t, 11.3); TOUR.cine.skip = true; } e.preventDefault(); return true; } return false; }
+/* ---- THE ARRIVAL: the iris opens, your craft rises through the keel and sets down; the iris closes under her; you step
+   down, and the moment your feet touch the deck the crew salute. Cinema times in seconds. */
+const ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
+function startCine() { const c = myCraft(); c.rotation.set(0, 0, 0); c.position.set(0, -42, 0); crewShow(true); for (const q of CREW_LINE) { q.want = 0; q.k = 0; }
+  S.foot = true; setFoot(true); ME.g.visible = false; BRD.mode = 'idle'; BRD.x = 11.8; BRD.z = 3.4; BRD.y = .305; BRD.yaw = Math.PI / 2; B.g.position.set(BRD.x, BRD.y, BRD.z); B.g.rotation.set(0, BRD.yaw, 0);
+  TOUR.cine = { t: 0, touched: false }; TOUR.stop = 1; if (MRT) { MRT.go(1); MRT.card(1, { buttons: [{ label: 'SKIP ▸', fn: () => { if (TOUR.cine) TOUR.cine.t = Math.max(TOUR.cine.t, 11.3); } }], onLeave: () => { TOUR.stop = 0; } }); }
+  document.getElementById('zone').textContent = 'THE SHIP TOUR'; document.getElementById('dk').textContent = '1 · the drop deck'; }
+function stepCine(dt) { const C = TOUR.cine; C.t += dt; T += dt; const t = C.t, c = MYCRAFT;
+  setIris(t < 7 ? ease(t / 2.4) : 1 - ease((t - 7.4) / 1.6));
+  const yC = t < 2.2 ? -42 : t < 7.2 ? lerp(-42, 3.2, 1 - Math.pow(1 - ease((t - 2.2) / 5), 2)) : t < 10 ? lerp(3.2, 1.3, ease((t - 8.4) / 1.6)) : 1.3;
+  c.position.set(0, yC + (t < 10 ? Math.sin(t * 2.2) * .04 : 0), 0); c.rotation.z = t < 9 ? Math.sin(t * .9) * .02 : 0; c.userData.k = t < 9.6 ? .35 : Math.max(0, .35 - (t - 9.6) * .5); buildCraft5.thrust(c, c.userData.k, T);
+  DR.bayRing.material.color.setRGB(.5, .9, 1).multiplyScalar(t < 9 ? 1.4 + .6 * Math.sin(T * 6) : .8 + .3 * Math.sin(T * 2));
+  /* you: out on her starboard side, and down */
+  const TA = 10.6, TB = 11.05;
+  const TW = 13.2, XW = 6.2;   /* she walks on toward the guard, and stops */
+  if (t >= TA) { ME.g.visible = true; const k = ease((t - TA) / (TB - TA)), y = t < TB ? lerp(1.05, 0, k) + Math.sin(k * Math.PI) * .12 : 0, kw = clamp((t - TB) / (TW - TB), 0, 1);
+    WALK.position.set(t < TB ? lerp(2.35, 2.95, k) : lerp(2.95, XW, kw), y, .4); ME.g.rotation.set(0, Math.PI / 2, 0); C.ph = (C.ph || 0) + dt * 6.4 * (t > TB && t < TW ? 1 : 0);
+    figurePose(ME, t < TB ? FIGURE_POSE.walk(.6, .35, 0, false) : t < TW ? FIGURE_POSE.walk(C.ph, Math.min(1, (TW - t) * 2, (t - TB) * 3), 0, false) : FIGURE_POSE.stand(T, false));
+    if (t >= TB && !C.touched) { C.touched = true; for (const q of CREW_LINE) q.want = 1; call('WELCOME ABOARD'); if (MRT) tourGo(2); else TOUR.stop = 2; } }
+  stepCrew(dt); stepBoardFree(dt);
+  /* the eye */
+  let cp, cl; if (t < 7.6) { const k = ease(t / 7.6); cp = new THREE.Vector3(lerp(1.5, 5.5, k), lerp(13, 5, k), lerp(5, 8.5, k)); cl = new THREE.Vector3(0, lerp(-14, 1.5, ease(t / 7)), 0); }   /* inside the Spiral's lowest lap, over the bay */
+  else if (t < 10.4) { cp = new THREE.Vector3(12.5, 3.2, 9.5); cl = new THREE.Vector3(0, 1.4, 0); }
+  else if (t < 13.4) { cp = new THREE.Vector3(19.2, 1.7, .25); cl = new THREE.Vector3(4, 1.05, .3); }   /* from the guard: you step down */
+  else { const k = ease((t - 13.4) / 1.6); cp = new THREE.Vector3(lerp(19.2, 3.4, k), lerp(1.7, 1.9, k), lerp(.25, 5.6, k)); cl = new THREE.Vector3(lerp(4, 13.5, k), lerp(1.05, 1.35, k), lerp(.2, -.6, k)); }
+  if (C.skip) { cp = new THREE.Vector3(3.4, 1.9, 5.6); cl = new THREE.Vector3(13.5, 1.35, -.6); }
+  const cut = (t >= 10.4 && t - dt < 10.4) || t < .05; CAMP.lerp(cp, Math.min(1, dt * 2.5)); if (cut) CAMP.copy(cp); camera.position.copy(CAMP); TOUR.look = TOUR.look && !cut ? TOUR.look.lerp(cl, Math.min(1, dt * 3)) : cl.clone(); camera.lookAt(TOUR.look);
+  if (callT > 0) { callT -= dt; if (callT <= 0) document.getElementById('call').style.opacity = 0; }
+  if (C.skip && C.touched && !C.jumped) { C.jumped = true; C.t = Math.max(C.t, 14.4); }
+  if (C.t > 15.2) { TOUR.cine = null; setIris(0); for (const q of CREW_LINE) q.want = 0;
+    Object.assign(S, { x: 6.2, z: .4, y: 0, yaw: -Math.PI / 2, v: 0, vy: 0, air: false, foot: true, room: null }); FOOT.ph = 0; BRD.mode = 'idle'; ME.g.visible = true; CAMP.copy(camera.position); } }
+/* ---- on load */
+function tourInit() { const q = new URLSearchParams(location.search), at = q.get('at'), u = MRT ? MRT.urlStop() : (q.has('tour') ? +(q.get('tour') || 1) : 0), st = MRT ? MRT.get() : null;
+  if (at) { S.foot = true; setFoot(true); BRD.mode = 'heel'; placeAt(at); BRD.x = S.x; BRD.y = S.y + .305; BRD.z = S.z; }
+  const n = u || (st && st.stop) || 0; if (!n) return;
+  if (n === 1 || n === 2) { startCine(); return; }
+  if (n === 8) { toStart(); TOUR.rode = false; tourGo(8); return; }
+  if (n >= 3 && n <= 6) { if (!at) { S.foot = true; setFoot(true); BRD.mode = 'heel'; placeAt(n === 6 ? 'deck3' : n === 5 ? 'deck2' : 'deck1'); } tourGo(n === 4 ? 3 : n); } }
+
 function useDoor() {
   if (over.classList.contains('on')) return;
   if (S.room === 'dept') { useDept(); return; }
+  if (nearLift()) { openLift(); return; }
+  { const d3 = nearDeck3Door(); if (d3) { useDeck3Door(d3); return; } }
   if (nearJunc()) { toStart(); return; }
   { const i = nearDept(); if (i) { enterDept(i); return; } }
   if (!S.room && nearDoor()) { STU.entryFoot = !!S.foot; STU.noHeel = !!S.foot && BRD.mode !== 'heel'; S.room = 'studio'; FOOT.bx = 0; FOOT.bz = 6.6 + STU.DZ; S.x = 0; S.z = 5.4 + STU.DZ; S.y = STU.y + HOVER; S.yaw = 0; S.v = 0; CAMP.set(0, STU.y + 3, 7.2 + STU.DZ); call('THE DROP BOARD STUDIO'); }
@@ -1509,11 +1678,11 @@ function useDoor() {
 const SHP = STU.shadowAt(STU.g, 0, 0, 1.2, 1.2, .95), SHB = STU.shadowAt(STU.g, 0, 0, 1.0, 2.3, .8);
 const WALK = new THREE.Group(), FOOT = { on: false, ph: 0, by: 0, bx: 0, bz: 0, byaw: 0, amp: 0 }; scene.add(WALK);
 function setFoot(on) { if (FOOT.on === on) return; FOOT.on = on;
-  if (on) { WALK.add(ME.g); ME.g.position.set(0, 0, 0); figureHelmet(ME, 'carry'); FOOT.bx = S.x; FOOT.bz = S.z + 1.2; FOOT.byaw = S.yaw; composer.passes[1].strength = .12; renderer.toneMappingExposure = .95; }   /* helmet off at the door, carried by its chin bar */
+  if (on) { WALK.add(ME.g); ME.g.position.set(0, 0, 0); figureHelmet(ME, 'off'); FOOT.bx = S.x; FOOT.bz = S.z + 1.2; FOOT.byaw = S.yaw; composer.passes[1].strength = .12; renderer.toneMappingExposure = .95; }   /* helmet off: into the pack (on foot it is on, or in the pack; never in the hand) */
   else { B.g.add(ME.g); ME.g.position.set(0, VB.DECK_Y - .01, 0); ME.g.rotation.set(0, -Math.PI / 2, 0); figureHelmet(ME, 'on'); composer.passes[1].strength = .4; renderer.toneMappingExposure = 1.1; } }
 function poseWalk(dt, speed, turn) { const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw);
   FOOT.amp = lerp(FOOT.amp, clamp(Math.abs(speed) / 1.5, 0, 1), Math.min(1, dt * 6)); FOOT.ph += dt * (2.2 + 5.2 * FOOT.amp) * Math.sign(speed || 1);
-  WALK.position.set(S.x, S.room === 'dept' ? DEPT.y : S.room ? STU.y : S.y, S.z); WALK.rotation.y = 0; ME.g.rotation.set(0, Math.atan2(fx, fz), 0); figurePose(ME, FOOT.amp < .02 ? FIGURE_POSE.stand(T, true) : FIGURE_POSE.walk(FOOT.ph, FOOT.amp, turn, true)); }
+  WALK.position.set(S.x, S.room === 'dept' ? DEPT.y : S.room ? STU.y : S.y, S.z); WALK.rotation.y = 0; ME.g.rotation.set(0, Math.atan2(fx, fz), 0); figurePose(ME, FOOT.amp < .02 ? FIGURE_POSE.stand(T, false) : FIGURE_POSE.walk(FOOT.ph, FOOT.amp, turn, false)); }
 /* ==== OFF THE BOARD (1 Dec 2026): the board rules.
    B steps off the board at any time, and back on when it is beside you. On foot the board follows at heel, a pace
    behind and a foot (0.305 m) off the deck, as it does in the studio. Step off in the air and the safety chute fires
@@ -1569,6 +1738,7 @@ function stepRoom(dt) { const K = S.keys, H = S.hold || {}; setFoot(true);
   document.getElementById('sp').textContent = Math.round(Math.abs(S.v) * 3.6) + ' km/h'; document.getElementById('dk').textContent = '2 · room 01 · on foot';
   if (callT > 0) { callT -= dt; if (callT <= 0) document.getElementById('call').style.opacity = 0; } }
 function step(dt) {
+  if (TOUR.cine) { stepCine(dt); return; }
   stepStudio(dt); if (S.room === 'dept') { T += dt; stepDept(dt); return; } if (S.room) { T += dt; stepRoom(dt); return; }
   T += dt; const K = S.keys, H = S.hold || {}, foot = !!S.foot, hv = foot ? 0 : HOVER;
   const acc = H.acc != null ? H.acc : (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0), trn = H.turn != null ? H.turn : (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0), hop = H.hop || K.Space;
@@ -1596,7 +1766,7 @@ function step(dt) {
   S.x = nx; S.z = nr * ST; const zr = nr, g = under(S.x, zr, S.y), want = g + hv;
   if (!S.air && hop && !foot) { S.vy = 5.6; S.air = true; }
   if (!S.air && S.y - want > .6) { S.air = true; if (foot) { if (S.y - want > 2.5) { S.chute = true; CANOPY.visible = true; CANOPY.scale.setScalar(.05); figureHelmet(ME, 'on'); if (BRD.mode === 'heel') BRD.mode = 'idle'; call('CHUTE'); } } else if (L0 && thN != null && slotAt(thN, Math.hypot(S.x, zr))) { S.drop = true; if (S.run) S.run.drops++; call('DROP'); } else if (S.y - want > 6) call('THE DROP-IN'); }
-  if (S.air && S.chute) { S.vy = lerp(S.vy, -3.2, Math.min(1, dt * 2.2)); CANOPY.scale.setScalar(Math.min(1, CANOPY.scale.x + dt * 1.6)); S.y += S.vy * dt; if (S.y <= want) { S.y = want; S.vy = 0; S.air = false; S.chute = false; CANOPY.visible = false; figureHelmet(ME, 'carry'); S.v = 0; call('DOWN · ' + (BRD.mode === 'heel' ? 'THE BOARD AT HEEL' : 'C CALLS THE BOARD')); } }
+  if (S.air && S.chute) { S.vy = lerp(S.vy, -3.2, Math.min(1, dt * 2.2)); CANOPY.scale.setScalar(Math.min(1, CANOPY.scale.x + dt * 1.6)); S.y += S.vy * dt; if (S.y <= want) { S.y = want; S.vy = 0; S.air = false; S.chute = false; CANOPY.visible = false; figureHelmet(ME, ME.helmKeep || 'off'); S.v = 0; call('DOWN · ' + (BRD.mode === 'heel' ? 'THE BOARD AT HEEL' : 'C CALLS THE BOARD')); } }
   else if (S.air) { S.vy -= 14 * dt; const hgt = S.y - want; if (S.drop) { if (S.vy < -4 && hgt < 3.4) S.vy = lerp(S.vy, -2.4, Math.min(1, dt * 9)); }   /* a slot: free fall, caught near the bottom */
     else if (S.vy < -6 && hgt < 9) S.vy = lerp(S.vy, -3.2, Math.min(1, dt * 3.2));    /* the vortex brake catches a long fall */
     S.y += S.vy * dt; if (S.y <= want && S.vy <= 0) { S.y = want; S.vy = 0; S.air = false; if (S.drop) { S.drop = false; S.v = Math.max(S.v, 7); } } }
@@ -1630,15 +1800,16 @@ function step(dt) {
     else document.getElementById('run').textContent = S.run.t.toFixed(1) + ' s · drops ' + S.run.drops + ' · gates ' + S.run.gates; }
   for (const S_ of SP.slots) { const lap = Math.floor(S_.th / 360), near = L1 && L1.k === lap && L1.th > S_.th - 50 && L1.th < S_.th + 2 && L1.r < SP.rm + .3; S_.mat.color.setRGB(1, .78, .23).multiplyScalar(near ? 2.2 + .8 * Math.sin(T * 14) : 1.0 + .35 * Math.sin(T * 3 + S_.i)); }
   SP.padMat.color.setRGB(.5, .9, 1).multiplyScalar(1.1 + .5 * Math.sin(T * 6));
-  const nd = nearDept(), zone = nearDoor() ? 'E · ENTER THE DROP BOARD STUDIO' : nd ? 'E · PARK YOUR BOARD · ENTER ' + NAMES_ALL[nd] : nearJunc() ? 'E · UP TO THE SPIRAL\'S START' : S.chute ? 'UNDER THE CHUTE · A D STEER' : foot ? (BRD.mode === 'heel' ? 'ON FOOT · B BACK ON THE BOARD' : BRD.mode === 'fetch' ? 'REMOTE FETCH · THE BOARD IS COMING' : 'ON FOOT · C CALLS THE BOARD') : S.drop ? 'DROP' : falling ? 'IN THE AIR' : L1 ? 'THE SPIRAL · LAP ' + (L1.k + 1) + (L1.r < SP.rm ? ' · FAST' : ' · SLOW') : S.y > DR.d3 - .5 ? 'DECK 3' : S.y < DR.d2 - 1 ? (g > .3 ? 'THE SPIRAL' : 'THE DROP DECK') : !onTrack && r < DR.well ? (g > DR.d2 - .1 && Math.abs(S.x) < DR.chan.w ? 'THE CHANNEL' : g > .3 ? 'THE SPIRAL' : 'IN THE AIR') : 'THE RING';
+  const nd = nearDept(), d3 = nearDeck3Door(), zone = nearLift() ? 'E · THE LIFT · ALL DECKS' : d3 ? 'E · ' + (d3 === 'brief' ? 'THE BRIEFING ROOM' : 'THE OBSERVATION DECK') : nearDoor() ? 'E · ENTER THE DROP BOARD STUDIO' : nd ? 'E · PARK YOUR BOARD · ENTER ' + NAMES_ALL[nd] : nearJunc() ? 'E · UP TO THE SPIRAL\'S START' : S.chute ? 'UNDER THE CHUTE · A D STEER' : foot ? (BRD.mode === 'heel' ? 'ON FOOT · B BACK ON THE BOARD' : BRD.mode === 'fetch' ? 'REMOTE FETCH · THE BOARD IS COMING' : 'ON FOOT · C CALLS THE BOARD') : S.drop ? 'DROP' : falling ? 'IN THE AIR' : L1 ? 'THE SPIRAL · LAP ' + (L1.k + 1) + (L1.r < SP.rm ? ' · FAST' : ' · SLOW') : S.y > DR.d3 - .5 ? 'DECK 3' : S.y < DR.d2 - 1 ? (g > .3 ? 'THE SPIRAL' : 'THE DROP DECK') : !onTrack && r < DR.well ? (g > DR.d2 - .1 && Math.abs(S.x) < DR.chan.w ? 'THE CHANNEL' : g > .3 ? 'THE SPIRAL' : 'IN THE AIR') : 'THE RING';
   if (zone !== S.zone) { S.zone = zone; document.getElementById('zone').textContent = zone; }
   if (onTrack) { if (S.lapA == null) { S.lapA = a; S.lapSum = 0; S.lapT = 0; } else { let d = a - S.lapA; if (d > 180) d -= 360; if (d < -180) d += 360; S.lapSum += d; S.lapA = a; S.lapT += dt;
       if (Math.abs(S.lapSum) >= 360) { if (!S.best || S.lapT < S.best) S.best = S.lapT; document.getElementById('lap').textContent = S.lapT.toFixed(1) + ' s · best ' + S.best.toFixed(1) + ' s'; S.lapSum = 0; S.lapT = 0; call('LAP'); } } } else S.lapA = null;
   document.getElementById('sp').textContent = Math.round(Math.abs(S.v) * 3.6) + ' km/h'; document.getElementById('dk').textContent = S.y > DR.d3 - .5 ? '3 · briefing, observation' : S.y > DR.d2 - 1 ? '2 · the ring deck' : S.y < 2 ? '1 · the drop deck' : 'between decks';
+  tourStep(dt);
   if (callT > 0) { callT -= dt; if (callT <= 0) document.getElementById('call').style.opacity = 0; }
 }
 let last = performance.now(), frames = 0, t0 = last; const frame = now => { const dt = Math.min(.05, (now - last) / 1000); last = now; if (!window.__drum.manual) step(dt); composer.render(); frames++;
   if (now - t0 > 5000 && now - t0 < 21000 && frames % 300 === 0) console.log('[moon-racer] drum fps ' + (frames * 1000 / (now - t0)).toFixed(0)); requestAnimationFrame(frame); };
-window.__drum = { camera, composer, S, B, BRD, boardKey, fetchKey, DR, SP, DEPT, RACK, doorAt, enterDept, leaveDept, closeLive, ME, toStart, spLap, spY, slotAt, CAMP, STU, DOOR, useDoor, under, reset, manual: false, run(secs, hold = {}, quiet) { S.hold = hold; for (let t = 0; t < secs - 1e-6; t += 1 / 60) step(1 / 60); S.hold = null; if (!quiet) composer.render(); return { x: +S.x.toFixed(2), y: +S.y.toFixed(2), z: +S.z.toFixed(2), v: +S.v.toFixed(2), air: S.air, zone: S.zone }; } };
-reset(); showBest(); requestAnimationFrame(frame); console.log('[moon-racer] the drum ready');
+window.__drum = { TOUR, tourGo, liftTo, startCine, IRIS, LIFT, CREW_LINE, camera, composer, S, B, BRD, boardKey, fetchKey, DR, SP, DEPT, RACK, doorAt, enterDept, leaveDept, closeLive, ME, toStart, spLap, spY, slotAt, CAMP, STU, DOOR, useDoor, under, reset, manual: false, run(secs, hold = {}, quiet) { S.hold = hold; for (let t = 0; t < secs - 1e-6; t += 1 / 60) step(1 / 60); S.hold = null; if (!quiet) composer.render(); return { x: +S.x.toFixed(2), y: +S.y.toFixed(2), z: +S.z.toFixed(2), v: +S.v.toFixed(2), air: S.air, zone: S.zone }; } };
+reset(); showBest(); tourInit(); requestAnimationFrame(frame); console.log('[moon-racer] the drum ready');
 </script></body></html>
