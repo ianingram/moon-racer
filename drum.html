@@ -1357,13 +1357,13 @@ const STU = { g: new THREE.Group(), y: 300, hx: 8, hz: 7.5, h: 9, door: 15, spin
     /* THE PICTURES (2 Dec): over every bench along the side walls, a framed picture with its own light and plaque —
        the crew riding (photographs taken aboard and on the test range) and the works' engine drawings, turn about.
        Each a 3:2 jpg in studio/, loaded when you first come into the shop. */
-    STU.PICS = [
-      { f: 'ride-spiral-drop', t: 'DROPPING IN', s: 'THE SPIRAL · DECK 3', photo: true }, { f: 'eng-dwg01', t: 'DWG 01 · THE VORTEX CORE', s: 'GENERAL ARRANGEMENT' },
-      { f: 'ride-queen-brake', t: 'BRAKE TEST', s: 'THE QUEEN THROWS HER RINGS · THE RANGE', photo: true }, { f: 'eng-dwg02', t: 'DWG 02 · THRUST VECTORING', s: 'HOVER · DRIVE · BRAKE · TURN' },
-      { f: 'ride-the-race', t: 'THE RACE ROUND THE SHIP', s: 'DOWN THE SLOW LANE', photo: true }, { f: 'eng-dwg03', t: 'DWG 03 · READING THE VORTEX', s: 'FOUR STATES OF THE PLUME' },
-      { f: 'ride-the-start', t: 'THE START', s: 'THE CREW AWAY FROM THE GATE', photo: true },
-      { f: 'eng-dwg04', t: 'DWG 04 · THE FIVE BOARDS', s: 'PLANFORMS' }, { f: 'ride-bishop-freefall', t: 'FREEFALL', s: 'THE BISHOP BRAKES ON HER RINGS', photo: true },
-      { f: 'eng-dwg05', t: 'DWG 05 · THE COLD CORE', s: 'A HELD BRAKE, IN SECTION' }, { f: 'ride-king-drive', t: 'FULL DRIVE', s: 'THE KING ON THE TEST RANGE', photo: true }];
+    STU.PICS = [   /* (2 Dec, third hang) Gemini paintings, second batch: each painted from its board's reference picture */
+      { f: 'paint-race-queen-bishop', t: 'THE RACE ROUND THE SHIP', s: 'THE QUEEN AND THE BISHOP', photo: true }, { f: 'paint-core-cutaway-king', t: 'THE VORTEX CORE', s: 'CUTAWAY · THE KING', photo: true },
+      { f: 'paint-drop-in-knight', t: 'DROPPING IN', s: 'THE KNIGHT · THE SPIRAL', photo: true }, { f: 'paint-exploded-rook', t: 'THE ROOK', s: 'EXPLODED VIEW', photo: true },
+      { f: 'paint-brake-rook', t: 'THE BRAKE', s: 'THE ROOK THROWS HER RINGS', photo: true }, { f: 'paint-bench-queen', t: 'AT THE BENCH', s: 'THE QUEEN · A CORE OUT ON ITS LEAD', photo: true },
+      { f: 'paint-long-run-queen', t: 'THE LONG RUN', s: 'THE QUEEN · UNDER THE PORTHOLES', photo: true },
+      { f: 'paint-carve-king', t: 'THE CARVE', s: 'THE KING ON THE SPIRAL', photo: true }, { f: 'paint-test-knight', t: 'ON THE TEST STAND', s: 'THE KNIGHT · FOUR CORES RUNNING', photo: true },
+      { f: 'paint-freefall-bishop', t: 'OUT OF THE BAY', s: 'THE BISHOP ABOVE THE CLOUDS', photo: true }, { f: 'paint-grind-knight', t: 'THE GRIND', s: 'THE KNIGHT ON THE RAIL', photo: true }];
     const picFrame = new THREE.MeshStandardMaterial({ color: 0x0d0f13, metalness: .6, roughness: .35 }), picSteel = new THREE.MeshStandardMaterial({ color: 0x6f7a86, metalness: .9, roughness: .3 }),
       picMat = new THREE.MeshStandardMaterial({ color: 0xe9e3d3, roughness: .9 }), picBrass = new THREE.MeshStandardMaterial({ color: 0xc9a44a, metalness: .9, roughness: .3 });
     const WASH = canvasTex(64, 256, (c, w, h) => { const g_ = c.createLinearGradient(0, 0, 0, h); g_.addColorStop(0, 'rgba(255,236,205,.75)'); g_.addColorStop(.35, 'rgba(255,232,200,.22)'); g_.addColorStop(1, 'rgba(255,230,200,0)'); c.fillStyle = g_; c.fillRect(0, 0, w, h); });
@@ -1384,7 +1384,7 @@ const STU = { g: new THREE.Group(), y: 300, hx: 8, hz: 7.5, h: 9, door: 15, spin
         c.strokeStyle = '#5a4614'; c.lineWidth = 4; c.strokeRect(6, 6, w - 12, h - 12); c.fillStyle = '#231a06'; c.textAlign = 'center'; c.font = 'bold 30px Menlo, monospace'; c.fillText(P.t, w / 2, 46); c.font = '18px Menlo, monospace'; c.fillStyle = '#3b2c08'; c.fillText(P.s, w / 2, 78); }) }); pm.emissiveMap = pm.map;
       add(new THREE.Mesh(new THREE.PlaneGeometry(1.1, .22), pm), 0, Y - fh / 2 - .28, Zw - .01).rotation.y = Math.PI; }
     STU.picLoad = () => { if (STU.picsLoaded) return; STU.picsLoaded = true; const L_ = new THREE.TextureLoader();
-      for (const m of STU.picMats) { const f = 'studio/' + m.userData.pic + '.jpg', ok = t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; m.map = m.emissiveMap = t; m.color.set(0xffffff); m.emissiveIntensity = m.userData.pic.startsWith('ride') ? .2 : .38; m.needsUpdate = true; };
+      for (const m of STU.picMats) { const f = 'studio/' + m.userData.pic + '.jpg', ok = t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; m.map = m.emissiveMap = t; m.color.set(0xffffff); m.emissiveIntensity = .24; m.needsUpdate = true; };
         L_.load(f, ok, undefined, () => { const L2 = new THREE.TextureLoader(); L2.setCrossOrigin('anonymous'); L2.load('https://ianingram.github.io/moon-racer/' + f, ok); }); }
       console.log('[moon-racer] studio pictures: ' + STU.picMats.length); };
     let n = 0;
