@@ -10,6 +10,7 @@
    THE PARK: kickers and grind boxes on the Spiral, tricks in the air. THE GARDENS: trees in planters on every deck.
    THE LONG RUN bow to stern (plans/long-run). DAYLIGHT AND THE MIRROR BALL: L.
    DECK 4, THE LANDING (the guide at the captain's door), THE STAIR down to deck 3, THE RACE (E at the Spiral's gate), crew dropping in.
+   THE MUSEUM: four galleries at deck 3's corners (plans/museum), built on entry, pictures from the Media Door.
    W faster · S slower · A/D turn · SPACE hop · R back to the start · N sound off (none yet)
    The board is src/js/vortex-board.js and the fleet src/js/craft5.js, pasted between banners.
 -->
@@ -1471,11 +1472,11 @@ function under(x, z, y) {
 }
 const railOpen = (x, z) => { const a = angOf(x, z); return a < 11.5 || a > 348.5; };   /* the one gap in the ring deck's rail: the Spiral's junction at the bow */
 const S = { x: 0, z: 18.5 * ST, y: DR.d2 + HOVER, yaw: Math.PI / 2, v: 0, vy: 0, air: false, power: 0, turn: 0, keys: {}, hold: null, lapA: null, lapT: 0, lapSum: 0, best: null, zone: '', boost: 0, room: null, drop: false, run: null, pad: null };
-function reset() { if (S.room === 'dept') leaveDept(); S.foot = false; S.chute = false; CANOPY.visible = false; BRD.mode = 'under'; setFoot(false); S.run = null; S.drop = false; Object.assign(S, { x: 0, z: 18.5 * ST, y: DR.d2 + HOVER, yaw: Math.PI / 2, v: 0, vy: 0, air: false, turn: 0, power: 0, boost: 0, room: null, lapA: null, lapSum: 0 }); CAMP.set(-6, DR.d2 + 3, 18.5 * ST); }
+function reset() { if (S.room === 'dept') leaveDept(); if (S.room === 'gallery') leaveGallery(); S.foot = false; S.chute = false; CANOPY.visible = false; BRD.mode = 'under'; setFoot(false); S.run = null; S.drop = false; Object.assign(S, { x: 0, z: 18.5 * ST, y: DR.d2 + HOVER, yaw: Math.PI / 2, v: 0, vy: 0, air: false, turn: 0, power: 0, boost: 0, room: null, lapA: null, lapSum: 0 }); CAMP.set(-6, DR.d2 + 3, 18.5 * ST); }
 const CAMP = new THREE.Vector3(-6, DR.d2 + 3, 18.5 * ST), CAML = new THREE.Vector3();
 const showBest = () => { let B_ = {}; try { B_ = JSON.parse(localStorage.getItem('moonracer.spiral') || '{}'); } catch (e) {} const t = ['LONG', 'FAST', 'MIXED', 'SLOW'].filter(k => B_[k]).map(k => k.toLowerCase() + ' ' + B_[k].toFixed(1)); document.getElementById('rbest').textContent = t.length ? t.join(' · ') : '—'; };
 let callT = 0; const call = t => { const e = document.getElementById('call'); e.textContent = t; e.style.opacity = 1; callT = 1.6; };
-addEventListener('keydown', e => { if (tourKey(e)) return; if (e.code === 'Escape') { closeLive(); return; } if (over.classList.contains('on')) return; S.keys[e.code] = true; if (e.code === 'KeyR') reset(); if (e.code === 'KeyE') useDoor(); if (e.code === 'KeyB') boardKey(); if (e.code === 'KeyC') fetchKey(); if (e.code === 'KeyH' && S.foot && !S.chute) { ME.helmKeep = ME.helmet === 'on' ? 'off' : 'on'; figureHelmet(ME, ME.helmKeep); call(ME.helmKeep === 'on' ? 'HELMET ON' : 'HELMET IN THE PACK'); } if (e.code === 'KeyL' && S.room === 'studio') location.href = 'board-lab.html'; else if (e.code === 'KeyL' && !S.room) setLights((LIGHTS.mode + 1) % 3); if (e.code === 'Space') e.preventDefault(); });
+addEventListener('keydown', e => { if (tourKey(e) || galleryKey(e)) return; if (e.code === 'Escape') { closeLive(); return; } if (over.classList.contains('on')) return; S.keys[e.code] = true; if (e.code === 'KeyR') reset(); if (e.code === 'KeyE') useDoor(); if (e.code === 'KeyB') boardKey(); if (e.code === 'KeyC') fetchKey(); if (e.code === 'KeyH' && S.foot && !S.chute) { ME.helmKeep = ME.helmet === 'on' ? 'off' : 'on'; figureHelmet(ME, ME.helmKeep); call(ME.helmKeep === 'on' ? 'HELMET ON' : 'HELMET IN THE PACK'); } if (e.code === 'KeyL' && S.room === 'studio') location.href = 'board-lab.html'; else if (e.code === 'KeyL' && !S.room) setLights((LIGHTS.mode + 1) % 3); if (e.code === 'Space') e.preventDefault(); });
 addEventListener('keyup', e => { S.keys[e.code] = false; });
 let T = 0;
 const DOOR = (() => { const p = P(DR.wall - 1.2, STU.door); return { x: p.x, z: p.z * ST }; })();
@@ -1853,6 +1854,131 @@ function raceFinish(t_) { if (!RACE.on) return; RACE.on = false;
 
 boardDraw();
 
+/* ==== THE MUSEUM (1 Dec 2026; plans/museum): four galleries at the diagonal corners of deck 3. The atrium stays as it
+   is: park the board at the door, walk in. Each gallery is its own room, built when you enter and cleared when you leave
+   (the iMac carries one at a time): a long hall, warm walls over dark wainscot, paintings at museum spacing with a brass
+   picture light and a plaque each, benches down the middle, a curved screen at the far end playing a clip. The pictures
+   come straight from the Media Door (or the ship's own plans). E at a painting: walk up to it, it fills the view, ← →
+   the next, E to step back. */
+const MEDIA_DOOR = 'https://amenti-media.ingram-ian.workers.dev/';
+const GAL = { y: 900, RW: 12, RL: 30, RH: 6, room: null, i: -1, foot: false, parked: false, view: -1, list: [
+  { a: 45, name: 'I · AMENTI STUDIOS', sub: 'DRACULA · THE PAINTINGS AND THE MOVING PICTURES', folder: 'dracula', wall: 0x5a2422, col: '#ff8a6a' },
+  { a: 135, name: 'II · THE OPEN SEA', sub: 'TREASURE ISLAND', folder: 'treasure-island', wall: 0x1f3a46, col: '#7fe6ff' },
+  { a: 225, name: 'III · THE ATLAS', sub: 'THE SITES IN PAINT · THEIR SKIES', folder: 'misc', wall: 0x4a3a1c, col: '#ffd070' },
+  { a: 315, name: 'IV · THE SHIP', sub: 'HER PLANS · HER CREW · HER VOYAGES', folder: null, wall: 0x262c3a, col: '#b9a8ff' }] };
+const SHIP_PICS = ['plans/airship-drum-side-view.png', 'plans/airship-side-view.png', 'plans/drum-atrium.png', 'plans/ring-deck-plan.png', 'plans/deck-3-plan.png', 'plans/spiral-plan.png', 'plans/long-run.png',
+  'quarters/ship-over-the-cape.jpg', 'quarters/ship-under-the-hull.jpg', 'quarters/ship-the-hangar.jpg', 'quarters/ship-out-through-the-bay.jpg', 'quarters/crew-the-drop-team.jpg', 'quarters/crew-at-the-test-stand.jpg', 'quarters/crew-the-studio.jpg'];
+/* a readable caption from a Media Door file name (the painting's own prompt) */
+function galCaption(path, folder) { let n = path.split('/').pop().replace(/\.(png|jpe?g|mp4)$/i, '');
+  if (folder === 'misc') { const m = /^([a-z]+)-([a-z]+)/.exec(n); return m ? (m[1].toUpperCase() + ' · THE PAINTED SKY, ' + m[2].toUpperCase()) : n; }
+  if (!folder) return n.replace(/^.*\//, '').replace(/-/g, ' ').toUpperCase();
+  n = n.replace(/_[0-9a-f]{8}-[0-9a-f-]{27,}_\d+$/i, '').replace(/^(cinematic_still_|BK\w+-\w_)/i, '').replace(/_/g, ' ').trim();
+  return n.length > 78 ? n.slice(0, 76).replace(/\s+\S*$/, '') + ' …' : n; }
+/* the doors: on deck 3's wall at the four corners, each with its plate and a board rack */
+{ const dm = new THREE.MeshStandardMaterial({ color: 0x2b333e, metalness: .7, roughness: .4 });
+  GAL.list.forEach((G, gi) => { const p = P(DR.wall - .08, G.a, DR.d3); p.z *= ST; const g = new THREE.Group(); g.position.copy(p); g.lookAt(0, DR.d3, 0); scene.add(g);
+    for (const s of [-1, 1]) { const leaf = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 2.9), dm); leaf.position.set(s * .6, 1.45, .01); g.add(leaf); }
+    const seam = new THREE.Mesh(new THREE.PlaneGeometry(.05, 2.9), glowMat(new THREE.Color(G.col).getHex(), 1.3)); seam.position.set(0, 1.45, .03); g.add(seam);
+    for (const s of [-1, 1]) { const j = new THREE.Mesh(new THREE.BoxGeometry(.16, 3.15, .16), M.gold); j.position.set(s * 1.27, 1.57, .04); g.add(j); }
+    const arch = new THREE.Mesh(new THREE.TorusGeometry(1.27, .08, 6, 20, Math.PI), M.gold); arch.position.set(0, 3.1, .04); g.add(arch);
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(3.2, .62), new THREE.MeshBasicMaterial({ toneMapped: false, map: canvasTex(640, 124, (x, w, h) => { x.fillStyle = '#10151b'; x.fillRect(0, 0, w, h); x.strokeStyle = G.col; x.lineWidth = 4; x.strokeRect(3, 3, w - 6, h - 6); x.fillStyle = G.col; x.textAlign = 'center'; x.font = 'bold 34px Menlo, monospace'; x.fillText('THE GALLERY · ' + G.name, w / 2, 52); x.font = '20px Menlo, monospace'; x.fillStyle = '#c8c0a8'; x.fillText(G.sub, w / 2, 92); }) }));
+    plate.position.set(0, 4.35, .05); g.add(plate);
+    /* the rack, to the right of the door: a gold frame and a cradle, lit until your board stands in it */
+    const rk = new THREE.Group(); rk.position.set(2.35, 0, .12); g.add(rk);
+    for (const x of [-.32, .32]) { const u = new THREE.Mesh(new THREE.BoxGeometry(.06, 2.1, .06), M.gold); u.position.set(x, 1.05, 0); rk.add(u); }
+    for (const y of [.12, 2.08]) { const b = new THREE.Mesh(new THREE.BoxGeometry(.7, .05, .07), M.gold); b.position.set(0, y, 0); rk.add(b); }
+    const led = new THREE.Mesh(new THREE.BoxGeometry(.5, .03, .03), glowMat(0x7fe6ff, 1.8)); led.position.set(0, .2, .08); rk.add(led);
+    G.door = g; G.rack = rk; G.led = led; G.stand = (() => { const q = P(DR.wall - 1.6, G.a, DR.d3); q.z *= ST; return q; })(); }); }
+const nearGalleryDoor = () => { if (S.room || S.air || Math.abs(S.y - (S.foot ? 0 : HOVER) - DR.d3) > .8) return -1; const zr = S.z / ST, r = Math.hypot(S.x, zr), a = angOf(S.x, zr); if (r < DR.wall - 3.2) return -1;
+  return GAL.list.findIndex(G => Math.abs(((a - G.a + 540) % 360) - 180) < 7); };
+/* the room, built on entry */
+function buildGallery(gi) { const G = GAL.list[gi], R = { g: new THREE.Group(), pics: [], vid: null, gi }; R.g.position.y = GAL.y; scene.add(R.g);
+  const { RW, RL, RH } = GAL, add = (m, x, y, z) => { m.position.set(x, y, z); R.g.add(m); return m; };
+  const wood = canvasTex(256, 512, (x, w, h) => { x.fillStyle = '#3a2618'; x.fillRect(0, 0, w, h); for (let i = 0; i < 8; i++) { x.fillStyle = `rgba(${20 + i % 3 * 8},10,4,.35)`; x.fillRect(i * 32, 0, 2, h); } for (let k = 0; k < 900; k++) { x.fillStyle = `rgba(0,0,0,${Math.random() * .08})`; x.fillRect(Math.random() * w, Math.random() * h, 2, 8 + Math.random() * 20); } });
+  wood.wrapS = wood.wrapT = THREE.RepeatWrapping; wood.repeat.set(3, 6);
+  const fl = add(new THREE.Mesh(new THREE.PlaneGeometry(RW, RL), new THREE.MeshStandardMaterial({ map: wood, roughness: .45, metalness: .05 })), 0, 0, 0); fl.rotation.x = -Math.PI / 2;
+  const wallM = new THREE.MeshStandardMaterial({ color: G.wall, roughness: .9 }), wainM = new THREE.MeshStandardMaterial({ color: 0x24170e, roughness: .6, metalness: .1 }), ceilM = new THREE.MeshStandardMaterial({ color: 0x14110e, roughness: .9 });
+  for (const s of [-1, 1]) { const w = add(new THREE.Mesh(new THREE.PlaneGeometry(RL, RH), wallM), s * RW / 2, RH / 2, 0); w.rotation.y = -s * Math.PI / 2;
+    const wn = add(new THREE.Mesh(new THREE.BoxGeometry(.06, 1.05, RL), wainM), s * (RW / 2 - .03), .525, 0);
+    add(new THREE.Mesh(new THREE.BoxGeometry(.08, .05, RL), M.gold), s * (RW / 2 - .05), 1.07, 0); add(new THREE.Mesh(new THREE.BoxGeometry(.1, .08, RL), M.gold), s * (RW / 2 - .05), RH - .3, 0); }
+  for (const s of [-1, 1]) { const w = add(new THREE.Mesh(new THREE.PlaneGeometry(RW, RH), wallM), 0, RH / 2, -s * RL / 2); w.rotation.y = s > 0 ? 0 : Math.PI; }
+  const c = add(new THREE.Mesh(new THREE.PlaneGeometry(RW, RL), ceilM), 0, RH, 0); c.rotation.x = Math.PI / 2;
+  const slot = add(new THREE.Mesh(new THREE.PlaneGeometry(1.2, RL - 4), glowMat(0xffe8c8, .9)), 0, RH - .02, 0); slot.rotation.x = Math.PI / 2;
+  /* the doorway back to deck 3, at the near end */
+  const dw = add(new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.9), new THREE.MeshBasicMaterial({ color: 0x0a0d12 })), 0, 1.45, RL / 2 - .02); dw.rotation.y = Math.PI;
+  const lint = add(new THREE.Mesh(new THREE.BoxGeometry(2.6, .12, .12), M.gold), 0, 2.95, RL / 2 - .06);
+  /* the title over the hero screen */
+  const tt = add(new THREE.Mesh(new THREE.PlaneGeometry(8, 1.1), new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false, map: canvasTex(1024, 140, (x, w, h) => { x.clearRect(0, 0, w, h); x.textAlign = 'center'; x.fillStyle = G.col; x.font = 'bold 54px Menlo, monospace'; x.fillText(G.name, w / 2, 62); x.fillStyle = '#d8ccb0'; x.font = '26px Menlo, monospace'; x.fillText(G.sub, w / 2, 112); }) })), 0, RH - .85, -RL / 2 + .05);
+  /* benches */
+  for (const z of [-7, 0, 7]) { add(new THREE.Mesh(new THREE.BoxGeometry(1.0, .12, 2.6), new THREE.MeshStandardMaterial({ color: 0x4a2a20, roughness: .5 })), 0, .46, z); for (const dz of [-1.1, 1.1]) add(new THREE.Mesh(new THREE.BoxGeometry(.9, .4, .1), M.gold), 0, .2, z + dz); }
+  /* light: warm, from the ceiling slot and the picture lights */
+  R.g.add(new THREE.HemisphereLight(0xffe6c8, 0x2a1a10, .55)); for (const z of [-9, 0, 9]) { const l = new THREE.PointLight(0xffe0b8, 18, 16, 1.6); l.position.set(0, RH - 1, z); R.g.add(l); }
+  /* the frames: seven a side, plaque, picture light; the canvases fill as the pictures arrive */
+  const n = 7, z0 = -RL / 2 + 4.2, dz = (RL - 8.4) / (n - 1), coneT = canvasTex(64, 128, (x, w, h) => { const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,225,170,.5)'); gr.addColorStop(1, 'rgba(255,225,170,0)'); x.fillStyle = gr; x.fillRect(0, 0, w, h); });
+  const coneM = new THREE.MeshBasicMaterial({ map: coneT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+  for (const s of [-1, 1]) for (let k = 0; k < n; k++) { const fr = new THREE.Group(); fr.position.set(s * (RW / 2 - .08), 2.05, z0 + k * dz); fr.rotation.y = -s * Math.PI / 2; R.g.add(fr);
+    const canvas = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x1a1612 })); canvas.position.z = .04; fr.add(canvas);
+    const bez = new THREE.Group(); fr.add(bez);
+    const light = new THREE.Mesh(new THREE.BoxGeometry(.9, .07, .1), M.gold); fr.add(light);
+    const cone = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.6), coneM); cone.position.z = .03; fr.add(cone);
+    const plq = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .26), new THREE.MeshBasicMaterial({ color: 0x241a12 })); plq.position.set(0, -1.18, .03); fr.add(plq);
+    R.pics.push({ fr, canvas, bez, light, cone, plq, side: s, cap: '', url: '' }); }
+  /* frame a picture to its own shape, 2.5 m at most wide, 1.5 m tall */
+  const fit = (P_, w0, h0) => { const k = Math.min(2.5 / w0, 1.5 / h0), w = w0 * k, h = h0 * k; P_.canvas.scale.set(w, h, 1); P_.w = w; P_.h = h;
+    P_.bez.clear(); for (const [bw, bh, x, y] of [[w + .16, .08, 0, h / 2 + .04], [w + .16, .08, 0, -h / 2 - .04], [.08, h, -w / 2 - .04, 0], [.08, h, w / 2 + .04, 0]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, .08), M.gold); b.position.set(x, y, .04); P_.bez.add(b); }
+    P_.light.position.set(0, h / 2 + .3, .2); P_.cone.position.set(0, h / 2 - .55, .03); P_.plq.position.y = -h / 2 - .32; };
+  R.pics.forEach(P_ => fit(P_, 16, 9));
+  const plaque = (P_, title, line) => { P_.plq.material = new THREE.MeshBasicMaterial({ toneMapped: false, map: canvasTex(560, 132, (x, w, h) => { x.fillStyle = '#241a12'; x.fillRect(0, 0, w, h); x.strokeStyle = '#d4af50'; x.lineWidth = 3; x.strokeRect(2, 2, w - 4, h - 4); x.fillStyle = '#efe4c8'; x.font = '19px Menlo, monospace'; x.textAlign = 'left';
+      const words = title.split(' '); let ln = '', y = 34; for (const wd of words) { if ((ln + ' ' + wd).length > 44) { x.fillText(ln, 16, y); y += 24; ln = wd; if (y > 84) break; } else ln = ln ? ln + ' ' + wd : wd; } if (y <= 84) x.fillText(ln, 16, y);
+      x.fillStyle = '#b8a070'; x.font = '15px Menlo, monospace'; x.fillText(line, 16, h - 14); }) }); P_.plq.scale.set(1.15, 1.15, 1); };
+  /* the hero screen: curved, at the far end */
+  const scr = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, 2.9, 32, 1, true, Math.PI - .38, .76), new THREE.MeshBasicMaterial({ color: 0x111418, side: THREE.BackSide, toneMapped: false })); scr.position.set(0, 2.55, -RL / 2 + 5.1); scr.scale.z = .5; R.g.add(scr); R.scr = scr;
+  for (const y of [1.08, 4.02]) { const pts = []; for (let i = 0; i <= 24; i++) { const a = Math.PI - .38 + .76 * i / 24; pts.push(new THREE.Vector3(Math.sin(a) * 9.04, y, Math.cos(a) * 9.04 * .5)); } const tb = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, .05, 6), M.gold); tb.position.copy(scr.position); tb.position.y = 0; R.g.add(tb); }
+  /* the pictures: from the Media Door (a spread through the folder), or the ship's own plans and renders */
+  const hang = (items, vids) => { items.slice(0, R.pics.length).forEach((it, i) => { const P_ = R.pics[i]; P_.cap = it.cap; P_.url = it.url; plaque(P_, it.cap, it.line);
+      TEXL.load(it.url, t => { if (GAL.room !== R) { t.dispose(); return; } t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; P_.canvas.material = new THREE.MeshBasicMaterial({ map: t, toneMapped: false }); fit(P_, t.image.width, t.image.height); }); });
+    if (vids && vids.length) { const v = document.createElement('video'); v.crossOrigin = 'anonymous'; v.muted = true; v.loop = true; v.playsInline = true; v.src = vids[0]; R.vid = v; R.vids = vids; R.vi = 0;
+      v.onended = null; v.play().catch(() => {}); const vt = new THREE.VideoTexture(v); vt.colorSpace = THREE.SRGBColorSpace; scr.material = new THREE.MeshBasicMaterial({ map: vt, side: THREE.BackSide, toneMapped: false });
+      vt.wrapS = THREE.RepeatWrapping; vt.repeat.x = -1; vt.offset.x = 1; }
+    else { const it = items[0]; if (it) TEXL.load(it.url, t => { if (GAL.room !== R) return; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1; t.offset.x = 1; scr.material = new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, toneMapped: false }); }); } };
+  if (!G.folder) hang(SHIP_PICS.map(f => ({ url: LIVE + f, cap: galCaption(f, null), line: f.startsWith('plans') ? 'THE SHIP’S PLANS · INGRAM MANOR' : 'THE SHIP · RENDERED ABOARD' })), null);
+  else fetch(MEDIA_DOOR + 'list?prefix=' + G.folder + '/').then(r => r.json()).then(L => {
+    let imgs = L.filter(x => /\.(png|jpe?g)$/i.test(x.path)), vids = L.filter(x => /\.mp4$/i.test(x.path) && x.size > 150000).map(x => x.url);
+    if (G.folder === 'misc') imgs = imgs.filter(x => /gemini/.test(x.path) && /-0\.png$/.test(x.path)); else imgs = imgs.filter(x => x.path.length > 40 && /_1\.png$/i.test(x.path));
+    imgs.sort((a, b) => a.path.localeCompare(b.path)); const pick = []; const step = Math.max(1, imgs.length / R.pics.length); for (let i = 0; i < R.pics.length && i * step < imgs.length; i++) pick.push(imgs[Math.floor(i * step)]);
+    const line = { dracula: 'AMENTI STUDIOS · DRACULA', 'treasure-island': 'AMENTI STUDIOS · TREASURE ISLAND', misc: 'THE ATLAS · PAINTED FOR MOON RACER' }[G.folder];
+    hang(pick.map(x => ({ url: x.url, cap: galCaption(x.path, G.folder), line })), vids.slice(0, 6)); }).catch(e => console.log('[moon-racer] gallery: the Media Door list failed', e));
+  return R; }
+function enterGallery(gi) { const G = GAL.list[gi]; GAL.foot = !!S.foot; GAL.parked = !S.foot || BRD.mode === 'heel';
+  if (GAL.parked) { BRD.mode = 'parked'; const w_ = G.rack.localToWorld(new THREE.Vector3(0, .25 + VB.L / 2, .1)); B.g.position.copy(w_); B.g.rotation.set(-Math.PI / 2, G.door.rotation.y + Math.PI, 0, 'YXZ'); G.led.material.color.setRGB(1, .72, .29).multiplyScalar(1.6); }
+  if (GAL.room) { disposeTree(GAL.room.g); scene.remove(GAL.room.g); } GAL.i = gi; GAL.view = -1; S.room = 'gallery'; S.foot = true; setFoot(true);
+  GAL.room = buildGallery(gi); S.x = 0; S.z = GAL.RL / 2 - 1.6; S.y = GAL.y; S.yaw = 0; S.v = 0; CAMP.set(0, GAL.y + 2.4, GAL.RL / 2 - .4); call('THE GALLERY · ' + G.name); }
+function leaveGallery() { const G = GAL.list[GAL.i]; if (GAL.room) { if (GAL.room.vid) { GAL.room.vid.pause(); GAL.room.vid.src = ''; } disposeTree(GAL.room.g); scene.remove(GAL.room.g); GAL.room = null; }
+  S.room = null; GAL.view = -1; S.x = G.stand.x; S.z = G.stand.z; S.chute = false; G.led.material.color.setRGB(.5, .9, 1).multiplyScalar(1.8);
+  if (GAL.parked && !GAL.foot) { S.foot = false; BRD.mode = 'under'; setFoot(false); S.y = DR.d3 + HOVER; } else { S.foot = true; S.y = DR.d3; if (GAL.parked) { BRD.mode = 'heel'; BRD.x = S.x; BRD.y = DR.d3 + .305; BRD.z = S.z; } }
+  S.yaw = Math.atan2(G.stand.x, G.stand.z / (ST * ST)); S.v = 0; CAMP.set(G.stand.x * 1.06, DR.d3 + 2.4, G.stand.z * 1.06); S.lapA = null; }
+function stepGallery(dt) { const K = S.keys, H = S.hold || {}, R_ = GAL.room, { RW, RL } = GAL;
+  if (GAL.view >= 0) { const P_ = R_.pics[GAL.view], wp = P_.fr.localToWorld(new THREE.Vector3(0, 0, Math.max(1.6, P_.w * 1.05))), tg = P_.fr.localToWorld(new THREE.Vector3(0, 0, 0));
+    CAMP.lerp(wp, Math.min(1, dt * 3)); camera.position.copy(CAMP); camera.lookAt(tg); ME.g.visible = false;
+    const z = '← → THE NEXT PAINTING · E TO STEP BACK'; if (z !== S.zone) { S.zone = z; document.getElementById('zone').textContent = z; } }
+  else { ME.g.visible = true;
+    const acc = H.acc != null ? H.acc : (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0), trn = H.turn != null ? H.turn : (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0);
+    S.turn = lerp(S.turn, trn, Math.min(1, dt * 6)); S.yaw -= S.turn * dt * 2.1; const vm = K.ShiftLeft || K.ShiftRight ? 3.6 : 1.9;
+    S.v = acc > 0 ? Math.min(S.v + 5 * dt, vm) : acc < 0 ? Math.max(S.v - 7 * dt, -.9) : S.v * (1 - Math.min(1, dt * 6));
+    const fxd = -Math.sin(S.yaw), fzd = -Math.cos(S.yaw); let nx = clamp(S.x + fxd * S.v * dt, -RW / 2 + .7, RW / 2 - .7), nz = clamp(S.z + fzd * S.v * dt, -RL / 2 + 3.2, RL / 2 - .7);
+    for (const bz of [-7, 0, 7]) if (Math.abs(nx) < .9 && Math.abs(nz - bz) < 1.7) { if (Math.abs(S.x) >= .9) nx = Math.sign(nx || 1) * .9; else nz = bz + Math.sign(nz - bz || 1) * 1.7; }   /* the benches */
+    S.x = nx; S.z = nz; S.y = GAL.y; poseWalk(dt, S.v, S.turn);
+    CAML.set(clamp(S.x - fxd * 3.1, -RW / 2 + .8, RW / 2 - .8), GAL.y + 2.2, clamp(S.z - fzd * 3.7, -RL / 2 + .8, RL / 2 - .8)); CAMP.lerp(CAML, Math.min(1, dt * 4)); camera.position.copy(CAMP); camera.lookAt(S.x + fxd * 1.5, GAL.y + 1.5, S.z + fzd * 1.5);
+    GAL.near = -1; let best = 3.2; R_.pics.forEach((P_, i) => { const p = P_.fr.getWorldPosition(new THREE.Vector3()), d = Math.hypot(S.x - p.x, S.z - (p.z)); if (d < best && P_.url) { best = d; GAL.near = i; } });
+    const atDoor = S.z > RL / 2 - 1.6 && Math.abs(S.x) < 1.6;
+    const z = atDoor ? 'E · BACK TO DECK 3 (AND YOUR BOARD)' : GAL.near >= 0 ? 'E · LOOK CLOSER' : GAL.list[GAL.i].name + ' · ON FOOT'; if (z !== S.zone) { S.zone = z; document.getElementById('zone').textContent = z; } }
+  if (R_.vid && R_.vids && R_.vid.readyState >= 2 && R_.vid.currentTime > 12) { R_.vi = (R_.vi + 1) % R_.vids.length; R_.vid.src = R_.vids[R_.vi]; R_.vid.play().catch(() => {}); }   /* the screen moves on every few seconds */
+  document.getElementById('sp').textContent = Math.round(Math.abs(S.v) * 3.6) + ' km/h'; document.getElementById('dk').textContent = '3 · the gallery';
+  if (callT > 0) { callT -= dt; if (callT <= 0) document.getElementById('call').style.opacity = 0; } }
+function useGallery() { const { RL } = GAL; if (GAL.view >= 0) { GAL.view = -1; return; } if (S.z > RL / 2 - 1.6 && Math.abs(S.x) < 1.6) { leaveGallery(); return; } if (GAL.near >= 0) { GAL.view = GAL.near; call(GAL.room.pics[GAL.view].cap.slice(0, 40)); } }
+function galleryKey(e) { if (S.room !== 'gallery') return false; if (GAL.view >= 0) { const n = GAL.room.pics.filter(p => p.url).length; if (['ArrowRight', 'KeyD'].includes(e.code)) { GAL.view = (GAL.view + 1) % n; return true; } if (['ArrowLeft', 'KeyA'].includes(e.code)) { GAL.view = (GAL.view - 1 + n) % n; return true; } if (e.code === 'Escape') { GAL.view = -1; return true; } }
+  if (e.code === 'KeyE') { useGallery(); return true; } return false; }
+
 /* ==== THE SHIP TOUR (1 Dec 2026; plans/ship-tour, tour.js). You land in the open bay, step down onto the drop deck,
    and work up through the drum: the lift to the ring deck, deck 3 (the briefing room, the observation deck), the
    flight deck (cockpit.html, quarters.html); then ride the Spiral home. drum.html?tour=1 starts it; ?tour=8 is the
@@ -2021,6 +2147,7 @@ function tourInit() { const q = new URLSearchParams(location.search), at = q.get
 function useDoor() {
   if (over.classList.contains('on')) return;
   if (S.room === 'dept') { useDept(); return; }
+  { const gi = nearGalleryDoor(); if (gi >= 0) { enterGallery(gi); return; } }
   if (atGate()) { raceStart(); return; }
   { const d4 = nearDeck4Door(); if (d4) { useDeck4Door(d4); return; } }
   if (nearLift()) { openLift(); return; }
@@ -2040,7 +2167,7 @@ function setFoot(on) { if (FOOT.on === on) return; FOOT.on = on;
   else { B.g.add(ME.g); ME.g.position.set(0, VB.DECK_Y - .01, 0); ME.g.rotation.set(0, -Math.PI / 2, 0); figureHelmet(ME, 'on'); composer.passes[1].strength = .4; renderer.toneMappingExposure = 1.1; } }
 function poseWalk(dt, speed, turn) { const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw);
   FOOT.amp = lerp(FOOT.amp, clamp(Math.abs(speed) / 1.5, 0, 1), Math.min(1, dt * 6)); FOOT.ph += dt * (2.2 + 5.2 * FOOT.amp) * Math.sign(speed || 1);
-  WALK.position.set(S.x, S.room === 'dept' ? DEPT.y : S.room ? STU.y : S.y, S.z); WALK.rotation.y = 0; ME.g.rotation.set(0, Math.atan2(fx, fz), 0); figurePose(ME, FOOT.amp < .02 ? FIGURE_POSE.stand(T, false) : FIGURE_POSE.walk(FOOT.ph, FOOT.amp, turn, false)); }
+  WALK.position.set(S.x, S.room === 'dept' ? DEPT.y : S.room === 'gallery' ? GAL.y : S.room ? STU.y : S.y, S.z); WALK.rotation.y = 0; ME.g.rotation.set(0, Math.atan2(fx, fz), 0); figurePose(ME, FOOT.amp < .02 ? FIGURE_POSE.stand(T, false) : FIGURE_POSE.walk(FOOT.ph, FOOT.amp, turn, false)); }
 /* ==== OFF THE BOARD (1 Dec 2026): the board rules.
    B steps off the board at any time, and back on when it is beside you. On foot the board follows at heel, a pace
    behind and a foot (0.305 m) off the deck, as it does in the studio. Step off in the air and the safety chute fires
@@ -2097,7 +2224,7 @@ function stepRoom(dt) { const K = S.keys, H = S.hold || {}; setFoot(true);
   if (callT > 0) { callT -= dt; if (callT <= 0) document.getElementById('call').style.opacity = 0; } }
 function step(dt) {
   if (TOUR.cine) { stepCine(dt); return; }
-  stepStudio(dt); if (S.room === 'dept') { T += dt; stepDept(dt); return; } if (S.room) { T += dt; stepRoom(dt); return; }
+  stepStudio(dt); if (S.room === 'dept') { T += dt; stepDept(dt); return; } if (S.room === 'gallery') { T += dt; stepGallery(dt); return; } if (S.room) { T += dt; stepRoom(dt); return; }
   T += dt; const K = S.keys, H = S.hold || {}, foot = !!S.foot, hv = foot ? 0 : HOVER;
   const acc = H.acc != null ? H.acc : (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0), trn = H.turn != null ? H.turn : (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0), hop = H.hop || K.Space;
   S.turn = lerp(S.turn, trn, Math.min(1, dt * 6)); S.yaw -= S.turn * dt * (foot ? (S.chute ? 1.2 : 2.1) : S.air ? .4 : 1.9);   /* in the air A/D mostly spin you (tricks) */
@@ -2163,7 +2290,7 @@ function step(dt) {
     else document.getElementById('run').textContent = S.run.t.toFixed(1) + ' s · drops ' + S.run.drops + ' · gates ' + S.run.gates; }
   for (const S_ of SP.slots) { const lap = Math.floor(S_.th / 360), near = L1 && L1.k === lap && L1.th > S_.th - 50 && L1.th < S_.th + 2 && L1.r < SP.rm + .3; S_.mat.color.setRGB(1, .78, .23).multiplyScalar(near ? 2.2 + .8 * Math.sin(T * 14) : 1.0 + .35 * Math.sin(T * 3 + S_.i)); }
   SP.padMat.color.setRGB(.5, .9, 1).multiplyScalar(1.1 + .5 * Math.sin(T * 6));
-  const nd = nearDept(), d3 = nearDeck3Door(), d4 = nearDeck4Door(), zone = atGate() ? 'E · RACE THE CREW (THREE LAPS DOWN THE SPIRAL)' : d4 ? 'E · ' + { cockpit: 'THE COCKPIT', suite: 'CAPTAIN INGRAM’S SUITE', crew: 'CREW ONLY' }[d4] : nearLift() ? 'E · THE LIFT · ALL DECKS' : S.y > 32 && !S.air ? 'DECK 4 · THE LANDING' : d3 ? 'E · ' + (d3 === 'brief' ? 'THE BRIEFING ROOM' : 'THE OBSERVATION DECK') : nearDoor() ? 'E · ENTER THE DROP BOARD STUDIO' : nd ? 'E · PARK YOUR BOARD · ENTER ' + NAMES_ALL[nd] : nearJunc() ? 'E · UP TO THE SPIRAL\'S START' : S.chute ? 'UNDER THE CHUTE · A D STEER' : foot ? (BRD.mode === 'heel' ? 'ON FOOT · B BACK ON THE BOARD' : BRD.mode === 'fetch' ? 'REMOTE FETCH · THE BOARD IS COMING' : 'ON FOOT · C CALLS THE BOARD') : gk === 'bridge' ? 'THE LONG RUN · START · W TO GO' : isLR(gk) && !foot ? 'THE LONG RUN' + (S.run && S.run.long ? ' · ' + S.run.t.toFixed(1) + ' S' : '') : S.drop ? 'DROP' : falling ? 'IN THE AIR' : L1 ? 'THE SPIRAL · LAP ' + (L1.k + 1) + (L1.r < SP.rm ? ' · FAST' : ' · SLOW') : S.y > DR.d3 - .5 ? 'DECK 3' : S.y < DR.d2 - 1 ? (g > .3 ? 'THE SPIRAL' : 'THE DROP DECK') : !onTrack && r < DR.well ? (g > DR.d2 - .1 && Math.abs(S.x) < DR.chan.w ? 'THE CHANNEL' : g > .3 ? 'THE SPIRAL' : 'IN THE AIR') : 'THE RING';
+  const nd = nearDept(), d3 = nearDeck3Door(), d4 = nearDeck4Door(), gd = nearGalleryDoor(), zone = gd >= 0 ? 'E · PARK THE BOARD · THE GALLERY ' + GAL.list[gd].name : atGate() ? 'E · RACE THE CREW (THREE LAPS DOWN THE SPIRAL)' : d4 ? 'E · ' + { cockpit: 'THE COCKPIT', suite: 'CAPTAIN INGRAM’S SUITE', crew: 'CREW ONLY' }[d4] : nearLift() ? 'E · THE LIFT · ALL DECKS' : S.y > 32 && !S.air ? 'DECK 4 · THE LANDING' : d3 ? 'E · ' + (d3 === 'brief' ? 'THE BRIEFING ROOM' : 'THE OBSERVATION DECK') : nearDoor() ? 'E · ENTER THE DROP BOARD STUDIO' : nd ? 'E · PARK YOUR BOARD · ENTER ' + NAMES_ALL[nd] : nearJunc() ? 'E · UP TO THE SPIRAL\'S START' : S.chute ? 'UNDER THE CHUTE · A D STEER' : foot ? (BRD.mode === 'heel' ? 'ON FOOT · B BACK ON THE BOARD' : BRD.mode === 'fetch' ? 'REMOTE FETCH · THE BOARD IS COMING' : 'ON FOOT · C CALLS THE BOARD') : gk === 'bridge' ? 'THE LONG RUN · START · W TO GO' : isLR(gk) && !foot ? 'THE LONG RUN' + (S.run && S.run.long ? ' · ' + S.run.t.toFixed(1) + ' S' : '') : S.drop ? 'DROP' : falling ? 'IN THE AIR' : L1 ? 'THE SPIRAL · LAP ' + (L1.k + 1) + (L1.r < SP.rm ? ' · FAST' : ' · SLOW') : S.y > DR.d3 - .5 ? 'DECK 3' : S.y < DR.d2 - 1 ? (g > .3 ? 'THE SPIRAL' : 'THE DROP DECK') : !onTrack && r < DR.well ? (g > DR.d2 - .1 && Math.abs(S.x) < DR.chan.w ? 'THE CHANNEL' : g > .3 ? 'THE SPIRAL' : 'IN THE AIR') : 'THE RING';
   if (zone !== S.zone) { S.zone = zone; document.getElementById('zone').textContent = zone; }
   if (onTrack) { if (S.lapA == null) { S.lapA = a; S.lapSum = 0; S.lapT = 0; } else { let d = a - S.lapA; if (d > 180) d -= 360; if (d < -180) d += 360; S.lapSum += d; S.lapA = a; S.lapT += dt;
       if (Math.abs(S.lapSum) >= 360) { if (!S.best || S.lapT < S.best) S.best = S.lapT; document.getElementById('lap').textContent = S.lapT.toFixed(1) + ' s · best ' + S.best.toFixed(1) + ' s'; S.lapSum = 0; S.lapT = 0; call('LAP'); } } } else S.lapA = null;
@@ -2173,6 +2300,6 @@ function step(dt) {
 }
 let last = performance.now(), frames = 0, t0 = last; const frame = now => { const dt = Math.min(.05, (now - last) / 1000); last = now; if (!window.__drum.manual) step(dt); composer.render(); frames++;
   if (now - t0 > 5000 && now - t0 < 21000 && frames % 300 === 0) console.log('[moon-racer] drum fps ' + (frames * 1000 / (now - t0)).toFixed(0)); requestAnimationFrame(frame); };
-window.__drum = { scene, RACE, GUIDE, raceStart, placeAt, atGate, TOUR, tourGo, liftTo, startCine, IRIS, LIFT, CREW_LINE, camera, composer, S, B, BRD, boardKey, fetchKey, DR, SP, DEPT, RACK, doorAt, enterDept, leaveDept, closeLive, ME, toStart, spLap, spY, slotAt, CAMP, STU, DOOR, useDoor, under, reset, manual: false, run(secs, hold = {}, quiet) { S.hold = hold; for (let t = 0; t < secs - 1e-6; t += 1 / 60) step(1 / 60); S.hold = null; if (!quiet) composer.render(); return { x: +S.x.toFixed(2), y: +S.y.toFixed(2), z: +S.z.toFixed(2), v: +S.v.toFixed(2), air: S.air, zone: S.zone }; } };
+window.__drum = { GAL, enterGallery, leaveGallery, useGallery, scene, RACE, GUIDE, raceStart, placeAt, atGate, TOUR, tourGo, liftTo, startCine, IRIS, LIFT, CREW_LINE, camera, composer, S, B, BRD, boardKey, fetchKey, DR, SP, DEPT, RACK, doorAt, enterDept, leaveDept, closeLive, ME, toStart, spLap, spY, slotAt, CAMP, STU, DOOR, useDoor, under, reset, manual: false, run(secs, hold = {}, quiet) { S.hold = hold; for (let t = 0; t < secs - 1e-6; t += 1 / 60) step(1 / 60); S.hold = null; if (!quiet) composer.render(); return { x: +S.x.toFixed(2), y: +S.y.toFixed(2), z: +S.z.toFixed(2), v: +S.v.toFixed(2), air: S.air, zone: S.zone }; } };
 reset(); showBest(); tourInit(); requestAnimationFrame(frame); console.log('[moon-racer] the drum ready');
 </script></body></html>
