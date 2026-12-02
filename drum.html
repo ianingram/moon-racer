@@ -7,6 +7,7 @@
    drop slots (plans/spiral-plan). Drawings: plans/.
    1 Dec (later): THE SHIP TOUR (tour.js, plans/ship-tour): the arrival through the opening iris, the deck crew's salute,
    THE LIFT (starboard, all four decks), deck 3's doors to the briefing room and the observation deck. H: helmet.
+   THE PARK: kickers and grind boxes on the Spiral, tricks in the air. THE GARDENS: trees in planters on every deck.
    W faster · S slower · A/D turn · SPACE hop · R back to the start · N sound off (none yet)
    The board is src/js/vortex-board.js and the fleet src/js/craft5.js, pasted between banners.
 -->
@@ -32,8 +33,8 @@ html,body{margin:0;height:100%;background:#07090c;overflow:hidden;font-family:Me
 <div id="links"><a href="board-lab.html">BOARD LAB</a><a href="hangar.html">HANGAR</a></div>
 <div id="call"></div>
 <div id="over"><div id="overBar"><span id="overTitle"></span><span><a id="overNew" target="_blank" rel="noopener">OPEN IN A NEW TAB</a><button id="overX">✕ CLOSE (ESC)</button></span></div><iframe id="overFrame" src="about:blank"></iframe></div>
-<div id="hud"><div id="zone">THE RING</div><div><b>speed</b><span id="sp"></span></div><div><b>deck</b><span id="dk"></span></div><div><b>ring lap</b><span id="lap">—</span></div><div><b>spiral</b><span id="run">—</span></div><div><b>best</b><span id="rbest">—</span></div></div>
-<div id="keys"><kbd>W</kbd> faster &nbsp; <kbd>S</kbd> slower &nbsp; <kbd>A</kbd><kbd>D</kbd> turn<br><kbd>SPACE</kbd> hop (over the rail: the drop-in) &nbsp; <kbd>E</kbd> a door &nbsp; <kbd>B</kbd> off / on the board &nbsp; <kbd>C</kbd> call the board &nbsp; <kbd>R</kbd> back to the start &nbsp; <kbd>H</kbd> helmet (on foot)<br>the lift: starboard, all four decks (E) &nbsp; <a href="drum.html?tour=1" style="color:#d4af50">◉ TAKE THE SHIP TOUR</a><br>the drop board studio is room 01, the cyan sign, bow side · every door opens: E parks your board in the rack and takes you in<br>the Spiral: the gap in the rail at the bow, or E there to go up to its start<br><span id="credit"></span></div>
+<div id="hud"><div id="zone">THE RING</div><div><b>speed</b><span id="sp"></span></div><div><b>deck</b><span id="dk"></span></div><div><b>ring lap</b><span id="lap">—</span></div><div><b>spiral</b><span id="run">—</span></div><div><b>best</b><span id="rbest">—</span></div><div><b>tricks</b><span id="trk">—</span></div></div>
+<div id="keys"><kbd>W</kbd> faster &nbsp; <kbd>S</kbd> slower &nbsp; <kbd>A</kbd><kbd>D</kbd> turn<br><kbd>SPACE</kbd> hop (over the rail: the drop-in) &nbsp; <kbd>E</kbd> a door &nbsp; <kbd>B</kbd> off / on the board &nbsp; <kbd>C</kbd> call the board &nbsp; <kbd>R</kbd> back to the start &nbsp; <kbd>H</kbd> helmet (on foot)<br>the lift: starboard, all four decks (E) &nbsp; <a href="drum.html?tour=1" style="color:#d4af50">◉ TAKE THE SHIP TOUR</a><br>the drop board studio is room 01, the cyan sign, bow side · every door opens: E parks your board in the rack and takes you in<br>tricks: in the air <kbd>A</kbd><kbd>D</kbd> spin · <kbd>S</kbd> barrel roll · land straight · kickers and grind boxes on the Spiral's slow lane<br>THE LONG RUN: the bridge at the stern of deck 3 (by the observation deck) · steers itself, A/D across<br>the Spiral: the gap in the rail at the bow, or E there to go up to its start<br><span id="credit"></span></div>
 <script type="module">
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -74,6 +75,28 @@ const angOf = (x, z) => (Math.atan2(x, -z) / D2R + 360) % 360;
    fall 8 m to the lap below, the board's vortex brake catches you and you run on. Gold gates on the slow lane, cyan boost
    pads on the fast. A clock from the start gate to the drop deck floor; best times kept for the slow, fast and mixed
    routes. θ is degrees run from the start (0 … 1080); round-space radii (the drum is stretched fore and aft by ST). */
+/* THE LONG RUN (1 Dec 2026; plans/long-run): a long oval down the middle of the well, bow to stern, 16 m across and
+   42 m long (world metres), from deck 3 at the stern (a bridge off the balcony) round three times down to the drop deck,
+   finishing at the port bow. Its height goes by the same compass angle as the Spiral's but half a turn and a bit behind,
+   so where the two cross (towards the bow and the stern) it is always 3 m under one lap and 5 m over the next. The
+   last lap steepens down the port straight so that the low run never walls off the starboard side of the drop deck.
+   acc: degrees run round the oval from the start (0 … 880). Banked at the hairpins. */
+const LR = { A: 8, B: 21, W: 1.8, s: 180, end: 880, top: 24 };
+LR.y = acc => acc <= 720 ? LR.top - acc * 8 / 360 : 8 - (acc - 720) * 8 / 160;
+LR.bank = phi => .42 * Math.pow(Math.cos(phi * D2R), 2);
+LR.kicks = [78, 438, 798].map(a => ({ a, len: 20, h: 1.0 }));
+LR.rails = [[252, 288], [612, 648]].map(([a, b]) => ({ a, b, w: .32, h: .42 }));
+LR.near = (x, zr) => { const phi = angOf(x, zr), s = Math.sin(phi * D2R), c = Math.cos(phi * D2R), Br = LR.B / ST, re = 1 / Math.sqrt(s * s / (LR.A * LR.A) + c * c / (Br * Br));
+  const ex = re * s, ez = -re * c * ST; let nx = ex / (LR.A * LR.A), nz = ez / (LR.B * LR.B); const nl = Math.hypot(nx, nz); nx /= nl; nz /= nl;
+  return { phi, lat: (x - ex) * nx + (zr * ST - ez) * nz, ex, ez, nx, nz }; };
+LR.accs = phi => { const a0 = (phi - LR.s + 360) % 360, out = []; for (let j = 0; j < 3; j++) { const a = a0 + 360 * j; if (a <= LR.end) out.push(a); } return out; };
+function lrAt(x, zr, r, put) { if (r > 16.4) return;
+  if (Math.abs(x) < 1.8 && zr * ST > 22.1 && zr * ST < 24.4) put(DR.d3, 'bridge');                 /* the bridge off deck 3 */
+  const q = LR.near(x, zr); if (Math.abs(q.lat) > LR.W + .1) return;
+  for (const acc of LR.accs(q.phi)) { const base = LR.y(acc) + LR.bank(q.phi) * q.lat; put(base, 'long');
+    for (const K of LR.kicks) if (acc >= K.a && acc <= K.a + K.len) put(base + K.h * Math.pow((acc - K.a) / K.len, 1.4), 'lkick');
+    for (const R of LR.rails) if (acc >= R.a && acc <= R.b && Math.abs(q.lat) <= R.w) put(base + R.h, 'lrail'); } }
+const isLR = k => k === 'long' || k === 'lkick' || k === 'lrail';
 let NAMES_ALL = [];
 const SP = { a0: 315, top: 24, per: 8, laps: 3, end: 1080, ri: 10, rm: 13, ro: 16, sl: 24, s0: 10.35, s1: 12.75,
   slots: [40, 220, 490, 670, 760, 940].map((th, i) => ({ th, i })), pads: [12, 160, 455, 590, 820, 1000], gates: [] };
@@ -156,7 +179,7 @@ const ST = 1.5, HULLG = new THREE.Group(); HULLG.scale.z = ST; scene.add(HULLG);
     HULLG.add(new THREE.Mesh(mergeGeometries(railG), gold));
     { const im = new THREE.InstancedMesh(new THREE.CylinderGeometry(.04, .04, 1.1, 5), gold, postsAt.length), m4 = new THREE.Matrix4(); postsAt.forEach((p, i) => im.setMatrixAt(i, m4.makeTranslation(p.x, p.y, p.z))); HULLG.add(im); }
     /* hangers: each lap hung from the one above (the top one from deck 4's floor) on steel rods */
-    { const rods = []; for (let th = 15; th < SP.end; th += 30) for (const r of [SP.ri + .2, SP.ro - .2]) { const y0 = spY(th) - .4, y1 = th < 360 ? 33 : spY(th - 360) - .4, p = sp(r, th); rods.push([p.x, (y0 + y1) / 2, p.z, y1 - y0]); }
+    { const rods = []; for (let th = 15; th < SP.end; th += 30) for (const r of [SP.ri + .2, SP.ro - .2]) { const y0 = spY(th) - .4, y1 = th < 360 ? 33 : spY(th - 360) - .4, p = sp(r, th); if (Math.abs(LR.near(p.x, p.z).lat) < LR.W + .7) continue; rods.push([p.x, (y0 + y1) / 2, p.z, y1 - y0]); }
       const im = new THREE.InstancedMesh(new THREE.CylinderGeometry(.05, .05, 1, 5), M.steel, rods.length), m4 = new THREE.Matrix4(); rods.forEach((q, i) => im.setMatrixAt(i, m4.makeScale(1, q[3], 1).setPosition(q[0], q[1], q[2]))); HULLG.add(im); }
     /* the DROP SLOTS: hazard stripes round the hole, rails down both long sides and across the far end, the near end
        flared and lit — LED caps on the rails, an arch with an LED lintel and a DROP sign, LED chevrons on the approach */
@@ -201,7 +224,7 @@ const ST = 1.5, HULLG = new THREE.Group(); HULLG.scale.z = ST; scene.add(HULLG);
     const f3 = new THREE.Mesh(new THREE.RingGeometry(DR.well, DR.wall, 96, 1), new THREE.MeshStandardMaterial({ map: fl3, metalness: .4, roughness: .45 })); f3.rotation.x = -Math.PI / 2; f3.position.y = DR.d3 + .01; HULLG.add(f3);
     { const uv = f3.geometry.attributes.uv, p = f3.geometry.attributes.position; for (let i = 0; i < p.count; i++) uv.setXY(i, .5 + p.getX(i) / 44, .5 + p.getY(i) / 44); }
     const railM3 = new THREE.MeshStandardMaterial({ color: 0xd4af50, metalness: .9, roughness: .3 }), a0 = SP.a0 + 11, a1 = SP.a0 + 360 - 1, rg = [];
-    for (const h of [.55, 1.1]) { const pts = []; for (let a = a0; a <= a1; a += 4) pts.push(P(DR.well + .12, a, DR.d3 + h)); rg.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 180, .045, 5)); }
+    for (const [b0, b1] of [[a0, 534], [546, a1]]) for (const h of [.55, 1.1]) { const pts = []; for (let a = b0; a <= b1; a += 4) pts.push(P(DR.well + .12, a, DR.d3 + h)); pts.push(P(DR.well + .12, b1, DR.d3 + h)); rg.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 90, .045, 5)); }   /* open at the stern: the long run's bridge */
     HULLG.add(new THREE.Mesh(mergeGeometries(rg), railM3));
     const wt = canvasTex(512, 256, (x, w, h) => { x.fillStyle = '#2b333e'; x.fillRect(0, 0, w, h); x.fillStyle = '#1d242d'; x.fillRect(0, 0, 8, h); for (const cx of [128, 384]) { x.fillStyle = '#ffe3b0'; x.beginPath(); x.moveTo(cx - 60, h - 20); x.lineTo(cx - 60, 110); x.quadraticCurveTo(cx - 60, 40, cx, 26); x.quadraticCurveTo(cx + 60, 40, cx + 60, 110); x.lineTo(cx + 60, h - 20); x.fill(); x.strokeStyle = '#d4af50'; x.lineWidth = 5; x.stroke(); } });
     wt.wrapS = THREE.RepeatWrapping; wt.repeat.set(12, 1);
@@ -1333,19 +1356,122 @@ function stepStudio(dt) { stepDoors(dt); if (S.room === 'studio') { for (const P
 /* ==== riding. What is under the board at (x, z), no higher than a step above y: the drop deck, the ring deck, the
    deck 3, the Spiral's three laps (not where a drop slot is open). Nothing there (the open well) is the drop deck far below. */
 const HOVER = .38;
+/* ==== THE PARK (1 Dec 2026): the Spiral ridden like a snowboard run. Kickers on the slow lane throw you into the
+   air; boxes with a gold coping rail to grind (ride onto one and you lock on, the board across it); in the air A/D spin
+   you (180, 360, 540 …) and S rolls you (the barrel roll). Land with the board straight (or switch) and the trick
+   scores; land crooked and you bail. Points build a combo for three seconds. θ in the Spiral's degrees. */
+const FEAT = { kicks: [33, 213, 438, 573, 753, 933].map(th => ({ th, len: 11, h: 1.05, r0: 13.35, r1: 15.65 })),
+  rails: [[128, 150], [298, 322], [478, 500], [658, 682], [838, 862], [1020, 1044]].map(([a, b]) => ({ a, b, rr: 14.6, h: .42, w: .32 })), kind: null };
+function featAt(x, z, r, put) { if (r < 13.2 || r > 15.8) return;
+  for (let k = 0; k < SP.laps; k++) { const th = spTheta(x, z, k); if (th < 0 || th > SP.end) continue;
+    for (const K of FEAT.kicks) if (th >= K.th && th <= K.th + K.len && r >= K.r0 && r <= K.r1) put(spY(th) + K.h * Math.pow((th - K.th) / K.len, 1.4), 'kick');
+    for (const R of FEAT.rails) if (th >= R.a && th <= R.b && Math.abs(r - R.rr) <= R.w) put(spY(th) + R.h, 'rail'); } }
+{ const sp = (r, th, dy = 0) => P(r, SP.a0 + th, spY(th) + dy);
+  const strip = (pts) => { const pos = []; for (let i = 0; i < pts.length - 1; i++) { const [a, b] = pts[i], [c, d] = pts[i + 1]; pos.push(a.x, a.y, a.z, c.x, c.y, c.z, b.x, b.y, b.z, b.x, b.y, b.z, c.x, c.y, c.z, d.x, d.y, d.z); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g; };
+  const kickT = canvasTex(64, 128, (x, w, h) => { x.fillStyle = '#2c333b'; x.fillRect(0, 0, w, h); x.fillStyle = '#d4af50'; x.fillRect(0, 0, 5, h); x.fillRect(w - 5, 0, 5, h); x.fillStyle = 'rgba(127,230,255,.5)'; for (let y = 10; y < h; y += 26) { x.beginPath(); x.moveTo(w / 2, y); x.lineTo(w / 2 - 14, y + 14); x.lineTo(w / 2 + 14, y + 14); x.fill(); } });
+  const kM = new THREE.MeshStandardMaterial({ color: 0xffffff, map: kickT, metalness: .4, roughness: .45, side: THREE.DoubleSide }), sideM = new THREE.MeshStandardMaterial({ color: 0x1d232b, metalness: .6, roughness: .5, side: THREE.DoubleSide });
+  const kg = [], sg = [], lip = [], cop = [], legs = [];
+  for (const K of FEAT.kicks) { const n = 10, top = [], s0 = [], s1 = [];
+    for (let i = 0; i <= n; i++) { const th = K.th + K.len * i / n, hh = K.h * Math.pow(i / n, 1.4); top.push([sp(K.r0, th, hh + .01), sp(K.r1, th, hh + .01)]); s0.push([sp(K.r0, th, 0), sp(K.r0, th, hh)]); s1.push([sp(K.r1, th, 0), sp(K.r1, th, hh)]); }
+    const g = strip(top), uv = []; for (let i = 0; i < n; i++) uv.push(0, i / n, 0, (i + 1) / n, 1, i / n, 1, i / n, 0, (i + 1) / n, 1, (i + 1) / n); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); kg.push(g);
+    sg.push(strip(s0), strip(s1), strip([[sp(K.r0, K.th + K.len, 0), sp(K.r0, K.th + K.len, K.h)], [sp(K.r1, K.th + K.len, 0), sp(K.r1, K.th + K.len, K.h)]]));
+    lip.push(new THREE.TubeGeometry(new THREE.LineCurve3(sp(K.r0, K.th + K.len, K.h + .02), sp(K.r1, K.th + K.len, K.h + .02)), 2, .05, 6)); }
+  for (const R of FEAT.rails) { const n = Math.round((R.b - R.a) / 1.5), top = [], s0 = [], s1 = [], c = [];
+    for (let i = 0; i <= n; i++) { const th = R.a + (R.b - R.a) * i / n; top.push([sp(R.rr - R.w, th, R.h), sp(R.rr + R.w, th, R.h)]); s0.push([sp(R.rr - R.w, th, 0), sp(R.rr - R.w, th, R.h)]); s1.push([sp(R.rr + R.w, th, 0), sp(R.rr + R.w, th, R.h)]); c.push(sp(R.rr, th, R.h + .04)); }
+    sg.push(strip(top), strip(s0), strip(s1)); cop.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(c), n * 2, .045, 6));
+    for (const th of [R.a, R.b]) sg.push(strip([[sp(R.rr - R.w, th, 0), sp(R.rr - R.w, th, R.h)], [sp(R.rr + R.w, th, 0), sp(R.rr + R.w, th, R.h)]])); }
+  HULLG.add(new THREE.Mesh(mergeGeometries(kg), kM)); HULLG.add(new THREE.Mesh(mergeGeometries(sg), sideM));
+  FEAT.lipM = glowMat(0x7fe6ff, 1.5); HULLG.add(new THREE.Mesh(mergeGeometries(lip), FEAT.lipM)); HULLG.add(new THREE.Mesh(mergeGeometries(cop), M.gold)); }
+/* tricks */
+const TR = { spin: 0, flip: 0, air: 0, sw: 0, combo: 0, comboT: 0, score: 0, best: 0, wasAir: false, kick: false, grind: false, grindT: 0, run: 0, last: '' };
+try { TR.best = +(localStorage.getItem('moonracer.trickbest') || 0); } catch (e) {}
+const SPARK = new THREE.Mesh(new THREE.PlaneGeometry(.9, .9), new THREE.MeshBasicMaterial({ map: canvasTex(64, 64, (x, w, h) => { const g = x.createRadialGradient(32, 32, 1, 32, 32, 32); g.addColorStop(0, 'rgba(255,240,200,1)'); g.addColorStop(.3, 'rgba(255,170,60,.8)'); g.addColorStop(1, 'rgba(255,120,20,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); }), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+SPARK.visible = false; scene.add(SPARK);
+const trickHud = () => { const e = document.getElementById('trk'); if (e) e.textContent = TR.score + (TR.combo > 1 ? ' · combo ×' + TR.combo : '') + (TR.last ? ' · ' + TR.last : '') + (TR.best ? ' · best ' + TR.best : ''); };
+function scoreTrick(name, pts) { TR.combo = TR.comboT > 0 ? TR.combo + 1 : 1; TR.comboT = 3; const p = Math.round(pts * (1 + (TR.combo - 1) * .25)); TR.score += p; if (S.run) TR.run += p; TR.last = name;
+  if (TR.score > TR.best) { TR.best = TR.score; try { localStorage.setItem('moonracer.trickbest', TR.best); } catch (e) {} } call(name + '  +' + p); trickHud(); }
+function trickStep(dt, trn, acc, gk, foot) {
+  const riding = !foot && !S.chute;
+  if (riding && S.air) { TR.spin += trn * 7.6 * dt; TR.flip -= Math.min(0, acc) * 6.4 * dt; TR.air += dt; }   /* S in the air rolls you; W does nothing up there, so holding it is safe */
+  if (TR.wasAir && !S.air && riding) {   /* touchdown: what was that? */
+    const sd = Math.abs(TR.spin) / D2R, fd = Math.abs(TR.flip) / D2R, sN = Math.round(sd / 180), fN = Math.round(fd / 360), sOff = Math.abs(sd - sN * 180), fOff = Math.abs(fd - fN * 360);
+    if (sd > 120 || fd > 120) {
+      if (sOff < 55 && fOff < 50) { const nm = [sN ? (sN * 180) + (sN % 2 ? ' SWITCH' : '') : '', fN ? (fN === 1 ? 'BARREL ROLL' : fN === 2 ? 'DOUBLE BARREL ROLL' : fN + '× BARREL ROLL') : ''].filter(Boolean).join(' · ');
+        TR.sw = (TR.sw + sN) % 2; scoreTrick(nm, sN * 100 + fN * 450 + TR.air * 60 + (TR.kick ? 50 : 0)); }
+      else { S.v *= .25; TR.combo = 0; TR.comboT = 0; TR.last = 'BAIL'; call('BAIL'); trickHud(); } }
+    else if (TR.air > 1.1 && !S.drop) scoreTrick('BIG AIR', TR.air * 80);
+    TR.spin = 0; TR.flip = 0; TR.air = 0; TR.kick = false; }
+  if (!S.air) TR.air = 0;
+  /* grinding: riding the coping of a box */
+  const grind = riding && !S.air && (gk === 'rail' || gk === 'lrail');
+  if (grind) { TR.grindT += dt; if (!TR.grind) call('GRIND'); SPARK.visible = true; SPARK.position.set(S.x, S.y - HOVER + .48, S.z); SPARK.quaternion.copy(camera.quaternion); SPARK.scale.setScalar(.6 + Math.random() * .7); }
+  else { if (TR.grind && TR.grindT > .35) scoreTrick('GRIND ' + TR.grindT.toFixed(1) + ' S', 150 * TR.grindT); TR.grindT = 0; SPARK.visible = false; }
+  TR.grind = grind; TR.wasAir = S.air && riding; if (TR.comboT > 0) { TR.comboT -= dt; if (TR.comboT <= 0) TR.combo = 0; }
+  FEAT.lipM.color.setRGB(.5, .9, 1).multiplyScalar(1.2 + .5 * Math.sin(T * 5)); if (LR.ledM) LR.ledM.color.setRGB(.56, .9, .63).multiplyScalar(1.1 + .4 * Math.sin(T * 3)); }
+
+/* ==== THE LONG RUN, built (1 Dec 2026; plans/long-run): world space, in the scene. Lane, fascia, rails, kickers on
+   the port straight, grind boxes on the starboard straight, the bridge and start gate on deck 3, the finish, hangers. */
+{ const N = 880, pt = acc => { const phi = (LR.s + acc) % 360, s = Math.sin(phi * D2R), c = Math.cos(phi * D2R), Br = LR.B / ST, re = 1 / Math.sqrt(s * s / (LR.A * LR.A) + c * c / (Br * Br));
+    const ex = re * s, ez = -re * c * ST; let nx = ex / (LR.A * LR.A), nz = ez / (LR.B * LR.B); const nl = Math.hypot(nx, nz); return { ex, ez, nx: nx / nl, nz: nz / nl, phi, y: LR.y(acc), b: LR.bank(phi) }; };
+  const at = (acc, lat, dy = 0) => { const q = pt(acc); return new THREE.Vector3(q.ex + q.nx * lat, q.y + q.b * lat + dy, q.ez + q.nz * lat); };
+  const ribbon = (a0, a1, l0, l1, h0, h1, step = 1, uvLen = 0) => { const pos = [], uv = [], idx = [], n = Math.max(1, Math.round((a1 - a0) / step)); let L = 0, prev = null;
+    for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n, A_ = at(a, l0, typeof h0 === 'function' ? h0(a) : h0), B_ = at(a, l1, typeof h1 === 'function' ? h1(a) : h1); if (prev) L += A_.distanceTo(prev); prev = A_;
+      pos.push(A_.x, A_.y, A_.z, B_.x, B_.y, B_.z); uv.push(0, uvLen ? L / uvLen : i / n, 1, uvLen ? L / uvLen : i / n); if (i < n) { const q = i * 2; idx.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g; };
+  const laneT = canvasTex(64, 128, (x, w, h) => { x.fillStyle = '#26303a'; x.fillRect(0, 0, w, h); x.fillStyle = '#8fe6a0'; x.fillRect(0, 0, 4, h); x.fillRect(w - 4, 0, 4, h); x.fillStyle = 'rgba(143,230,160,.28)'; x.beginPath(); x.moveTo(w / 2, 40); x.lineTo(w / 2 - 15, 62); x.lineTo(w / 2 + 15, 62); x.fill(); });
+  laneT.wrapS = laneT.wrapT = THREE.RepeatWrapping;
+  const laneM = new THREE.MeshStandardMaterial({ map: laneT, metalness: .4, roughness: .5, side: THREE.DoubleSide }), darkM = new THREE.MeshStandardMaterial({ color: 0x1b2129, metalness: .6, roughness: .5, side: THREE.DoubleSide });
+  scene.add(new THREE.Mesh(ribbon(0, N, -LR.W, LR.W, 0, 0, 1, 4), laneM));
+  scene.add(new THREE.Mesh(mergeGeometries([ribbon(0, N, -LR.W, -LR.W, -.4, 0, 2), ribbon(0, N, LR.W, LR.W, -.4, 0, 2), ribbon(0, N, -LR.W, LR.W, -.4, -.4, 2)].map(g => g.toNonIndexed())), darkM));
+  /* rails both edges, LED strip under the outer edge */
+  const tube = (pts, r) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), Math.max(4, pts.length), r, 5);
+  const railG = [], postP = [], ledG = [];
+  for (const l of [-LR.W - .05, LR.W + .05]) { for (const h of [.55, 1.0]) { const p = []; for (let a = 4; a <= N; a += 3) p.push(at(a, l, h)); railG.push(tube(p, .04)); } for (let a = 4; a <= N; a += 7) postP.push(at(a, l, .5)); }
+  { const p = []; for (let a = 0; a <= N; a += 3) p.push(at(a, LR.W + .02, -.38)); ledG.push(tube(p, .035)); }
+  scene.add(new THREE.Mesh(mergeGeometries(railG), M.gold)); LR.ledM = glowMat(0x8fe6a0, 1.3); scene.add(new THREE.Mesh(mergeGeometries(ledG), LR.ledM));
+  { const im = new THREE.InstancedMesh(new THREE.CylinderGeometry(.035, .035, 1.0, 5), M.gold, postP.length), m4 = new THREE.Matrix4(); postP.forEach((p, i) => im.setMatrixAt(i, m4.makeTranslation(p.x, p.y, p.z))); scene.add(im); }
+  /* kickers: ramps across the lane, a cyan lip */
+  const kT = canvasTex(64, 128, (x, w, h) => { x.fillStyle = '#2c333b'; x.fillRect(0, 0, w, h); x.fillStyle = '#d4af50'; x.fillRect(0, 0, 5, h); x.fillRect(w - 5, 0, 5, h); x.fillStyle = 'rgba(127,230,255,.55)'; for (let y = 10; y < h; y += 26) { x.beginPath(); x.moveTo(w / 2, y + 14); x.lineTo(w / 2 - 14, y); x.lineTo(w / 2 + 14, y); x.fill(); } });
+  const kM = new THREE.MeshStandardMaterial({ map: kT, metalness: .4, roughness: .45, side: THREE.DoubleSide }), kg = [], ks = [], lip = [];
+  for (const K of LR.kicks) { const hf = a => K.h * Math.pow(clamp((a - K.a) / K.len, 0, 1), 1.4) + .01;
+    kg.push(ribbon(K.a, K.a + K.len, -LR.W + .05, LR.W - .05, hf, hf, K.len / 10));
+    ks.push(ribbon(K.a, K.a + K.len, -LR.W + .05, -LR.W + .05, 0, hf, K.len / 10).toNonIndexed(), ribbon(K.a, K.a + K.len, LR.W - .05, LR.W - .05, 0, hf, K.len / 10).toNonIndexed(), ribbon(K.a + K.len, K.a + K.len + .01, -LR.W + .05, LR.W - .05, 0, K.h, 1).toNonIndexed());
+    lip.push(tube([at(K.a + K.len, -LR.W + .05, K.h + .03), at(K.a + K.len, LR.W - .05, K.h + .03)], .05)); }
+  scene.add(new THREE.Mesh(mergeGeometries(kg), kM)); scene.add(new THREE.Mesh(mergeGeometries(ks), darkM)); scene.add(new THREE.Mesh(mergeGeometries(lip), FEAT.lipM || glowMat(0x7fe6ff, 1.5)));
+  /* grind boxes along the middle of the starboard straight, a gold coping */
+  const bs = [], cop = [];
+  for (const R of LR.rails) { bs.push(ribbon(R.a, R.b, -R.w, R.w, R.h, R.h, 1.5).toNonIndexed(), ribbon(R.a, R.b, -R.w, -R.w, 0, R.h, 1.5).toNonIndexed(), ribbon(R.a, R.b, R.w, R.w, 0, R.h, 1.5).toNonIndexed());
+    for (const a of [R.a, R.b]) bs.push(ribbon(a, a + .01, -R.w, R.w, 0, R.h, 1).toNonIndexed());
+    const p = []; for (let a = R.a; a <= R.b + .01; a += 1.5) p.push(at(a, 0, R.h + .04)); cop.push(tube(p, .045)); }
+  scene.add(new THREE.Mesh(mergeGeometries(bs), darkM)); scene.add(new THREE.Mesh(mergeGeometries(cop), M.gold));
+  /* hangers: each lap hung from the one above (the top one from deck 4's floor), never through the Spiral */
+  { const rods = []; for (let a = 6; a <= N; a += 14) for (const l of [-LR.W + .1, LR.W - .1]) { const p = at(a, l, -.4), rr = Math.hypot(p.x, p.z / ST); if (rr > 9.4 && rr < 16.6) continue;
+      const top = a >= 360 ? at(a - 360, l, -.4).y : 33; rods.push([p.x, (p.y + top) / 2, p.z, top - p.y]); }
+    const im = new THREE.InstancedMesh(new THREE.CylinderGeometry(.045, .045, 1, 5), M.steel, rods.length), m4 = new THREE.Matrix4(); rods.forEach((q, i) => im.setMatrixAt(i, m4.makeScale(1, q[3], 1).setPosition(q[0], q[1], q[2]))); scene.add(im); }
+  /* the bridge from deck 3's balcony at the stern, the start gate, the finish */
+  const br = new THREE.Mesh(new THREE.BoxGeometry(3.6, .3, 2.4), darkM); br.position.set(0, DR.d3 - .15, 23.3); scene.add(br);
+  const brT = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.4), laneM); brT.rotation.x = -Math.PI / 2; brT.position.set(0, DR.d3 + .005, 23.3); scene.add(brT);
+  const banner = (txt, col) => new THREE.MeshBasicMaterial({ toneMapped: false, side: THREE.DoubleSide, map: canvasTex(512, 96, (x, w, h) => { x.fillStyle = '#0d1116'; x.fillRect(0, 0, w, h); x.strokeStyle = col; x.lineWidth = 6; x.strokeRect(4, 4, w - 8, h - 8); x.fillStyle = col; x.font = 'bold 38px Menlo, monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, w / 2, h / 2 + 2); }) });
+  for (const [a, txt, col] of [[2, 'THE LONG RUN · START', '#8fe6a0'], [N - 8, 'LONG RUN · FINISH', '#ffd070']]) { const A_ = at(a, -LR.W - .3), B_ = at(a, LR.W + .3), hh = 3.4;
+    for (const p of [A_, B_]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(.11, .11, hh, 8), M.gold); post.position.set(p.x, p.y + hh / 2, p.z); scene.add(post); }
+    const mid = A_.clone().add(B_).multiplyScalar(.5), bn = new THREE.Mesh(new THREE.PlaneGeometry(A_.distanceTo(B_) * .9, .9), banner(txt, col)); bn.position.set(mid.x, mid.y + hh - .3, mid.z);
+    const f = at(a + 3, 0, hh - .3); bn.lookAt(f.x, f.y, f.z); scene.add(bn); } }
+
 function under(x, z, y) {
-  const r = Math.hypot(x, z), top = y + .7; let g = -1e9; const put = h => { if (h <= top && h > g) g = h; };
+  const r = Math.hypot(x, z), top = y + .7; let g = -1e9, kd = null; const put = (h, k = null) => { if (h <= top && h > g) { g = h; kd = k; } };
   if (r < DR.rad(0) - .3) put(0);
   if (r >= DR.well) put(DR.d2);
   if (r >= DR.well) put(DR.d3);                                                     /* deck 3's floor round the well */
   if (r >= SP.ri - .05 && r <= SP.ro + .05) for (let k = 0; k < SP.laps; k++) { const th = spTheta(x, z, k); if (th < 0 || th > SP.end || slotAt(th, r)) continue; put(spY(th)); }
-  return g < -1e8 ? 0 : g;
+  featAt(x, z, r, put); lrAt(x, z, r, put);                                                              /* the park: kickers and boxes */
+  FEAT.kind = g < -1e8 ? null : kd; return g < -1e8 ? 0 : g;
 }
 const railOpen = (x, z) => { const a = angOf(x, z); return a < 11.5 || a > 348.5; };   /* the one gap in the ring deck's rail: the Spiral's junction at the bow */
 const S = { x: 0, z: 18.5 * ST, y: DR.d2 + HOVER, yaw: Math.PI / 2, v: 0, vy: 0, air: false, power: 0, turn: 0, keys: {}, hold: null, lapA: null, lapT: 0, lapSum: 0, best: null, zone: '', boost: 0, room: null, drop: false, run: null, pad: null };
 function reset() { if (S.room === 'dept') leaveDept(); S.foot = false; S.chute = false; CANOPY.visible = false; BRD.mode = 'under'; setFoot(false); S.run = null; S.drop = false; Object.assign(S, { x: 0, z: 18.5 * ST, y: DR.d2 + HOVER, yaw: Math.PI / 2, v: 0, vy: 0, air: false, turn: 0, power: 0, boost: 0, room: null, lapA: null, lapSum: 0 }); CAMP.set(-6, DR.d2 + 3, 18.5 * ST); }
 const CAMP = new THREE.Vector3(-6, DR.d2 + 3, 18.5 * ST), CAML = new THREE.Vector3();
-const showBest = () => { let B_ = {}; try { B_ = JSON.parse(localStorage.getItem('moonracer.spiral') || '{}'); } catch (e) {} const t = ['FAST', 'MIXED', 'SLOW'].filter(k => B_[k]).map(k => k.toLowerCase() + ' ' + B_[k].toFixed(1)); document.getElementById('rbest').textContent = t.length ? t.join(' · ') : '—'; };
+const showBest = () => { let B_ = {}; try { B_ = JSON.parse(localStorage.getItem('moonracer.spiral') || '{}'); } catch (e) {} const t = ['LONG', 'FAST', 'MIXED', 'SLOW'].filter(k => B_[k]).map(k => k.toLowerCase() + ' ' + B_[k].toFixed(1)); document.getElementById('rbest').textContent = t.length ? t.join(' · ') : '—'; };
 let callT = 0; const call = t => { const e = document.getElementById('call'); e.textContent = t; e.style.opacity = 1; callT = 1.6; };
 addEventListener('keydown', e => { if (tourKey(e)) return; if (e.code === 'Escape') { closeLive(); return; } if (over.classList.contains('on')) return; S.keys[e.code] = true; if (e.code === 'KeyR') reset(); if (e.code === 'KeyE') useDoor(); if (e.code === 'KeyB') boardKey(); if (e.code === 'KeyC') fetchKey(); if (e.code === 'KeyH' && S.foot && !S.chute) { ME.helmKeep = ME.helmet === 'on' ? 'off' : 'on'; figureHelmet(ME, ME.helmKeep); call(ME.helmKeep === 'on' ? 'HELMET ON' : 'HELMET IN THE PACK'); } if (e.code === 'KeyL' && S.room === 'studio') location.href = 'board-lab.html'; if (e.code === 'Space') e.preventDefault(); });
 addEventListener('keyup', e => { S.keys[e.code] = false; });
@@ -1500,6 +1626,79 @@ const JUNC = { x: 0, z: -17.6 * ST };   /* the Spiral's junction on the ring dec
 const nearJunc = () => !S.room && !S.air && Math.abs(S.y - (DR.d2 + HOVER)) < 1 && Math.hypot(S.x - JUNC.x, S.z - JUNC.z) < 3.6;
 function toStart() { const p = P(14.5, SP.a0 + .5, SP.top + HOVER), a = (SP.a0 + .5) * D2R, tx = Math.cos(a), tz = Math.sin(a) * ST; Object.assign(S, { x: p.x, z: p.z * ST, y: p.y, v: 0, vy: 0, air: false, drop: false, run: null, yaw: Math.atan2(-tx, -tz), lapA: null });
   CAMP.set(S.x - tx * 4, S.y + 2.3, S.z - tz * 4); call('THE SPIRAL · W TO GO'); }
+/* ==== THE GARDENS (1 Dec 2026): trees growing from planters on the balconies of every deck, for something living in
+   a highly technical ship. Orange, cherry, holly, ginkgo and apple; the planters various: a cast urn in bronze gone to
+   verdigris, a terracotta amphora, a wide stone bowl, a tall tapered planter in black lacquer, a six-sided celadon jar,
+   a white Versailles box with brass finials. All merged by material (a handful of draw calls for the 2014 iMac). */
+const GARDEN = { spots: [] };
+{ const G = {}, add = (key, geo, m4) => { geo.applyMatrix4(m4); (G[key] || (G[key] = [])).push(geo); };
+  const MAT = {
+    bronze: new THREE.MeshStandardMaterial({ color: 0x4f7a6c, metalness: .55, roughness: .5, flatShading: true }),
+    terra: new THREE.MeshStandardMaterial({ color: 0xb0603a, roughness: .85, flatShading: true }),
+    stone: new THREE.MeshStandardMaterial({ color: 0xcfc6b4, roughness: .9, flatShading: true }),
+    lacquer: new THREE.MeshStandardMaterial({ color: 0x1f2328, metalness: .3, roughness: .18 }),
+    celadon: new THREE.MeshStandardMaterial({ color: 0x8fb8a4, metalness: .05, roughness: .22, flatShading: true }),
+    white: new THREE.MeshStandardMaterial({ color: 0xf0ece2, roughness: .6, flatShading: true }),
+    brass: new THREE.MeshStandardMaterial({ color: 0xd9a84a, metalness: .95, roughness: .28 }),
+    soil: new THREE.MeshStandardMaterial({ color: 0x33261a, roughness: 1 }),
+    bark: new THREE.MeshStandardMaterial({ color: 0x5a3e2a, roughness: .9, flatShading: true }),
+    barkR: new THREE.MeshStandardMaterial({ color: 0x4a2a26, roughness: .85, flatShading: true }),
+    leafO: new THREE.MeshStandardMaterial({ color: 0x2f5e22, roughness: .55, flatShading: true }),
+    leafA: new THREE.MeshStandardMaterial({ color: 0x4f8a34, roughness: .6, flatShading: true }),
+    leafH: new THREE.MeshStandardMaterial({ color: 0x1d4422, metalness: .1, roughness: .3, flatShading: true }),
+    leafG: new THREE.MeshStandardMaterial({ color: 0xb4c83a, roughness: .6, flatShading: true }),
+    bloom: new THREE.MeshStandardMaterial({ color: 0xf2b2c6, roughness: .7, flatShading: true }),
+    bloomW: new THREE.MeshStandardMaterial({ color: 0xfbe4ec, roughness: .7, flatShading: true }),
+    orange: new THREE.MeshStandardMaterial({ color: 0xff8a1a, roughness: .45 }),
+    apple: new THREE.MeshStandardMaterial({ color: 0xc41e26, roughness: .4 }),
+    berry: new THREE.MeshStandardMaterial({ color: 0xd8141a, roughness: .3 }) };
+  const M4 = () => new THREE.Matrix4(), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const lathe = (pts, seg = 20) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
+  /* the planters: each returns the soil height */
+  const PLANT = {
+    urn(m) { add('bronze', lathe([[.0, 0], [.34, 0], [.34, .07], [.2, .12], [.13, .2], [.13, .3], [.22, .36], [.4, .48], [.47, .66], [.53, .72], [.53, .77], [.47, .78], [.45, .74], [0, .74]], 22), m);
+      const t = new THREE.TorusGeometry(.47, .025, 6, 28); t.rotateX(Math.PI / 2); t.translate(0, .62, 0); add('brass', t, m); return .74; },
+    amphora(m) { add('terra', lathe([[0, 0], [.18, 0], [.2, .05], [.34, .2], [.42, .42], [.4, .62], [.3, .78], [.24, .86], [.3, .9], [.3, .95], [.22, .95], [0, .93]], 18), m);
+      for (const y of [.3, .58]) { const t = new THREE.TorusGeometry(y < .4 ? .4 : .41, .015, 5, 24); t.rotateX(Math.PI / 2); t.translate(0, y, 0); add('soil', t, m); } return .93; },
+    bowl(m) { add('stone', lathe([[0, 0], [.26, 0], [.26, .1], [.16, .16], [.16, .26], [.5, .34], [.72, .52], [.76, .6], [.68, .6], [0, .56]], 24), m); return .56; },
+    taper(m) { add('lacquer', lathe([[0, 0], [.26, 0], [.3, .04], [.42, 1.05], [.44, 1.1], [.4, 1.1], [0, 1.06]], 24), m);
+      const t = new THREE.TorusGeometry(.43, .02, 6, 28); t.rotateX(Math.PI / 2); t.translate(0, 1.07, 0); add('brass', t, m); return 1.06; },
+    celadon(m) { add('celadon', lathe([[0, 0], [.28, 0], [.34, .08], [.46, .32], [.46, .56], [.38, .74], [.32, .78], [.34, .82], [.3, .84], [0, .8]], 6), m); return .8; },
+    versailles(m) { const b = new THREE.BoxGeometry(.86, .74, .86); b.translate(0, .45, 0); add('white', b, m);
+      for (const [x, z] of [[-.45, -.45], [.45, -.45], [-.45, .45], [.45, .45]]) { const p = new THREE.BoxGeometry(.11, .92, .11); p.translate(x, .46, z); add('white', p, m); const f = new THREE.SphereGeometry(.075, 10, 8); f.translate(x, .98, z); add('brass', f, m); }
+      for (const y of [.2, .7]) { const r = new THREE.BoxGeometry(.9, .04, .9); r.translate(0, y, 0); add('brass', r, m); } return .82; } };
+  const blobs = (key, n, cx, cy, cz, rx, ry, rz, s0, s1, m, det = 0) => { for (let i = 0; i < n; i++) { const u = rnd() * 2 - 1, a = rnd() * 7, q = Math.sqrt(1 - u * u) * Math.cbrt(rnd());
+    const g = new THREE.IcosahedronGeometry(s0 + rnd() * (s1 - s0), det); g.translate(cx + Math.cos(a) * q * rx, cy + u * ry * .8, cz + Math.sin(a) * q * rz); add(key, g, m); } };
+  const fruit = (key, n, cx, cy, cz, rx, ry, rz, r, m) => { for (let i = 0; i < n; i++) { const a = rnd() * 7, u = rnd() * 1.4 - .6, q = Math.sqrt(Math.max(0, 1 - u * u));
+    const g = new THREE.IcosahedronGeometry(r, 1); g.translate(cx + Math.cos(a) * q * rx * 1.02, cy + u * ry, cz + Math.sin(a) * q * rz * 1.02); add(key, g, m); } };
+  const trunk = (key, h, r0, r1, m, lean = 0) => { const g = new THREE.CylinderGeometry(r1, r0, h, 7); g.translate(0, h / 2, 0); g.applyMatrix4(M4().makeRotationZ(lean)); add(key, g, m); };
+  /* the trees: grown from the soil at y0 */
+  const TREE = {
+    orange(m, y) { trunk('bark', 1.0, .07, .05, M4().multiplyMatrices(m, M4().makeTranslation(0, y, 0))); blobs('leafO', 16, 0, y + 1.55, 0, .62, .6, .62, .22, .34, m, 1); fruit('orange', 20, 0, y + 1.55, 0, .74, .62, .74, .065, m); },
+    apple(m, y) { const t = M4().multiplyMatrices(m, M4().makeTranslation(0, y, 0)); trunk('bark', .9, .09, .06, t); trunk('bark', .7, .05, .03, M4().multiplyMatrices(t, M4().makeTranslation(.05, .75, 0)), -.5); trunk('bark', .7, .05, .03, M4().multiplyMatrices(t, M4().makeTranslation(-.05, .7, 0)), .55);
+      blobs('leafA', 18, 0, y + 1.5, 0, .85, .55, .8, .24, .36, m, 1); fruit('apple', 16, 0, y + 1.5, 0, .95, .55, .9, .07, m); },
+    cherry(m, y) { const t = M4().multiplyMatrices(m, M4().makeTranslation(0, y, 0)); trunk('barkR', 1.1, .08, .05, t, .08); for (const a of [0, 2.1, 4.2]) trunk('barkR', .8, .04, .025, M4().multiplyMatrices(t, M4().makeTranslation(.08, 1.0, 0)).multiply(M4().makeRotationY(a)), .8);
+      blobs('bloom', 20, 0, y + 1.75, 0, 1.05, .38, 1.05, .2, .32, m, 1); blobs('bloomW', 10, 0, y + 1.85, 0, .95, .32, .95, .16, .24, m, 1); },
+    holly(m, y) { trunk('bark', .6, .06, .05, M4().multiplyMatrices(m, M4().makeTranslation(0, y, 0))); for (let k = 0; k < 6; k++) { const hh = y + .5 + k * .32, rr = .7 * (1 - k / 6.4); blobs('leafH', 6, 0, hh, 0, rr, .14, rr, .14 + rr * .2, .2 + rr * .25, m); }
+      for (let k = 0; k < 22; k++) { const hh = .6 + rnd() * 1.6, rr = .72 * (1 - (hh - .5) / 2.05) + .05, a = rnd() * 7, g = new THREE.IcosahedronGeometry(.04, 0); g.translate(Math.cos(a) * rr, y + hh, Math.sin(a) * rr); add('berry', g, m); } },
+    ginkgo(m, y) { const t = M4().multiplyMatrices(m, M4().makeTranslation(0, y, 0)); trunk('bark', 2.2, .07, .035, t); for (const [h, a, l] of [[.9, 0, .5], [1.2, 2.3, .55], [1.5, 4.4, .45], [1.75, 1.2, .4]]) trunk('bark', l, .03, .015, M4().multiplyMatrices(t, M4().makeTranslation(0, h, 0)).multiply(M4().makeRotationY(a)), 1.0);
+      for (const [h, rx] of [[1.05, .55], [1.45, .5], [1.85, .42], [2.25, .3]]) blobs('leafG', 7, 0, y + h, 0, rx, .2, rx, .14, .22, m); } };
+  const KINDS = ['orange', 'cherry', 'holly', 'ginkgo', 'apple'], POTS = ['urn', 'taper', 'bowl', 'celadon', 'versailles', 'amphora'];
+  /* where they grow: the drop deck round its aft half, against the rooms' wall on the ring deck, along deck 3's windows */
+  const SPOTS = [];
+  for (const a of [104, 128, 152, 208, 232, 256]) SPOTS.push([26.4, a, 0]);
+  for (const a of [30, 60, 120, 150, 180, 210, 240, 270, 300, 330]) SPOTS.push([20.15, a, DR.d2]);
+  for (const a of [30, 60, 120, 150, 210, 240, 270, 330]) SPOTS.push([20.15, a, DR.d3]);
+  SPOTS.forEach(([r, a, y], i) => { const p = P(r, a, y); p.z *= ST; const kind = KINDS[i % 5], pot = POTS[(i * 2 + (i > 15 ? 1 : 0)) % 6], s = 1.25 + rnd() * .2;
+    const m = M4().makeTranslation(p.x, y, p.z).multiply(M4().makeRotationY(rnd() * 6.28)).multiply(M4().makeScale(s, s, s));
+    const soil = PLANT[pot](m); const sd = new THREE.CircleGeometry(pot === 'bowl' ? .68 : pot === 'versailles' ? .41 : .42, 18); sd.rotateX(-Math.PI / 2); sd.translate(0, soil - .02, 0); add('soil', sd, m);
+    TREE[kind](m, soil - .05); GARDEN.spots.push({ x: p.x, z: p.z, y, r: (pot === 'bowl' ? .8 : .6) * s, kind, pot }); });
+  for (const [key, list] of Object.entries(G)) { const g = mergeGeometries(list.map(x => x.index ? x.toNonIndexed() : x)); g.computeVertexNormals(); const mesh = new THREE.Mesh(g, MAT[key]); scene.add(mesh); }
+  console.log('[moon-racer] the gardens: ' + SPOTS.length + ' trees in ' + Object.keys(G).length + ' draws'); }
+/* walking and riding round them */
+function gardenPush() { for (const q of GARDEN.spots) { if (Math.abs(S.y - (S.foot ? 0 : HOVER) - q.y) > 1.2) continue; const dx = S.x - q.x, dz = S.z - q.z, d = Math.hypot(dx, dz), r = q.r + (S.foot ? .3 : .45); if (d < r && d > 1e-4) { S.x = q.x + dx / d * r; S.z = q.z + dz / d * r; if (!S.foot) S.v *= .85; } } }
+
 /* ==== THE SHIP TOUR (1 Dec 2026; plans/ship-tour, tour.js). You land in the open bay, step down onto the drop deck,
    and work up through the drum: the lift to the ring deck, deck 3 (the briefing room, the observation deck), the
    flight deck (cockpit.html, quarters.html); then ride the Spiral home. drum.html?tour=1 starts it; ?tour=8 is the
@@ -1612,7 +1811,7 @@ function tourGo(n) { TOUR.stop = n; if (MRT) MRT.go(n); const card = (k, buttons
 function toSuite() { if (MRT && TOUR.done) MRT.go(9); fadeEl.style.opacity = 1; setTimeout(() => { location.href = 'quarters.html' + (TOUR.done ? '?tour=9' : ''); }, 420); }
 function tourEnd() { TOUR.stop = 0; TOUR.done = true; beacons([BEACON.lift1]); if (MRT) { MRT.go(9); MRT.card(0, { title: 'TOUR COMPLETE', k: 'THE SHIP TOUR', noLeave: true, text: 'Bay to flight deck and home again. Captain Ingram is expecting you: his suite is on the flight deck, beside the cockpit. Take the lift up (the gold beacon), or go straight there.', buttons: [{ label: '▴ TO THE CAPTAIN’S SUITE', go: true, fn: toSuite }, { label: 'STAY ABOARD', fn: () => { MRT.set(null); MRT.hide(); TOUR.done = false; beacons([]); } }] }); } call('TOUR COMPLETE'); }
 /* each frame on the decks: what moves the tour on */
-function tourStep(dt) { stepCrew(dt);
+function tourStep(dt) { stepCrew(dt); gardenPush();
   /* things you walk round on the drop deck: the lift's glass, your craft, the crew */
   if (S.y < 2 && !S.room) { const out = (cx, cz, r) => { const dx = S.x - cx, dz = S.z - cz, d = Math.hypot(dx, dz); if (d < r && d > 1e-4) { S.x = cx + dx / d * r; S.z = cz + dz / d * r; } };
     out(LIFT.x, LIFT.z, LIFT.r + .45); if (CREW_LINE[0].F.g.visible) for (const c of CREW_LINE) out(c.F.g.position.x, c.F.g.position.z, .5);
@@ -1744,7 +1943,8 @@ function step(dt) {
   stepStudio(dt); if (S.room === 'dept') { T += dt; stepDept(dt); return; } if (S.room) { T += dt; stepRoom(dt); return; }
   T += dt; const K = S.keys, H = S.hold || {}, foot = !!S.foot, hv = foot ? 0 : HOVER;
   const acc = H.acc != null ? H.acc : (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0), trn = H.turn != null ? H.turn : (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0), hop = H.hop || K.Space;
-  S.turn = lerp(S.turn, trn, Math.min(1, dt * 6)); S.yaw -= S.turn * dt * (foot ? (S.chute ? 1.2 : 2.1) : S.air ? 1.0 : 1.9);
+  S.turn = lerp(S.turn, trn, Math.min(1, dt * 6)); S.yaw -= S.turn * dt * (foot ? (S.chute ? 1.2 : 2.1) : S.air ? .4 : 1.9);   /* in the air A/D mostly spin you (tricks) */
+  if (isLR(S.gk) && !foot) { const q = LR.near(S.x, S.z / ST), u = Math.atan2(q.ex / LR.A, -q.ez / LR.B), ty = Math.atan2(-LR.A * Math.cos(u), -LR.B * Math.sin(u)) - (S.air ? 0 : S.turn * .5); S.yaw += Math.atan2(Math.sin(ty - S.yaw), Math.cos(ty - S.yaw)) * Math.min(1, dt * 6); }   /* the long run steers like a bobsled, and holds its line through a jump */
   if (S.chute) S.v = lerp(S.v, 2.6 + acc * 1.6, Math.min(1, dt * 2));
   else if (foot) { if (!S.air) { const vm = K.ShiftLeft || K.ShiftRight ? 3.6 : 1.9; S.v = acc > 0 ? Math.min(S.v + 5 * dt, vm) : acc < 0 ? Math.max(S.v - 7 * dt, -.9) : S.v * (1 - Math.min(1, dt * 6)); } }
   else if (!S.air) { if (acc > 0) S.v = Math.min(Math.max(S.v, 0) + 5 * dt, Math.max(DR.vmax, S.v)); else if (acc < 0) S.v = Math.max(S.v - 9 * dt, -2); else S.v -= S.v * .5 * dt; if (S.v > DR.vmax) S.v = Math.max(DR.vmax, S.v - (S.boost > 0 ? 2.5 : 8) * dt); }
@@ -1759,27 +1959,29 @@ function step(dt) {
     const open = (L0.k === 0 && thN < 10) || (L0.k === 1 && thN > 393 && thN < 417);
     if (r1 < SP.ri + .25) slide(SP.ri + .25); else if (!open && r1 > SP.ro - .25) slide(SP.ro - .25);
     const sN = slotAt(thN, r1), sO = slotAt(L0.th, r0); if (sN && sN !== sO && !(L0.th < sN.th + 1.5 && thN >= L0.th)) { nx = S.x; nr = zr0; r1 = r0; S.v *= .5; thN = L0.th; } }
-  if (!S.air && S.y > DR.d3 - .5) { const a1 = (angOf(nx, nr) - SP.a0 + 360) % 360; if (a1 > 10 && r0 >= DR.well + .2 && r1 < DR.well + .2) slide(DR.well + .3); }   /* deck 3's rail round the well */
+  if (!S.air && S.y > DR.d3 - .5) { const a1 = (angOf(nx, nr) - SP.a0 + 360) % 360; if (a1 > 10 && Math.abs(angOf(nx, nr) - 180) > 5.5 && r0 >= DR.well + .2 && r1 < DR.well + .2) slide(DR.well + .3); }   /* deck 3's rail round the well (open at the stern: the long run's bridge) */
   if (S.y > DR.d2 - 1) { if (r1 > DR.wall - .6) slide(DR.wall - .6);
     const low = S.y - (DR.d2 + hv) < .75, crossIn = r0 >= DR.well + .3 && r1 < DR.well + .3, crossOut = r0 <= DR.well - .05 && r1 > DR.well - .05;
     if (low && crossIn && !railOpen(nx, nr)) slide(DR.well + .33); else if (low && crossOut && !railOpen(nx, nr) && g0 > DR.d2 - 1) slide(DR.well - .08); }
   else if (r1 > DR.rad(Math.max(0, S.y - hv)) - 1) slide(DR.rad(Math.max(0, S.y - hv)) - 1);
   if (S.drop && S.air) { const rr = Math.hypot(nx, nr), k = clamp(rr, 10.7, 12.4) / rr; nx *= k; nr *= k; }
-  S.x = nx; S.z = nr * ST; const zr = nr, g = under(S.x, zr, S.y), want = g + hv;
+  if (isLR(S.gk) && !S.chute && !foot) { const q = LR.near(nx, nr), lim = LR.W - .3; if (Math.abs(q.lat) > lim) { const d = q.lat - Math.sign(q.lat) * lim; nx -= q.nx * d; nr -= q.nz * d / ST; S.v *= .985; } }   /* the long run's rails */
+  S.x = nx; S.z = nr * ST; const zr = nr, g = under(S.x, zr, S.y), want = g + hv, gk = FEAT.kind;
   if (!S.air && hop && !foot) { S.vy = 5.6; S.air = true; }
-  if (!S.air && S.y - want > .6) { S.air = true; if (foot) { if (S.y - want > 2.5) { S.chute = true; CANOPY.visible = true; CANOPY.scale.setScalar(.05); figureHelmet(ME, 'on'); if (BRD.mode === 'heel') BRD.mode = 'idle'; call('CHUTE'); } } else if (L0 && thN != null && slotAt(thN, Math.hypot(S.x, zr))) { S.drop = true; if (S.run) S.run.drops++; call('DROP'); } else if (S.y - want > 6) call('THE DROP-IN'); }
+  if (!S.air && S.y - want > .6) { S.air = true; if (!foot && (S.gk === 'kick' || S.gk === 'lkick')) { S.vy = Math.max(S.vy, 3.2 + .5 * Math.abs(S.v)); TR.kick = true; } if (foot) { if (S.y - want > 2.5) { S.chute = true; CANOPY.visible = true; CANOPY.scale.setScalar(.05); figureHelmet(ME, 'on'); if (BRD.mode === 'heel') BRD.mode = 'idle'; call('CHUTE'); } } else if (L0 && thN != null && slotAt(thN, Math.hypot(S.x, zr))) { S.drop = true; if (S.run) S.run.drops++; call('DROP'); } else if (S.y - want > 6) call('THE DROP-IN'); }
   if (S.air && S.chute) { S.vy = lerp(S.vy, -3.2, Math.min(1, dt * 2.2)); CANOPY.scale.setScalar(Math.min(1, CANOPY.scale.x + dt * 1.6)); S.y += S.vy * dt; if (S.y <= want) { S.y = want; S.vy = 0; S.air = false; S.chute = false; CANOPY.visible = false; figureHelmet(ME, ME.helmKeep || 'off'); S.v = 0; call('DOWN · ' + (BRD.mode === 'heel' ? 'THE BOARD AT HEEL' : 'C CALLS THE BOARD')); } }
   else if (S.air) { S.vy -= 14 * dt; const hgt = S.y - want; if (S.drop) { if (S.vy < -4 && hgt < 3.4) S.vy = lerp(S.vy, -2.4, Math.min(1, dt * 9)); }   /* a slot: free fall, caught near the bottom */
     else if (S.vy < -6 && hgt < 9) S.vy = lerp(S.vy, -3.2, Math.min(1, dt * 3.2));    /* the vortex brake catches a long fall */
     S.y += S.vy * dt; if (S.y <= want && S.vy <= 0) { S.y = want; S.vy = 0; S.air = false; if (S.drop) { S.drop = false; S.v = Math.max(S.v, 7); } } }
   else S.y = lerp(S.y, want, Math.min(1, dt * 12));
+  trickStep(dt, trn, acc, gk, foot); S.gk = gk;
   S.boost = Math.max(0, S.boost - dt * .8);
   const falling = S.air && S.y - want > 2.5 && S.vy < -1, braking = falling && S.vy < -2.5 && S.y - want < 9;
   S.power = lerp(S.power, braking ? -1 : S.boost > 0 ? 1 : falling ? 0 : acc > 0 ? .25 + .5 * (1 - S.v / DR.vmax) : acc < 0 && S.v > .5 ? -.6 : 0, Math.min(1, dt * 6));
   /* the board in the world: level, banked into the turn, nose up the slope */
   const ahead = under(S.x + fxd * .8, (S.z + fzd * .8) / ST, S.y) - g, pitch = S.air ? clamp(S.vy * .03, -.3, .3) : clamp(Math.atan2(ahead, .8), -.4, .4);
   if (foot) { stepBoardFree(dt); if (S.chute) { WALK.position.set(S.x, S.y, S.z); ME.g.rotation.set(0, Math.atan2(fxd, fzd), 0); CANOPY.rotation.y = Math.atan2(fxd, fzd); figurePose(ME, FIGURE_POSE.hang(T)); } else poseWalk(dt, S.v, S.turn); }
-  else { B.g.position.set(S.x, S.y, S.z); B.g.rotation.set(pitch, S.yaw, -S.turn * .3 * clamp(Math.abs(S.v) / 5, 0, 1), 'YXZ');
+  else { B.g.position.set(S.x, S.y, S.z); B.g.rotation.set(pitch, S.yaw + TR.spin + TR.sw * Math.PI + (TR.grind ? Math.PI / 2 : 0), -S.turn * .3 * clamp(Math.abs(S.v) / 5, 0, 1) + TR.flip, 'YXZ');
   stepVortexBoard(B, { power: S.power, turn: S.turn, fall: falling, speed: falling ? Math.abs(S.vy) * 4 : Math.abs(S.v), dir: falling ? new THREE.Vector3(0, -1, 0) : new THREE.Vector3(fxd, 0, fzd) }, dt, T);
   figurePose(ME, FIGURE_POSE.board(S.air ? .7 : .2 + .35 * Math.abs(S.power), S.turn, T)); }
   DR.bayRing.material.color.setRGB(.5, .9, 1).multiplyScalar(.8 + .3 * Math.sin(T * 2));
@@ -1791,18 +1993,19 @@ function step(dt) {
   /* the Spiral: the clock, the gates, the pads, the slots' lights */
   const L1 = S.air ? null : spLap(S.x, zr, S.y - hv);
   if (L1) { const th = L1.th;
-    if (L1.k === 0 && th > 3 && th < 9 && !S.run && S.v > .5 && !foot) { S.run = { t: 0, drops: 0, gates: 0 }; for (const G_ of SP.gates) { G_.got = false; G_.m.material.color.setRGB(1, .82, .44).multiplyScalar(.9); } call('GO'); }
+    if (L1.k === 0 && th > 3 && th < 9 && !S.run && S.v > .5 && !foot) { S.run = { t: 0, drops: 0, gates: 0 }; TR.run = 0; for (const G_ of SP.gates) { G_.got = false; G_.m.material.color.setRGB(1, .82, .44).multiplyScalar(.9); } call('GO'); }
     if (S.run) for (const G_ of SP.gates) if (!G_.got && Math.abs(th - G_.th) < 2.5 && L1.r > SP.rm) { G_.got = true; S.run.gates++; G_.m.material.color.setRGB(.5, .9, 1).multiplyScalar(1.8); }
     const pad = foot ? null : SP.pads.find(p => th >= p - 1 && th <= p + 7 && L1.r < SP.rm); if (pad != null && pad !== S.pad) { S.v = Math.max(S.v, 13); S.boost = .9; call('BOOST'); } S.pad = pad ?? null; }
+  if (!S.run && !foot && isLR(gk) && S.v > .5 && S.y > DR.d3 - 1.5 && (LR.near(S.x, zr).phi - LR.s + 360) % 360 < 10) { S.run = { t: 0, drops: 0, gates: 0, long: true }; TR.run = 0; call('GO'); }   /* the long run's clock */
   if (S.run) { S.run.t += dt;
-    if (!S.air && g < .2 && S.y < 2) { const route = S.run.drops >= 2 ? 'FAST' : S.run.drops ? 'MIXED' : 'SLOW', t_ = S.run.t; let B_ = {}; try { B_ = JSON.parse(localStorage.getItem('moonracer.spiral') || '{}'); } catch (e) {}
+    if (!S.air && g < .2 && S.y < 2) { const route = S.run.long ? 'LONG' : S.run.drops >= 2 ? 'FAST' : S.run.drops ? 'MIXED' : 'SLOW', t_ = S.run.t; let B_ = {}; try { B_ = JSON.parse(localStorage.getItem('moonracer.spiral') || '{}'); } catch (e) {}
       const pb = !B_[route] || t_ < B_[route]; if (pb) B_[route] = +t_.toFixed(2); try { localStorage.setItem('moonracer.spiral', JSON.stringify(B_)); } catch (e) {}
-      call(route + ' · ' + t_.toFixed(1) + ' S' + (pb ? ' · BEST' : '')); document.getElementById('run').textContent = route.toLowerCase() + ' ' + t_.toFixed(1) + ' s · gates ' + S.run.gates + '/' + SP.gates.length; S.run = null; showBest(); }
+      call(route + ' · ' + t_.toFixed(1) + ' S' + (pb ? ' · BEST' : '') + (TR.run ? ' · ' + TR.run + ' PTS' : '')); document.getElementById('run').textContent = route.toLowerCase() + ' ' + t_.toFixed(1) + ' s · gates ' + S.run.gates + '/' + SP.gates.length + ' · tricks ' + TR.run; S.run = null; showBest(); }
     else if (!S.air && S.y > DR.d2 - 1 && r > DR.well + .3 && S.y < DR.d3 - 1) { S.run = null; document.getElementById('run').textContent = 'left the run'; }
     else document.getElementById('run').textContent = S.run.t.toFixed(1) + ' s · drops ' + S.run.drops + ' · gates ' + S.run.gates; }
   for (const S_ of SP.slots) { const lap = Math.floor(S_.th / 360), near = L1 && L1.k === lap && L1.th > S_.th - 50 && L1.th < S_.th + 2 && L1.r < SP.rm + .3; S_.mat.color.setRGB(1, .78, .23).multiplyScalar(near ? 2.2 + .8 * Math.sin(T * 14) : 1.0 + .35 * Math.sin(T * 3 + S_.i)); }
   SP.padMat.color.setRGB(.5, .9, 1).multiplyScalar(1.1 + .5 * Math.sin(T * 6));
-  const nd = nearDept(), d3 = nearDeck3Door(), zone = nearLift() ? 'E · THE LIFT · ALL DECKS' : d3 ? 'E · ' + (d3 === 'brief' ? 'THE BRIEFING ROOM' : 'THE OBSERVATION DECK') : nearDoor() ? 'E · ENTER THE DROP BOARD STUDIO' : nd ? 'E · PARK YOUR BOARD · ENTER ' + NAMES_ALL[nd] : nearJunc() ? 'E · UP TO THE SPIRAL\'S START' : S.chute ? 'UNDER THE CHUTE · A D STEER' : foot ? (BRD.mode === 'heel' ? 'ON FOOT · B BACK ON THE BOARD' : BRD.mode === 'fetch' ? 'REMOTE FETCH · THE BOARD IS COMING' : 'ON FOOT · C CALLS THE BOARD') : S.drop ? 'DROP' : falling ? 'IN THE AIR' : L1 ? 'THE SPIRAL · LAP ' + (L1.k + 1) + (L1.r < SP.rm ? ' · FAST' : ' · SLOW') : S.y > DR.d3 - .5 ? 'DECK 3' : S.y < DR.d2 - 1 ? (g > .3 ? 'THE SPIRAL' : 'THE DROP DECK') : !onTrack && r < DR.well ? (g > DR.d2 - .1 && Math.abs(S.x) < DR.chan.w ? 'THE CHANNEL' : g > .3 ? 'THE SPIRAL' : 'IN THE AIR') : 'THE RING';
+  const nd = nearDept(), d3 = nearDeck3Door(), zone = nearLift() ? 'E · THE LIFT · ALL DECKS' : d3 ? 'E · ' + (d3 === 'brief' ? 'THE BRIEFING ROOM' : 'THE OBSERVATION DECK') : nearDoor() ? 'E · ENTER THE DROP BOARD STUDIO' : nd ? 'E · PARK YOUR BOARD · ENTER ' + NAMES_ALL[nd] : nearJunc() ? 'E · UP TO THE SPIRAL\'S START' : S.chute ? 'UNDER THE CHUTE · A D STEER' : foot ? (BRD.mode === 'heel' ? 'ON FOOT · B BACK ON THE BOARD' : BRD.mode === 'fetch' ? 'REMOTE FETCH · THE BOARD IS COMING' : 'ON FOOT · C CALLS THE BOARD') : gk === 'bridge' ? 'THE LONG RUN · START · W TO GO' : isLR(gk) && !foot ? 'THE LONG RUN' + (S.run && S.run.long ? ' · ' + S.run.t.toFixed(1) + ' S' : '') : S.drop ? 'DROP' : falling ? 'IN THE AIR' : L1 ? 'THE SPIRAL · LAP ' + (L1.k + 1) + (L1.r < SP.rm ? ' · FAST' : ' · SLOW') : S.y > DR.d3 - .5 ? 'DECK 3' : S.y < DR.d2 - 1 ? (g > .3 ? 'THE SPIRAL' : 'THE DROP DECK') : !onTrack && r < DR.well ? (g > DR.d2 - .1 && Math.abs(S.x) < DR.chan.w ? 'THE CHANNEL' : g > .3 ? 'THE SPIRAL' : 'IN THE AIR') : 'THE RING';
   if (zone !== S.zone) { S.zone = zone; document.getElementById('zone').textContent = zone; }
   if (onTrack) { if (S.lapA == null) { S.lapA = a; S.lapSum = 0; S.lapT = 0; } else { let d = a - S.lapA; if (d > 180) d -= 360; if (d < -180) d += 360; S.lapSum += d; S.lapA = a; S.lapT += dt;
       if (Math.abs(S.lapSum) >= 360) { if (!S.best || S.lapT < S.best) S.best = S.lapT; document.getElementById('lap').textContent = S.lapT.toFixed(1) + ' s · best ' + S.best.toFixed(1) + ' s'; S.lapSum = 0; S.lapT = 0; call('LAP'); } } } else S.lapA = null;
