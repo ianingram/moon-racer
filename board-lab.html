@@ -393,8 +393,8 @@ function buildFigure(o = {}) {
     A.hand.add(at(box(.03, .085, .074 * a, soft), 0, -.066, 0)); for (let f = 0; f < 4; f++) { const fg = at(box(.016, .06, .015, soft), -s * .008, -.134, (-.027 + f * .018) * a); fg.rotation.z = s * .28; A.hand.add(fg); }
     const th = at(box(.018, .05, .018, soft), -s * .012, -.074, .046 * a); th.rotation.x = -.75; A.hand.add(th);
     A.el.add(at(box(.008, .045, .03, lit), s * .05 * a, -.16, 0)); { const ep = plate(.036, .012, pad); ep.rotation.x = -Math.PI / 2; A.el.add(at(ep, 0, 0, -.052 * a)); } A.sh.add(at(box(.008, .05, .05, gold), s * .07 * a, -.09, 0)); }
-  /* the kit: belt, pouches, harness, chest box, collar, pack */
-  { const bz = W ? .018 : 0, bw = W ? .87 : 1;
+  /* the kit: belt, pouches, harness, chest box, collar, pack (o.civil: none — off duty, in the studio's own clothes) */
+  if (!o.civil) { const bz = W ? .018 : 0, bw = W ? .87 : 1;
     F.hips.add(at(hoop(.146 * (W ? .86 : 1), .106 * (W ? .92 : 1), .046, soft, .66), 0, .155, .002)); F.hips.add(at(box(.06, .045, .02, gold), 0, .155, .104 * (W ? .92 : 1)));
     for (const s of [-1, 1]) { const pc = at(box(.03, .075, .06, soft), s * .2, .045, .015); pc.rotation.z = -s * .1; F.hips.add(pc); }
     for (const s of [-1, 1]) { const st = at(box(.03, .34, .01, soft), s * .085 * bw, .21, .126 + bz); st.rotation.z = s * .17; st.rotation.x = -.06; F.chest.add(st); F.chest.add(at(box(.036, .026, .018, gold), s * .098 * bw, .29, .132 + bz)); }
