@@ -8,6 +8,7 @@
    1 Dec (later): THE SHIP TOUR (tour.js, plans/ship-tour): the arrival through the opening iris, the deck crew's salute,
    THE LIFT (starboard, all four decks), deck 3's doors to the briefing room and the observation deck. H: helmet.
    THE PARK: kickers and grind boxes on the Spiral, tricks in the air. THE GARDENS: trees in planters on every deck.
+   THE LONG RUN bow to stern (plans/long-run). DAYLIGHT AND THE MIRROR BALL: L.
    W faster · S slower · A/D turn · SPACE hop · R back to the start · N sound off (none yet)
    The board is src/js/vortex-board.js and the fleet src/js/craft5.js, pasted between banners.
 -->
@@ -34,7 +35,7 @@ html,body{margin:0;height:100%;background:#07090c;overflow:hidden;font-family:Me
 <div id="call"></div>
 <div id="over"><div id="overBar"><span id="overTitle"></span><span><a id="overNew" target="_blank" rel="noopener">OPEN IN A NEW TAB</a><button id="overX">✕ CLOSE (ESC)</button></span></div><iframe id="overFrame" src="about:blank"></iframe></div>
 <div id="hud"><div id="zone">THE RING</div><div><b>speed</b><span id="sp"></span></div><div><b>deck</b><span id="dk"></span></div><div><b>ring lap</b><span id="lap">—</span></div><div><b>spiral</b><span id="run">—</span></div><div><b>best</b><span id="rbest">—</span></div><div><b>tricks</b><span id="trk">—</span></div></div>
-<div id="keys"><kbd>W</kbd> faster &nbsp; <kbd>S</kbd> slower &nbsp; <kbd>A</kbd><kbd>D</kbd> turn<br><kbd>SPACE</kbd> hop (over the rail: the drop-in) &nbsp; <kbd>E</kbd> a door &nbsp; <kbd>B</kbd> off / on the board &nbsp; <kbd>C</kbd> call the board &nbsp; <kbd>R</kbd> back to the start &nbsp; <kbd>H</kbd> helmet (on foot)<br>the lift: starboard, all four decks (E) &nbsp; <a href="drum.html?tour=1" style="color:#d4af50">◉ TAKE THE SHIP TOUR</a><br>the drop board studio is room 01, the cyan sign, bow side · every door opens: E parks your board in the rack and takes you in<br>tricks: in the air <kbd>A</kbd><kbd>D</kbd> spin · <kbd>S</kbd> barrel roll · land straight · kickers and grind boxes on the Spiral's slow lane<br>THE LONG RUN: the bridge at the stern of deck 3 (by the observation deck) · steers itself, A/D across<br>the Spiral: the gap in the rail at the bow, or E there to go up to its start<br><span id="credit"></span></div>
+<div id="keys"><kbd>W</kbd> faster &nbsp; <kbd>S</kbd> slower &nbsp; <kbd>A</kbd><kbd>D</kbd> turn<br><kbd>SPACE</kbd> hop (over the rail: the drop-in) &nbsp; <kbd>E</kbd> a door &nbsp; <kbd>B</kbd> off / on the board &nbsp; <kbd>C</kbd> call the board &nbsp; <kbd>R</kbd> back to the start &nbsp; <kbd>H</kbd> helmet (on foot) &nbsp; <kbd>L</kbd> daylight · the mirror ball<br>the lift: starboard, all four decks (E) &nbsp; <a href="drum.html?tour=1" style="color:#d4af50">◉ TAKE THE SHIP TOUR</a><br>the drop board studio is room 01, the cyan sign, bow side · every door opens: E parks your board in the rack and takes you in<br>tricks: in the air <kbd>A</kbd><kbd>D</kbd> spin · <kbd>S</kbd> barrel roll · land straight · kickers and grind boxes on the Spiral's slow lane<br>THE LONG RUN: the bridge at the stern of deck 3 (by the observation deck) · steers itself, A/D across<br>the Spiral: the gap in the rail at the bow, or E there to go up to its start<br><span id="credit"></span></div>
 <script type="module">
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -1473,7 +1474,7 @@ function reset() { if (S.room === 'dept') leaveDept(); S.foot = false; S.chute =
 const CAMP = new THREE.Vector3(-6, DR.d2 + 3, 18.5 * ST), CAML = new THREE.Vector3();
 const showBest = () => { let B_ = {}; try { B_ = JSON.parse(localStorage.getItem('moonracer.spiral') || '{}'); } catch (e) {} const t = ['LONG', 'FAST', 'MIXED', 'SLOW'].filter(k => B_[k]).map(k => k.toLowerCase() + ' ' + B_[k].toFixed(1)); document.getElementById('rbest').textContent = t.length ? t.join(' · ') : '—'; };
 let callT = 0; const call = t => { const e = document.getElementById('call'); e.textContent = t; e.style.opacity = 1; callT = 1.6; };
-addEventListener('keydown', e => { if (tourKey(e)) return; if (e.code === 'Escape') { closeLive(); return; } if (over.classList.contains('on')) return; S.keys[e.code] = true; if (e.code === 'KeyR') reset(); if (e.code === 'KeyE') useDoor(); if (e.code === 'KeyB') boardKey(); if (e.code === 'KeyC') fetchKey(); if (e.code === 'KeyH' && S.foot && !S.chute) { ME.helmKeep = ME.helmet === 'on' ? 'off' : 'on'; figureHelmet(ME, ME.helmKeep); call(ME.helmKeep === 'on' ? 'HELMET ON' : 'HELMET IN THE PACK'); } if (e.code === 'KeyL' && S.room === 'studio') location.href = 'board-lab.html'; if (e.code === 'Space') e.preventDefault(); });
+addEventListener('keydown', e => { if (tourKey(e)) return; if (e.code === 'Escape') { closeLive(); return; } if (over.classList.contains('on')) return; S.keys[e.code] = true; if (e.code === 'KeyR') reset(); if (e.code === 'KeyE') useDoor(); if (e.code === 'KeyB') boardKey(); if (e.code === 'KeyC') fetchKey(); if (e.code === 'KeyH' && S.foot && !S.chute) { ME.helmKeep = ME.helmet === 'on' ? 'off' : 'on'; figureHelmet(ME, ME.helmKeep); call(ME.helmKeep === 'on' ? 'HELMET ON' : 'HELMET IN THE PACK'); } if (e.code === 'KeyL' && S.room === 'studio') location.href = 'board-lab.html'; else if (e.code === 'KeyL' && !S.room) setLights((LIGHTS.mode + 1) % 3); if (e.code === 'Space') e.preventDefault(); });
 addEventListener('keyup', e => { S.keys[e.code] = false; });
 let T = 0;
 const DOOR = (() => { const p = P(DR.wall - 1.2, STU.door); return { x: p.x, z: p.z * ST }; })();
@@ -1699,6 +1700,60 @@ const GARDEN = { spots: [] };
 /* walking and riding round them */
 function gardenPush() { for (const q of GARDEN.spots) { if (Math.abs(S.y - (S.foot ? 0 : HOVER) - q.y) > 1.2) continue; const dx = S.x - q.x, dz = S.z - q.z, d = Math.hypot(dx, dz), r = q.r + (S.foot ? .3 : .45); if (d < r && d > 1e-4) { S.x = q.x + dx / d * r; S.z = q.z + dz / d * r; if (!S.foot) S.v *= .85; } } }
 
+/* ==== DAYLIGHT AND THE MIRROR BALL (1 Dec 2026). A ring of portholes high in deck 3's wall catches the sky round the
+   envelope; shafts of light slant in across the top of the well onto a mirror ball hung from the ceiling, which throws
+   flecks of light over the walls, the balconies and both runs as it turns. A ring of mirror tiles round the skylight.
+   L cycles: off · the light shafts · shafts and the ball turning (remembered: 'moonracer.drumlights'). The shafts are
+   glow, not lights; the flecks are sprites cast from the ball onto the drum's walls and floors (cheap on the iMac). */
+const LIGHTS = { mode: 2, ball: null, beams: [], flecks: null, dirs: [], spin: 0, dust: null };
+try { const v = localStorage.getItem('moonracer.drumlights'); if (v != null) LIGHTS.mode = +v; } catch (e) {}
+{ const BY = 31, ports = [22.5, 67.5, 112.5, 157.5, 202.5, 247.5, 292.5, 337.5];
+  /* the ball, on its rod from the ceiling */
+  const g = new THREE.SphereGeometry(1.5, 28, 18).toNonIndexed(); g.computeVertexNormals();
+  const ball = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xe8eef4, metalness: 1, roughness: .08, flatShading: true, envMapIntensity: 1.6 }));
+  ball.position.set(0, BY, 0); scene.add(ball); LIGHTS.ball = ball;
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 33 - BY - 1.5, 6), M.gold); rod.position.set(0, (33 + BY + 1.5) / 2, 0); scene.add(rod);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(.18, .3, .25, 12), M.gold); cap.position.set(0, BY + 1.55, 0); scene.add(cap);
+  /* mirror tiles round the skylight */
+  { const n = 72, im = new THREE.InstancedMesh(new THREE.BoxGeometry(.8, .04, .8), new THREE.MeshStandardMaterial({ color: 0xdfe6ee, metalness: 1, roughness: .12, envMapIntensity: 1.4 }), n * 2), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(1, 1, 1);
+    for (let k = 0; k < 2; k++) for (let i = 0; i < n; i++) { const a = (i + k * .5) / n * 360, r = 9.2 + k * 1.05, p = P(r, a, 32.88); p.z *= ST; q.setFromEuler(e.set(0, -a * D2R, 0)); im.setMatrixAt(k * n + i, m4.compose(p, q, sc)); }
+    scene.add(im); }
+  /* the portholes: a brass ring and the bright sky in it */
+  const skyM = glowMat(0xeaf4ff, 1.9), brass = M.gold, pts = [];
+  for (const a of ports) { const p = P(DR.wall - .1, a, 30.8); p.z *= ST; const grp = new THREE.Group(); grp.position.copy(p); grp.lookAt(0, 30.8, 0); scene.add(grp);
+    const d = new THREE.Mesh(new THREE.CircleGeometry(.62, 24), skyM); d.position.z = .02; grp.add(d); const r = new THREE.Mesh(new THREE.TorusGeometry(.66, .09, 8, 24), brass); grp.add(r); pts.push(p); }
+  /* the shafts: open cones from each porthole to the ball, bright where you look across them, fading along their length */
+  const beamM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { k: { value: 1 } },
+    vertexShader: 'varying vec3 vN, vV; varying float vY; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); vY = uv.y; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: 'uniform float k; varying vec3 vN, vV; varying float vY; void main(){ float f = pow(abs(dot(vN, vV)), 2.2); float along = smoothstep(0., .12, vY) * (.35 + .65 * vY); gl_FragColor = vec4(vec3(1., .93, .78) * f * along * .22 * k, 1.); }' });
+  for (const p of pts) { const to = new THREE.Vector3(0, BY, 0), L = p.distanceTo(to), cg = new THREE.CylinderGeometry(1.2, .6, L, 20, 1, true); cg.translate(0, L / 2, 0);   /* uv.y: 0 at the ball, 1 at the porthole */
+    const m = new THREE.Mesh(cg, beamM); m.position.copy(to); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), p.clone().sub(to).normalize()); scene.add(m); LIGHTS.beams.push(m); }
+  LIGHTS.beamM = beamM;
+  /* dust turning in the shafts */
+  { const n = 420, pos = new Float32Array(n * 3); LIGHTS.dustBase = [];
+    for (let i = 0; i < n; i++) { const p = pts[i % pts.length], t = .08 + Math.random() * .9, c = new THREE.Vector3(0, BY, 0).lerp(p, t), j = (.35 + t * .8); c.x += (Math.random() - .5) * j; c.y += (Math.random() - .5) * j; c.z += (Math.random() - .5) * j; LIGHTS.dustBase.push(c, Math.random() * 7); pos.set([c.x, c.y, c.z], i * 3); }
+    const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    LIGHTS.dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xfff1d0, size: .07, transparent: true, opacity: .7, depthWrite: false, blending: THREE.AdditiveBlending })); scene.add(LIGHTS.dust); }
+  /* the flecks: directions off the ball, each cast onto whatever drum surface it meets */
+  { const n = 240, tex = canvasTex(32, 32, (x, w, h) => { const gr = x.createRadialGradient(16, 16, 1, 16, 16, 16); gr.addColorStop(0, 'rgba(255,250,235,1)'); gr.addColorStop(.45, 'rgba(255,240,210,.55)'); gr.addColorStop(1, 'rgba(255,230,200,0)'); x.fillStyle = gr; x.fillRect(0, 0, w, h); });
+    LIGHTS.flecks = new THREE.InstancedMesh(new THREE.PlaneGeometry(.62, .62), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }), n);
+    for (let i = 0; i < n; i++) { const u = Math.random() * 1.7 - 1, a = Math.random() * 6.283, s = Math.sqrt(1 - u * u); LIGHTS.dirs.push(new THREE.Vector3(Math.cos(a) * s, u, Math.sin(a) * s)); }
+    LIGHTS.flecks.frustumCulled = false; scene.add(LIGHTS.flecks); } }
+const _ld = new THREE.Vector3(), _lq = new THREE.Quaternion(), _lm = new THREE.Matrix4(), _lp = new THREE.Vector3(), _ls = new THREE.Vector3(1, 1, 1), _lup = new THREE.Vector3(0, 0, 1);
+function castFleck(d, out) { const BY = LIGHTS.ball.position.y;   /* where a ray off the ball meets the drum: deck 3's floor, the ring deck's, the drop deck, or the wall */
+  const tryFloor = (y, r0, r1) => { if (d.y >= -.02) return false; const t = (y + .03 - BY) / d.y, x = d.x * t, z = d.z * t, r = Math.hypot(x, z / ST); if (r >= r0 && r <= r1) { out.set(x, y + .03, z); return true; } return false; };
+  if (tryFloor(DR.d3, DR.well, DR.wall) || tryFloor(DR.d2, DR.well, DR.wall) || tryFloor(0, 0, 29)) return 1;
+  const t = (DR.wall - .15) / Math.hypot(d.x, d.z / ST); out.set(d.x * t, BY + d.y * t, d.z * t); return out.y > 0 && out.y < 33 ? 2 : 0; }
+function setLights(m) { LIGHTS.mode = m; try { localStorage.setItem('moonracer.drumlights', m); } catch (e) {} call(['LIGHTS OFF', 'DAYLIGHT · THE SHAFTS', 'THE MIRROR BALL'][m]); }
+function lightsStep(dt) { const m = LIGHTS.mode, on = m > 0;
+  for (const b of LIGHTS.beams) b.visible = on; LIGHTS.dust.visible = on; LIGHTS.flecks.visible = m === 2;
+  if (on) { LIGHTS.beamM.uniforms.k.value = .85 + .15 * Math.sin(T * .7); const a = LIGHTS.dust.geometry.attributes.position, B = LIGHTS.dustBase;
+    for (let i = 0; i < a.count; i++) { const c = B[i * 2], ph = B[i * 2 + 1]; a.setXYZ(i, c.x + Math.sin(T * .3 + ph) * .25, c.y + Math.sin(T * .21 + ph * 1.7) * .2, c.z + Math.cos(T * .26 + ph) * .25); } a.needsUpdate = true; }
+  if (m === 2) { LIGHTS.spin += dt * .35; LIGHTS.ball.rotation.y = LIGHTS.spin; _lq.setFromAxisAngle(_lp.set(0, 1, 0), LIGHTS.spin); let n = 0;
+    for (const d0 of LIGHTS.dirs) { _ld.copy(d0).applyQuaternion(_lq); const hit = castFleck(_ld, _lp); if (!hit) { _lm.makeScale(0, 0, 0); LIGHTS.flecks.setMatrixAt(n++, _lm); continue; }
+      const q = new THREE.Quaternion().setFromUnitVectors(_lup, hit === 1 ? _ls.set(0, 1, 0) : _ld.clone().negate()); _ls.set(1, 1, 1); _lm.compose(_lp, q, _ls); LIGHTS.flecks.setMatrixAt(n++, _lm); }
+    LIGHTS.flecks.instanceMatrix.needsUpdate = true; } }
+
 /* ==== THE SHIP TOUR (1 Dec 2026; plans/ship-tour, tour.js). You land in the open bay, step down onto the drop deck,
    and work up through the drum: the lift to the ring deck, deck 3 (the briefing room, the observation deck), the
    flight deck (cockpit.html, quarters.html); then ride the Spiral home. drum.html?tour=1 starts it; ?tour=8 is the
@@ -1811,7 +1866,7 @@ function tourGo(n) { TOUR.stop = n; if (MRT) MRT.go(n); const card = (k, buttons
 function toSuite() { if (MRT && TOUR.done) MRT.go(9); fadeEl.style.opacity = 1; setTimeout(() => { location.href = 'quarters.html' + (TOUR.done ? '?tour=9' : ''); }, 420); }
 function tourEnd() { TOUR.stop = 0; TOUR.done = true; beacons([BEACON.lift1]); if (MRT) { MRT.go(9); MRT.card(0, { title: 'TOUR COMPLETE', k: 'THE SHIP TOUR', noLeave: true, text: 'Bay to flight deck and home again. Captain Ingram is expecting you: his suite is on the flight deck, beside the cockpit. Take the lift up (the gold beacon), or go straight there.', buttons: [{ label: '▴ TO THE CAPTAIN’S SUITE', go: true, fn: toSuite }, { label: 'STAY ABOARD', fn: () => { MRT.set(null); MRT.hide(); TOUR.done = false; beacons([]); } }] }); } call('TOUR COMPLETE'); }
 /* each frame on the decks: what moves the tour on */
-function tourStep(dt) { stepCrew(dt); gardenPush();
+function tourStep(dt) { stepCrew(dt); gardenPush(); lightsStep(dt);
   /* things you walk round on the drop deck: the lift's glass, your craft, the crew */
   if (S.y < 2 && !S.room) { const out = (cx, cz, r) => { const dx = S.x - cx, dz = S.z - cz, d = Math.hypot(dx, dz); if (d < r && d > 1e-4) { S.x = cx + dx / d * r; S.z = cz + dz / d * r; } };
     out(LIFT.x, LIFT.z, LIFT.r + .45); if (CREW_LINE[0].F.g.visible) for (const c of CREW_LINE) out(c.F.g.position.x, c.F.g.position.z, .5);
