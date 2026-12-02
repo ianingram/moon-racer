@@ -1904,6 +1904,7 @@ function refreshBar() {
     ['copilot', 'CO-PILOT', () => goCrew('copilot')], ['engineer', 'ENGINEER', () => goCrew('engineer')]]) bar.appendChild(btn(label, fn, at === id ? 'on' : ''));
   bar.appendChild(btn('⌖ SET COURSE', panelCourse));
   bar.appendChild(btn(HELM.on ? '■ HAND BACK' : '✈ TAKE THE HELM', () => HELM.on ? handBack() : takeHelm(), HELM.on ? 'on' : 'primary'));
+  bar.appendChild(btn('⚑ CAPTAIN’S SUITE', () => { say('Aft to the captain’s suite…'); setTimeout(() => { location.href = 'quarters.html'; }, 400); }));
   bar.appendChild(btn('↓ BRIEFING ROOM', down));
   bar.appendChild(btn('⚙ ENGINEERING', () => { say('Down to the engineering bay…'); setTimeout(() => { location.href = 'engineering.html'; }, 400); }));
 }

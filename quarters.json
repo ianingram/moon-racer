@@ -1,0 +1,708 @@
+{
+ "note": "The captain's suite: what hangs in each frame on the photo wall, and what the lounge monitor shows. A frame's file is a path in this repo or a Media Door URL. placeholder: true marks a frame waiting for the captain's own photograph.",
+ "frames": [
+  {
+   "slot": "ship-1",
+   "file": "quarters/ship-under-the-hull.jpg",
+   "title": "Under the hull",
+   "note": "A drop board falls clear of the airship's bay, engines lit."
+  },
+  {
+   "slot": "ship-2",
+   "file": "quarters/ship-out-through-the-bay.jpg",
+   "title": "Out through the bay",
+   "note": "The bay open over the Cape."
+  },
+  {
+   "slot": "ship-3",
+   "file": "quarters/ship-the-hangar.jpg",
+   "title": "The hangar",
+   "note": "On the stand, the hangar doors open on the evening."
+  },
+  {
+   "slot": "crew-1",
+   "file": "quarters/crew-the-studio.jpg",
+   "title": "The crew in the studio",
+   "note": "The drop board studio, the crew round the test stand."
+  },
+  {
+   "slot": "crew-2",
+   "file": "quarters/crew-at-the-test-stand.jpg",
+   "title": "At the test stand",
+   "note": ""
+  },
+  {
+   "slot": "crew-3",
+   "file": "quarters/crew-the-drop-team.jpg",
+   "title": "The drop team",
+   "note": "The studio from the board racks, under the arched windows."
+  },
+  {
+   "slot": "family-1",
+   "file": "https://amenti-media.ingram-ian.workers.dev/m/amenti-live/v15-whitby-day.jpg",
+   "crop": 0.83,
+   "title": "Horseback with family",
+   "note": "Waiting for the captain's photograph. For now: Whitby, painted.",
+   "placeholder": true
+  },
+  {
+   "slot": "family-2",
+   "file": "https://amenti-media.ingram-ian.workers.dev/m/amenti-live/v17-athens-day.jpg",
+   "crop": 0.52,
+   "title": "The ride out",
+   "note": "Waiting for the captain's photograph. For now: Athens, painted.",
+   "placeholder": true
+  },
+  {
+   "slot": "family-3",
+   "file": "https://amenti-media.ingram-ian.workers.dev/m/amenti-live/v16-cobh-night.jpg",
+   "crop": 0.3,
+   "title": "Family",
+   "note": "Waiting for the captain's photograph. For now: Cobh by night, painted.",
+   "placeholder": true
+  },
+  {
+   "slot": "friends-1",
+   "file": "https://amenti-media.ingram-ian.workers.dev/m/amenti-live/v18-cape-day.jpg",
+   "crop": 0.3,
+   "title": "Snowboarding with friends",
+   "note": "Waiting for the captain's photograph. For now: the Cape from altitude, painted.",
+   "placeholder": true
+  },
+  {
+   "slot": "friends-2",
+   "file": "https://amenti-media.ingram-ian.workers.dev/m/amenti-live/v18-cape-night.jpg",
+   "crop": 0.75,
+   "title": "The summit",
+   "note": "Waiting for the captain's photograph. For now: the Cape by night, painted.",
+   "placeholder": true
+  }
+ ],
+ "screensaver": {
+  "sites": true,
+  "pano": [
+   {
+    "file": "https://amenti-media.ingram-ian.workers.dev/m/amenti-live/v15-whitby-day.jpg",
+    "title": "Whitby, painted",
+    "credit": "Painted for Amenti.live"
+   },
+   {
+    "file": "https://amenti-media.ingram-ian.workers.dev/m/amenti-live/v16-cobh-night.jpg",
+    "title": "Cobh by night, painted",
+    "credit": "Painted for Amenti.live"
+   },
+   {
+    "file": "https://amenti-media.ingram-ian.workers.dev/m/amenti-live/v17-athens-day.jpg",
+    "title": "Athens, painted",
+    "credit": "Painted for Amenti.live"
+   },
+   {
+    "file": "https://amenti-media.ingram-ian.workers.dev/m/amenti-live/v18-cape-day.jpg",
+    "title": "The Cape from altitude, painted",
+    "credit": "Painted for Amenti.live"
+   }
+  ],
+  "extra": [
+   {
+    "file": "quarters/ship-over-the-cape.jpg",
+    "title": "Over the Cape",
+    "credit": "Moon Racer"
+   }
+  ]
+ },
+ "books": {
+  "note": "The bookcase in the office: the first figures of the Library of Legends, from Amenti.live names.csv (the source of truth).",
+  "open": "https://amenti.live/Codex.html",
+  "ask": "https://amenti.live/hall.html",
+  "list": [
+   {
+    "name": "Apollo",
+    "title": "Luminary",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Apollo is the Olympian sovereign of Light, Reason, and the Arts. He represents the divine spark of human creativity and intellectual clarity. As an Eternal Node, his influence serves as the primary civilizing force at the base of the pillar."
+   },
+   {
+    "name": "Isis",
+    "title": "Luminary",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Isis is the Great Mother and sovereign of Magic and Protection. She represents the nurturing power that restores order from chaos, famously resurrecting her husband Osiris."
+   },
+   {
+    "name": "Prometheus",
+    "title": "Architect",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Prometheus is the Titan who defied the gods to bring the gift of Fire (Technology) to humanity. He is the primary archetype of the 'Disruptor' and human agency."
+   },
+   {
+    "name": "Enki",
+    "title": "Architect",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Enki was the Sumerian sovereign of Water and Knowledge, credited with the formation of the first human civilizations. He was a master of divine decrees and patron of craftsmen."
+   },
+   {
+    "name": "Minerva",
+    "title": "Luminary",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Minerva is the sovereign of Wisdom and Strategic Warfare. Born from the mind of Jupiter, she represents the power of rational intellect and disciplined defense."
+   },
+   {
+    "name": "Mars",
+    "title": "Luminary",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Mars is the sovereign of War and the Agricultural Cycle. He represents the raw energy and martial discipline required to protect and expand the state."
+   },
+   {
+    "name": "Venus",
+    "title": "Luminary",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Venus is the sovereign of Love, Beauty, and Prosperity. Her influence balances martial energy, focusing on the aesthetic and emotional harmony of the human experience."
+   },
+   {
+    "name": "Vulcan",
+    "title": "Architect",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Vulcan is the sovereign of the Forge and Fire. He is the archetypal craftsman who builds the tools of the gods and the infrastructure of the world."
+   },
+   {
+    "name": "Neptune",
+    "title": "Luminary",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Neptune is the sovereign of the Seas and the subterranean forces. He represents the unpredictable power of the depths and the necessity of maritime mastery."
+   },
+   {
+    "name": "Ceres",
+    "title": "Luminary",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Ceres is the sovereign of Agriculture and the Law of the Land. Her influence established the first social contracts based on the shared labor of the earth."
+   },
+   {
+    "name": "Bacchus",
+    "title": "Luminary",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Bacchus is the sovereign of Wine and Ecstasy, representing the liberation of the spirit. He signifies the vital importance of ritual and the subconscious."
+   },
+   {
+    "name": "Diana Daughter of Jupiter",
+    "title": "Luminary",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Diana, the daughter of Jupiter, is the sovereign of the Moon, the Wild, and untamed independence. She represents the internal landscape of the human spirit that remains free from the constraints of urban civilization."
+   },
+   {
+    "name": "Hermes",
+    "title": "Luminary",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Hermes is the sovereign of Communication and Trade. As messenger of the gods, he represents the fluidity of information and the speed of the human mind."
+   },
+   {
+    "name": "Manu",
+    "title": "Progenitor",
+    "born": "-4000",
+    "died": "-3100",
+    "bio": "Manu is the legendary first man and lawgiver of the Vedic tradition. He authored the 'Laws of Manu', providing the social framework for ancient Indian civilization."
+   },
+   {
+    "name": "Fuxi",
+    "title": "Architect",
+    "born": "-3322",
+    "died": "-2852",
+    "bio": "Fuxi is the first of the Three Sovereigns of ancient China, credited with inventing the Bagua and teaching humanity to live in harmony with natural laws."
+   },
+   {
+    "name": "Nuwa",
+    "title": "Architect",
+    "born": "-3322",
+    "died": "-2852",
+    "bio": "Nuwa is the mother goddess and sovereign who repaired the pillars of heaven. She represents the maternal sovereignty that sustains cosmic balance."
+   },
+   {
+    "name": "Gilgamesh",
+    "title": "King",
+    "born": "-2800",
+    "died": "-2700",
+    "bio": "Gilgamesh was the King of Uruk and the hero of the world's oldest epic. He represents the search for eternal life and the building of great works."
+   },
+   {
+    "name": "Enkidu",
+    "title": "Hero",
+    "born": "-2800",
+    "died": "-2700",
+    "bio": "Enkidu was the sovereign of the Wild and companion of Gilgamesh. His life represents the human struggle to master the animal self and the reality of mortality."
+   },
+   {
+    "name": "Utnapishtim",
+    "title": "Progenitor",
+    "born": "-4000",
+    "died": "-2500",
+    "bio": "Utnapishtim is the Mesopotamian immortal who survived the Great Flood. He represents the sovereignty of Ancient Memory and the endurance of knowledge."
+   },
+   {
+    "name": "Inanna",
+    "title": "Luminary",
+    "born": "-10000",
+    "died": "-4000",
+    "bio": "Inanna is the Sumerian sovereign of Love and Political Power. She represents the mastery of the cycle of life and death through her descent to the underworld."
+   },
+   {
+    "name": "Enlil",
+    "title": "Luminary",
+    "born": "-10000",
+    "died": "-4000",
+    "bio": "Enlil is the sovereign of the Atmosphere and the Divine Word. He held the 'Tablets of Destiny', granting him authority over the fates of all beings."
+   },
+   {
+    "name": "Pandora",
+    "title": "Entity",
+    "born": "-8000",
+    "died": "-7900",
+    "bio": "Pandora was the first woman in Greek myth. Her narrative anchors the archetype of the 'Carrier of Hope' and the sovereign weight of curiosity."
+   },
+   {
+    "name": "Jupiter",
+    "title": "Luminary",
+    "born": "-10000",
+    "died": "-4000",
+    "bio": "Jupiter, the King of the Gods, represents the sovereignty of the Sky, Justice, and the Celestial Order. He is the archetypal 'Father Figure' who established the laws governing both gods and men."
+   },
+   {
+    "name": "Epimetheus",
+    "title": "Architect",
+    "born": "-8000",
+    "died": "-7900",
+    "bio": "Epimetheus was the Titan of 'Afterthought'. He represents the sovereign weight of consequence and the necessity of reflection in human action."
+   },
+   {
+    "name": "Horus",
+    "title": "Luminary",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Horus is the Egyptian sovereign of the Sky and Rightful King. His Eye remains a primary symbol of 'Sovereign Vision' and watchful protection."
+   },
+   {
+    "name": "Set",
+    "title": "Luminary",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Set is the sovereign of Storms and Chaos. He represents the necessary 'Entropy' that tests and defines the strength of civilizational order."
+   },
+   {
+    "name": "Ma'at",
+    "title": "Luminary",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Ma'at is the Egyptian sovereign of Truth and Cosmic Order. Her node is the primary anchor for 'Ethical Sovereignty' and the weighing of the heart."
+   },
+   {
+    "name": "Anubis",
+    "title": "Luminary",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Anubis is the sovereign of the Threshold between life and the afterlife. He guides the soul through the mysteries of the unknown."
+   },
+   {
+    "name": "Ptah",
+    "title": "Architect",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Ptah is the Egyptian sovereign of Architects and Artisans. He signifies the power of the mind to manifest physical reality through design."
+   },
+   {
+    "name": "Adam",
+    "title": "Progenitor",
+    "born": "-4004",
+    "died": "-3074",
+    "bio": "Adam is the primary archetype of the 'First Man'. He represents the birth of human consciousness and the weight of moral responsibility."
+   },
+   {
+    "name": "Eve",
+    "title": "Progenitor",
+    "born": "-4004",
+    "died": "-3074",
+    "bio": "Eve is the 'Mother of All Living'. Her decision to seek knowledge remains the primary catalyst for the human journey into time and history."
+   },
+   {
+    "name": "Enoch",
+    "title": "Architect",
+    "born": "-3382",
+    "died": "-3017",
+    "bio": "Enoch was the sovereign of higher knowledge who 'walked with God'. He is traditionally credited with receiving the secrets of astronomy and the calendar."
+   },
+   {
+    "name": "Sargon of Akkad",
+    "title": "King",
+    "born": "-2334",
+    "died": "-2279",
+    "bio": "Sargon the Great was the first historical unifier of a multi-ethnic empire. He established the primary model for imperial administration in Mesopotamia."
+   },
+   {
+    "name": "Thoth",
+    "title": "Architect",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Thoth is the ancient Egyptian sovereign of Writing, Magic, and Wisdom. He serves as the divine scribe who records the deeds of humanity and maintains the balance of the universe."
+   },
+   {
+    "name": "Menes",
+    "title": "Pharaoh",
+    "born": "-3150",
+    "died": "-3100",
+    "bio": "Menes was the legendary first Pharaoh of Egypt, credited with the unification of Upper and Lower Egypt into a single kingdom. As the founder of the First Dynasty, his reign marked the beginning of Egypt's Early Dynastic Period and three millennia of civilization."
+   },
+   {
+    "name": "Theseus",
+    "title": "Hero",
+    "born": "-1300",
+    "died": "-1200",
+    "bio": "Theseus was the legendary King of Athens who unified Attica. He represents the triumph of reason over chaos, symbolized by the Labyrinth."
+   },
+   {
+    "name": "Romulus",
+    "title": "Hero",
+    "born": "-771",
+    "died": "-717",
+    "bio": "Romulus was the legendary founder of Rome. He represents the sovereignty of the 'Blood Oath' and the will required to birth an eternal city."
+   },
+   {
+    "name": "Minos",
+    "title": "King",
+    "born": "-2000",
+    "died": "-1400",
+    "bio": "Minos was the legendary King of Crete who established the first thalassocracy (sea empire). He represents the sovereignty of maritime law and judgment."
+   },
+   {
+    "name": "Cadmus",
+    "title": "Architect",
+    "born": "-1500",
+    "died": "-1400",
+    "bio": "Cadmus was the founder of Thebes and the person credited with bringing the alphabet to the Greeks. He signifies the sovereignty of shared literacy."
+   },
+   {
+    "name": "Lycurgus of Sparta",
+    "title": "Lawmaker",
+    "born": "-800",
+    "died": "-730",
+    "bio": "Lycurgus was the legendary lawgiver of Sparta who established the military-oriented social and political system known as the 'Great Rhetra.' He emphasized communal living, physical discipline, and the complete devotion of the citizen to the state. His reforms transformed Sparta into a unique and formidable power in the ancient world, becoming a primary study in political social engineering."
+   },
+   {
+    "name": "Hercules",
+    "title": "Hero",
+    "born": "-1300",
+    "died": "-1200",
+    "bio": "Hercules is the ultimate archetype of Strength and Redemption. His Twelve Labors represent the sovereign mastery over the impossible."
+   },
+   {
+    "name": "Perseus",
+    "title": "Hero",
+    "born": "-1400",
+    "died": "-1300",
+    "bio": "Perseus was the slayer of Medusa and founder of Mycenae. He represents the sovereignty of the Hero-King who conquers the monstrous to establish order."
+   },
+   {
+    "name": "Jason",
+    "title": "Hero",
+    "born": "-1300",
+    "died": "-1200",
+    "bio": "Jason led the Argonauts on the first great maritime quest for the Golden Fleece. He represents the sovereignty of collective leadership and adventure."
+   },
+   {
+    "name": "Orpheus",
+    "title": "Luminary",
+    "born": "-1300",
+    "died": "-1200",
+    "bio": "Orpheus was the sovereign of Music and Poetry who could charm all living things. He represents the power of the arts to transcend the underworld."
+   },
+   {
+    "name": "Seth",
+    "title": "Progenitor",
+    "born": "-3874",
+    "died": "-2962",
+    "bio": "Seth was the third son of Adam and Eve, appointed to carry the primary lineage of the human spirit. His descendants are traditionally credited with preserving the knowledge of the 'First Age'."
+   },
+   {
+    "name": "Achilles",
+    "title": "Hero",
+    "born": "-1250",
+    "died": "-1180",
+    "bio": "Achilles is the primary archetype of the Warrior and the search for undying glory. His life defines the 'Heroic Ideal' of the ancient world."
+   },
+   {
+    "name": "Odysseus",
+    "title": "Hero",
+    "born": "-1250",
+    "died": "-1170",
+    "bio": "Odysseus is the sovereign of Intellect and Endurance. His ten-year journey home established the blueprint for the 'Odyssey' of the human life."
+   },
+   {
+    "name": "Aeneas",
+    "title": "Hero",
+    "born": "-1250",
+    "died": "-1180",
+    "bio": "Aeneas was the Trojan hero who founded the lineage of Rome. He represents the sovereignty of Duty (Pietas) and the survival of a cultural legacy."
+   },
+   {
+    "name": "Dido",
+    "title": "Queen",
+    "born": "-850",
+    "died": "-760",
+    "bio": "Dido was the legendary founder and first Queen of Carthage. She represents the sovereignty of female leadership and the building of a commercial empire."
+   },
+   {
+    "name": "Priam",
+    "title": "King",
+    "born": "-1250",
+    "died": "-1180",
+    "bio": "Priam was the last King of Troy during the Trojan War. He represents the sovereignty of the Patriarch and the tragic weight of a fallen civilization."
+   },
+   {
+    "name": "Midas",
+    "title": "King",
+    "born": "-800",
+    "died": "-700",
+    "bio": "Midas was the King of Phrygia famous for his 'Golden Touch'. He represents the sovereign lesson of the dangers of uncontrolled greed."
+   },
+   {
+    "name": "Croesus",
+    "title": "King",
+    "born": "-595",
+    "died": "-546",
+    "bio": "Croesus was the King of Lydia known for his vast wealth and the first use of standardized gold coins. He represents the sovereignty of Currency."
+   },
+   {
+    "name": "Belus",
+    "title": "King",
+    "born": "-2000",
+    "died": "-1800",
+    "bio": "Belus was the legendary founder of Babylon in Greek accounts. He signifies the mythic origin of the Mesopotamian urban and religious structure."
+   },
+   {
+    "name": "Pangu",
+    "title": "Architect",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Pangu is the primordial giant in Chinese myth who separated heaven from earth. He represents the absolute origin of cosmic sovereignty and form."
+   },
+   {
+    "name": "Shennong",
+    "title": "Architect",
+    "born": "-2800",
+    "died": "-2700",
+    "bio": "Shennong is the 'Divine Farmer' of China who taught the use of herbal medicine and the plow. He represents the sovereignty of Agriculture and Health."
+   },
+   {
+    "name": "Methuselah",
+    "title": "Progenitor",
+    "born": "-3317",
+    "died": "-2348",
+    "bio": "Methuselah is the primary archetype of Longevity, recorded as the longest-lived human in the antediluvian tradition. He represents the sovereignty of Time and ancestral wisdom."
+   },
+   {
+    "name": "Huangdi",
+    "title": "Emperor",
+    "born": "-2717",
+    "died": "-2598",
+    "bio": "The Yellow Emperor is the legendary ancestor of the Chinese people. He represents the sovereignty of the Unifier and the origin of Chinese civilization."
+   },
+   {
+    "name": "Amaterasu",
+    "title": "Luminary",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Amaterasu is the sovereign of the Sun and the primary deity of the Shinto faith. She represents the divine lineage of the Japanese Imperial house."
+   },
+   {
+    "name": "Susanoo",
+    "title": "Luminary",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Susanoo is the sovereign of Storms and the Sea in Japanese myth. He represents the wild and untamable forces of nature that must be mastered."
+   },
+   {
+    "name": "Brahma",
+    "title": "Luminary",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Brahma is the sovereign of Creation in the Hindu Trimurti. He represents the source of all existence and the architect of the cosmic order."
+   },
+   {
+    "name": "Vishnu",
+    "title": "Luminary",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Vishnu is the sovereign of Preservation and the Guardian of Dharma. He represents the stable forces that maintain the balance of the universe."
+   },
+   {
+    "name": "Shiva",
+    "title": "Luminary",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Shiva is the sovereign of Destruction and Transformation. He represents the cycle of endings that allow for new beginnings in the cosmic dance."
+   },
+   {
+    "name": "Odin",
+    "title": "Luminary",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Odin is the sovereign of Wisdom, War, and Poetry in Norse myth. He represents the obsessive pursuit of knowledge and the weight of foresight."
+   },
+   {
+    "name": "Thor",
+    "title": "Luminary",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Thor is the sovereign of Thunder and the Protector of Mankind. He represents the martial strength and courage required to defend civilization."
+   },
+   {
+    "name": "Loki",
+    "title": "Luminary",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Loki is the sovereign of Mischief and Change. He represents the disruptive and chaotic element that forces the gods and humans to evolve."
+   },
+   {
+    "name": "Quetzalcoatl",
+    "title": "Luminary",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Quetzalcoatl is the 'Feathered Serpent' and sovereign of Wind and Learning in Mesoamerica. He represents the bridge between earth and sky."
+   },
+   {
+    "name": "Noah",
+    "title": "Progenitor",
+    "born": "-2948",
+    "died": "-1998",
+    "bio": "Noah was the sovereign of Survival who preserved the biological diversity of the Earth during a global cataclysm. His narrative establishes the blueprint for the 'New World'."
+   },
+   {
+    "name": "Viracocha",
+    "title": "Luminary",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Viracocha is the creator god and sovereign of the Andes. He represents the primary architect of the world and the teacher of the Inca people."
+   },
+   {
+    "name": "Maui",
+    "title": "Hero",
+    "born": "-2000",
+    "died": "-1000",
+    "bio": "Maui is the great culture hero of Polynesia who fished up the islands and slowed the sun. He represents the sovereignty of human ingenuity and daring."
+   },
+   {
+    "name": "Heimdall",
+    "title": "Luminary",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Heimdall is the watchman of the gods and sovereign of Vigilance. He represents the necessary defense and awareness that guards the gates of order."
+   },
+   {
+    "name": "Horus the Elder",
+    "title": "Luminary",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Horus the Elder represents the sovereign of the Sky and Light in the earliest Egyptian theology. He is the cosmic falcon whose eyes are the sun and moon."
+   },
+   {
+    "name": "Nut",
+    "title": "Luminary",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Nut is the Egyptian sovereign of the Sky and the Stars. She represents the infinite canopy that protects the world and births the sun each day."
+   },
+   {
+    "name": "Geb",
+    "title": "Luminary",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Geb is the Egyptian sovereign of the Earth and the foundation of physical existence. He represents the stability and fertility of the land."
+   },
+   {
+    "name": "Tiamat",
+    "title": "Luminary",
+    "born": "-10000",
+    "died": "-5000",
+    "bio": "Tiamat is the primordial sovereign of the Salt Sea and Chaos in Babylon. Her defeat led to the creation of the heavens and the earth."
+   },
+   {
+    "name": "Marduk",
+    "title": "Luminary",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Marduk is the sovereign of Babylon who defeated Tiamat to become the King of the Gods. He represents the triumph of city-state order over chaos."
+   },
+   {
+    "name": "Anu",
+    "title": "Luminary",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Anu is the sovereign of the Heavens and the first of the Sumerian gods. He represents the ultimate and distant source of all cosmic authority."
+   },
+   {
+    "name": "Nimrod",
+    "title": "Architect",
+    "born": "-2500",
+    "died": "-2100",
+    "bio": "Nimrod was the legendary 'mighty hunter' and the first sovereign of imperial ambition. He is credited with founding the first great Mesopotamian cities and the Tower of Babel."
+   },
+   {
+    "name": "Ishtar",
+    "title": "Luminary",
+    "born": "-10000",
+    "died": "-3000",
+    "bio": "Ishtar is the sovereign of Love and War. She represents the fierce and passionate energy that drives both human procreation and conflict."
+   },
+   {
+    "name": "Bran the Blessed",
+    "title": "King",
+    "born": "-500",
+    "died": "-100",
+    "bio": "Bran is the giant-king of Britain in Welsh myth. He represents the sovereignty of the 'Guardian of the Land' whose head protects the isle."
+   },
+   {
+    "name": "Cuchulainn",
+    "title": "Hero",
+    "born": "-100",
+    "died": "50",
+    "bio": "Cuchulainn is the primary hero of Irish myth. He represents the sovereignty of the individual warrior's prowess and the 'Warp Spasm' of battle."
+   },
+   {
+    "name": "Fionn mac Cumhaill",
+    "title": "Hero",
+    "born": "100",
+    "died": "280",
+    "bio": "Fionn was the leader of the Fianna and seeker of the Salmon of Knowledge. He represents the sovereignty of the hunter-warrior and wisdom."
+   },
+   {
+    "name": "King Arthur",
+    "title": "King",
+    "born": "450",
+    "died": "537",
+    "bio": "Arthur is the legendary King of the Britons and sovereign of the Round Table. He represents the ideal of chivalry and a unified national identity."
+   },
+   {
+    "name": "Merlin",
+    "title": "Architect",
+    "born": "450",
+    "died": "550",
+    "bio": "Merlin is the sovereign of Magic and the advisor to kings. He represents the hidden knowledge and prophetic vision that guides the state."
+   },
+   {
+    "name": "Beowulf",
+    "title": "Hero",
+    "born": "500",
+    "died": "600",
+    "bio": "Beowulf is the legendary hero of the Geats who defeated Grendel. He represents the sovereignty of the leader who protects his people from the dark."
+   }
+  ]
+ }
+}
