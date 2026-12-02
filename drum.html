@@ -1231,11 +1231,11 @@ const STU = { g: new THREE.Group(), y: 300, hx: 8, hz: 7.5, h: 9, door: 15, spin
     const l = label('THE RING · E', 2.4, .3, '#7fe6ff'); l.position.set(0, 3.75, 7.46); l.rotation.y = Math.PI; g.add(l); }
   /* the boards on the port wall: four marks */
   const marks = [['MK I · FAN BOARD · 1.5 M', .85, 1, 0x4a5462, 0x7fe6ff], ['MK II · LONG · 2.1 M', 1.18, .92, 0x6b3b2a, 0x7fe6ff], ['MK III · WIDE', .95, 1.3, 0x1f4a44, 0xffb84a], ['MK IV · VORTEX · IN SERVICE', 1, 1, null, 0x7fe6ff]];
-  marks.forEach(([name, kl, kw, col, glow], i) => { const z = -5 + i * 3.1, b = new THREE.Group(); b.position.set(-7.75, 2.5, z); b.rotation.y = Math.PI / 2; g.add(b);
+  marks.forEach(([name, kl, kw, col, glow], i) => { const z = [-6, -1.7, 2.6, 6.9][i], b = new THREE.Group(); b.position.set(-7.75 - STU.DX, 6.35, z); b.rotation.set(0, Math.PI / 2, Math.PI / 2, 'YXZ'); b.userData.out = true; g.add(b);   /* (2 Dec) laid along the port wall over the pictures: the board's line, MK I to MK IV */
     const deck = new THREE.Mesh(vortexDeckGeo(), col == null ? [new THREE.MeshStandardMaterial({ map: VB_TOP, metalness: .35, roughness: .35 }), M.steel] : new THREE.MeshStandardMaterial({ color: col, metalness: .4, roughness: .4 })); deck.scale.set(kw, 1, kl); deck.rotation.x = Math.PI / 2; b.add(deck);
     for (const sz of [-1, 1]) { const r = new THREE.Mesh(new THREE.TorusGeometry(VB.CORE_R * kw, .012, 6, 28), M.gold); r.position.set(0, sz * VB.CORE_Z * kl, .012); b.add(r); const dsc = new THREE.Mesh(new THREE.CircleGeometry(VB.CORE_R * kw * .82, 24), glowMat(glow, i === 3 ? 1.2 : .5)); dsc.position.copy(r.position); b.add(dsc); }
     for (const sz of [-1, 1]) { const peg = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .2, 8), M.gold); peg.rotation.x = Math.PI / 2; peg.position.set(0, sz * .3, -.08); b.add(peg); }
-    const l = label(name, 2.3, .24, i === 3 ? '#7fe6ff' : '#e8dcc0'); l.position.set(-7.94, 1.2, z); l.rotation.y = Math.PI / 2; g.add(l);
+    const l = label(name, 2.3, .24, i === 3 ? '#7fe6ff' : '#e8dcc0'); l.position.set(-7.94 - STU.DX, 5.72, z); l.rotation.y = Math.PI / 2; l.userData.out = true; g.add(l);
   });
 
   /* the test stand: a core in its gimbal, running */
@@ -1305,8 +1305,8 @@ const STU = { g: new THREE.Group(), y: 300, hx: 8, hz: 7.5, h: 9, door: 15, spin
         c.save(); c.translate(92, 112); c.strokeStyle = '#b3261e'; c.lineWidth = 12; c.beginPath(); c.arc(0, 0, 56, 0, 7); c.stroke(); c.fillStyle = '#1d2733'; c.beginPath(); c.ellipse(0, 6, 44, 9, -.25, 0, 7); c.fill(); c.beginPath(); c.arc(-4, -22, 9, 0, 7); c.fill(); c.fillRect(-8, -14, 9, 20); c.beginPath(); c.moveTo(-40, 40); c.lineTo(40, -40); c.stroke(); c.restore();
         c.fillStyle = '#b3261e'; c.font = 'bold 54px Menlo, monospace'; c.textAlign = 'left'; c.fillText('NO SURFING', 170, 104); c.fillStyle = '#1d2733'; c.font = 'bold 22px Menlo, monospace'; c.fillText('IN THE SHOP', 172, 140); c.font = '19px Menlo, monospace'; c.fillText('BOARDS FOLLOW THEIR RIDERS', 172, 182); c.fillText('12 IN. OFF THE DECK', 172, 208); }) })); m.position.set(x, y, z); m.rotation.y = ry; m.userData.out = true; g.add(m); return m; };
     const off = (x, y, z, ry, k = 1) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6 * k, .8 * k), new THREE.MeshBasicMaterial({ toneMapped: false, side: THREE.DoubleSide, map: canvasTex(512, 158, (c, w, h) => { c.fillStyle = '#1d2733'; c.fillRect(0, 0, w, h); c.strokeStyle = '#ffb84a'; c.lineWidth = 10; c.strokeRect(8, 8, w - 16, h - 16); c.fillStyle = '#ffb84a'; c.font = 'bold 52px Menlo, monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('ALL ENGINES OFF', w / 2, h / 2 + 3); }) })); m.position.set(x, y, z); m.rotation.y = ry; m.userData.out = true; g.add(m); };
-    off(-6.4, 3.4, Z - .05, Math.PI); off(6.4, 3.4, Z - .05, Math.PI); off(-X + .05, 4.0, 4.6, Math.PI / 2); off(X - .05, 4.0, 4.6, -Math.PI / 2); off(-X + .05, 4.0, -8.2, Math.PI / 2); off(X - .05, 4.0, -11.5, -Math.PI / 2); off(2.6, 1.22, Z - 3.2, 0, .55);
-    sign(-6.4, 4.6, Z - .05, Math.PI); sign(6.4, 4.6, Z - .05, Math.PI); sign(-X + .05, 5.2, 4.6, Math.PI / 2); sign(X - .05, 5.2, 4.6, -Math.PI / 2); sign(-X + .05, 5.2, -8.2, Math.PI / 2); sign(X - .05, 5.2, -11.5, -Math.PI / 2);
+    off(-6.4, 3.4, Z - .05, Math.PI); off(6.4, 3.4, Z - .05, Math.PI); off(2.6, 1.22, Z - 3.2, 0, .55);
+    sign(-6.4, 4.6, Z - .05, Math.PI); sign(6.4, 4.6, Z - .05, Math.PI); 
     const post = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 1.5, 8), M.gold); post.position.set(2.6, .75, Z - 3.2); post.userData.out = true; g.add(post); const ft = new THREE.Mesh(new THREE.CylinderGeometry(.3, .34, .06, 20), M.dark); ft.position.set(2.6, .03, Z - 3.2); ft.userData.out = true; g.add(ft); const fs = sign(2.6, 1.75, Z - 3.2, 0); fs.scale.setScalar(.55); fs.material.side = THREE.DoubleSide; }
   /* THE BOARD SHOWROOM (2 Dec; plans/boards): the five boards, one for each piece of the fleet, each floating over its
      own plinth in a pool of light, turning slowly, by the door: a row along the floor left of the entrance. Walk up to
@@ -1314,11 +1314,7 @@ const STU = { g: new THREE.Group(), y: 300, hx: 8, hz: 7.5, h: 9, door: 15, spin
      plinth of the one you have stands empty, its plaque reading WITH YOU. Each board is merged into a dozen meshes and
      its deck art lit from within, so it reads without a lamp of its own (the iMac). */
   { const Z = 7.5 + STU.DZ; STU.wall = [];
-    const mergeBoard = root => { root.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), buckets = new Map(), kill = [];
-      root.traverse(o => { if (!o.isMesh || Array.isArray(o.material)) return; const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
-        for (const k of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(k)) geo.deleteAttribute(k); if (!geo.attributes.uv || !geo.attributes.normal) return;
-        geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)); if (!buckets.has(o.material)) buckets.set(o.material, []); buckets.get(o.material).push(geo); kill.push(o); });
-      for (const o of kill) o.parent.remove(o); for (const [m, gs] of buckets) root.add(new THREE.Mesh(mergeGeometries(gs), m)); };
+    const mergeBoard = mergeBoardMeshes;
     const plinthM = new THREE.MeshStandardMaterial({ color: 0x1a2029, metalness: .75, roughness: .28 }), capM = new THREE.MeshStandardMaterial({ color: 0x0c1015, metalness: .9, roughness: .15 }),
       goldM = new THREE.MeshStandardMaterial({ color: 0xd4af50, metalness: .95, roughness: .25 }), ringM = glowMat(0x7fe6ff, 1.4);
     const BEAM = canvasTex(64, 256, (c, w, h) => { const g_ = c.createLinearGradient(0, 0, 0, h); g_.addColorStop(0, 'rgba(255,240,215,0)'); g_.addColorStop(.25, 'rgba(255,240,215,.16)'); g_.addColorStop(1, 'rgba(255,240,215,.5)'); c.fillStyle = g_; c.fillRect(0, 0, w, h);
@@ -1358,13 +1354,44 @@ const STU = { g: new THREE.Group(), y: 300, hx: 8, hz: 7.5, h: 9, door: 15, spin
      technician at most of them. And on the walls between, yellow CO2 canisters. */
   { const X = 8 + STU.DX, Z = 7.5 + STU.DZ, tints = ['#8fa3b8', '#c9b08a', '#9fb89a', '#b8a0a8', '#a8b0c8', '#c8c0a0'], frame = new THREE.MeshStandardMaterial({ color: 0x59636f, metalness: .85, roughness: .4 }), topM = new THREE.MeshStandardMaterial({ color: 0x2a2f36, metalness: .5, roughness: .5 }), yel = new THREE.MeshStandardMaterial({ color: 0xf2c200, metalness: .3, roughness: .45 });
     const peg = canvasTex(256, 128, (c, w, h) => { c.fillStyle = '#3a4048'; c.fillRect(0, 0, w, h); c.fillStyle = '#22262b'; for (let y = 8; y < h; y += 12) for (let x = 8; x < w; x += 12) c.fillRect(x, y, 2, 2); c.strokeStyle = '#c9cdd2'; c.lineWidth = 4; for (const [x, l] of [[30, 50], [52, 70], [74, 40], [150, 60], [176, 46]]) { c.beginPath(); c.moveTo(x, 24); c.lineTo(x, 24 + l); c.stroke(); } c.strokeStyle = '#d4af50'; c.beginPath(); c.arc(112, 56, 18, 0, 7); c.stroke(); c.fillStyle = '#b3261e'; c.fillRect(208, 26, 26, 40); });
+    /* THE PICTURES (2 Dec): over every bench along the side walls, a framed picture with its own light and plaque —
+       the crew riding (photographs taken aboard and on the test range) and the works' engine drawings, turn about.
+       Each a 3:2 jpg in studio/, loaded when you first come into the shop. */
+    STU.PICS = [
+      { f: 'ride-spiral-drop', t: 'DROPPING IN', s: 'THE SPIRAL · DECK 3', photo: true }, { f: 'eng-dwg01', t: 'DWG 01 · THE VORTEX CORE', s: 'GENERAL ARRANGEMENT' },
+      { f: 'ride-queen-brake', t: 'BRAKE TEST', s: 'THE QUEEN THROWS HER RINGS · THE RANGE', photo: true }, { f: 'eng-dwg02', t: 'DWG 02 · THRUST VECTORING', s: 'HOVER · DRIVE · BRAKE · TURN' },
+      { f: 'ride-the-race', t: 'THE RACE ROUND THE SHIP', s: 'DOWN THE SLOW LANE', photo: true }, { f: 'eng-dwg03', t: 'DWG 03 · READING THE VORTEX', s: 'FOUR STATES OF THE PLUME' },
+      { f: 'ride-the-start', t: 'THE START', s: 'THE CREW AWAY FROM THE GATE', photo: true },
+      { f: 'eng-dwg04', t: 'DWG 04 · THE FIVE BOARDS', s: 'PLANFORMS' }, { f: 'ride-bishop-freefall', t: 'FREEFALL', s: 'THE BISHOP BRAKES ON HER RINGS', photo: true },
+      { f: 'eng-dwg05', t: 'DWG 05 · THE COLD CORE', s: 'A HELD BRAKE, IN SECTION' }, { f: 'ride-king-drive', t: 'FULL DRIVE', s: 'THE KING ON THE TEST RANGE', photo: true }];
+    const picFrame = new THREE.MeshStandardMaterial({ color: 0x0d0f13, metalness: .6, roughness: .35 }), picSteel = new THREE.MeshStandardMaterial({ color: 0x6f7a86, metalness: .9, roughness: .3 }),
+      picMat = new THREE.MeshStandardMaterial({ color: 0xe9e3d3, roughness: .9 }), picBrass = new THREE.MeshStandardMaterial({ color: 0xc9a44a, metalness: .9, roughness: .3 });
+    const WASH = canvasTex(64, 256, (c, w, h) => { const g_ = c.createLinearGradient(0, 0, 0, h); g_.addColorStop(0, 'rgba(255,236,205,.75)'); g_.addColorStop(.35, 'rgba(255,232,200,.22)'); g_.addColorStop(1, 'rgba(255,230,200,0)'); c.fillStyle = g_; c.fillRect(0, 0, w, h); });
+    STU.picMats = [];
+    function hangPicture(add, P) { const Y = 3.85, Zw = 1.99, photo = !!P.photo, fw = photo ? 3.3 : 3.18, fh = photo ? 2.26 : 2.18, py0 = Y + (photo ? .03 : 0);
+      add(new THREE.Mesh(new THREE.BoxGeometry(fw, fh, .07), photo ? picFrame : picSteel), 0, Y, Zw);
+      if (photo) add(new THREE.Mesh(new THREE.PlaneGeometry(fw - .14, fh - .14), picMat), 0, Y, Zw - .037).rotation.y = Math.PI;
+      const pw = photo ? 2.7 : 3.06, ph = pw / 1.5, mat = new THREE.MeshStandardMaterial({ color: 0x1b2430, roughness: .55, metalness: 0, emissive: 0xffffff, emissiveIntensity: 0 }); mat.userData.pic = P.f; STU.picMats.push(mat);
+      add(new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), mat), 0, py0, Zw - .04).rotation.y = Math.PI;
+      for (const [w_, h_, px, py] of [[pw + .04, .02, 0, ph / 2 + .01], [pw + .04, .02, 0, -ph / 2 - .01], [.02, ph + .04, pw / 2 + .01, 0], [.02, ph + .04, -pw / 2 - .01, 0]]) add(new THREE.Mesh(new THREE.BoxGeometry(w_, h_, .012), picBrass), px, py0 + py, Zw - .043);
+      /* its light: a brass hood on two arms, and the wash it throws down the picture */
+      add(new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, 1.7, 12), picBrass), 0, Y + fh / 2 + .2, Zw - .32).rotation.z = Math.PI / 2;
+      add(new THREE.Mesh(new THREE.BoxGeometry(1.6, .012, .05), glowMat(0xfff0d6, 2.2)), 0, Y + fh / 2 + .155, Zw - .32);
+      for (const sx of [-.6, .6]) { const arm = add(new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .36, 6), picBrass), sx, Y + fh / 2 + .2, Zw - .15); arm.rotation.x = Math.PI / 2; }
+      const wash = add(new THREE.Mesh(new THREE.PlaneGeometry(fw + .3, fh + .2), new THREE.MeshBasicMaterial({ map: WASH, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .18, toneMapped: false })), 0, Y + .05, Zw - .05); wash.rotation.y = Math.PI;
+      /* the plaque */
+      const pm = new THREE.MeshStandardMaterial({ metalness: .5, roughness: .4, emissive: 0xffffff, emissiveIntensity: .3, map: canvasTex(512, 102, (c, w, h) => { const g_ = c.createLinearGradient(0, 0, 0, h); g_.addColorStop(0, '#e2c46a'); g_.addColorStop(1, '#a8862f'); c.fillStyle = g_; c.fillRect(0, 0, w, h);
+        c.strokeStyle = '#5a4614'; c.lineWidth = 4; c.strokeRect(6, 6, w - 12, h - 12); c.fillStyle = '#231a06'; c.textAlign = 'center'; c.font = 'bold 30px Menlo, monospace'; c.fillText(P.t, w / 2, 46); c.font = '18px Menlo, monospace'; c.fillStyle = '#3b2c08'; c.fillText(P.s, w / 2, 78); }) }); pm.emissiveMap = pm.map;
+      add(new THREE.Mesh(new THREE.PlaneGeometry(1.1, .22), pm), 0, Y - fh / 2 - .28, Zw - .01).rotation.y = Math.PI; }
+    STU.picLoad = () => { if (STU.picsLoaded) return; STU.picsLoaded = true; const L_ = new THREE.TextureLoader();
+      for (const m of STU.picMats) { const f = 'studio/' + m.userData.pic + '.jpg', ok = t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; m.map = m.emissiveMap = t; m.color.set(0xffffff); m.emissiveIntensity = m.userData.pic.startsWith('ride') ? .2 : .38; m.needsUpdate = true; };
+        L_.load(f, ok, undefined, () => { const L2 = new THREE.TextureLoader(); L2.setCrossOrigin('anonymous'); L2.load('https://ianingram.github.io/moon-racer/' + f, ok); }); }
+      console.log('[moon-racer] studio pictures: ' + STU.picMats.length); };
     let n = 0;
     const station = (x, z, yaw, extra, crew, noWall) => { const G_ = new THREE.Group(); G_.position.set(x, 0, z); G_.rotation.y = yaw; G_.userData.out = true; g.add(G_); const add = (m, px, py, pz) => { m.position.set(px, py, pz); G_.add(m); return m; };
       add(new THREE.Mesh(new THREE.BoxGeometry(3.4, .08, 1.15), topM), 0, .95, 1.25); for (const sx of [-1.6, 1.6]) for (const sz of [.78, 1.72]) add(new THREE.Mesh(new THREE.BoxGeometry(.08, .92, .08), frame), sx, .46, sz);
       add(new THREE.Mesh(new THREE.BoxGeometry(3.3, .06, .06), frame), 0, .2, .78); add(new THREE.Mesh(new THREE.BoxGeometry(.9, .55, .95), frame), 1.1, .58, 1.25); add(new THREE.Mesh(new THREE.PlaneGeometry(3.4, .7), new THREE.MeshStandardMaterial({ map: peg, roughness: .8, side: THREE.DoubleSide })), 0, 1.4, 1.8).rotation.y = Math.PI;
-      if (!noWall) { const cols = [0x6b3b2a, 0x1f4a44, 0x4a5462, 0x7a2230, 0x2b3f6b, 0xc9a23c, 0x2e2e33, 0x8a4a1c, null]; for (const [bx, by] of [[-1.15, 3.1], [0, 3.35], [1.15, 3.1], [-.58, 5.5], [.58, 5.5]]) { const c = cols[(n * 3 + Math.round(bx * 2 + by)) % cols.length], kl = .85 + ((n + Math.round(bx * 3)) % 4) * .09;
-          const wb = add(new THREE.Mesh(vortexDeckGeo(), c == null ? [new THREE.MeshStandardMaterial({ map: VB_TOP, metalness: .35, roughness: .35 }), M.steel] : new THREE.MeshStandardMaterial({ color: c, metalness: .4, roughness: .4 })), bx, by, 2.0); wb.rotation.x = -Math.PI / 2; wb.scale.set(1, 1, kl);
-          for (const sz of [-1, 1]) { add(new THREE.Mesh(new THREE.TorusGeometry(VB.CORE_R, .012, 6, 20), M.gold), bx, by + sz * VB.CORE_Z * kl, 1.975); add(new THREE.Mesh(new THREE.CircleGeometry(VB.CORE_R * .8, 16), glowMat(c === 0x1f4a44 || c === 0xc9a23c ? 0xffb84a : 0x7fe6ff, .45)), bx, by + sz * VB.CORE_Z * kl, 1.972).rotation.y = Math.PI; add(new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, .1, 6), M.gold), bx, by + sz * .3, 2.06).rotation.x = Math.PI / 2; } } }   /* the wall over the bench: drop boards on their pegs */
+      if (!noWall) hangPicture(add, STU.PICS[n % STU.PICS.length]);   /* the wall over the bench: a picture (2 Dec), in place of the boards on pegs */
       /* the board in its jig */
       for (const sx of [-.55, .55]) { add(new THREE.Mesh(new THREE.BoxGeometry(.1, .24, .5), frame), sx, 1.11, 1.2); add(new THREE.Mesh(new THREE.BoxGeometry(.14, .03, .46), yel), sx, 1.29, 1.2); for (const sz of [-.2, .2]) add(new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .1, 6), M.gold), sx, 1.27, 1.2 + sz); }
       const d = add(new THREE.Mesh(vortexDeckGeo(), [new THREE.MeshStandardMaterial({ map: VB_TOP, metalness: .35, roughness: .35 }), M.steel]), 0, 1.235, 1.2); d.rotation.y = Math.PI / 2;
@@ -1899,19 +1926,20 @@ function deck4At(x, zr, r, put) { if (r > DR.wall) return; if (r > 12.6 && r < 1
     plate.position.set(0, 4.35, .05); grp.add(plate); } }
 const nearDeck4Door = () => { if (S.room || S.air || S.y < D4 - .5) return null; const zr = S.z / ST, r = Math.hypot(S.x, zr), a = angOf(S.x, zr); if (r < DR.wall - 3) return null; return a < 7 || a > 353 ? 'cockpit' : Math.abs(a - 270) < 7 ? 'suite' : Math.abs(a - 180) < 7 ? 'crew' : null; };
 function useDeck4Door(w) { if (w === 'crew') { call('CREW ONLY'); return; } fadeEl.style.opacity = 1; setTimeout(() => { location.href = w === 'cockpit' ? 'cockpit.html' : 'quarters.html'; }, 420); }
-/* ---- a simple board for the crew: the deck, its gold edge and the cyan glow under it */
-function crewBoard() { const g = new THREE.Group(), s = new THREE.Shape(), L = VB.L / 2, Wd = VB.W / 2;
-  s.moveTo(-Wd, -L + Wd); s.absarc(0, -L + Wd, Wd, Math.PI, 0, false); s.lineTo(Wd, L - Wd); s.absarc(0, L - Wd, Wd, 0, Math.PI, false); s.lineTo(-Wd, -L + Wd);
-  const dg = new THREE.ExtrudeGeometry(s, { depth: .035, bevelEnabled: true, bevelSize: .012, bevelThickness: .012, bevelSegments: 1, curveSegments: 10 }); dg.rotateX(Math.PI / 2);
-  g.add(new THREE.Mesh(dg, new THREE.MeshStandardMaterial({ color: 0xe8e2d4, metalness: .2, roughness: .4 })));
-  const edge = new THREE.Mesh(new THREE.BoxGeometry(VB.W + .03, .012, VB.L - .1), M.gold); edge.position.y = -.03; g.add(edge);
-  for (const z of [-.55, .55]) { const c = new THREE.Mesh(new THREE.TorusGeometry(.11, .025, 6, 18), glowMat(0x7fe6ff, 1.6)); c.rotation.x = Math.PI / 2; c.position.set(0, -.07, z); g.add(c); }
-  return g; }
+/* ---- the crew's boards (2 Dec): each rides one of the five, merged to a dozen meshes, its cores idling cyan */
+const CREW_BOARDS = { PIA: 'knight', OKAFOR: 'king', LINDQVIST: 'bishop', TANAKA: 'rook', SILVA: 'queen', REYES: 'knight', MBEKI: 'bishop' };
+function mergeBoardMeshes(root) { root.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), buckets = new Map(), kill = [];
+  root.traverse(o => { if (!o.isMesh || Array.isArray(o.material)) return; const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    for (const k of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(k)) geo.deleteAttribute(k); if (!geo.attributes.uv || !geo.attributes.normal) return;
+    geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)); if (!buckets.has(o.material)) buckets.set(o.material, []); buckets.get(o.material).push(geo); kill.push(o); });
+  for (const o of kill) o.parent.remove(o); for (const [m, gs] of buckets) root.add(new THREE.Mesh(mergeGeometries(gs), m)); return root; }
+function crewBoard(style = 'king') { const M_ = vortexBoardModel(style); M_.top.emissiveMap = M_.top.map; M_.top.emissive.set(0xffffff); M_.top.emissiveIntensity = .25;
+  for (const C of M_.cores) { C.glow.material.color.set(0x7fe6ff).multiplyScalar(1.6); C.glow.material.opacity = .7; } return mergeBoardMeshes(M_.g); }
 /* ---- the riders: the guide, four crew to race, two crew dropping in for high scores */
 const RACE = { riders: [], on: false, count: 0, t: 0, results: null, best: {} };
 const GUIDE = { st: 'wait', t: 0, F: null, said: false };
 { const looks = [{ sex: 'f', suit: 0xf0ece2, under: 0x1d2530, trim: 0xd4af50, light: 0x7fe6ff, skin: 0x9c6b4c, hair: 0x1a120c }, ...STU.CREW];
-  const mk = (name, look, lane, v, drops, ambient) => { const F = buildFigure(look); figureHelmet(F, 'on'); const G = new THREE.Group(), bd = crewBoard(); G.add(bd); bd.add(F.g); F.g.position.set(0, VB.DECK_Y - .01, 0); F.g.rotation.set(0, -Math.PI / 2, 0); scene.add(G);
+  const mk = (name, look, lane, v, drops, ambient) => { const F = buildFigure(look); figureHelmet(F, 'on'); const G = new THREE.Group(), bd = crewBoard(CREW_BOARDS[name.split(' ')[0]]); G.add(bd); bd.add(F.g); F.g.position.set(0, VB.DECK_Y - .01, 0); F.g.rotation.set(0, -Math.PI / 2, 0); scene.add(G);
     const R = { name, F, G, lane, r: lane === 'fast' ? 11.6 : 14.4, v, drops, ambient, th: 0, st: 'wait', air: 0, vy: 0, yo: 0, spin: 0, t: 0, done: null, ph: Math.random() * 7 }; RACE.riders.push(R); return R; };
   GUIDE.R = mk('PIA · YOUR GUIDE', looks[0], 'fast', 8.0, [0, 3], false); GUIDE.R.guide = true;
   mk('OKAFOR', looks[2], 'fast', 7.6, [1, 4], false); mk('LINDQVIST', looks[3], 'slow', 8.3, [], false); mk('TANAKA', looks[4], 'slow', 7.9, [], false); mk('SILVA', looks[5 % looks.length], 'fast', 7.2, [0, 2, 4], false);
@@ -2287,7 +2315,7 @@ function useDoor() {
   { const d3 = nearDeck3Door(); if (d3) { useDeck3Door(d3); return; } }
   if (nearJunc()) { toStart(); return; }
   { const i = nearDept(); if (i) { enterDept(i); return; } }
-  if (!S.room && nearDoor()) { STU.entryFoot = !!S.foot; STU.noHeel = !!S.foot && BRD.mode !== 'heel'; S.room = 'studio'; FOOT.bx = 0; FOOT.bz = 6.6 + STU.DZ; S.x = 0; S.z = 5.4 + STU.DZ; S.y = STU.y + HOVER; S.yaw = 0; S.v = 0; CAMP.set(0, STU.y + 3, 7.2 + STU.DZ); call('THE DROP BOARD STUDIO'); }
+  if (!S.room && nearDoor()) { STU.entryFoot = !!S.foot; STU.noHeel = !!S.foot && BRD.mode !== 'heel'; S.room = 'studio'; STU.picLoad(); FOOT.bx = 0; FOOT.bz = 6.6 + STU.DZ; S.x = 0; S.z = 5.4 + STU.DZ; S.y = STU.y + HOVER; S.yaw = 0; S.v = 0; CAMP.set(0, STU.y + 3, 7.2 + STU.DZ); call('THE DROP BOARD STUDIO'); }
   else if (S.room && S.z > 4.6 + STU.DZ && Math.abs(S.x) < 2.6) { S.room = null; S.x = DOOR.x; S.z = DOOR.z; if (STU.entryFoot) { S.foot = true; S.y = DR.d2; if (!STU.noHeel) { BRD.mode = 'heel'; BRD.x = S.x; BRD.y = S.y + .305; BRD.z = S.z; } } else { S.foot = false; BRD.mode = 'under'; setFoot(false); S.y = DR.d2 + HOVER; } S.yaw = Math.atan2(DOOR.x, DOOR.z / (ST * ST)); S.v = 0; CAMP.set(DOOR.x * 1.05, DR.d2 + 3, DOOR.z * 1.05); S.lapA = null; }
 }
 /* ON FOOT in the shop (no surfing): she steps off at the door and walks; the board follows a pace behind her, twelve
