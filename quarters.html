@@ -43,6 +43,7 @@ canvas#gl{position:fixed;inset:0;display:block;cursor:grab}
 #look{position:fixed;left:50%;top:calc(50% + 16px);transform:translateX(-50%);z-index:2;color:var(--brass);font-size:11px;letter-spacing:.18em;background:rgba(7,9,12,.6);padding:4px 8px;display:none;pointer-events:none;white-space:nowrap}
 #hint{position:fixed;left:20px;bottom:16px;z-index:2;color:var(--dim);font-size:10.5px;letter-spacing:.14em;background:rgba(7,9,12,.55);padding:6px 10px;line-height:1.7}
 #panel{position:fixed;right:20px;top:64px;bottom:20px;width:min(560px,calc(100vw - 40px));z-index:4;background:rgba(9,12,16,.94);border:1px solid rgba(212,175,80,.5);padding:18px 20px;overflow:auto;display:none}
+#panel .lv button{display:block;width:100%;text-align:left;margin:5px 0;background:none;border:1px solid rgba(212,175,80,.45);color:var(--ink);font:12px ui-monospace,Menlo,monospace;letter-spacing:.14em;padding:8px 12px;cursor:pointer}#panel .lv button:hover{border-color:var(--brass);color:var(--brass)}#panel .lv button.pri{border-color:var(--gold);background:rgba(212,175,80,.16);color:#ffe6a8}
 #panel h1{margin:0;color:var(--gold);font-size:16px;font-weight:400;letter-spacing:.24em}
 #panel h2{margin:4px 0 12px;color:var(--dim);font-size:10px;font-weight:400;letter-spacing:.22em}
 #panel p{line-height:1.6;letter-spacing:.04em;font-size:12px}
@@ -60,7 +61,7 @@ canvas#gl{position:fixed;inset:0;display:block;cursor:grab}
 </head><body>
 <canvas id="gl"></canvas>
 <div id="top"><a href="index.html">MOON RACER</a><div class="b">THE CAPTAIN’S SUITE · AMENTI STUDIOS AIRSHIP</div></div>
-<div id="bar"><button id="bNight">☾ EVENING</button><button id="bCock">◂ THE COCKPIT</button><button id="bBrief">↓ BRIEFING ROOM</button></div>
+<div id="bar"><button id="bNight">☾ EVENING</button><button id="bCock">◂ THE COCKPIT</button><button id="bLeave">⇲ LEAVE THE SUITE</button></div>
 <div id="dot"></div><div id="look"></div>
 <div id="hint">W/S WALK · A/D STEP · ← → TURN · DRAG TO LOOK · E LOOK CLOSER · N DAY / EVENING · G GLOW</div>
 <div id="panel"><span class="x" id="px">✕</span><h1 id="pT"></h1><h2 id="pS"></h2><div id="pB"></div></div>
@@ -222,7 +223,7 @@ wall(0, 0, 1.6, 0); wall(2.8, 0, W, 0); wall(13.5, 0, 13.5, 3); wall(11, 3, 12.2
 { const door = box(1.1, 2.2, .06, M.oak, 2.2, 1.1, .02, false); for (const xx of [1.62, 2.78]) box(.08, 2.3, .14, M.oak, xx, 1.15, .02, false); box(1.3, .1, .14, M.oak, 2.2, 2.3, .02, false); box(1.2, HT - 2.25, .12, M.wall, 2.2, 2.25 + (HT - 2.25) / 2, 0, false);
   const plate = new THREE.Mesh(new THREE.PlaneGeometry(.62, .14), new THREE.MeshBasicMaterial({ map: ctex(256, 56, (x, w, h) => { x.fillStyle = '#1b140c'; x.fillRect(0, 0, w, h); x.fillStyle = '#ffd070'; x.font = '26px Menlo,monospace'; x.textAlign = 'center'; x.fillText('THE COCKPIT', w / 2, 37); }) }));
   plate.position.set(2.2, 1.95, .06); scene.add(plate); box(.05, .05, .12, M.brass, 2.65, 1.05, .08, false);
-  act(door, '◂ THE COCKPIT', () => go('cockpit.html', 'Forward to the cockpit…'));
+  act(door, 'THE DOOR · LEAVE THE SUITE', () => panelLeave());
   const bd = box(.8, 2.1, .05, M.oak, 12.6, 1.05, 3.0, false); act(bd, 'THE BATH', () => say('The captain’s bath. Some doors stay shut on a tour.', 3)); }
 
 /* ==== OUTSIDE: the ship herself, from her own profile; the Cape below, turning; cloud passing ==== */
@@ -540,7 +541,13 @@ const sayEl = document.getElementById('say'); let sayT = 0;
 function say(t, s = 3) { sayEl.textContent = t; sayEl.style.display = 'block'; sayT = s; }
 function go(href, msg) { say(msg, 2); document.getElementById('fade').style.opacity = 1; setTimeout(() => { location.href = href; }, 600); }
 document.getElementById('bCock').onclick = () => go('cockpit.html', 'Forward to the cockpit…');
-document.getElementById('bBrief').onclick = () => go('briefing.html', 'Down to the briefing room…');
+document.getElementById('bLeave').onclick = () => panelLeave();
+/* leaving the suite (1 Dec 2026): the ship is yours. Go ashore (the hangar's drop ships, to the site you are over), or explore her */
+const SHIPGO = [['THE COCKPIT', 'cockpit.html', 'Forward to the cockpit…'], ['THE BRIEFING ROOM · DECK 3', 'briefing.html', 'Down to the briefing room…'], ['THE OBSERVATION DECK · DECK 3', 'observation.html', 'Down to the observation deck…'],
+  ['DECK 3 · THE SPIRAL\u2019S START', 'drum.html?at=deck3', 'The lift, down to deck 3…'], ['THE RING DECK · THE ROOMS · THE STUDIO', 'drum.html?at=deck2', 'The lift, down to the ring deck…'], ['THE DROP DECK · THE FLEET', 'drum.html?at=deck1', 'The lift, down to the drop deck…']];
+function panelLeave() { let site = 'giza'; try { site = localStorage.getItem('moonracer.at') || 'giza'; } catch (e) {} const S_ = (SITES || []).find(x => x.id === site), nm = S_ ? S_.name : site;
+  panel('LEAVING THE SUITE', 'THE FLIGHT DECK · DECK 4', '<p>The ship is yours. Go ashore, or explore her.</p><div class="lv"><button class="pri" data-u="hangar.html?ashore=' + encodeURIComponent(site) + '" data-m="Down the pole to the hangar…">⬇ GO ASHORE · ' + esc(nm).toUpperCase() + '</button></div><p class="d" style="margin-top:16px">EXPLORE THE SHIP</p><div class="lv">' + SHIPGO.map(([t, u, m]) => '<button data-u="' + u + '" data-m="' + m + '">' + t + '</button>').join('') + '</div><p class="d" style="margin-top:14px">Shore leave is half an hour: then all hands are called to the briefing room, and you go ashore. Or stay a while: close this and make yourself at home.</p>');
+  pEl.querySelectorAll('.lv button').forEach(b => b.onclick = () => { if (window.MRTour) MRTour.liberty(!b.classList.contains('pri')); go(b.dataset.u, b.dataset.m); }); }   /* exploring starts shore leave: thirty minutes (tour.js) */
 
 /* ==== INPUT ==== */
 addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey) return; K[e.code] = true;

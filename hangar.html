@@ -848,6 +848,7 @@ bar.appendChild(Object.assign(document.createElement('span'), { className: 'gap'
    the cloud's white its stage page opens (with ?bay=1, so it fades in from that white). A stage page opened on its
    own sends you back here with ?mission=<its name>, and the launch begins by itself. */
 const ASHORE = new URLSearchParams(location.search).get('ashore');
+if (ASHORE) try { localStorage.removeItem('moonracer.liberty'); } catch (e) {}   /* going ashore ends shore leave (tour.js) */
 const MISSIONS = {
   'ashore':       { n: '⬇  GO ASHORE', page: 'grounds.html', about: 'Choose your drop ship from the five: she drops through the bay with the board clamped under her and carries you down to the site; you let go at five hundred feet.' },
   'cape':         { n: '◎  THE CAPE RING', page: 'cape.html', about: 'Off the board and down to the deck: round the ring through the gold gates, Port Canaveral to Walker\'s Cay and home. About 790 km.' },

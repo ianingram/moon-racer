@@ -5,6 +5,7 @@
    You land in the open bay, step down onto the drop deck and work up through the drum to the flight deck (deck 4:
    the cockpit and Captain Ingram's suite), then ride the Spiral home.
    State: localStorage 'moonracer.shiptour' = { stop, t } (briefing.html's 'moonracer.tour' is the site tour, not this).
+   Then shore leave: fifteen minutes to explore before all hands are called to the briefing (see SHORE LEAVE below).
    A page joins in with  MRTour.page('<page>')  — it shows the card only when the tour is on (or ?tour=N is in its URL).
 */
 (function () {
@@ -82,10 +83,44 @@
       buttons: [{ label: '▴ UP TO THE FLIGHT DECK', go: true, url: 'cockpit.html?tour=7', n: 7 }, { label: '◂ BACK TO DECK 3', url: 'drum.html?tour=6&at=obs' }] },
   };
   function page(id) { const P = PAGES[id]; if (!P) return false; const u = urlStop(), s = get(); if (!u && !s) return false;
+    if (id === 'quarters' && (u === 9 || (!u && s && s.stop === 9))) {   /* the tour's end: at the door of the captain's suite */
+      set(null); const show = () => card(0, { k: 'THE SHIP TOUR · COMPLETE', title: 'THE CAPTAIN’S SUITE', noLeave: true, text: 'You have seen her from the bay to the flight deck. This is Captain Ingram’s door: the office, the lounge under the glass, the photographs. Make yourself at home; E looks closer at anything. When you leave by the door, the ship is yours: go ashore, or explore her.',
+        buttons: [{ label: 'COME IN', go: true, fn: () => hide() }] });
+      if (document.body) show(); else addEventListener('DOMContentLoaded', show); console.log('[moon-racer] the ship tour: complete, at the suite'); return true; }
     const n = u || P.stop; go(n);
     const show = () => card(P.stop, { title: P.title, text: P.text, buttons: P.buttons.map(b => ({ label: b.label, go: b.go, fn: () => leaveTo(b.url, b.n) })) });
     if (document.body) show(); else addEventListener('DOMContentLoaded', show);
     console.log('[moon-racer] the ship tour: ' + id); return true; }
 
-  window.MRTour = { STOPS, DECKS, get, set, go, end, card, fold, hide, map, fade, leaveTo, page, urlStop, get stop() { return curStop; } };
+  /* ---- SHORE LEAVE IS SHORT (1 Dec 2026). Leave the captain's suite to explore the ship and the clock starts: thirty
+     minutes. Five before the end the ship's announcement gives five minutes' warning; at thirty the deck officer calls all hands to
+     assemble in the briefing room, and a minute later you are taken there. There Captain Ingram briefs you, and you go
+     ashore. State: localStorage 'moonracer.liberty' = { t0, len (minutes), warned, called, callT }. ?liberty=N (minutes)
+     starts it on any page, for testing. Going ashore clears it (here, and in hangar.html). */
+  const LKEY = 'moonracer.liberty', PAGE = (location.pathname.split('/').pop() || 'index.html').replace('.html', '');
+  const lget = () => { try { const L = JSON.parse(localStorage.getItem(LKEY) || 'null'); return L && Date.now() - L.t0 < 3 * 3600e3 ? L : null; } catch (e) { return null; } };
+  const lset = L => { try { if (L) localStorage.setItem(LKEY, JSON.stringify(L)); else localStorage.removeItem(LKEY); } catch (e) {} };
+  const LEAVE_MIN = 30;   /* shore leave, in minutes: the one number to change */
+  function liberty(on, len = LEAVE_MIN) { lset(on ? { t0: Date.now(), len, warned: false, called: false } : null); }
+  let siteName = null; const site = () => { try { return localStorage.getItem('moonracer.at') || 'giza'; } catch (e) { return 'giza'; } };
+  fetch('sites.json').then(r => r.json()).then(j => { const s = (j.sites || []).find(x => x.id === site()); if (s) siteName = s.name; }).catch(() => {});
+  const nm = () => (siteName || site().replace(/^./, c => c.toUpperCase())).toUpperCase();
+  function chime() { try { const A = window.__mrtAC || (window.__mrtAC = new (window.AudioContext || window.webkitAudioContext)()); [[880, 0], [660, .32], [990, .64]].forEach(([f, d]) => { const o = A.createOscillator(), g = A.createGain(), t = A.currentTime + d; o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.12, t + .03); g.gain.exponentialRampToValueAtTime(.0008, t + .6); o.connect(g).connect(A.destination); o.start(t); o.stop(t + .65); }); } catch (e) {} }
+  function goAshore() { lset(null); leaveTo('hangar.html?ashore=' + encodeURIComponent(site())); }
+  function briefingCard(secs) { card(0, { k: 'THE CAPTAIN’S BRIEFING · DECK 3', title: 'GOING ASHORE · ' + nm(), noLeave: true,
+      text: 'Captain Ingram: “We are on station over ' + (siteName || site().replace(/^./, c => c.toUpperCase())) + '. Your drop ship is ready on the drop deck. Get down there, survey the site, bring back the readings, and watch the weather.” <br><span style="color:#8fa0b0">The drop ship leaves in <b id="mrtCount">' + secs + '</b> s.</span>',
+      buttons: [{ label: '⬇ GO ASHORE · TO THE HANGAR', go: true, fn: goAshore }] }); }
+  let briefT = null, callShown = false;
+  function tick() { const L = lget(); if (!L) return; const m = (Date.now() - L.t0) / 60000;
+    if (!L.warned && L.len > 6 && m >= L.len - 5) { L.warned = true; lset(L); chime(); card(0, { k: 'SHIP’S ANNOUNCEMENT', title: 'FIVE MINUTES', noLeave: true, text: '“All hands: the captain’s briefing in five minutes, in the briefing room, deck 3.”', buttons: [{ label: 'UNDERSTOOD', go: true, fn: hide }] }); }
+    if (!L.called && m >= L.len) { L.called = true; L.callT = Date.now(); lset(L); chime(); }
+    if (L.called) { const left = Math.max(0, 60 - Math.round((Date.now() - L.callT) / 1000));
+      if (PAGE === 'briefing') { if (briefT == null) { briefT = Date.now(); briefingCard(60); } const b = Math.max(0, 60 - Math.round((Date.now() - briefT) / 1000)); const e = document.getElementById('mrtCount'); if (e) e.textContent = b; if (b <= 0) goAshore(); return; }
+      if (!callShown) { callShown = true; card(0, { k: 'SHIP’S ANNOUNCEMENT · ALL HANDS', title: 'ASSEMBLE FOR BRIEFING', noLeave: true, text: 'The deck officer: “All hands, assemble in the briefing room, deck 3. Captain’s briefing. You are going ashore.” <br><span style="color:#8fa0b0">The lift takes you there in <b id="mrtCount">' + left + '</b> s.</span>', buttons: [{ label: '▸ TO THE BRIEFING ROOM', go: true, fn: () => leaveTo('briefing.html?assemble=1') }] }); }
+      const e = document.getElementById('mrtCount'); if (e) e.textContent = left; if (left <= 0 && callShown !== 'gone') { callShown = 'gone'; leaveTo('briefing.html?assemble=1'); } } }
+  { const q = new URLSearchParams(location.search); if (q.has('liberty')) liberty(true, +q.get('liberty') || LEAVE_MIN);
+    if (PAGE === 'briefing' && q.has('assemble')) { const L = lget() || { t0: Date.now() - 16 * 60000, len: 15, warned: true }; L.called = true; L.callT = L.callT || Date.now(); lset(L); }
+    const start = () => { tick(); setInterval(tick, 1000); }; if (document.body) start(); else addEventListener('DOMContentLoaded', start); }
+
+  window.MRTour = { STOPS, DECKS, get, set, go, end, card, fold, hide, map, fade, leaveTo, page, urlStop, liberty, goAshore, get libertyState() { return lget(); }, get stop() { return curStop; } };
 })();
