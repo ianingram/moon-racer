@@ -1627,76 +1627,33 @@ const JUNC = { x: 0, z: -17.6 * ST };   /* the Spiral's junction on the ring dec
 const nearJunc = () => !S.room && !S.air && Math.abs(S.y - (DR.d2 + HOVER)) < 1 && Math.hypot(S.x - JUNC.x, S.z - JUNC.z) < 3.6;
 function toStart() { const p = P(14.5, SP.a0 + .5, SP.top + HOVER), a = (SP.a0 + .5) * D2R, tx = Math.cos(a), tz = Math.sin(a) * ST; Object.assign(S, { x: p.x, z: p.z * ST, y: p.y, v: 0, vy: 0, air: false, drop: false, run: null, yaw: Math.atan2(-tx, -tz), lapA: null });
   CAMP.set(S.x - tx * 4, S.y + 2.3, S.z - tz * 4); call('THE SPIRAL · W TO GO'); }
-/* ==== THE GARDENS (1 Dec 2026): trees growing from planters on the balconies of every deck, for something living in
-   a highly technical ship. Orange, cherry, holly, ginkgo and apple; the planters various: a cast urn in bronze gone to
-   verdigris, a terracotta amphora, a wide stone bowl, a tall tapered planter in black lacquer, a six-sided celadon jar,
-   a white Versailles box with brass finials. All merged by material (a handful of draw calls for the 2014 iMac). */
-const GARDEN = { spots: [] };
-{ const G = {}, add = (key, geo, m4) => { geo.applyMatrix4(m4); (G[key] || (G[key] = [])).push(geo); };
-  const MAT = {
-    bronze: new THREE.MeshStandardMaterial({ color: 0x4f7a6c, metalness: .55, roughness: .5, flatShading: true }),
-    terra: new THREE.MeshStandardMaterial({ color: 0xb0603a, roughness: .85, flatShading: true }),
-    stone: new THREE.MeshStandardMaterial({ color: 0xcfc6b4, roughness: .9, flatShading: true }),
-    lacquer: new THREE.MeshStandardMaterial({ color: 0x1f2328, metalness: .3, roughness: .18 }),
-    celadon: new THREE.MeshStandardMaterial({ color: 0x8fb8a4, metalness: .05, roughness: .22, flatShading: true }),
-    white: new THREE.MeshStandardMaterial({ color: 0xf0ece2, roughness: .6, flatShading: true }),
-    brass: new THREE.MeshStandardMaterial({ color: 0xd9a84a, metalness: .95, roughness: .28 }),
-    soil: new THREE.MeshStandardMaterial({ color: 0x33261a, roughness: 1 }),
-    bark: new THREE.MeshStandardMaterial({ color: 0x5a3e2a, roughness: .9, flatShading: true }),
-    barkR: new THREE.MeshStandardMaterial({ color: 0x4a2a26, roughness: .85, flatShading: true }),
-    leafO: new THREE.MeshStandardMaterial({ color: 0x2f5e22, roughness: .55, flatShading: true }),
-    leafA: new THREE.MeshStandardMaterial({ color: 0x4f8a34, roughness: .6, flatShading: true }),
-    leafH: new THREE.MeshStandardMaterial({ color: 0x1d4422, metalness: .1, roughness: .3, flatShading: true }),
-    leafG: new THREE.MeshStandardMaterial({ color: 0xb4c83a, roughness: .6, flatShading: true }),
-    bloom: new THREE.MeshStandardMaterial({ color: 0xf2b2c6, roughness: .7, flatShading: true }),
-    bloomW: new THREE.MeshStandardMaterial({ color: 0xfbe4ec, roughness: .7, flatShading: true }),
-    orange: new THREE.MeshStandardMaterial({ color: 0xff8a1a, roughness: .45 }),
-    apple: new THREE.MeshStandardMaterial({ color: 0xc41e26, roughness: .4 }),
-    berry: new THREE.MeshStandardMaterial({ color: 0xd8141a, roughness: .3 }) };
-  const M4 = () => new THREE.Matrix4(), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
-  let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  const lathe = (pts, seg = 20) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
-  /* the planters: each returns the soil height */
-  const PLANT = {
-    urn(m) { add('bronze', lathe([[.0, 0], [.34, 0], [.34, .07], [.2, .12], [.13, .2], [.13, .3], [.22, .36], [.4, .48], [.47, .66], [.53, .72], [.53, .77], [.47, .78], [.45, .74], [0, .74]], 22), m);
-      const t = new THREE.TorusGeometry(.47, .025, 6, 28); t.rotateX(Math.PI / 2); t.translate(0, .62, 0); add('brass', t, m); return .74; },
-    amphora(m) { add('terra', lathe([[0, 0], [.18, 0], [.2, .05], [.34, .2], [.42, .42], [.4, .62], [.3, .78], [.24, .86], [.3, .9], [.3, .95], [.22, .95], [0, .93]], 18), m);
-      for (const y of [.3, .58]) { const t = new THREE.TorusGeometry(y < .4 ? .4 : .41, .015, 5, 24); t.rotateX(Math.PI / 2); t.translate(0, y, 0); add('soil', t, m); } return .93; },
-    bowl(m) { add('stone', lathe([[0, 0], [.26, 0], [.26, .1], [.16, .16], [.16, .26], [.5, .34], [.72, .52], [.76, .6], [.68, .6], [0, .56]], 24), m); return .56; },
-    taper(m) { add('lacquer', lathe([[0, 0], [.26, 0], [.3, .04], [.42, 1.05], [.44, 1.1], [.4, 1.1], [0, 1.06]], 24), m);
-      const t = new THREE.TorusGeometry(.43, .02, 6, 28); t.rotateX(Math.PI / 2); t.translate(0, 1.07, 0); add('brass', t, m); return 1.06; },
-    celadon(m) { add('celadon', lathe([[0, 0], [.28, 0], [.34, .08], [.46, .32], [.46, .56], [.38, .74], [.32, .78], [.34, .82], [.3, .84], [0, .8]], 6), m); return .8; },
-    versailles(m) { const b = new THREE.BoxGeometry(.86, .74, .86); b.translate(0, .45, 0); add('white', b, m);
-      for (const [x, z] of [[-.45, -.45], [.45, -.45], [-.45, .45], [.45, .45]]) { const p = new THREE.BoxGeometry(.11, .92, .11); p.translate(x, .46, z); add('white', p, m); const f = new THREE.SphereGeometry(.075, 10, 8); f.translate(x, .98, z); add('brass', f, m); }
-      for (const y of [.2, .7]) { const r = new THREE.BoxGeometry(.9, .04, .9); r.translate(0, y, 0); add('brass', r, m); } return .82; } };
-  const blobs = (key, n, cx, cy, cz, rx, ry, rz, s0, s1, m, det = 0) => { for (let i = 0; i < n; i++) { const u = rnd() * 2 - 1, a = rnd() * 7, q = Math.sqrt(1 - u * u) * Math.cbrt(rnd());
-    const g = new THREE.IcosahedronGeometry(s0 + rnd() * (s1 - s0), det); g.translate(cx + Math.cos(a) * q * rx, cy + u * ry * .8, cz + Math.sin(a) * q * rz); add(key, g, m); } };
-  const fruit = (key, n, cx, cy, cz, rx, ry, rz, r, m) => { for (let i = 0; i < n; i++) { const a = rnd() * 7, u = rnd() * 1.4 - .6, q = Math.sqrt(Math.max(0, 1 - u * u));
-    const g = new THREE.IcosahedronGeometry(r, 1); g.translate(cx + Math.cos(a) * q * rx * 1.02, cy + u * ry, cz + Math.sin(a) * q * rz * 1.02); add(key, g, m); } };
-  const trunk = (key, h, r0, r1, m, lean = 0) => { const g = new THREE.CylinderGeometry(r1, r0, h, 7); g.translate(0, h / 2, 0); g.applyMatrix4(M4().makeRotationZ(lean)); add(key, g, m); };
-  /* the trees: grown from the soil at y0 */
-  const TREE = {
-    orange(m, y) { trunk('bark', 1.0, .07, .05, M4().multiplyMatrices(m, M4().makeTranslation(0, y, 0))); blobs('leafO', 16, 0, y + 1.55, 0, .62, .6, .62, .22, .34, m, 1); fruit('orange', 20, 0, y + 1.55, 0, .74, .62, .74, .065, m); },
-    apple(m, y) { const t = M4().multiplyMatrices(m, M4().makeTranslation(0, y, 0)); trunk('bark', .9, .09, .06, t); trunk('bark', .7, .05, .03, M4().multiplyMatrices(t, M4().makeTranslation(.05, .75, 0)), -.5); trunk('bark', .7, .05, .03, M4().multiplyMatrices(t, M4().makeTranslation(-.05, .7, 0)), .55);
-      blobs('leafA', 18, 0, y + 1.5, 0, .85, .55, .8, .24, .36, m, 1); fruit('apple', 16, 0, y + 1.5, 0, .95, .55, .9, .07, m); },
-    cherry(m, y) { const t = M4().multiplyMatrices(m, M4().makeTranslation(0, y, 0)); trunk('barkR', 1.1, .08, .05, t, .08); for (const a of [0, 2.1, 4.2]) trunk('barkR', .8, .04, .025, M4().multiplyMatrices(t, M4().makeTranslation(.08, 1.0, 0)).multiply(M4().makeRotationY(a)), .8);
-      blobs('bloom', 20, 0, y + 1.75, 0, 1.05, .38, 1.05, .2, .32, m, 1); blobs('bloomW', 10, 0, y + 1.85, 0, .95, .32, .95, .16, .24, m, 1); },
-    holly(m, y) { trunk('bark', .6, .06, .05, M4().multiplyMatrices(m, M4().makeTranslation(0, y, 0))); for (let k = 0; k < 6; k++) { const hh = y + .5 + k * .32, rr = .7 * (1 - k / 6.4); blobs('leafH', 6, 0, hh, 0, rr, .14, rr, .14 + rr * .2, .2 + rr * .25, m); }
-      for (let k = 0; k < 22; k++) { const hh = .6 + rnd() * 1.6, rr = .72 * (1 - (hh - .5) / 2.05) + .05, a = rnd() * 7, g = new THREE.IcosahedronGeometry(.04, 0); g.translate(Math.cos(a) * rr, y + hh, Math.sin(a) * rr); add('berry', g, m); } },
-    ginkgo(m, y) { const t = M4().multiplyMatrices(m, M4().makeTranslation(0, y, 0)); trunk('bark', 2.2, .07, .035, t); for (const [h, a, l] of [[.9, 0, .5], [1.2, 2.3, .55], [1.5, 4.4, .45], [1.75, 1.2, .4]]) trunk('bark', l, .03, .015, M4().multiplyMatrices(t, M4().makeTranslation(0, h, 0)).multiply(M4().makeRotationY(a)), 1.0);
-      for (const [h, rx] of [[1.05, .55], [1.45, .5], [1.85, .42], [2.25, .3]]) blobs('leafG', 7, 0, y + h, 0, rx, .2, rx, .14, .22, m); } };
-  const KINDS = ['orange', 'cherry', 'holly', 'ginkgo', 'apple'], POTS = ['urn', 'taper', 'bowl', 'celadon', 'versailles', 'amphora'];
-  /* where they grow: the drop deck round its aft half, against the rooms' wall on the ring deck, along deck 3's windows */
-  const SPOTS = [];
-  for (const a of [104, 128, 152, 208, 232, 256]) SPOTS.push([26.4, a, 0]);
-  for (const a of [30, 60, 120, 150, 180, 210, 240, 270, 300, 330]) SPOTS.push([20.15, a, DR.d2]);
-  for (const a of [30, 60, 120, 150, 210, 240, 270, 330]) SPOTS.push([20.15, a, DR.d3]);
-  SPOTS.forEach(([r, a, y], i) => { const p = P(r, a, y); p.z *= ST; const kind = KINDS[i % 5], pot = POTS[(i * 2 + (i > 15 ? 1 : 0)) % 6], s = 1.25 + rnd() * .2;
-    const m = M4().makeTranslation(p.x, y, p.z).multiply(M4().makeRotationY(rnd() * 6.28)).multiply(M4().makeScale(s, s, s));
-    const soil = PLANT[pot](m); const sd = new THREE.CircleGeometry(pot === 'bowl' ? .68 : pot === 'versailles' ? .41 : .42, 18); sd.rotateX(-Math.PI / 2); sd.translate(0, soil - .02, 0); add('soil', sd, m);
-    TREE[kind](m, soil - .05); GARDEN.spots.push({ x: p.x, z: p.z, y, r: (pot === 'bowl' ? .8 : .6) * s, kind, pot }); });
-  for (const [key, list] of Object.entries(G)) { const g = mergeGeometries(list.map(x => x.index ? x.toNonIndexed() : x)); g.computeVertexNormals(); const mesh = new THREE.Mesh(g, MAT[key]); scene.add(mesh); }
-  console.log('[moon-racer] the gardens: ' + SPOTS.length + ' trees in ' + Object.keys(G).length + ' draws'); }
+/* ==== THE GARDENS (1 Dec 2026; plans/garden-plan): real trees from Sketchfab (models.json, site 'drum', fetched,
+   licence-checked and slimmed by src/sketchfab.mjs into models/drum/), each in a cast urn, in the bays between the doors.
+   A broad mix, a character to each deck: deck 3 ginkgo at the two great doors and cherry and apple blossom along the
+   windows; the ring deck orange, crab apple and holly by turns; the drop deck an orchard aft and topiary at the lift and
+   the landing doors. Each kind loads once and is drawn instanced; a kind that is missing or failed is simply left out. */
+const GARDEN = { spots: [], kinds: {} };
+{ const H = { cherry: 3.6, ginkgo: 4.2, orange: 2.9, crabapple: 2.7, apple: 3.3, holly: 2.8, topiary: 2.3, urn: 1.15 };   /* heights, metres */
+  const S3 = [[-12, 'ginkgo'], [12, 'ginkgo'], [168, 'ginkgo'], [192, 'ginkgo'], [45, 'cherry'], [75, 'apple'], [105, 'cherry'], [135, 'apple'], [225, 'cherry'], [255, 'apple'], [285, 'cherry']];
+  const S2 = [30, 60, 120, 150, 180, 210, 240, 270, 300, 330].map((a, i) => [a, ['orange', 'crabapple', 'orange', 'holly'][i % 4]]);
+  const S1 = [[110, 'crabapple'], [130, 'apple'], [150, 'crabapple'], [210, 'crabapple'], [230, 'apple'], [250, 'crabapple']];
+  const TOP = [[20.3, 75, 0], [20.3, 105, 0], [25.5, 160, 0], [25.5, 200, 0]];
+  const add = (r, a, y, kind, urn = true) => { const p = P(r, a, y); p.z *= ST; GARDEN.spots.push({ x: p.x, y, z: p.z, r: urn ? .6 : .7, kind, urn, turn: (a * 7.31) % 6.283 }); };
+  for (const [a, k] of S3) add(20.1, a, DR.d3, k); for (const [a, k] of S2) add(20.1, a, DR.d2, k); for (const [a, k] of S1) add(26.4, a, 0, k); for (const [r, a, y] of TOP) add(r, a, y, 'topiary', false);
+  /* load a model once; bake each of its meshes and draw it instanced at every spot that wants it */
+  const want = new Set(GARDEN.spots.map(q => q.kind)); want.add('urn');
+  const load = (kind) => new Promise(res => { const tryU = urls => { const u = urls.shift(); if (!u) return res(null); GLTF.load(u, g => res(g.scene), undefined, () => tryU(urls)); }; tryU(['models/drum/' + kind + '.glb', LIVE + 'models/drum/' + kind + '.glb']); });
+  const place = (kind, root, spots, lift = 0) => { root.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(root), size = box.getSize(new THREE.Vector3()), k = H[kind] / Math.max(.01, size.y), cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2;
+    const base = new THREE.Matrix4().makeScale(k, k, k).multiply(new THREE.Matrix4().makeTranslation(-cx, -box.min.y, -cz)); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1), pos = new THREE.Vector3();
+    root.traverse(o => { if (!o.isMesh) return; const g = o.geometry.clone(); g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(base, o.matrixWorld)); const mats = o.material;
+      if (!Array.isArray(mats) && mats) { if (mats.map) mats.map.anisotropy = 4; if (mats.transparent && mats.alphaTest === 0) { mats.alphaTest = .45; mats.transparent = false; } mats.side = THREE.DoubleSide; }
+      const im = new THREE.InstancedMesh(g, mats, spots.length); spots.forEach((s_, i) => { pos.set(s_.x, s_.y + (s_.urn ? lift : 0), s_.z); q.setFromEuler(e.set(0, s_.turn, 0)); im.setMatrixAt(i, m4.compose(pos, q, one)); }); im.frustumCulled = false; scene.add(im); });
+    GARDEN.kinds[kind] = { k, h: H[kind], w: Math.max(size.x, size.z) * k }; };
+  Promise.all([...want].map(k => load(k).then(r => [k, r]))).then(list => { const got = Object.fromEntries(list.filter(([, r]) => r));
+    const urnTop = got.urn ? H.urn - .12 : 0; if (got.urn) place('urn', got.urn, GARDEN.spots.filter(q => q.urn && got[q.kind]));
+    for (const k of want) if (k !== 'urn' && got[k]) place(k, got[k], GARDEN.spots.filter(q => q.kind === k), urnTop);
+    GARDEN.spots = GARDEN.spots.filter(q => got[q.kind]);
+    console.log('[moon-racer] the gardens: ' + GARDEN.spots.length + ' trees · ' + Object.keys(got).join(', ') + (list.length > Object.keys(got).length ? ' · not yet: ' + list.filter(([, r]) => !r).map(([k]) => k).join(', ') : '')); }); }
 /* walking and riding round them */
 function gardenPush() { for (const q of GARDEN.spots) { if (Math.abs(S.y - (S.foot ? 0 : HOVER) - q.y) > 1.2) continue; const dx = S.x - q.x, dz = S.z - q.z, d = Math.hypot(dx, dz), r = q.r + (S.foot ? .3 : .45); if (d < r && d > 1e-4) { S.x = q.x + dx / d * r; S.z = q.z + dz / d * r; if (!S.foot) S.v *= .85; } } }
 
