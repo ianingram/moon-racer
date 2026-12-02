@@ -9,6 +9,7 @@
    THE LIFT (starboard, all four decks), deck 3's doors to the briefing room and the observation deck. H: helmet.
    THE PARK: kickers and grind boxes on the Spiral, tricks in the air. THE GARDENS: trees in planters on every deck.
    THE LONG RUN bow to stern (plans/long-run). DAYLIGHT AND THE MIRROR BALL: L.
+   DECK 4, THE LANDING (the guide at the captain's door), THE STAIR down to deck 3, THE RACE (E at the Spiral's gate), crew dropping in.
    W faster · S slower · A/D turn · SPACE hop · R back to the start · N sound off (none yet)
    The board is src/js/vortex-board.js and the fleet src/js/craft5.js, pasted between banners.
 -->
@@ -180,7 +181,7 @@ const ST = 1.5, HULLG = new THREE.Group(); HULLG.scale.z = ST; scene.add(HULLG);
     HULLG.add(new THREE.Mesh(mergeGeometries(railG), gold));
     { const im = new THREE.InstancedMesh(new THREE.CylinderGeometry(.04, .04, 1.1, 5), gold, postsAt.length), m4 = new THREE.Matrix4(); postsAt.forEach((p, i) => im.setMatrixAt(i, m4.makeTranslation(p.x, p.y, p.z))); HULLG.add(im); }
     /* hangers: each lap hung from the one above (the top one from deck 4's floor) on steel rods */
-    { const rods = []; for (let th = 15; th < SP.end; th += 30) for (const r of [SP.ri + .2, SP.ro - .2]) { const y0 = spY(th) - .4, y1 = th < 360 ? 33 : spY(th - 360) - .4, p = sp(r, th); if (Math.abs(LR.near(p.x, p.z).lat) < LR.W + .7) continue; rods.push([p.x, (y0 + y1) / 2, p.z, y1 - y0]); }
+    { const rods = []; for (let th = 15; th < SP.end; th += 30) for (const r of [SP.ri + .2, SP.ro - .2]) { const y0 = spY(th) - .4, y1 = th < 360 ? (24 + 9 * (360 - th) / 360) - .4 : spY(th - 360) - .4, p = sp(r, th); if (Math.abs(LR.near(p.x, p.z).lat) < LR.W + .7) continue; rods.push([p.x, (y0 + y1) / 2, p.z, y1 - y0]); }
       const im = new THREE.InstancedMesh(new THREE.CylinderGeometry(.05, .05, 1, 5), M.steel, rods.length), m4 = new THREE.Matrix4(); rods.forEach((q, i) => im.setMatrixAt(i, m4.makeScale(1, q[3], 1).setPosition(q[0], q[1], q[2]))); HULLG.add(im); }
     /* the DROP SLOTS: hazard stripes round the hole, rails down both long sides and across the far end, the near end
        flared and lit — LED caps on the rails, an arch with an LED lintel and a DROP sign, LED chevrons on the approach */
@@ -230,7 +231,7 @@ const ST = 1.5, HULLG = new THREE.Group(); HULLG.scale.z = ST; scene.add(HULLG);
     const wt = canvasTex(512, 256, (x, w, h) => { x.fillStyle = '#2b333e'; x.fillRect(0, 0, w, h); x.fillStyle = '#1d242d'; x.fillRect(0, 0, 8, h); for (const cx of [128, 384]) { x.fillStyle = '#ffe3b0'; x.beginPath(); x.moveTo(cx - 60, h - 20); x.lineTo(cx - 60, 110); x.quadraticCurveTo(cx - 60, 40, cx, 26); x.quadraticCurveTo(cx + 60, 40, cx + 60, 110); x.lineTo(cx + 60, h - 20); x.fill(); x.strokeStyle = '#d4af50'; x.lineWidth = 5; x.stroke(); } });
     wt.wrapS = THREE.RepeatWrapping; wt.repeat.set(12, 1);
     const w3 = new THREE.Mesh(new THREE.CylinderGeometry(DR.wall, DR.wall, 9, 96, 1, true), new THREE.MeshStandardMaterial({ map: wt, metalness: .4, roughness: .55, side: THREE.BackSide, emissive: 0xffffff, emissiveMap: wt, emissiveIntensity: .35 })); w3.position.y = DR.d3 + 4.5; HULLG.add(w3);
-    const c3 = new THREE.Mesh(new THREE.CircleGeometry(DR.wall, 96), M.dark); c3.rotation.x = Math.PI / 2; c3.position.y = 33; HULLG.add(c3);
+    const c3 = new THREE.Mesh(new THREE.CircleGeometry(DR.wall, 96), M.dark); c3.rotation.x = Math.PI / 2; c3.position.y = 33;   /* replaced by deck 4's floor, open at the stair (THE LANDING) */
     const sky = new THREE.Mesh(new THREE.CircleGeometry(8, 64), glowMat(0xcfe8ff, .6)); sky.rotation.x = Math.PI / 2; sky.position.y = 32.97; HULLG.add(sky);
     const skr = new THREE.Mesh(new THREE.TorusGeometry(8, .25, 8, 64), M.gold); skr.rotation.x = Math.PI / 2; skr.position.y = 32.95; HULLG.add(skr);
     for (const r of [12.5, 18.5]) { const st = new THREE.Mesh(new THREE.TorusGeometry(r, .08, 6, 96), glowMat(0xfff0d0, 1.5)); st.rotation.x = Math.PI / 2; st.position.y = 32.9; HULLG.add(st); }
@@ -1465,7 +1466,7 @@ function under(x, z, y) {
   if (r >= DR.well) put(DR.d2);
   if (r >= DR.well) put(DR.d3);                                                     /* deck 3's floor round the well */
   if (r >= SP.ri - .05 && r <= SP.ro + .05) for (let k = 0; k < SP.laps; k++) { const th = spTheta(x, z, k); if (th < 0 || th > SP.end || slotAt(th, r)) continue; put(spY(th)); }
-  featAt(x, z, r, put); lrAt(x, z, r, put);                                                              /* the park: kickers and boxes */
+  featAt(x, z, r, put); lrAt(x, z, r, put); stairAt(x, z, r, put); deck4At(x, z, r, put);                                                              /* the park: kickers and boxes */
   FEAT.kind = g < -1e8 ? null : kd; return g < -1e8 ? 0 : g;
 }
 const railOpen = (x, z) => { const a = angOf(x, z); return a < 11.5 || a > 348.5; };   /* the one gap in the ring deck's rail: the Spiral's junction at the bow */
@@ -1633,19 +1634,26 @@ function toStart() { const p = P(14.5, SP.a0 + .5, SP.top + HOVER), a = (SP.a0 +
    windows; the ring deck orange, crab apple and holly by turns; the drop deck an orchard aft and topiary at the lift and
    the landing doors. Each kind loads once and is drawn instanced; a kind that is missing or failed is simply left out. */
 const GARDEN = { spots: [], kinds: {} };
-{ const H = { cherry: 3.6, ginkgo: 4.2, orange: 2.9, crabapple: 2.7, apple: 3.3, holly: 2.8, topiary: 2.3, urn: 1.15 };   /* heights, metres */
+{ const H = { cherry: 3.6, ginkgo: 3.9, orange: 2.9, crabapple: 2.6, apple: 3.3, topiary: 2.3, urn: 1.3 };   /* heights, metres */
+  const TRIM = { apple: .035, topiary: .07 };   /* the scanned ground patch some come with: cut away below this share of their height */
+  const OWNPOT = { crabapple: true };          /* comes in its own pot: stands on the deck, no urn */
   const S3 = [[-12, 'ginkgo'], [12, 'ginkgo'], [168, 'ginkgo'], [192, 'ginkgo'], [45, 'cherry'], [75, 'apple'], [105, 'cherry'], [135, 'apple'], [225, 'cherry'], [255, 'apple'], [285, 'cherry']];
-  const S2 = [30, 60, 120, 150, 180, 210, 240, 270, 300, 330].map((a, i) => [a, ['orange', 'crabapple', 'orange', 'holly'][i % 4]]);
+  const S2 = [30, 60, 120, 150, 180, 210, 240, 270, 300, 330].map((a, i) => [a, ['orange', 'crabapple', 'orange', 'cherry'][i % 4]]);   /* (the holly came as a clump of three: cut) */
   const S1 = [[110, 'crabapple'], [130, 'apple'], [150, 'crabapple'], [210, 'crabapple'], [230, 'apple'], [250, 'crabapple']];
   const TOP = [[20.3, 75, 0], [20.3, 105, 0], [25.5, 160, 0], [25.5, 200, 0]];
-  const add = (r, a, y, kind, urn = true) => { const p = P(r, a, y); p.z *= ST; GARDEN.spots.push({ x: p.x, y, z: p.z, r: urn ? .6 : .7, kind, urn, turn: (a * 7.31) % 6.283 }); };
-  for (const [a, k] of S3) add(20.1, a, DR.d3, k); for (const [a, k] of S2) add(20.1, a, DR.d2, k); for (const [a, k] of S1) add(26.4, a, 0, k); for (const [r, a, y] of TOP) add(r, a, y, 'topiary', false);
+  const add = (r, a, y, kind, urn = !OWNPOT[kind]) => { const p = P(r, a, y); p.z *= ST; GARDEN.spots.push({ x: p.x, y, z: p.z, r: urn ? .6 : .7, kind, urn, turn: (a * 7.31) % 6.283 }); };
+  /* (1 Dec, Ian: no trees along the corridors; paintings and flat displays there instead. The trees wait for a garden
+     room or the observation deck: set GARDEN_ON to place them as planned.) */
+  const GARDEN_ON = false; if (GARDEN_ON) { for (const [a, k] of S3) add(20.1, a, DR.d3, k); for (const [a, k] of S2) add(20.1, a, DR.d2, k); for (const [a, k] of S1) add(26.4, a, 0, k); for (const [r, a, y] of TOP) add(r, a, y, 'topiary', false); }
   /* load a model once; bake each of its meshes and draw it instanced at every spot that wants it */
   const want = new Set(GARDEN.spots.map(q => q.kind)); want.add('urn');
   const load = (kind) => new Promise(res => { const tryU = urls => { const u = urls.shift(); if (!u) return res(null); GLTF.load(u, g => res(g.scene), undefined, () => tryU(urls)); }; tryU(['models/drum/' + kind + '.glb', LIVE + 'models/drum/' + kind + '.glb']); });
   const place = (kind, root, spots, lift = 0) => { root.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(root), size = box.getSize(new THREE.Vector3()), k = H[kind] / Math.max(.01, size.y), cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2;
     const base = new THREE.Matrix4().makeScale(k, k, k).multiply(new THREE.Matrix4().makeTranslation(-cx, -box.min.y, -cz)); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1), pos = new THREE.Vector3();
-    root.traverse(o => { if (!o.isMesh) return; const g = o.geometry.clone(); g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(base, o.matrixWorld)); const mats = o.material;
+    const deq = g => { for (const k of Object.keys(g.attributes)) { const a = g.attributes[k]; if (a.array instanceof Float32Array && !a.isInterleavedBufferAttribute && !a.normalized) continue;   /* meshopt packs positions as normalised integers: unpack before baking */
+        const n = a.itemSize, f = new Float32Array(a.count * n); for (let i = 0; i < a.count; i++) { f[i * n] = a.getX(i); if (n > 1) f[i * n + 1] = a.getY(i); if (n > 2) f[i * n + 2] = a.getZ(i); if (n > 3) f[i * n + 3] = a.getW(i); } g.setAttribute(k, new THREE.BufferAttribute(f, n)); } return g; };
+    root.traverse(o => { if (!o.isMesh) return; const g = deq(o.geometry.clone()); g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(base, o.matrixWorld)); const mats = o.material;
+      if (TRIM[kind] && g.index) { const cut = TRIM[kind] * H[kind], py = g.attributes.position, ix = g.index.array, keep = []; for (let i = 0; i < ix.length; i += 3) if (py.getY(ix[i]) > cut || py.getY(ix[i + 1]) > cut || py.getY(ix[i + 2]) > cut) keep.push(ix[i], ix[i + 1], ix[i + 2]); g.setIndex(keep); }
       if (!Array.isArray(mats) && mats) { if (mats.map) mats.map.anisotropy = 4; if (mats.transparent && mats.alphaTest === 0) { mats.alphaTest = .45; mats.transparent = false; } mats.side = THREE.DoubleSide; }
       const im = new THREE.InstancedMesh(g, mats, spots.length); spots.forEach((s_, i) => { pos.set(s_.x, s_.y + (s_.urn ? lift : 0), s_.z); q.setFromEuler(e.set(0, s_.turn, 0)); im.setMatrixAt(i, m4.compose(pos, q, one)); }); im.frustumCulled = false; scene.add(im); });
     GARDEN.kinds[kind] = { k, h: H[kind], w: Math.max(size.x, size.z) * k }; };
@@ -1711,6 +1719,140 @@ function lightsStep(dt) { const m = LIGHTS.mode, on = m > 0;
       const q = new THREE.Quaternion().setFromUnitVectors(_lup, hit === 1 ? _ls.set(0, 1, 0) : _ld.clone().negate()); _ls.set(1, 1, 1); _lm.compose(_lp, q, _ls); LIGHTS.flecks.setMatrixAt(n++, _lm); }
     LIGHTS.flecks.instanceMatrix.needsUpdate = true; } }
 
+/* ==== DECK 4, THE LANDING, AND THE RACE ROUND THE SHIP (1 Dec 2026; plans/deck4-race). Deck 4: a round lobby on the
+   top of the drum, its floor glass over the well (the oculus), the cockpit forward, Captain Ingram's suite to port, the
+   lift to starboard, crew only aft. Out of the suite door the guide is waiting: she leads you down THE STAIR, one turn
+   round the inside of the well from deck 4 to deck 3, which lands at the Spiral's start gate (the Spiral's lap zero,
+   walked). There the crew are lined up on their boards: E starts the race, three laps down the Spiral to the drop deck.
+   All the while two crew run the Spiral for high scores, dropping through the slots; the board by the finish keeps
+   today's best. The cockpit and the suite are off the circuit. */
+const D4 = 33, D4H = 5, MOUTH = 120;   /* deck 4's floor; its height; the stair's mouth in the floor, degrees from the Spiral's start angle */
+function stairAt(x, zr, r, put) { if (r < 12.7 || r > 16.15) return; const th0 = ((angOf(x, zr) - SP.a0 + 360) % 360) - 360; put(DR.d3 + (D4 - DR.d3) * (-th0) / 360, 'stair'); }
+function deck4At(x, zr, r, put) { if (r > DR.wall) return; if (r > 12.6 && r < 16.4) { const a = (angOf(x, zr) - SP.a0 + 360) % 360; if (a < MOUTH) return; } put(D4, 'deck4'); }
+{ /* the floor of deck 4 (its top face) and the ceiling of deck 3 (its underside), both open at the stair's mouth */
+  const th0 = 90 - SP.a0 - MOUTH, len = 360 - MOUTH;   /* RingGeometry angle θ = 90° − compass angle */
+  const fl = canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#20262d'; x.fillRect(0, 0, w, h); x.translate(w / 2, h / 2); const k = w / 44; x.strokeStyle = '#d4af50'; x.lineWidth = 2; for (const r of [8.4, 12.4, 16.6, 20.6]) { x.beginPath(); x.arc(0, 0, r * k, 0, 7); x.stroke(); } x.strokeStyle = 'rgba(255,255,255,.05)'; for (let a = 0; a < 48; a++) { x.rotate(Math.PI / 24); x.beginPath(); x.moveTo(8.4 * k, 0); x.lineTo(20.6 * k, 0); x.stroke(); } });
+  const fm = new THREE.MeshStandardMaterial({ map: fl, metalness: .35, roughness: .5 });
+  const ring = (r0, r1, a, l, mat, down) => { const g = new THREE.RingGeometry(r0, r1, 96, 1, a * D2R, l * D2R); const uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < p.count; i++) uv.setXY(i, .5 + p.getX(i) / 44, .5 + p.getY(i) / 44);
+    const m = new THREE.Mesh(g, mat); m.rotation.x = down ? Math.PI / 2 : -Math.PI / 2; m.position.y = down ? D4 - .01 : D4 + .01; if (down) m.scale.y = -1; HULLG.add(m); return m; };
+  const um = new THREE.MeshStandardMaterial({ color: 0x1b2028, metalness: .6, roughness: .5, side: THREE.DoubleSide });
+  for (const [r0, r1, a, l] of [[8, 12.6, 0, 360], [12.6, 16.4, th0, len], [16.4, DR.wall, 0, 360]]) { ring(r0, r1, a, l, fm, false); if (r0 >= 8) ring(r0, r1, a, l, um, true); }
+  const glass = new THREE.Mesh(new THREE.CircleGeometry(8, 64), new THREE.MeshStandardMaterial({ color: 0xbfe6ff, metalness: .3, roughness: .05, transparent: true, opacity: .14, depthWrite: false })); glass.rotation.x = -Math.PI / 2; glass.position.y = D4 + .02; HULLG.add(glass);
+  const gr = new THREE.Mesh(new THREE.TorusGeometry(8.05, .12, 6, 96), M.gold); gr.rotation.x = Math.PI / 2; gr.position.y = D4 + .05; HULLG.add(gr);
+  /* deck 4's wall, panelled, and its ceiling with a ring of light */
+  const wt = canvasTex(512, 256, (x, w, h) => { x.fillStyle = '#2b333e'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(212,175,80,.45)'; x.lineWidth = 3; for (const cx of [10, 266]) x.strokeRect(cx, 24, 236, h - 60); x.fillStyle = '#ffe3b0'; x.fillRect(0, h - 22, w, 4); });
+  wt.wrapS = THREE.RepeatWrapping; wt.repeat.set(16, 1);
+  const w4 = new THREE.Mesh(new THREE.CylinderGeometry(DR.wall, DR.wall, D4H, 96, 1, true), new THREE.MeshStandardMaterial({ map: wt, metalness: .4, roughness: .55, side: THREE.BackSide, emissive: 0xffffff, emissiveMap: wt, emissiveIntensity: .18 })); w4.position.y = D4 + D4H / 2; HULLG.add(w4);
+  const c4 = new THREE.Mesh(new THREE.CircleGeometry(DR.wall, 96), M.dark); c4.rotation.x = Math.PI / 2; c4.position.y = D4 + D4H; HULLG.add(c4);
+  for (const r of [10, 17]) { const st = new THREE.Mesh(new THREE.TorusGeometry(r, .08, 6, 96), glowMat(0xfff0d0, 1.5)); st.rotation.x = Math.PI / 2; st.position.y = D4 + D4H - .05; HULLG.add(st); }
+  const l4 = new THREE.PointLight(0xffe6c0, 120, 40, 2); l4.position.set(0, D4 + 4, 0); scene.add(l4);
+  /* the stair: one turn round the inside of the well, deck 4 down to the Spiral's start; treads, rails, hangers */
+  const sp = (r, th0_, dy = 0) => P(r, SP.a0 + th0_ + 360, DR.d3 + (D4 - DR.d3) * (-th0_) / 360 + dy);
+  const treads = canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#2f3740'; x.fillRect(0, 0, w, h); x.fillStyle = '#8fe6a0'; x.fillRect(0, 0, 4, h); x.fillRect(w - 4, 0, 4, h); x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(0, h - 6, w, 6); x.fillStyle = 'rgba(212,175,80,.6)'; x.fillRect(0, h - 8, w, 2); });
+  treads.wrapS = treads.wrapT = THREE.RepeatWrapping;
+  const pos = [], uv = [], idx = [], n = 240; let L = 0, prev = null;
+  for (let i = 0; i <= n; i++) { const t = -360 + 360 * i / n, a = sp(12.9, t), b = sp(16.0, t); if (prev) L += a.distanceTo(prev); prev = a; pos.push(a.x, a.y, a.z, b.x, b.y, b.z); uv.push(0, L / .9, 1, L / .9); if (i < n) { const q = i * 2; idx.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  HULLG.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: treads, metalness: .4, roughness: .5, side: THREE.DoubleSide })));
+  const rails = []; for (const r of [12.82, 16.08]) for (const h of [.55, 1.05]) { const p = []; for (let t = -356; t <= -2; t += 3) p.push(sp(r, t, h)); rails.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), 120, .04, 5)); }
+  HULLG.add(new THREE.Mesh(mergeGeometries(rails), M.gold));
+  const rods = []; for (let t = -330; t < -10; t += 24) { if (t < -360 + MOUTH) continue; for (const r of [13.0, 15.9]) { const p = sp(r, t, -.3); rods.push([p.x, (p.y + D4) / 2, p.z, D4 - p.y]); } }
+  { const im = new THREE.InstancedMesh(new THREE.CylinderGeometry(.045, .045, 1, 5), M.steel, rods.length), m4 = new THREE.Matrix4(); rods.forEach((q, i) => im.setMatrixAt(i, m4.makeScale(1, q[3], 1).setPosition(q[0], q[1], q[2]))); HULLG.add(im); }
+  /* deck 4's doors: the cockpit forward, the suite to port, crew only aft (the lift's door is with the lift) */
+  const dm = new THREE.MeshStandardMaterial({ color: 0x2b333e, metalness: .7, roughness: .4 });
+  for (const [a, txt, col] of [[0, 'THE COCKPIT', '#7fe6ff'], [270, 'CAPTAIN INGRAM’S SUITE', '#ffd070'], [180, 'CREW ONLY', '#8fa0b0']]) {
+    const p = P(DR.wall - .08, a, D4); p.z *= ST; const grp = new THREE.Group(); grp.position.copy(p); grp.lookAt(0, D4, 0); scene.add(grp);
+    for (const s of [-1, 1]) { const leaf = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2.7), dm); leaf.position.set(s * .57, 1.35, .01); grp.add(leaf); }
+    const seam = new THREE.Mesh(new THREE.PlaneGeometry(.05, 2.7), glowMat(new THREE.Color(col).getHex(), 1.3)); seam.position.set(0, 1.35, .03); grp.add(seam);
+    for (const s of [-1, 1]) { const j = new THREE.Mesh(new THREE.BoxGeometry(.15, 2.95, .15), M.gold); j.position.set(s * 1.22, 1.47, .04); grp.add(j); }
+    const arch = new THREE.Mesh(new THREE.TorusGeometry(1.22, .07, 6, 20, Math.PI), M.gold); arch.position.set(0, 2.9, .04); grp.add(arch);
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(2.6, .42), new THREE.MeshBasicMaterial({ toneMapped: false, map: canvasTex(560, 90, (x, w, h) => { x.fillStyle = '#10151b'; x.fillRect(0, 0, w, h); x.fillStyle = col; x.font = 'bold 30px Menlo, monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, w / 2, h / 2 + 2); }) }));
+    plate.position.set(0, 4.35, .05); grp.add(plate); } }
+const nearDeck4Door = () => { if (S.room || S.air || S.y < D4 - .5) return null; const zr = S.z / ST, r = Math.hypot(S.x, zr), a = angOf(S.x, zr); if (r < DR.wall - 3) return null; return a < 7 || a > 353 ? 'cockpit' : Math.abs(a - 270) < 7 ? 'suite' : Math.abs(a - 180) < 7 ? 'crew' : null; };
+function useDeck4Door(w) { if (w === 'crew') { call('CREW ONLY'); return; } fadeEl.style.opacity = 1; setTimeout(() => { location.href = w === 'cockpit' ? 'cockpit.html' : 'quarters.html'; }, 420); }
+/* ---- a simple board for the crew: the deck, its gold edge and the cyan glow under it */
+function crewBoard() { const g = new THREE.Group(), s = new THREE.Shape(), L = VB.L / 2, Wd = VB.W / 2;
+  s.moveTo(-Wd, -L + Wd); s.absarc(0, -L + Wd, Wd, Math.PI, 0, false); s.lineTo(Wd, L - Wd); s.absarc(0, L - Wd, Wd, 0, Math.PI, false); s.lineTo(-Wd, -L + Wd);
+  const dg = new THREE.ExtrudeGeometry(s, { depth: .035, bevelEnabled: true, bevelSize: .012, bevelThickness: .012, bevelSegments: 1, curveSegments: 10 }); dg.rotateX(Math.PI / 2);
+  g.add(new THREE.Mesh(dg, new THREE.MeshStandardMaterial({ color: 0xe8e2d4, metalness: .2, roughness: .4 })));
+  const edge = new THREE.Mesh(new THREE.BoxGeometry(VB.W + .03, .012, VB.L - .1), M.gold); edge.position.y = -.03; g.add(edge);
+  for (const z of [-.55, .55]) { const c = new THREE.Mesh(new THREE.TorusGeometry(.11, .025, 6, 18), glowMat(0x7fe6ff, 1.6)); c.rotation.x = Math.PI / 2; c.position.set(0, -.07, z); g.add(c); }
+  return g; }
+/* ---- the riders: the guide, four crew to race, two crew dropping in for high scores */
+const RACE = { riders: [], on: false, count: 0, t: 0, results: null, best: {} };
+const GUIDE = { st: 'wait', t: 0, F: null, said: false };
+{ const looks = [{ sex: 'f', suit: 0xf0ece2, under: 0x1d2530, trim: 0xd4af50, light: 0x7fe6ff, skin: 0x9c6b4c, hair: 0x1a120c }, ...STU.CREW];
+  const mk = (name, look, lane, v, drops, ambient) => { const F = buildFigure(look); figureHelmet(F, 'on'); const G = new THREE.Group(), bd = crewBoard(); G.add(bd); bd.add(F.g); F.g.position.set(0, VB.DECK_Y - .01, 0); F.g.rotation.set(0, -Math.PI / 2, 0); scene.add(G);
+    const R = { name, F, G, lane, r: lane === 'fast' ? 11.6 : 14.4, v, drops, ambient, th: 0, st: 'wait', air: 0, vy: 0, yo: 0, spin: 0, t: 0, done: null, ph: Math.random() * 7 }; RACE.riders.push(R); return R; };
+  GUIDE.R = mk('PIA · YOUR GUIDE', looks[0], 'fast', 8.0, [0, 3], false); GUIDE.R.guide = true;
+  mk('OKAFOR', looks[2], 'fast', 7.6, [1, 4], false); mk('LINDQVIST', looks[3], 'slow', 8.3, [], false); mk('TANAKA', looks[4], 'slow', 7.9, [], false); mk('SILVA', looks[5 % looks.length], 'fast', 7.2, [0, 2, 4], false);
+  mk('REYES', looks[1], 'fast', 8.6, [0, 1, 2, 3, 4, 5], true); mk('MBEKI', looks[4], 'fast', 8.2, [0, 2, 3, 5], true);
+  RACE.riders.filter(R => !R.ambient).forEach((R, i) => { R.th = 4 + (i % 3) * 1.6; R.r = [11.0, 12.2, 13.8, 15.4, 11.6][i]; R.home = { th: R.th, r: R.r }; });
+  RACE.riders.filter(R => R.ambient).forEach((R, i) => { R.st = 'ride'; R.th = 200 + i * 430; R.score = 4200 + i * 650; });
+  /* the guide on deck 4, outside the captain's door, her board at her heel */
+  GUIDE.F = buildFigure(looks[0]); figureHelmet(GUIDE.F, 'off'); const gp = P(18.4, 277, D4); gp.z *= ST; GUIDE.F.g.position.copy(gp); GUIDE.F.g.rotation.y = Math.atan2(-gp.x, -gp.z) + .6; scene.add(GUIDE.F.g);
+  GUIDE.R.G.visible = false; }
+/* where a rider is on the Spiral (or the stair) and which way it faces */
+const riderAt = (r, th, dy = 0) => { const p = P(r, SP.a0 + th, spY(th) + dy); p.z *= ST; return p; };
+function poseRider(R, dt) { const p = riderAt(R.r, R.th, HOVER + R.yo), q = riderAt(R.r, R.th + 2, HOVER + R.yo); R.G.position.copy(p); R.G.rotation.set(0, Math.atan2(-(q.x - p.x), -(q.z - p.z)) + R.spin, 0);
+  figurePose(R.F, FIGURE_POSE.board(R.air ? .7 : .25 + .1 * Math.sin(T * 1.3 + R.ph), Math.sin(T * .9 + R.ph) * .3, T + R.ph)); }
+function stepRider(R, dt) {
+  if (R.st === 'wait' || R.st === 'done') { if (R.st === 'wait') { R.yo = 0; R.spin = 0; } poseRider(R, dt); return; }
+  const dth = R.v / (R.r * D2R) / 1.25 * dt;
+  if (R.st === 'fall') { R.t += dt; R.yo = -(SP.per) * Math.min(1, (R.t / 1.15) ** 2); R.spin = (R.trick || 0) * Math.min(1, R.t / 1.1); R.air = 1; R.th += dth * .4;
+    if (R.t >= 1.15) { R.st = 'ride'; R.th += 360; R.yo = 0; R.spin = 0; R.air = 0; } poseRider(R, dt); return; }
+  if (R.st === 'jump') { R.t += dt; R.th += dth; R.yo = Math.max(0, R.base + 6.8 * R.t - 7 * R.t * R.t); R.spin = 2 * Math.PI * Math.min(1, R.t / 1.0); R.air = 1;
+    if (R.t > .3 && R.yo <= 0) { R.st = 'ride'; R.yo = 0; R.spin = 0; R.air = 0; } poseRider(R, dt); return; }
+  R.th += dth; R.air = 0; R.yo = 0;
+  if (R.lane === 'fast') { for (const s_ of SP.slots) if (R.drops.includes(s_.i) && R.th >= s_.th + 6 && R.th - dth < s_.th + 6) { R.st = 'fall'; R.t = 0; R.trick = Math.random() < .5 ? 2 * Math.PI : 0; if (R.ambient) R.score += 300 + Math.round(Math.random() * 400); } }
+  else { for (const K of FEAT.kicks) { if (R.th >= K.th && R.th <= K.th + K.len) R.yo = K.h * Math.pow((R.th - K.th) / K.len, 1.4); if (R.th >= K.th + K.len && R.th - dth < K.th + K.len) { R.st = 'jump'; R.t = 0; R.base = K.h; } } }
+  if (R.th >= SP.end - 1) { if (R.ambient) { R.st = 'ride'; R.th = 0; R.score += 500; boardDraw(); } else { R.st = 'done'; R.th = SP.end - 1 - RACE.riders.indexOf(R) * 2.5; R.done = RACE.t; } }
+  poseRider(R, dt); }
+/* ---- the board of today's best, on the drop deck by the Spiral's finish */
+const BOARD = (() => { const c = document.createElement('canvas'); c.width = 768; c.height = 460; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.5), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); const p = P(19.6, 296, 2.3); p.z *= ST; m.position.copy(p); m.lookAt(0, 2.3, 0); scene.add(m);
+  for (const s of [-1, 1]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 3.6, 6), M.gold); post.position.copy(m.localToWorld(new THREE.Vector3(s * 2.15, -.5, -.05))); post.position.y = 1.8; scene.add(post); }
+  return { c, t }; })();
+try { RACE.best = JSON.parse(localStorage.getItem('moonracer.racebest') || '{}'); } catch (e) {}
+function boardDraw() { const x = BOARD.c.getContext('2d'), w = 768, h = 460; x.fillStyle = '#0b1016'; x.fillRect(0, 0, w, h); x.strokeStyle = '#d4af50'; x.lineWidth = 6; x.strokeRect(4, 4, w - 8, h - 8);
+  x.fillStyle = '#ffd070'; x.font = 'bold 34px Menlo, monospace'; x.textAlign = 'center'; x.fillText('TODAY’S BEST', w / 2, 52);
+  x.font = '22px Menlo, monospace'; x.fillStyle = '#8fa0b0'; x.fillText('THE SPIRAL · TRICKS', w / 2, 84);
+  const rows = RACE.riders.filter(R => R.ambient).map(R => [R.name, R.score]); if (TR.best) rows.push(['YOU', TR.best]); rows.sort((a, b) => b[1] - a[1]);
+  x.textAlign = 'left'; x.font = '26px Menlo, monospace'; rows.slice(0, 4).forEach(([n, s], i) => { x.fillStyle = n === 'YOU' ? '#8fe6a0' : '#e8dcc0'; x.fillText((i + 1) + '  ' + n, 60, 136 + i * 40); x.textAlign = 'right'; x.fillText(String(s), w - 60, 136 + i * 40); x.textAlign = 'left'; });
+  x.fillStyle = '#8fa0b0'; x.font = '22px Menlo, monospace'; x.textAlign = 'center'; x.fillText('THE RACE · BEST TIME', w / 2, 316);
+  x.font = '26px Menlo, monospace'; x.fillStyle = '#e8dcc0'; const b = RACE.best; x.fillText(b.t ? (b.who + '  ' + b.t.toFixed(1) + ' s') : '—', w / 2, 356);
+  x.fillStyle = '#7fe6ff'; x.font = '20px Menlo, monospace'; x.fillText('crew drop in all day for the high score', w / 2, 420); BOARD.t.needsUpdate = true; }
+/* ---- the guide: waiting at the captain's door; she leads you to the stair and down it, and takes her place at the gate */
+function stepGuide(dt) { const F = GUIDE.F;
+  if (GUIDE.st === 'wait') { figurePose(F, FIGURE_POSE.stand(T, false)); const d = Math.hypot(S.x - F.g.position.x, S.z - F.g.position.z);
+    if (d < 5.5 && Math.abs(S.y - D4) < 1.5 && !GUIDE.said) { GUIDE.said = true; const txt = '“Captain’s finished with you? Good. The crew are lining up at the Spiral on deck 3. Race you down! Follow me: the stair circles down to the start gate.”';
+      if (MRT) MRT.card(0, { k: 'THE GUIDE · DECK 4', title: 'RACE YOU DOWN', text: txt + '<br><span style="color:#8fa0b0">At the gate, E starts the race. The cockpit and the suite are off the circuit.</span>', noLeave: true, buttons: [{ label: '▸ FOLLOW HER', go: true, fn: () => MRT.hide() }] }); else call('THE GUIDE: RACE YOU DOWN');
+      GUIDE.st = 'go'; GUIDE.t = 0; GUIDE.start = F.g.position.clone(); const bt = riderStair(-356); beacons([[bt.x, bt.y, bt.z]]); } return; }
+  if (GUIDE.st === 'go') { GUIDE.t += dt; const s = GUIDE.t * 2.4, p0 = F.g.position.clone(); let tgt;
+    const top = riderStair(-358), lead = Math.hypot(top.x - GUIDE.start.x, top.z - GUIDE.start.z);
+    if (s < lead) tgt = GUIDE.start.clone().lerp(top, s / lead); else { const th0 = -358 + (s - lead) / (2 * Math.PI * 14.4 * 1.25 / 360); tgt = th0 >= -1 ? riderStair(-1) : riderStair(th0); if (th0 >= -1) { GUIDE.st = 'gate'; F.g.visible = false; GUIDE.R.G.visible = true; } }
+    const dx = tgt.x - p0.x, dz = tgt.z - p0.z; F.g.position.copy(tgt); if (Math.hypot(dx, dz) > 1e-3) F.g.rotation.y = Math.atan2(dx, dz); figurePose(F, FIGURE_POSE.walk(GUIDE.t * 7.5, 1, 0, false)); } }
+const riderStair = (th0, dy = 0) => { const p = P(14.4, SP.a0 + th0 + 360, DR.d3 + (D4 - DR.d3) * (-th0) / 360 + dy); p.z *= ST; return p; };
+/* ---- the race: E at the gate, three, two, one, go; places at the finish */
+const atGate = () => !S.room && !S.air && !RACE.on && Math.abs(S.y - (S.foot ? 0 : HOVER) - DR.d3) < 1.2 && (() => { const L = spLap(S.x, S.z / ST, S.y - (S.foot ? 0 : HOVER)); return (L && L.k === 0 && L.th < 14) || false; })();
+function raceStart() { if (S.foot) { if (BRD.mode !== 'heel') { BRD.mode = 'heel'; } mount(); } RACE.on = true; RACE.count = 3.2; RACE.t = 0; RACE.results = null; S.v = 0; S.run = null; GUIDE.st = 'gate'; GUIDE.F.g.visible = false; GUIDE.R.G.visible = true;
+  for (const R of RACE.riders) if (!R.ambient) { R.st = 'wait'; R.th = R.home.th; R.r = R.home.r; R.done = null; }
+  const zr = S.z / ST, a = (SP.a0 + 1.5) * D2R, p = P(13.2, SP.a0 + 1.5, DR.d3 + HOVER); Object.assign(S, { x: p.x, z: p.z * ST, y: p.y, yaw: Math.atan2(-Math.cos(a), -Math.sin(a) * ST) }); beacons([]); call('3'); }
+function raceStep(dt) {
+  for (const R of RACE.riders) stepRider(R, dt);
+  if (RACE.on && RACE.count > 0) { const c0 = Math.ceil(RACE.count); RACE.count -= dt; S.v = 0; const c1 = Math.ceil(RACE.count); if (c1 !== c0) call(c1 > 0 ? String(c1) : 'GO');
+    if (RACE.count <= 0) { for (const R of RACE.riders) if (!R.ambient) { R.st = 'ride'; } S.run = { t: 0, drops: 0, gates: 0, race: true }; TR.run = 0; } }
+  if (RACE.on && RACE.count <= 0) RACE.t += dt; }
+function raceFinish(t_) { if (!RACE.on) return; RACE.on = false;
+  const field = RACE.riders.filter(R => !R.ambient).map(R => ({ who: R.name, t: R.done != null ? R.done : t_ + 2 + (SP.end - R.th) / 40 })); field.push({ who: 'YOU', t: t_ }); field.sort((a, b) => a.t - b.t);
+  const place = field.findIndex(f => f.who === 'YOU') + 1; if (!RACE.best.t || field[0].t < RACE.best.t) { RACE.best = { who: field[0].who, t: field[0].t }; try { localStorage.setItem('moonracer.racebest', JSON.stringify(RACE.best)); } catch (e) {} } boardDraw();
+  const rows = field.map((f, i) => `<b style="color:${f.who === 'YOU' ? '#8fe6a0' : '#e8dcc0'}">${i + 1}. ${f.who}</b> · ${f.t.toFixed(1)} s`).join('<br>');
+  if (MRT) MRT.card(0, { k: 'THE RACE ROUND THE SHIP', title: place === 1 ? 'YOU WIN' : 'YOU PLACED ' + ['', '1ST', '2ND', '3RD', '4TH', '5TH', '6TH'][place], text: rows, noLeave: true, buttons: [{ label: 'RACE AGAIN', go: true, fn: () => { MRT.hide(); toStart(); } }, { label: 'RIDE ON', fn: () => MRT.hide() }] });
+  call(place === 1 ? 'YOU WIN' : 'PLACE ' + place);
+  setTimeout(() => { if (RACE.on) return; for (const R of RACE.riders) if (!R.ambient) { R.st = 'wait'; R.th = R.home.th; R.r = R.home.r; R.done = null; } }, 5000); }   /* the crew ride back up for the next one */
+
+boardDraw();
+
 /* ==== THE SHIP TOUR (1 Dec 2026; plans/ship-tour, tour.js). You land in the open bay, step down onto the drop deck,
    and work up through the drum: the lift to the ring deck, deck 3 (the briefing room, the observation deck), the
    flight deck (cockpit.html, quarters.html); then ride the Spiral home. drum.html?tour=1 starts it; ?tour=8 is the
@@ -1751,32 +1893,33 @@ const LIFT = { x: 22.4, z: 0, r: 1.35, stand: 19.6, ys: [0, 0, DR.d2, DR.d3, 33]
   const cl = new THREE.Mesh(new THREE.TorusGeometry(LIFT.r - .12, .04, 6, 28), glowMat(0x8fe6a0, 1.4)); cl.rotation.x = Math.PI / 2; cl.position.y = 2.68; car.add(cl);
   const sign = (txt, sub) => new THREE.MeshBasicMaterial({ toneMapped: false, map: canvasTex(512, 128, (x, w, h) => { x.fillStyle = '#0d1612'; x.fillRect(0, 0, w, h); x.strokeStyle = '#8fe6a0'; x.lineWidth = 5; x.strokeRect(4, 4, w - 8, h - 8); x.fillStyle = '#c8f5d2'; x.font = 'bold 40px Menlo, monospace'; x.textAlign = 'center'; x.fillText(txt, w / 2, 58); x.font = '22px Menlo, monospace'; x.fillStyle = '#8fe6a0'; x.fillText(sub, w / 2, 98); }) });
   /* a door at each deck, facing the well (−x) */
-  for (const [d, y] of [[1, 0], [2, DR.d2], [3, DR.d3]]) { const fx = d === 1 ? LIFT.x - LIFT.r - .02 : DR.wall - .06, g = new THREE.Group(); g.position.set(fx, y, 0); g.rotation.y = -Math.PI / 2; scene.add(g);
+  for (const [d, y] of [[1, 0], [2, DR.d2], [3, DR.d3], [4, 33]]) { const fx = d === 1 ? LIFT.x - LIFT.r - .02 : DR.wall - .06, g = new THREE.Group(); g.position.set(fx, y, 0); g.rotation.y = -Math.PI / 2; scene.add(g);
     for (const s of [-1, 1]) { const leaf = new THREE.Mesh(new THREE.PlaneGeometry(.78, 2.4), new THREE.MeshStandardMaterial({ color: 0x2b3440, metalness: .8, roughness: .35, side: THREE.DoubleSide })); leaf.position.set(s * .4, 1.2, d === 1 ? 0 : .02); g.add(leaf); }
     const seam = new THREE.Mesh(new THREE.PlaneGeometry(.04, 2.4), glowMat(0x8fe6a0, 1.6)); seam.position.set(0, 1.2, .03); g.add(seam);
     for (const s of [-1, 1]) { const jamb = new THREE.Mesh(new THREE.BoxGeometry(.14, 2.6, .14), M.gold); jamb.position.set(s * .88, 1.3, .03); g.add(jamb); }
     const lint = new THREE.Mesh(new THREE.BoxGeometry(1.9, .14, .14), M.gold); lint.position.set(0, 2.62, .03); g.add(lint);
     const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.9, .48), sign('THE LIFT', 'DECKS 1 · 2 · 3 · 4')); sg.position.set(0, 3.05, .04); g.add(sg); } }
-const nearLift = () => !S.room && !S.air && Math.abs(S.z - LIFT.z) < 2.2 && Math.abs(S.x - (LIFT.stand + .4)) < 1.7 && [0, DR.d2, DR.d3].some(y => Math.abs(S.y - (S.foot ? 0 : HOVER) - y) < .8);
-const liftDeck = () => S.y > DR.d3 - .8 ? 3 : S.y > DR.d2 - .8 ? 2 : 1;
+const nearLift = () => !S.room && !S.air && Math.abs(S.z - LIFT.z) < 2.2 && Math.abs(S.x - (LIFT.stand + .4)) < 1.7 && [0, DR.d2, DR.d3, 33].some(y => Math.abs(S.y - (S.foot ? 0 : HOVER) - y) < .8);
+const liftDeck = () => S.y > 32 ? 4 : S.y > DR.d3 - .8 ? 3 : S.y > DR.d2 - .8 ? 2 : 1;
 /* the panel: one button a deck */
 const liftEl = document.createElement('div'); liftEl.id = 'liftMenu';
 liftEl.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:25;display:none;background:rgba(7,12,10,.94);border:1px solid #8fe6a0;padding:14px 18px;font:12px Menlo,monospace;color:#e8dcc0;letter-spacing:.14em;min-width:280px;box-shadow:0 0 50px rgba(0,0,0,.7)';
 document.body.appendChild(liftEl);
 const fadeEl = document.createElement('div'); fadeEl.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .4s;z-index:24'; document.body.appendChild(fadeEl);
-const DECKN = ['', '1 · THE DROP DECK', '2 · THE RING DECK', '3 · BRIEFING · OBSERVATION', '4 · THE FLIGHT DECK · COCKPIT', '4 · CAPTAIN INGRAM’S SUITE'];
+const DECKN = ['', '1 · THE DROP DECK', '2 · THE RING DECK', '3 · BRIEFING · OBSERVATION', '4 · THE LANDING · COCKPIT · SUITE', '4 · CAPTAIN INGRAM’S SUITE'];
 function openLift() { const here = liftDeck(); LIFT.menu = true; S.v = 0; S.keys = {};
   const want = TOUR.stop === 3 || TOUR.stop === 4 ? 2 : TOUR.stop === 5 ? 3 : TOUR.stop === 6 ? 4 : TOUR.done ? 5 : 0;
   liftEl.innerHTML = '<div style="color:#8fe6a0;margin-bottom:8px">THE LIFT · YOU ARE ON DECK ' + here + '</div>' + [5, 4, 3, 2, 1].map(d => `<button data-d="${d}" ${d === here ? 'disabled' : ''} style="display:block;width:100%;text-align:left;margin:4px 0;background:${d === want ? 'rgba(212,175,80,.2)' : 'none'};border:1px solid ${d === want ? '#d4af50' : 'rgba(143,230,160,.45)'};color:${d === here ? '#55606c' : '#f2efe6'};font:12px Menlo,monospace;letter-spacing:.12em;padding:7px 10px;cursor:pointer">${d > 4 ? 4 : d} &nbsp;${DECKN[d].slice(4)}${d === want ? ' ◂' : ''}</button>`).join('') + '<div style="color:#8fa0b0;margin-top:8px;font-size:11px">1 – 4 · 5 THE SUITE · ESC TO STAY</div>';
   liftEl.querySelectorAll('button').forEach(b => b.onclick = () => liftTo(+b.dataset.d)); liftEl.style.display = 'block'; if (TOUR.stop === 3) tourGo(4); }
 function closeLift() { LIFT.menu = false; liftEl.style.display = 'none'; }
 function liftTo(d) { closeLift(); if (d === liftDeck() && !S.room) return; if (d === 5) { toSuite(); return; }
-  if (d === 4) { const url = 'cockpit.html' + (TOUR.stop ? '?tour=7' : ''); if (MRT && TOUR.stop) MRT.go(7); fadeEl.style.opacity = 1; setTimeout(() => { location.href = url; }, 420); return; }
+  if (d === 4 && TOUR.stop) { const url = 'cockpit.html' + (TOUR.stop ? '?tour=7' : ''); if (MRT && TOUR.stop) MRT.go(7); fadeEl.style.opacity = 1; setTimeout(() => { location.href = url; }, 420); return; }
   fadeEl.style.opacity = 1; setTimeout(() => { placeAt('deck' + d); fadeEl.style.opacity = 0; call(DECKN[d]); if (TOUR.stop && TOUR.stop < 7) tourGo(d === 2 ? 5 : d === 3 ? 6 : TOUR.stop); }, 430); }
 /* put her somewhere: at a deck's lift door, or out of the briefing room or the observation deck */
 function placeAt(w) { if (S.room === 'dept') leaveDept(); S.room = null; S.air = false; S.vy = 0; S.v = 0; S.chute = false; CANOPY.visible = false; S.run = null; S.drop = false;
   let x, z, y, yaw;
-  if (w === 'brief' || w === 'obs') { const sgn = w === 'brief' ? -1 : 1; x = 0; z = sgn * 19.2 * ST; y = DR.d3; yaw = w === 'brief' ? Math.PI : 0; }
+  if (w === 'suite') { const p = P(19, 270, 33); x = p.x; z = p.z * ST; y = 33; yaw = -Math.PI / 2; }   /* out of the captain's door on deck 4 */
+  else if (w === 'brief' || w === 'obs') { const sgn = w === 'brief' ? -1 : 1; x = 0; z = sgn * 19.2 * ST; y = DR.d3; yaw = w === 'brief' ? Math.PI : 0; }
   else { const d = +w.slice(4) || 1; x = LIFT.stand - .5; z = LIFT.z - .7; y = LIFT.ys[d]; yaw = 0; }   /* out of the lift, facing along the deck toward the bow */
   Object.assign(S, { x, z, yaw, y: y + (S.foot ? 0 : HOVER), lapA: null });
   if (S.foot && (BRD.mode === 'heel' || BRD.mode === 'idle' || BRD.mode === 'fetch')) { BRD.mode = 'heel'; BRD.x = x - Math.sin(yaw) * -1.25; BRD.z = z; BRD.y = y + .305; }
@@ -1823,7 +1966,7 @@ function tourGo(n) { TOUR.stop = n; if (MRT) MRT.go(n); const card = (k, buttons
 function toSuite() { if (MRT && TOUR.done) MRT.go(9); fadeEl.style.opacity = 1; setTimeout(() => { location.href = 'quarters.html' + (TOUR.done ? '?tour=9' : ''); }, 420); }
 function tourEnd() { TOUR.stop = 0; TOUR.done = true; beacons([BEACON.lift1]); if (MRT) { MRT.go(9); MRT.card(0, { title: 'TOUR COMPLETE', k: 'THE SHIP TOUR', noLeave: true, text: 'Bay to flight deck and home again. Captain Ingram is expecting you: his suite is on the flight deck, beside the cockpit. Take the lift up (the gold beacon), or go straight there.', buttons: [{ label: '▴ TO THE CAPTAIN’S SUITE', go: true, fn: toSuite }, { label: 'STAY ABOARD', fn: () => { MRT.set(null); MRT.hide(); TOUR.done = false; beacons([]); } }] }); } call('TOUR COMPLETE'); }
 /* each frame on the decks: what moves the tour on */
-function tourStep(dt) { stepCrew(dt); gardenPush(); lightsStep(dt);
+function tourStep(dt) { stepCrew(dt); gardenPush(); lightsStep(dt); raceStep(dt); stepGuide(dt);
   /* things you walk round on the drop deck: the lift's glass, your craft, the crew */
   if (S.y < 2 && !S.room) { const out = (cx, cz, r) => { const dx = S.x - cx, dz = S.z - cz, d = Math.hypot(dx, dz); if (d < r && d > 1e-4) { S.x = cx + dx / d * r; S.z = cz + dz / d * r; } };
     out(LIFT.x, LIFT.z, LIFT.r + .45); if (CREW_LINE[0].F.g.visible) for (const c of CREW_LINE) out(c.F.g.position.x, c.F.g.position.z, .5);
@@ -1878,6 +2021,8 @@ function tourInit() { const q = new URLSearchParams(location.search), at = q.get
 function useDoor() {
   if (over.classList.contains('on')) return;
   if (S.room === 'dept') { useDept(); return; }
+  if (atGate()) { raceStart(); return; }
+  { const d4 = nearDeck4Door(); if (d4) { useDeck4Door(d4); return; } }
   if (nearLift()) { openLift(); return; }
   { const d3 = nearDeck3Door(); if (d3) { useDeck3Door(d3); return; } }
   if (nearJunc()) { toStart(); return; }
@@ -1971,12 +2116,13 @@ function step(dt) {
     const open = (L0.k === 0 && thN < 10) || (L0.k === 1 && thN > 393 && thN < 417);
     if (r1 < SP.ri + .25) slide(SP.ri + .25); else if (!open && r1 > SP.ro - .25) slide(SP.ro - .25);
     const sN = slotAt(thN, r1), sO = slotAt(L0.th, r0); if (sN && sN !== sO && !(L0.th < sN.th + 1.5 && thN >= L0.th)) { nx = S.x; nr = zr0; r1 = r0; S.v *= .5; thN = L0.th; } }
-  if (!S.air && S.y > DR.d3 - .5) { const a1 = (angOf(nx, nr) - SP.a0 + 360) % 360; if (a1 > 10 && Math.abs(angOf(nx, nr) - 180) > 5.5 && r0 >= DR.well + .2 && r1 < DR.well + .2) slide(DR.well + .3); }   /* deck 3's rail round the well (open at the stern: the long run's bridge) */
+  if (!S.air && S.y > DR.d3 - .5 && S.y < 30) { const a1 = (angOf(nx, nr) - SP.a0 + 360) % 360; if (a1 > 10 && Math.abs(angOf(nx, nr) - 180) > 5.5 && r0 >= DR.well + .2 && r1 < DR.well + .2) slide(DR.well + .3); }   /* deck 3's rail round the well (open at the stern: the long run's bridge) */
   if (S.y > DR.d2 - 1) { if (r1 > DR.wall - .6) slide(DR.wall - .6);
     const low = S.y - (DR.d2 + hv) < .75, crossIn = r0 >= DR.well + .3 && r1 < DR.well + .3, crossOut = r0 <= DR.well - .05 && r1 > DR.well - .05;
     if (low && crossIn && !railOpen(nx, nr)) slide(DR.well + .33); else if (low && crossOut && !railOpen(nx, nr) && g0 > DR.d2 - 1) slide(DR.well - .08); }
   else if (r1 > DR.rad(Math.max(0, S.y - hv)) - 1) slide(DR.rad(Math.max(0, S.y - hv)) - 1);
   if (S.drop && S.air) { const rr = Math.hypot(nx, nr), k = clamp(rr, 10.7, 12.4) / rr; nx *= k; nr *= k; }
+  if (S.gk === 'stair' && !S.air) { const rr = Math.hypot(nx, nr), k = clamp(rr, 13.0, 15.9) / rr; if (k !== 1) { nx *= k; nr *= k; S.v *= .9; } }   /* the stair's rails */
   if (isLR(S.gk) && !S.chute && !foot) { const q = LR.near(nx, nr), lim = LR.W - .3; if (Math.abs(q.lat) > lim) { const d = q.lat - Math.sign(q.lat) * lim; nx -= q.nx * d; nr -= q.nz * d / ST; S.v *= .985; } }   /* the long run's rails */
   S.x = nx; S.z = nr * ST; const zr = nr, g = under(S.x, zr, S.y), want = g + hv, gk = FEAT.kind;
   if (!S.air && hop && !foot) { S.vy = 5.6; S.air = true; }
@@ -2012,12 +2158,12 @@ function step(dt) {
   if (S.run) { S.run.t += dt;
     if (!S.air && g < .2 && S.y < 2) { const route = S.run.long ? 'LONG' : S.run.drops >= 2 ? 'FAST' : S.run.drops ? 'MIXED' : 'SLOW', t_ = S.run.t; let B_ = {}; try { B_ = JSON.parse(localStorage.getItem('moonracer.spiral') || '{}'); } catch (e) {}
       const pb = !B_[route] || t_ < B_[route]; if (pb) B_[route] = +t_.toFixed(2); try { localStorage.setItem('moonracer.spiral', JSON.stringify(B_)); } catch (e) {}
-      call(route + ' · ' + t_.toFixed(1) + ' S' + (pb ? ' · BEST' : '') + (TR.run ? ' · ' + TR.run + ' PTS' : '')); document.getElementById('run').textContent = route.toLowerCase() + ' ' + t_.toFixed(1) + ' s · gates ' + S.run.gates + '/' + SP.gates.length + ' · tricks ' + TR.run; S.run = null; showBest(); }
+      call(route + ' · ' + t_.toFixed(1) + ' S' + (pb ? ' · BEST' : '') + (TR.run ? ' · ' + TR.run + ' PTS' : '')); document.getElementById('run').textContent = route.toLowerCase() + ' ' + t_.toFixed(1) + ' s · gates ' + S.run.gates + '/' + SP.gates.length + ' · tricks ' + TR.run; if (S.run.race) raceFinish(t_); S.run = null; showBest(); }
     else if (!S.air && S.y > DR.d2 - 1 && r > DR.well + .3 && S.y < DR.d3 - 1) { S.run = null; document.getElementById('run').textContent = 'left the run'; }
     else document.getElementById('run').textContent = S.run.t.toFixed(1) + ' s · drops ' + S.run.drops + ' · gates ' + S.run.gates; }
   for (const S_ of SP.slots) { const lap = Math.floor(S_.th / 360), near = L1 && L1.k === lap && L1.th > S_.th - 50 && L1.th < S_.th + 2 && L1.r < SP.rm + .3; S_.mat.color.setRGB(1, .78, .23).multiplyScalar(near ? 2.2 + .8 * Math.sin(T * 14) : 1.0 + .35 * Math.sin(T * 3 + S_.i)); }
   SP.padMat.color.setRGB(.5, .9, 1).multiplyScalar(1.1 + .5 * Math.sin(T * 6));
-  const nd = nearDept(), d3 = nearDeck3Door(), zone = nearLift() ? 'E · THE LIFT · ALL DECKS' : d3 ? 'E · ' + (d3 === 'brief' ? 'THE BRIEFING ROOM' : 'THE OBSERVATION DECK') : nearDoor() ? 'E · ENTER THE DROP BOARD STUDIO' : nd ? 'E · PARK YOUR BOARD · ENTER ' + NAMES_ALL[nd] : nearJunc() ? 'E · UP TO THE SPIRAL\'S START' : S.chute ? 'UNDER THE CHUTE · A D STEER' : foot ? (BRD.mode === 'heel' ? 'ON FOOT · B BACK ON THE BOARD' : BRD.mode === 'fetch' ? 'REMOTE FETCH · THE BOARD IS COMING' : 'ON FOOT · C CALLS THE BOARD') : gk === 'bridge' ? 'THE LONG RUN · START · W TO GO' : isLR(gk) && !foot ? 'THE LONG RUN' + (S.run && S.run.long ? ' · ' + S.run.t.toFixed(1) + ' S' : '') : S.drop ? 'DROP' : falling ? 'IN THE AIR' : L1 ? 'THE SPIRAL · LAP ' + (L1.k + 1) + (L1.r < SP.rm ? ' · FAST' : ' · SLOW') : S.y > DR.d3 - .5 ? 'DECK 3' : S.y < DR.d2 - 1 ? (g > .3 ? 'THE SPIRAL' : 'THE DROP DECK') : !onTrack && r < DR.well ? (g > DR.d2 - .1 && Math.abs(S.x) < DR.chan.w ? 'THE CHANNEL' : g > .3 ? 'THE SPIRAL' : 'IN THE AIR') : 'THE RING';
+  const nd = nearDept(), d3 = nearDeck3Door(), d4 = nearDeck4Door(), zone = atGate() ? 'E · RACE THE CREW (THREE LAPS DOWN THE SPIRAL)' : d4 ? 'E · ' + { cockpit: 'THE COCKPIT', suite: 'CAPTAIN INGRAM’S SUITE', crew: 'CREW ONLY' }[d4] : nearLift() ? 'E · THE LIFT · ALL DECKS' : S.y > 32 && !S.air ? 'DECK 4 · THE LANDING' : d3 ? 'E · ' + (d3 === 'brief' ? 'THE BRIEFING ROOM' : 'THE OBSERVATION DECK') : nearDoor() ? 'E · ENTER THE DROP BOARD STUDIO' : nd ? 'E · PARK YOUR BOARD · ENTER ' + NAMES_ALL[nd] : nearJunc() ? 'E · UP TO THE SPIRAL\'S START' : S.chute ? 'UNDER THE CHUTE · A D STEER' : foot ? (BRD.mode === 'heel' ? 'ON FOOT · B BACK ON THE BOARD' : BRD.mode === 'fetch' ? 'REMOTE FETCH · THE BOARD IS COMING' : 'ON FOOT · C CALLS THE BOARD') : gk === 'bridge' ? 'THE LONG RUN · START · W TO GO' : isLR(gk) && !foot ? 'THE LONG RUN' + (S.run && S.run.long ? ' · ' + S.run.t.toFixed(1) + ' S' : '') : S.drop ? 'DROP' : falling ? 'IN THE AIR' : L1 ? 'THE SPIRAL · LAP ' + (L1.k + 1) + (L1.r < SP.rm ? ' · FAST' : ' · SLOW') : S.y > DR.d3 - .5 ? 'DECK 3' : S.y < DR.d2 - 1 ? (g > .3 ? 'THE SPIRAL' : 'THE DROP DECK') : !onTrack && r < DR.well ? (g > DR.d2 - .1 && Math.abs(S.x) < DR.chan.w ? 'THE CHANNEL' : g > .3 ? 'THE SPIRAL' : 'IN THE AIR') : 'THE RING';
   if (zone !== S.zone) { S.zone = zone; document.getElementById('zone').textContent = zone; }
   if (onTrack) { if (S.lapA == null) { S.lapA = a; S.lapSum = 0; S.lapT = 0; } else { let d = a - S.lapA; if (d > 180) d -= 360; if (d < -180) d += 360; S.lapSum += d; S.lapA = a; S.lapT += dt;
       if (Math.abs(S.lapSum) >= 360) { if (!S.best || S.lapT < S.best) S.best = S.lapT; document.getElementById('lap').textContent = S.lapT.toFixed(1) + ' s · best ' + S.best.toFixed(1) + ' s'; S.lapSum = 0; S.lapT = 0; call('LAP'); } } } else S.lapA = null;
@@ -2027,6 +2173,6 @@ function step(dt) {
 }
 let last = performance.now(), frames = 0, t0 = last; const frame = now => { const dt = Math.min(.05, (now - last) / 1000); last = now; if (!window.__drum.manual) step(dt); composer.render(); frames++;
   if (now - t0 > 5000 && now - t0 < 21000 && frames % 300 === 0) console.log('[moon-racer] drum fps ' + (frames * 1000 / (now - t0)).toFixed(0)); requestAnimationFrame(frame); };
-window.__drum = { TOUR, tourGo, liftTo, startCine, IRIS, LIFT, CREW_LINE, camera, composer, S, B, BRD, boardKey, fetchKey, DR, SP, DEPT, RACK, doorAt, enterDept, leaveDept, closeLive, ME, toStart, spLap, spY, slotAt, CAMP, STU, DOOR, useDoor, under, reset, manual: false, run(secs, hold = {}, quiet) { S.hold = hold; for (let t = 0; t < secs - 1e-6; t += 1 / 60) step(1 / 60); S.hold = null; if (!quiet) composer.render(); return { x: +S.x.toFixed(2), y: +S.y.toFixed(2), z: +S.z.toFixed(2), v: +S.v.toFixed(2), air: S.air, zone: S.zone }; } };
+window.__drum = { scene, RACE, GUIDE, raceStart, placeAt, atGate, TOUR, tourGo, liftTo, startCine, IRIS, LIFT, CREW_LINE, camera, composer, S, B, BRD, boardKey, fetchKey, DR, SP, DEPT, RACK, doorAt, enterDept, leaveDept, closeLive, ME, toStart, spLap, spY, slotAt, CAMP, STU, DOOR, useDoor, under, reset, manual: false, run(secs, hold = {}, quiet) { S.hold = hold; for (let t = 0; t < secs - 1e-6; t += 1 / 60) step(1 / 60); S.hold = null; if (!quiet) composer.render(); return { x: +S.x.toFixed(2), y: +S.y.toFixed(2), z: +S.z.toFixed(2), v: +S.v.toFixed(2), air: S.air, zone: S.zone }; } };
 reset(); showBest(); tourInit(); requestAnimationFrame(frame); console.log('[moon-racer] the drum ready');
 </script></body></html>
