@@ -9,6 +9,7 @@
    Bishop, Knight; each in White's pearl or Black's Manor oak.
    R (or the button) flies the hypersonic run: off the stand, through the barrier, wings back to the delta, and home.
    ◉ BRIEFING ROOM goes up to briefing.html (the map table, manual, instructor). ?flight=1 starts the test flight.
+   ⚙ ENGINE SHOP (or the lit door in the port wall) goes through to engine-shop.html: the benches and the two test rigs.
    Keys: ← → the next craft · W / B the side · SPACE stop the turntable ·
    1–5 a piece · C the chase view · M the moving surfaces on or off · H hypersonic (wings
    held right back; the wings otherwise sweep slowly back and forth) · G glow.
@@ -696,6 +697,26 @@ function canvasTex(w, h, draw, rep) { const c = document.createElement('canvas')
     L.load(file, ok, undefined, () => L.load('https://ianingram.github.io/moon-racer/' + file, ok, undefined, () => console.log('[moon-racer] could not load ' + file))); }
 }
 
+/* ---- the door to the engine shop (2 Dec): in the port wall, aft of the stand, the shop lit beyond it and its name over it.
+   A click on it (or ⚙ ENGINE SHOP) goes through to engine-shop.html. */
+const SHOPDOOR = (() => { const { R, floor } = HALL, Z = -26, W = 8, H = 7, X = -R + 1.6, g = new THREE.Group(); g.position.set(X, floor, Z); g.rotation.y = Math.PI / 2; hall.add(g);
+  const view = canvasTex(1024, 896, (x, w, h) => { const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2a2620'); gr.addColorStop(.7, '#4a4234'); gr.addColorStop(1, '#25272c'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
+    x.fillStyle = 'rgba(255,238,210,.9)'; for (const u of [.2, .5, .8]) { x.beginPath(); x.ellipse(w * u, h * .1, 60, 12, 0, 0, Math.PI * 2); x.fill(); }
+    x.fillStyle = '#d4af50'; for (const u of [.18, .82]) x.fillRect(w * u - 8, h * .18, 16, h * .6); x.fillRect(w * .18, h * .18, w * .64, 16);
+    x.fillStyle = '#e8e2d4'; x.beginPath(); x.ellipse(w * .5, h * .5, w * .3, h * .07, 0, 0, Math.PI * 2); x.fill(); x.fillStyle = '#7fe6ff'; x.fillRect(w * .2 - 40, h * .49, 40, 10);
+    x.fillStyle = '#16181c'; for (const u of [.3, .7]) x.fillRect(w * u - 14, h * .56, 28, h * .2);
+    x.fillStyle = '#1b1d22'; x.fillRect(0, h * .76, w, h * .24); x.fillStyle = '#d9a623'; for (let i = 0; i < 14; i++) x.fillRect(i * 80, h * .86, 46, 10); });
+  const pane = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: view, toneMapped: false, fog: false })); pane.position.set(0, H / 2, -0.6); g.add(pane);
+  const frame = new THREE.MeshStandardMaterial({ color: 0x2a2d33, roughness: .4, metalness: .8 }), yel = new THREE.MeshStandardMaterial({ color: 0xd9a623, roughness: .5, metalness: .2 });
+  for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(.7, H + .7, 1.4), frame); p.position.set(s * (W / 2 + .35), (H + .7) / 2, -.2); g.add(p);
+    for (let j = 0; j < 5; j++) { const st = new THREE.Mesh(new THREE.BoxGeometry(.72, .2, 1.42), yel); st.position.set(s * (W / 2 + .35), .6 + j * 1.4, -.2); g.add(st); } }
+  const lintel = new THREE.Mesh(new THREE.BoxGeometry(W + 1.4, .7, 1.4), frame); lintel.position.set(0, H + .35, -.2); g.add(lintel);
+  const st = canvasTex(1024, 192, (x, w, h) => { x.fillStyle = '#0b0e13'; x.fillRect(0, 0, w, h); x.strokeStyle = '#ffb84a'; x.lineWidth = 6; x.strokeRect(6, 6, w - 12, h - 12);
+    x.fillStyle = '#ffb84a'; x.textAlign = 'center'; x.font = '600 76px Menlo, monospace'; x.fillText('⚙  THE ENGINE SHOP', w / 2, 100); x.fillStyle = '#9fb3c2'; x.font = '30px Menlo, monospace'; x.fillText('THE BENCHES · THE THRUST STAND · THE CORE STAND', w / 2, 158); });
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(W + 1, (W + 1) * 192 / 1024), new THREE.MeshBasicMaterial({ map: st, toneMapped: false, color: new THREE.Color(1.3, 1.3, 1.3) })); sg.position.set(0, H + 1.6, .55); g.add(sg);
+  const spill = new THREE.Mesh(new THREE.PlaneGeometry(W, 6), new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: .1, depthWrite: false, toneMapped: false })); spill.rotation.x = -Math.PI / 2; spill.position.set(0, .03, 3); g.add(spill);
+  return { hit: [pane, sg] }; })();
+
 const below = new THREE.Group(); hall.add(below);
 const BELOW_MATS = [], UNDER_FOG = new THREE.Fog(0xb9cde0, 2200, 15000);
 /* under the airship the far Earth goes into haze; seen down the bay from the hangar it stays clear */
@@ -861,12 +882,19 @@ misPanel.innerHTML = '<div style="font:11px ui-monospace,Menlo,monospace;letter-
 const misBtn = (label, sub, fn) => { const b = document.createElement('button'); b.type = 'button'; b.style.cssText = 'text-align:left;white-space:normal;line-height:1.5';
   b.innerHTML = label + '<br><span style="font-size:10px;letter-spacing:.12em;color:#9fb3c2">' + sub + '</span>'; b.onclick = () => { misPanel.style.display = 'none'; fn(); }; misPanel.appendChild(b); };
 misBtn('◉  THE BRIEFING ROOM', 'Up the stair: the map table, the manual, the instructor, the board.', () => { location.href = 'briefing.html'; });
+misBtn('⚙  THE ENGINE SHOP', 'Through the port door: the engines on the benches, the thrust stand and the core stand. Tune her tilt, thrust and climb.', () => { location.href = 'engine-shop.html'; });
 misBtn('✈  TEST FLIGHT', 'Learn to fly her: four gates over the Cape, and land back aboard.', () => startFlight());
 misBtn('▲  THE GIZA RACE', 'Choose your route from Giza; each flown leg starts from the bay.', () => { location.href = 'start.html'; });
 for (const [id, M] of Object.entries(MISSIONS)) if (id !== 'globe' && id !== 'ashore') misBtn(M.n, M.about, () => launchMission(id));
 misBtn(MISSIONS.ashore.n, MISSIONS.ashore.about, () => openAshore((() => { try { return localStorage.getItem('moonracer.at'); } catch (e) { return null; } })() || 'giza'));
 document.body.appendChild(misPanel);
 { const b = document.createElement('button'); b.type = 'button'; b.textContent = '◉ BRIEFING ROOM'; b.onclick = () => { if (!drop && !flight && !run) location.href = 'briefing.html'; }; bar.appendChild(b); }
+{ const b = document.createElement('button'); b.type = 'button'; b.textContent = '⚙ ENGINE SHOP'; b.onclick = () => { if (!drop && !flight && !run) location.href = 'engine-shop.html'; }; bar.appendChild(b); }
+/* the engine shop's door: a click on it (not a drag) goes through */
+{ const ray = new THREE.Raycaster(), m = new THREE.Vector2(); let down = null; const over = e => { m.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(m, camera); return ray.intersectObjects(SHOPDOOR.hit).length > 0; };
+  renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+  renderer.domElement.addEventListener('pointerup', e => { if (!down || drop || flight || run || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return; if (over(e)) location.href = 'engine-shop.html'; });
+  renderer.domElement.addEventListener('pointermove', e => { if (drop || flight || run) return; renderer.domElement.style.cursor = over(e) ? 'pointer' : ''; }); }
 { const b = document.createElement('button'); b.type = 'button'; b.textContent = '☰ MISSIONS'; b.onclick = () => { if (!drop && !flight && !run) misPanel.style.display = misPanel.style.display === 'none' ? 'flex' : 'none'; }; bar.appendChild(b); }
 function launchMission(id) {
   const M = MISSIONS[id]; if (!M || drop || flight || run) return;

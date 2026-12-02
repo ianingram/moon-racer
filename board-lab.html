@@ -91,6 +91,8 @@ scene.fog = new THREE.Fog(0x5a6f8c, 60, 420);
      long brake  the core runs cold: frost creeps over the deck and ice grains shed off
    Board along z, nose at −z, deck up (+y); the rider stands side-on, facing −x.
    Needs: THREE, canvasTex(w, h, draw), glowMat(hex, k), clamp, lerp.
+   vbTune()                              the engine shop's numbers (engine-shop.html, moonracer.tune.board): the cores'
+                                         tilt, their thrust, the rider's weight; B.ride carries their pull, brake, speed
 
    const B = buildVortexBoard(fx, style) fx: a group in the world that is not turned with the board (the rings and
                                          the ice are left in the air); B.g is the board itself; style as VB_STYLE
@@ -101,6 +103,20 @@ scene.fog = new THREE.Fog(0x5a6f8c, 60, 420);
    stepVortexBoard(B, S, dt, t)          S: { power −1..1 (+ drive, − brake), turn −1..1, fall (true while falling),
                                          speed m/s, dir (THREE.Vector3, the way she is travelling, world) } */
 const VB = { L: 1.78, W: .34, WAIST: .3, CORE_Z: .6, CORE_R: .118, DECK_Y: .03, CYAN: new THREE.Color(.5, .9, 1), AMBER: new THREE.Color(1, .62, .18), FROST: new THREE.Color(1.5, 1.62, 1.75) };
+/* the engine shop's numbers (2 Dec 2026). Set on the core stand in engine-shop.html, kept as moonracer.tune.board
+   { tilt (deg, the gimbals' swing to drive and brake), thrust (x, the cores' rating), mass (kg, the rider) }. The
+   cores together lift 2.2 times board (9 kg) and a 75 kg rider at the factory rating; tilted, part of that drives and
+   part still lifts. pull: the drive and the brake against the factory (34.4 deg, 1.0, 75 kg); a tilt that leaves less
+   lift than weight at full drive scrapes, and the pull falls with it. speed: the top speed, as the root of the pull. */
+const VB_FACTORY = { tilt: .6 * 180 / Math.PI, thrust: 1, mass: 75 };
+const vbTune = (() => { let T = null; const r = Math.PI / 180, s0 = Math.sin(.6);
+  const read = () => { let s = {}; try { s = (JSON.parse(localStorage.getItem('moonracer.tune') || '{}') || {}).board || {}; } catch (e) {}
+    const tilt = Math.max(5, Math.min(35, +s.tilt || VB_FACTORY.tilt)), thrust = Math.max(.6, Math.min(1.5, +s.thrust || 1)), mass = Math.max(50, Math.min(110, +s.mass || 75));
+    const k = 84 / (mass + 9), hover = 2.2 * thrust * k, lift = hover * Math.cos(tilt * r), pull = thrust * Math.sin(tilt * r) / s0 * k * Math.min(1, lift);
+    T = { tilt, tiltR: tilt * r, thrust, mass, hover, lift, pull, brake: pull, speed: Math.max(.6, Math.min(1.35, Math.sqrt(pull))), scrapes: lift < 1 }; return T; };
+  read(); addEventListener('storage', e => { if (e.key === 'moonracer.tune') read(); });
+  const f = () => T; f.read = read; return f; })();
+const vbRide = R => ({ get speed() { return R.speed * vbTune().speed; }, get pull() { return R.pull * vbTune().pull; }, get brake() { return R.brake * vbTune().brake; }, grip: R.grip, spin: R.spin, base: R });
 const VB_TOP = canvasTex(256, 1024, (x, w, h) => {
   const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1d2733'); g.addColorStop(.5, '#121820'); g.addColorStop(1, '#1d2733'); x.fillStyle = g; x.fillRect(0, 0, w, h);
   x.fillStyle = '#d4af50'; for (const y of [.275, .725]) { x.beginPath(); x.moveTo(0, h * y - 34); x.lineTo(w / 2, h * y - 8); x.lineTo(w, h * y - 34); x.lineTo(w, h * y - 20); x.lineTo(w / 2, h * y + 6); x.lineTo(0, h * y - 20); x.fill(); }
@@ -179,7 +195,7 @@ function buildVortexBoard(fx, style = 'classic') {
     dark = new THREE.MeshStandardMaterial({ color: 0x1b2028, metalness: .6, roughness: .4 });
   const top = new THREE.MeshStandardMaterial({ map: vbTop(style), metalness: .35, roughness: .35, emissive: 0xffffff, emissiveIntensity: 0 }), edge = new THREE.MeshStandardMaterial({ color: 0xc9cdd2, metalness: .9, roughness: .3 });
   const deck = new THREE.Mesh(vortexDeckGeo(style), [top, edge]); deck.position.y = VB.DECK_Y; body.add(deck);
-  const B = { g, body, fx, style, name: st.name, ride: st.ride, cores: [], top, edge, frost: 0, rings: [], ringT: 0, ringN: 0, ice: [], flow: [], t: 0 };
+  const B = { g, body, fx, style, name: st.name, ride: vbRide(st.ride), cores: [], top, edge, frost: 0, rings: [], ringT: 0, ringN: 0, ice: [], flow: [], t: 0 };
   const bar = (a, b, r, m) => { const d = new THREE.Vector3().subVectors(b, a), c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 8), m); c.position.copy(a).addScaledVector(d, .5); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); body.add(c); return c; };
   /* the cores: a bezel fixed in the deck; inside it the outer gimbal ring (turning about the board's width: drive and
      brake), inside that the inner ring (turning about her length: the turn), and in the inner ring the rotor */
@@ -260,7 +276,7 @@ function stepVortexBoard(B, S, dt, t) {
   const dirW = _vbD.copy(S.dir || _vbA.set(0, 0, -1)).normalize();
   /* the gimbals: on the ground the cores lean to drive and to brake; falling they stay flat and blow up (driving
      down) or down (braking); always a little into the turn */
-  const wantPitch = fall ? 0 : -p * .6, wantRoll = turn * .42, up = fall && p > 0 ? 1 : -1;      /* up: +1 the plume leaves the top of the core */
+  const wantPitch = fall ? 0 : -p * vbTune().tiltR, wantRoll = turn * .42, up = fall && p > 0 ? 1 : -1;      /* up: +1 the plume leaves the top of the core */
   for (const C of B.cores) {
     C.pitch = lerp(C.pitch, wantPitch, Math.min(1, dt * 5)); C.roll = lerp(C.roll, wantRoll * (fall ? 1 : -C.sgn * .6 + .4), Math.min(1, dt * 5));
     C.g1.rotation.x = C.pitch; C.g2.rotation.z = C.roll;
