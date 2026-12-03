@@ -922,6 +922,25 @@
    "fetched": "2026-12-02",
    "status": "ok",
    "fetchedUid": "695e4b177a884b318e21c084f66c3a6c"
+  },
+  {
+   "id": "gobekli-main",
+   "site": "gobekli",
+   "uid": "5a4d25c355ff48d59ab76c36812b9cf3",
+   "name": "The main excavation: Enclosures A to D",
+   "lat": 37.223205,
+   "lon": 38.921613,
+   "heading": 0,
+   "span": 70,
+   "seat": "min",
+   "replaces": [
+    "encA",
+    "encB",
+    "encC",
+    "encD"
+   ],
+   "maxTris": 90000,
+   "tex": 2048
   }
  ]
 }
