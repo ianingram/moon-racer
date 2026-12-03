@@ -931,7 +931,7 @@
    "lat": 37.223205,
    "lon": 38.921613,
    "heading": 0,
-   "span": 70,
+   "span": 100,
    "seat": "min",
    "replaces": [
     "encA",
@@ -939,8 +939,7 @@
     "encC",
     "encD"
    ],
-   "maxTris": 90000,
-   "tex": 2048,
+   "maxTris": 150000,
    "credit": {
     "title": "Gobekli Tepe",
     "author": "rmark",
@@ -967,8 +966,9 @@
     ]
    ],
    "fetched": "2026-12-03",
-   "status": "ok",
-   "fetchedUid": "5a4d25c355ff48d59ab76c36812b9cf3"
+   "status": "pending: fetch again, baking the picture onto the vertices",
+   "fetchedUid": "5a4d25c355ff48d59ab76c36812b9cf3",
+   "bake": "colors"
   }
  ]
 }

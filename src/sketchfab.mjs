@@ -23,7 +23,7 @@ Placing them is the page's job: it scales by span/scale, turns by heading and se
 Run:   node src/sketchfab.mjs                 every entry still to fetch
        node src/sketchfab.mjs giza athens     only those sites (or model ids)
        node src/sketchfab.mjs --force rome    fetch again even if done
-       node src/sketchfab.mjs --local in.glb out.glb [tris] [tex] [clip-json]   slim a file on disk (no token)
+       node src/sketchfab.mjs --local in.glb out.glb [tris] [tex] [clip-json|-] [--bake]   slim a file on disk (no token)
 */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -70,7 +70,7 @@ const tris = doc => { let n = 0;
   return Math.round(n); };
 
 /* ==== slimming. In place on a glTF-Transform document; returns what it did. */
-async function slim(doc, budget, tex, clip, rig) {
+async function slim(doc, budget, tex, clip, rig, bake) {
   const before = tris(doc);
   const root = doc.getRoot();
   /* a rigged figure (models.json rig: true) keeps its skeleton, its skin and its animations, and is not simplified or
@@ -81,7 +81,12 @@ async function slim(doc, budget, tex, clip, rig) {
   if (!rig) root.listSkins().forEach(s => s.dispose());
   /* lines and points (scan debris, helpers) are no use from the air */
   for (const m of root.listMeshes()) for (const p of m.listPrimitives()) if (p.getMode() !== 4) p.dispose();
-  await doc.transform(dedup(), prune(), ...(rig ? [] : [flatten(), join({ keepNamed: false })]), weld({}));
+  await doc.transform(dedup(), prune(), ...(rig ? [] : [flatten(), join({ keepNamed: false })]));
+  /* a photogrammetry scan (models.json bake: "colors"): its picture is a mosaic of thousands of little patches, and
+     cutting the mesh hard tears the patches apart (the picture comes out shattered). So the picture is painted onto
+     the vertices first, the vertices that sit at the same place are joined, the picture is dropped, and the mesh is
+     simplified with its colours: plainer, but whole. (3 Dec 2026, for Göbekli Tepe) */
+  if (bake === 'colors' && !rig) await bakeColors(doc); else await doc.transform(weld({}));
 
   if (!rig) trimOutliers(doc, clip);
   /* simplify toward the budget, loosening the allowed error until it gets there (scans often need it) */
@@ -119,6 +124,41 @@ async function slim(doc, budget, tex, clip, rig) {
     bbox: [b.min.map(v => +v.toFixed(3)), b.max.map(v => +v.toFixed(3))] };
 }
 
+async function bakeColors(doc) {
+  const root = doc.getRoot(), toLin = c => Math.pow(c / 255, 2.2), pics = new Map();
+  const pic = async t => { if (pics.has(t)) return pics.get(t); const { data, info } = await sharp(Buffer.from(t.getImage())).removeAlpha().raw().toBuffer({ resolveWithObject: true }); const p = { data, w: info.width, h: info.height }; pics.set(t, p); return p; };
+  let n = 0;
+  for (const m of root.listMeshes()) for (const p of m.listPrimitives()) {
+    const pos = p.getAttribute('POSITION'), uv = p.getAttribute('TEXCOORD_0'), mat = p.getMaterial(), idx = p.getIndices(); if (!pos || !idx) continue;
+    const tx = mat && mat.getBaseColorTexture(), f = mat ? mat.getBaseColorFactor() : [1, 1, 1, 1], N = pos.getCount();
+    const P = new Float32Array(N * 3), I = idx.getArray(), C = new Float32Array(N * 3), e = [0, 0], q = [0, 0, 0];
+    for (let i = 0; i < N; i++) { pos.getElement(i, q); P[i * 3] = q[0]; P[i * 3 + 1] = q[1]; P[i * 3 + 2] = q[2]; }   /* read through any quantisation */
+    if (tx && uv) { const im = await pic(tx);
+      for (let i = 0; i < N; i++) { uv.getElement(i, e); let u = e[0] % 1, v = e[1] % 1; if (u < 0) u += 1; if (v < 0) v += 1;
+        const x = Math.min(im.w - 1, Math.floor(u * im.w)), y = Math.min(im.h - 1, Math.floor(v * im.h)), k = (y * im.w + x) * 3;
+        C[i * 3] = toLin(im.data[k]) * f[0]; C[i * 3 + 1] = toLin(im.data[k + 1]) * f[1]; C[i * 3 + 2] = toLin(im.data[k + 2]) * f[2]; } }
+    else for (let i = 0; i < N; i++) { C[i * 3] = f[0]; C[i * 3 + 1] = f[1]; C[i * 3 + 2] = f[2]; }
+    /* join the vertices that share a place (a seam between patches is two vertices at one point), averaging colour */
+    const key = new Map(), remap = new Uint32Array(N), outP = [], outC = [], cnt = [];
+    for (let i = 0; i < N; i++) { const k = Math.round(P[i * 3] * 1000) + ',' + Math.round(P[i * 3 + 1] * 1000) + ',' + Math.round(P[i * 3 + 2] * 1000); let j = key.get(k);
+      if (j === undefined) { j = cnt.length; key.set(k, j); outP.push(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); outC.push(0, 0, 0); cnt.push(0); }
+      outC[j * 3] += C[i * 3]; outC[j * 3 + 1] += C[i * 3 + 1]; outC[j * 3 + 2] += C[i * 3 + 2]; cnt[j]++; remap[i] = j; }
+    for (let j = 0; j < cnt.length; j++) for (let a = 0; a < 3; a++) outC[j * 3 + a] /= cnt[j];
+    const outI = []; for (let t = 0; t < I.length; t += 3) { const a = remap[I[t]], b = remap[I[t + 1]], c = remap[I[t + 2]]; if (a !== b && b !== c && a !== c) outI.push(a, b, c); }
+    for (const s of p.listSemantics()) if (s !== 'POSITION') p.setAttribute(s, null);
+    pos.setNormalized(false).setArray(new Float32Array(outP));
+    { const Nn = new Float32Array(outP.length);   /* smooth normals over the joined mesh */
+      for (let t = 0; t < outI.length; t += 3) { const a = outI[t] * 3, b = outI[t + 1] * 3, c = outI[t + 2] * 3, ux = outP[b] - outP[a], uy = outP[b + 1] - outP[a + 1], uz = outP[b + 2] - outP[a + 2], vx = outP[c] - outP[a], vy = outP[c + 1] - outP[a + 1], vz = outP[c + 2] - outP[a + 2];
+        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; for (const k of [a, b, c]) { Nn[k] += nx; Nn[k + 1] += ny; Nn[k + 2] += nz; } }
+      for (let k = 0; k < Nn.length; k += 3) { const l = Math.hypot(Nn[k], Nn[k + 1], Nn[k + 2]) || 1; Nn[k] /= l; Nn[k + 1] /= l; Nn[k + 2] /= l; }
+      p.setAttribute('NORMAL', doc.createAccessor().setType('VEC3').setArray(Nn).setBuffer(pos.getBuffer())); }
+    p.setAttribute('COLOR_0', doc.createAccessor().setType('VEC3').setArray(new Float32Array(outC)).setBuffer(pos.getBuffer()));
+    idx.setArray(cnt.length > 65535 ? new Uint32Array(outI) : new Uint16Array(outI)); n += N - cnt.length;
+    if (mat) { mat.setBaseColorTexture(null).setNormalTexture(null).setOcclusionTexture(null).setMetallicRoughnessTexture(null).setEmissiveTexture(null).setBaseColorFactor([1, 1, 1, 1]).setMetallicFactor(0).setRoughnessFactor(.95); }
+  }
+  await doc.transform(prune());
+  log(`  baked the picture onto the vertices (${n} seam vertices joined)`);
+}
 /* Stray vertices far from the model (a modelling slip: the VAB's roof had one 4 km out) would wreck its size and
    scaling. Anything farther than four times the model's size (the widest middle-90% span of its vertices) beyond
    that middle is dropped, with its triangles; or, given `clip` [[x,y,z],[x,y,z]] in the model's own units (set by
@@ -187,7 +227,7 @@ async function fetchModel(io, e, token, budgetDefault) {
   } else throw new Error('no glTF download offered');
 
   const doc = await io.read(src);
-  const r = await slim(doc, e.maxTris || budgetDefault, e.tex || DEF_TEX, e.clip, e.rig);
+  const r = await slim(doc, e.maxTris || budgetDefault, e.tex || DEF_TEX, e.clip, e.rig, e.bake);
   const rel = `models/${e.site}/${e.id.replace(new RegExp('^' + e.site + '-'), '')}.glb`;
   fs.mkdirSync(path.join(ROOT, path.dirname(rel)), { recursive: true });
   fs.writeFileSync(path.join(ROOT, rel), await io.writeBinary(doc));
@@ -215,7 +255,7 @@ const argv = process.argv.slice(2);
 const io = await makeIO();
 if (argv[0] === '--local') {
   const [, a, b, t, x, c] = argv; const doc = await io.read(a);
-  const r = await slim(doc, +t || DEF_TRIS, +x || DEF_TEX, c ? JSON.parse(c) : null); fs.writeFileSync(b, await io.writeBinary(doc));
+  const r = await slim(doc, +t || DEF_TRIS, +x || DEF_TEX, c && c !== '-' ? JSON.parse(c) : null, false, argv.includes('--bake') ? 'colors' : null); fs.writeFileSync(b, await io.writeBinary(doc));
   log(JSON.stringify(r), Math.round(fs.statSync(b).size / 1024) + ' KB'); process.exit(0);
 }
 const force = argv.includes('--force'), want = argv.filter(a => a !== '--force');
