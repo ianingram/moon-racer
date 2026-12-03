@@ -982,31 +982,87 @@ const PIANO = { x: 35.0, z: 5.0 };
   PIANO.g = g; solids.push([PIANO.x - 1.2, PIANO.z - 1.1, PIANO.x + 1.2, PIANO.z + 1.4]);
   act(g, 'THE PIANO', () => toggleMusic()); }
 
-/* the bar in the apse: a marble-topped arc, high-backed stools, the back bar low under the glass prow */
-const BAR = { cx: 38, r: 5, a: 62 * Math.PI / 180 };
-{ const { cx, r, a } = BAR, n = 32, arc = r2 => Array.from({ length: n + 1 }, (_, i) => { const f = -a + i / n * 2 * a; return [cx + Math.cos(f) * r2, Math.sin(f) * r2]; });
-  const band = (r0, r1, y0, y1, mat) => { const A = arc(r0), B = arc(r1), pos = [], idx = []; for (let i = 0; i <= n; i++) { pos.push(A[i][0], y0, A[i][1], A[i][0], y1, A[i][1], B[i][0], y1, B[i][1], B[i][0], y0, B[i][1]); }
-    for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) { const p = i * 4 + k, q = i * 4 + (k + 1) % 4; idx.push(p, p + 4, q, q, p + 4, q + 4); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.material.side = THREE.DoubleSide; scene.add(m); return m; };
-  band(r - .3, r + .3, 0, 1.06, M2.walnut); band(r - .38, r + .34, 1.06, 1.11, M2.stone); band(r - .36, r - .32, .2, .23, M.brass);
-  band(r + 1.4, r + 1.9, 0, 1.0, M2.walnut); band(r + 1.38, r + 1.92, 1.0, 1.04, M2.stone);
-  const bl = arc(r + 1.65); for (let i = 1; i < n; i += 1) { const [x, z] = bl[i], col = [0xff8a1a, 0x8fe060, 0xffd040, 0xff6a8a, 0xc0e0ff][i % 5], b = new THREE.Mesh(new THREE.CylinderGeometry(.04, .045, .26, 8), new THREE.MeshStandardMaterial({ color: col, transparent: true, opacity: .8, emissive: col, emissiveIntensity: .7, roughness: .05 })); b.position.set(x, 1.17, z); scene.add(b); }
-  const under = arc(r + 1.65).map(([x, z]) => new THREE.Vector3(x, 1.06, z)); scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(under), 64, .02, 4), M2.cove));
-  for (let i = 0; i < 7; i++) { const f = -a * .86 + i / 6 * 2 * a * .86, x = cx + Math.cos(f) * (r - .85), z = Math.sin(f) * (r - .85), g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = Math.atan2(Math.cos(f), Math.sin(f)) + Math.PI; scene.add(g);
-    g.rotation.y = -f + Math.PI / 2; const post = new THREE.Mesh(new THREE.CylinderGeometry(.03, .05, .74, 8), M.brass); post.position.y = .37; g.add(post);
+/* ==== THE PROW BAR (3 Dec 2026, plans/bars-plan.png): top shelf from all over the world. The counter an arc about x 38
+   (radius 5, ±62°): its front backlit onyx, a marble top, a leather armrest, a brass foot rail; eight high-backed stools on
+   its inner side. Behind it, under the glass, the low back bar: bottles on two lit tiers and one Früton tower, nothing
+   above 1.5 m so the prow stays open. Either side of the prow, THE COLLECTION: six tall lit cabinets by region. Over it all a
+   brass halo hung with glasses and pendant lights. No brand names anywhere: each bottle is the spirit and its country. */
+const BAR = { cx: 38, r: 5, a: 62 * Math.PI / 180, stools: [] };
+/* the bottles: six shapes, by kind, as instanced kits */
+const BOTTLE = { whisky: [[0, 0], [.04, 0], [.042, .004], [.042, .17], [.036, .2], [.016, .22], [.016, .27], [.019, .275], [.019, .3], [0, .3]],
+  decanter: [[0, 0], [.03, 0], [.06, .05], [.064, .1], [.05, .15], [.016, .19], [.016, .22], [.03, .25], [.02, .29], [0, .3]],
+  wine: [[0, 0], [.035, 0], [.036, .19], [.03, .23], [.013, .27], [.013, .32], [.015, .33], [0, .33]],
+  squat: [[0, 0], [.05, 0], [.052, .1], [.044, .13], [.018, .16], [.018, .2], [.022, .21], [0, .22]],
+  tall: [[0, 0], [.032, 0], [.034, .22], [.026, .25], [.014, .28], [.014, .33], [0, .33]],
+  tokkuri: [[0, 0], [.035, 0], [.05, .06], [.048, .11], [.02, .16], [.016, .19], [.024, .2], [0, .2]] };
+const BCOL = { amber: [0xc87a2a, .62], dark: [0x5a2410, .78], gold: [0xe0b040, .5], clear: [0xe8f4ff, .32], green: [0x2a5a2a, .7], blue: [0x2a4a9a, .6], ruby: [0x7a1a1a, .78], white: [0xf4f0e6, 1] };
+for (const sh in BOTTLE) for (const c in BCOL) { const [col, op] = BCOL[c]; kit('b_' + sh + '_' + c, lathe(BOTTLE[sh], 14), op >= 1 ? new THREE.MeshStandardMaterial({ color: col, roughness: .3 }) : new THREE.MeshStandardMaterial({ color: col, roughness: .05, metalness: .1, transparent: true, opacity: op, emissive: col, emissiveIntensity: .35, depthWrite: false })); }
+kit('b_cap', (() => { const g = new THREE.CylinderGeometry(.018, .018, .03, 10); return g; })(), M_GOLD);
+kit('hangglass', (() => { const g = lathe(P_GOBLET, 12); g.rotateX(Math.PI); return g; })(), M_XTAL);
+const SHELF = [['whisky', 'amber'], ['decanter', 'dark'], ['wine', 'ruby'], ['squat', 'gold'], ['tall', 'clear'], ['tall', 'blue'], ['decanter', 'amber'], ['tokkuri', 'white'], ['wine', 'green'], ['whisky', 'dark'], ['squat', 'clear'], ['decanter', 'gold']];
+function bottleAt(M_, x, y, z, i) { const [sh, c] = SHELF[i % SHELF.length], h = BOTTLE[sh].at(-1)[1]; put('b_' + sh + '_' + c, M_, x, y, z, i * .7); if (sh !== 'tokkuri') put('b_cap', M_, x, y + h + .005, z); }
+{ const { cx, r, a } = BAR, n = 40, arc = (r2, k = 1) => Array.from({ length: n + 1 }, (_, i) => { const f = (-a + i / n * 2 * a) * k; return [cx + Math.cos(f) * r2, Math.sin(f) * r2]; });
+  const band = (r0, r1, y0, y1, mat, k = 1) => { const A = arc(r0, k), B = arc(r1, k), pos = [], uv = [], idx = []; for (let i = 0; i <= n; i++) { pos.push(A[i][0], y0, A[i][1], A[i][0], y1, A[i][1], B[i][0], y1, B[i][1], B[i][0], y0, B[i][1]); for (const v of [0, 1, 1, 0]) uv.push(i / n * 4, v); }
+    for (let i = 0; i < n; i++) for (let q = 0; q < 4; q++) { const p = i * 4 + q, s = i * 4 + (q + 1) % 4; idx.push(p, p + 4, s, s, p + 4, s + 4); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.material.side = THREE.DoubleSide; scene.add(m); return m; };
+  const tube = (r2, y, rad, mat, k = 1) => scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arc(r2, k).map(([x, z]) => new THREE.Vector3(x, y, z))), 80, rad, 6), mat));
+  /* backlit onyx: amber stone with veins, glowing from within */
+  const T_ONYX = ctex(512, 128, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#f0b060'); g.addColorStop(.5, '#ffd38a'); g.addColorStop(1, '#d88a3a'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    for (let k = 0; k < 40; k++) { x.strokeStyle = `rgba(${rnd() < .5 ? '120,60,20' : '255,240,210'},${.15 + rnd() * .3})`; x.lineWidth = .5 + rnd() * 2.5; x.beginPath(); let px = rnd() * w, py = rnd() * h; x.moveTo(px, py); for (let s = 0; s < 8; s++) { px += 10 + rnd() * 40; py += (rnd() - .5) * 30; x.lineTo(px, py); } x.stroke(); } });
+  const ONYX = new THREE.MeshStandardMaterial({ map: T_ONYX, emissive: 0xffffff, emissiveMap: T_ONYX, emissiveIntensity: .85, roughness: .25 });
+  const LEATHER = new THREE.MeshStandardMaterial({ color: 0x3a1a10, roughness: .55 });
+  band(r - .3, r + .3, 0, 1.06, M2.walnut); band(r - .34, r - .31, .14, .98, ONYX); band(r - .4, r + .34, 1.06, 1.11, M2.stone);
+  tube(r - .4, 1.1, .035, LEATHER); tube(r - .5, .22, .022, M.brass); for (let i = 0; i <= n; i += 5) { const [x, z] = arc(r - .42)[i]; const p = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .2, 6), M.brass); p.position.set(x, .13, z); scene.add(p); }
+  tube(r - .32, .1, .015, glowMat(0xffc070, 1.6));
+  /* the back bar: walnut, two lit tiers of bottles, the Früton tower in the middle */
+  band(r + 1.45, r + 1.95, 0, .96, M2.walnut, .94); band(r + 1.42, r + 1.98, .96, 1.0, M2.stone, .94); band(r + 1.75, r + 1.98, 1.0, 1.18, M2.crystal, .9); band(r + 1.74, r + 1.99, 1.18, 1.2, M2.crystal, .9);
+  tube(r + 1.5, 1.01, .015, glowMat(0xffd9a0, 1.6), .94); tube(r + 1.8, 1.21, .015, glowMat(0xffd9a0, 1.6), .9);
+  const BM = PM(0, 0, 0, 0); let bi = 0;
+  for (let i = 1; i < n; i++) { const f = (-a + i / n * 2 * a) * .94; if (Math.abs(f) < .14) continue; bottleAt(BM, cx + Math.cos(f) * (r + 1.58), 1.0, Math.sin(f) * (r + 1.58), bi++); }
+  for (let i = 1; i < n; i += 1) { const f = (-a + i / n * 2 * a) * .9; if (Math.abs(f) < .16) continue; bottleAt(BM, cx + Math.cos(f) * (r + 1.87), 1.2, Math.sin(f) * (r + 1.87), bi++); }
+  /* the Früton tower: sliced orange in seltzer, the yellow CO2 cylinder bubbling up through it */
+  { const tx = cx + r + 1.7, tg = new THREE.Group(); tg.position.set(tx, 1.0, 0); scene.add(tg);
+    const jar = new THREE.Mesh(new THREE.CylinderGeometry(.13, .13, .42, 24, 1, true), M_XTAL); jar.position.y = .23; tg.add(jar); const wat = new THREE.Mesh(new THREE.CylinderGeometry(.122, .122, .36, 24), new THREE.MeshStandardMaterial({ color: 0xffd8a0, transparent: true, opacity: .3, depthWrite: false })); wat.position.y = .2; tg.add(wat);
+    for (let i = 0; i < 7; i++) { const sl = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .008, 16), new THREE.MeshStandardMaterial({ color: 0xff8a1a, emissive: 0x6a2a00, roughness: .5 })); sl.position.set((rnd() - .5) * .12, .06 + i * .045, (rnd() - .5) * .12); sl.rotation.set(rnd() * 2, 0, rnd() * 2); tg.add(sl); }
+    for (const y of [.02, .44]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, .03, 24), M.brass); b.position.y = y; tg.add(b); }
+    const co2 = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .38, 14), new THREE.MeshStandardMaterial({ color: 0xf2c418, roughness: .35, metalness: .3 })); co2.position.set(0, .2, -.22); tg.add(co2); const vlv = new THREE.Mesh(new THREE.SphereGeometry(.03, 10, 8), M.brass); vlv.position.set(0, .41, -.22); tg.add(vlv);
+    const hose = new THREE.Mesh(new THREE.TorusGeometry(.11, .008, 5, 12, Math.PI), M2.black); hose.position.set(0, .41, -.11); hose.rotation.y = Math.PI / 2; tg.add(hose);
+    BAR.bub = []; for (let i = 0; i < 26; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(.006 + rnd() * .006, 6, 4), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 1.4, 1.5), transparent: true, opacity: .7, toneMapped: false })); b.userData = { ph: rnd(), x: (rnd() - .5) * .16, z: (rnd() - .5) * .16, sp: .5 + rnd() }; tg.add(b); BAR.bub.push(b); } }
+  /* THE COLLECTION: six tall cabinets either side of the prow, lit from behind, each a region */
+  const REG = [['SCOTLAND · IRELAND', 'WHISKY · WHISKEY'], ['KENTUCKY · JAPAN', 'BOURBON · WHISKY'], ['FRANCE', 'COGNAC · ARMAGNAC'], ['PORTUGAL · SPAIN', 'PORT · SHERRY'], ['CARIBBEAN · MEXICO', 'RUM · TEQUILA · MEZCAL'], ['ENGLAND · GREECE · CHINA · JAPAN · RUSSIA', 'GIN · OUZO · BAIJIU · SAKE · VODKA']];
+  let ci = 0; for (const sg of [-1, 1]) for (const k of [0, 1, 2]) { const f = sg * (64 + k * 8.5) * Math.PI / 180, x = 40 + Math.cos(f) * 7.32, z = Math.sin(f) * 7.32, yaw = Math.atan2(40 - x, -z) , g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = Math.atan2(-(x - 40), -z); scene.add(g);
+    const R_ = REG[ci], w = .78, h = 2.35, d = .42; const fr = (gw, gh, gd, px, py, pz, m = M2.walnut) => { const b = new THREE.Mesh(new THREE.BoxGeometry(gw, gh, gd), m); b.position.set(px, py, pz); g.add(b); };
+    fr(w + .08, .1, d + .04, 0, .05, 0); fr(w + .1, .08, d + .06, 0, h + .04, 0); fr(.05, h, d, -w / 2 - .02, h / 2, 0); fr(.05, h, d, w / 2 + .02, h / 2, 0);
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(w, h - .1), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.05, .78, .48), toneMapped: false })); back.position.set(0, h / 2 + .02, -d / 2 + .01); g.add(back);
+    const glass = new THREE.Mesh(new THREE.PlaneGeometry(w, h - .1), M_XTAL); glass.position.set(0, h / 2 + .02, d / 2); g.add(glass);
+    for (const sx of [-1, 1]) fr(.012, h - .1, .012, sx * w * .25, h / 2 + .02, d / 2 + .005, M.brass);
+    const CM = new THREE.Matrix4().compose(g.position, new THREE.Quaternion().setFromEuler(g.rotation), new THREE.Vector3(1, 1, 1));
+    for (let s = 0; s < 5; s++) { const y = .18 + s * .44; fr(w, .012, d - .04, 0, y, 0, M2.crystal); for (let b = 0; b < 4; b++) bottleAt(CM, -.27 + b * .18, y + .006, -.02, ci * 7 + s * 3 + b); }
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(.74, .15), new THREE.MeshBasicMaterial({ toneMapped: false, map: ctex(512, 104, (x, w2, h2) => { x.fillStyle = '#14100c'; x.fillRect(0, 0, w2, h2); x.strokeStyle = '#d4af50'; x.lineWidth = 3; x.strokeRect(3, 3, w2 - 6, h2 - 6); x.fillStyle = '#ffd070'; x.textAlign = 'center'; x.font = (R_[0].length > 22 ? '18' : '26') + 'px Menlo, monospace'; x.fillText(R_[0], w2 / 2, 44); x.fillStyle = '#c8b890'; x.font = '18px Menlo, monospace'; x.fillText(R_[1], w2 / 2, 80); }) }));
+    pl.position.set(0, h + .2, d / 2 - .1); g.add(pl); solids.push([x - .5, z - .5, x + .5, z + .5]); ci++; }
+  /* the brass halo overhead, hung with glasses, pendant lights below it */
+  { const hx = 41.3, hy = 3.25, hg = new THREE.Group(); hg.position.set(hx, hy, 0); scene.add(hg);
+    for (const rr of [2.0, 1.6]) { const t = new THREE.Mesh(new THREE.TorusGeometry(rr, .03, 6, 64), M.brass); t.rotation.x = Math.PI / 2; hg.add(t); }
+    for (let i = 0; i < 4; i++) { const ag = i / 4 * Math.PI * 2 + .4, rod = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, SD.crown - hy - .3, 5), M.brass); rod.position.set(Math.cos(ag) * 2, (SD.crown - hy - .3) / 2, Math.sin(ag) * 2); hg.add(rod); }
+    const HM = PM(hx, hy - .02, 0, 0); for (let i = 0; i < 40; i++) { const ag = i / 40 * Math.PI * 2; for (const rr of [2.0, 1.6]) put('hangglass', HM, Math.cos(ag) * rr, 0, Math.sin(ag) * rr); }
+    for (let i = 0; i < 6; i++) { const ag = i / 6 * Math.PI * 2 + .26, px = Math.cos(ag) * 1.8, pz = Math.sin(ag) * 1.8;
+      const cord = new THREE.Mesh(new THREE.CylinderGeometry(.005, .005, .75, 4), M.dark); cord.position.set(px, -.38, pz); hg.add(cord);
+      const shade = new THREE.Mesh(lathe([[.0, 0], [.03, .0], [.09, -.14], [.085, -.15]], 16), new THREE.MeshStandardMaterial({ color: 0xc07a3a, roughness: .2, metalness: .3, transparent: true, opacity: .85, side: THREE.DoubleSide, emissive: 0x5a2a08 })); shade.position.set(px, -.75, pz); hg.add(shade);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(.035, 10, 8), glowMat(0xffd8a0, 2.4)); bulb.position.set(px, -.86, pz); hg.add(bulb); }
+    const L_ = new THREE.PointLight(0xffc888, 3.5, 7, 1.6); L_.position.set(hx, 2.4, 0); scene.add(L_); L_.userData.day = 3.5; BAR.light = L_; }
+  /* eight high-backed stools on the counter's inner side; sit on one, and the bar card comes up */
+  for (let i = 0; i < 8; i++) { const f = -a * .86 + i / 7 * 2 * a * .86, x = cx + Math.cos(f) * (r - .9), z = Math.sin(f) * (r - .9), g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = -f + Math.PI / 2; scene.add(g);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(.03, .05, .74, 8), M.brass); post.position.y = .37; g.add(post); const ft = new THREE.Mesh(new THREE.CylinderGeometry(.2, .22, .03, 16), M.brass); ft.position.y = .015; g.add(ft);
     const seat = new THREE.Mesh(new THREE.CylinderGeometry(.22, .2, .08, 16), M2.velvetR); seat.position.y = .78; g.add(seat);
-    const back = new THREE.Mesh(new RoundedBoxGeometry(.42, .62, .06, 2, .02), M2.velvetR); back.position.set(0, 1.12, -.2); g.add(back);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(.17, .012, 4, 16), M.brass); ring.rotation.x = Math.PI / 2; ring.position.y = .3; g.add(ring); solids.push([x - .22, z - .22, x + .22, z + .22]); }
+    const back = new THREE.Mesh(new RoundedBoxGeometry(.42, .72, .06, 2, .02), M2.tuftC); back.position.set(0, 1.18, -.2); g.add(back); const cap = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .44, 8), M2.walnut); cap.rotation.z = Math.PI / 2; cap.position.set(0, 1.56, -.21); g.add(cap);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.17, .012, 4, 16), M.brass); ring.rotation.x = Math.PI / 2; ring.position.y = .3; g.add(ring); solids.push([x - .22, z - .22, x + .22, z + .22]);
+    BAR.stools.push({ x, z, f }); act(g, 'A STOOL AT THE BAR · SIT', () => barSit(i)); }
   for (let i = 0; i <= n; i += 2) { const [x, z] = arc(r)[i]; solids.push([x - .38, z - .38, x + .38, z + .38]); }
-  const tap = new THREE.Group(); tap.position.set(cx + r, 1.11, 0); scene.add(tap);
-  for (let k = 0; k < 3; k++) { const t = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, .32, 6), M.brass); t.position.set(0, .16, -.2 + k * .2); tap.add(t); const h = new THREE.Mesh(new THREE.SphereGeometry(.03, 8, 6), new THREE.MeshStandardMaterial({ color: [0xff8a1a, 0x8fe060, 0xff6a8a][k], emissive: [0xff8a1a, 0x8fe060, 0xff6a8a][k], emissiveIntensity: .6 })); h.position.set(0, .34, -.2 + k * .2); tap.add(h); }
-  const bm = new THREE.Mesh(new THREE.BoxGeometry(.6, 1.06, 2), new THREE.MeshBasicMaterial({ visible: false })); bm.position.set(cx + r, .53, 0); scene.add(bm);
-  act(bm, 'THE BAR', () => { sayP('THE BARMAN', 'A Früton before dinner? Orange tonight, over shaved ice. On the house: the captain’s orders.'); glassAtBar(); });
+  for (let i = 0; i <= n; i += 2) { const [x, z] = arc(r + 1.7, .94)[i]; solids.push([x - .3, z - .3, x + .3, z + .3]); }
+  const bm = new THREE.Mesh(new THREE.BoxGeometry(.7, 1.1, 2.4), new THREE.MeshBasicMaterial({ visible: false })); bm.position.set(cx + r, .55, 0); scene.add(bm);
+  act(bm, 'THE PROW BAR · THE BAR CARD', () => barOpen());
   const plate = ctex(512, 96, (x, w, h) => { x.fillStyle = '#10151b'; x.fillRect(0, 0, w, h); x.strokeStyle = '#d4af50'; x.lineWidth = 3; x.strokeRect(4, 4, w - 8, h - 8); x.fillStyle = '#ffd070'; x.font = 'bold 30px Menlo, monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('THE PROW BAR', w / 2, h / 2 + 2); });
-  const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.9, .36), new THREE.MeshBasicMaterial({ map: plate, toneMapped: false })); sg.position.set(cx + r - .31, .72, 0); sg.rotation.y = -Math.PI / 2; scene.add(sg); }
-function glassAtBar() { if (BAR.glass) return; const g = new THREE.Group(); g.position.set(BAR.cx + BAR.r - .2, 1.11, -.6); scene.add(g); BAR.glass = g;
-  const gl = new THREE.Mesh(new THREE.CylinderGeometry(.04, .032, .14, 12), new THREE.MeshStandardMaterial({ color: 0xff9a2a, transparent: true, opacity: .8, emissive: 0xff7a10, emissiveIntensity: .5, roughness: .05 })); gl.position.y = .07; g.add(gl);
-  const sl = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .006, 10), new THREE.MeshStandardMaterial({ color: 0xffa040 })); sl.position.set(.03, .15, 0); sl.rotation.z = 1.2; g.add(sl); }
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.4, .26), new THREE.MeshBasicMaterial({ map: plate, toneMapped: false })); sg.position.set(cx + r + 1.44, .7, 0); sg.rotation.y = -Math.PI / 2; scene.add(sg); }
 
 /* ==== THE PEOPLE: officers at dinner in dress blues, the captain at the head of his table, stewards in white
    jackets, the chefs, the barman, the pianist, the maitre d'. Figures cost: twenty, no more. */
@@ -1051,6 +1107,7 @@ act(CAPT.F.g, 'CAPTAIN INGRAM', () => { if (SERVED.seated && CUR.kind === 'capta
 person(LOOKS.chef, 'chef', 11.0, -5.6, 0, 'work', .3); person(LOOKS.chef, 'chef', 14.4, -5.6, 0, 'work', 2.2);
 /* the barman behind the bar, the pianist at the keys, the maitre d' at his stand */
 const BARMAN = person(LOOKS.barman, 'barman', BAR.cx + BAR.r + .8, .4, -Math.PI / 2, 'work', 1.1, { reach: .45, h: 1.12 });
+{ const sh = new THREE.Mesh(lathe([[0, 0], [.035, 0], [.04, .14], [.03, .18], [.02, .22], [0, .23]], 14), M2.silver); sh.visible = false; BARMAN.F.g.add(sh); BARMAN.shaker = sh; }
 const PIANIST = (() => { const p = new THREE.Vector3(0, 0, -.62).applyEuler(PIANO.g.rotation).add(PIANO.g.position); return person(LOOKS.pianist, 'pianist', p.x, p.z, PIANO.g.rotation.y, 'play', 0); })();
 act(PIANIST.F.g, 'THE PIANIST', () => toggleMusic());
 const MAITRE = person(LOOKS.maitre, 'maitre', 5.75, 2.35, -Math.PI / 2, 'stand', 0);
@@ -1067,6 +1124,7 @@ function peopleStep(dt, t) { for (const P_ of PEOPLE) { const F = P_.F;
     else if (P_.mode === 'work') figurePose(F, FIGURE_POSE.work(t, P_.ph, P_.reach || .4, P_.h || 1.1));
     else if (P_.mode === 'stand') { const Q = FIGURE_POSE.stand(t, false); Q.head = { yaw: Math.sin(t * .3) * .3, pitch: .02 }; Q.hands = [{ p: [.12, 1.02, .2], roll: .5, pitch: -.6 }, { p: [-.12, 1.0, .2], roll: -.5, pitch: -.6 }]; Q.elbows = [[.7, -.4, -.3], [-.7, -.4, -.3]]; figurePose(F, Q); }
     else if (P_.mode === 'walk') { walkTo(P_, dt); const Q = FIGURE_POSE.walk(P_.ph, P_.halt ? 0 : 1, 0, false); if (P_.tray) { const sy = Q.hips[1] + FIG.spine + FIG.chest + FIG.shY; Q.hands[0] = { p: [.26, sy - .25, .3], roll: .2, pitch: -1.5 }; Q.elbows[0] = [.9, -.6, -.2]; } figurePose(F, Q); if (P_.trayM) P_.trayM.position.set(.26, Q.hips[1] + FIG.spine + FIG.chest + FIG.shY - .21, .3); }
+    else if (P_.mode === 'shake') { const Q = FIGURE_POSE.work(t, 0, .3, 1.3), o = Math.sin(t * 17) * .07; Q.hands = [{ p: [.1, 1.4 + o, .25], roll: 0, pitch: -1.5 }, { p: [.0, 1.34 + o, .27], roll: 0, pitch: -1.5 }]; Q.elbows = [[.9, -.4, -.2], [-.5, -.4, -.3]]; Q.head = { yaw: .1, pitch: .1 }; figurePose(F, Q); if (P_.shaker) P_.shaker.position.set(.05, 1.3 + o, .27); }
     else if (P_.mode === 'pad') { const Q = FIGURE_POSE.work(t, 0, .3, 1.1); Q.bend = .08; Q.head = { yaw: 0, pitch: .45 }; Q.hands = [{ p: [.02 + Math.sin(t * 9) * .015, 1.12 + Math.sin(t * 13) * .006, .31], roll: .3, pitch: -1.3 }, { p: [-.1, 1.08, .28], roll: -.5, pitch: -1.1 }]; Q.elbows = [[.8, -.5, -.3], [-.8, -.5, -.3]]; figurePose(F, Q); }
     else if (P_.mode === 'pour') { const Q = FIGURE_POSE.work(t, 0, .5, 1.0); Q.bend = .3; Q.head = { yaw: .1, pitch: .5 }; Q.hands = [{ p: [.1, 1.02, .52], roll: 1.3, pitch: -.8 }, { p: [-.2, .95, .12], roll: -.3, pitch: -.4 }]; Q.elbows = [[.9, -.3, -.3], [-.6, -.3, -.5]]; figurePose(F, Q); }
     else if (P_.mode === 'serve') { const Q = FIGURE_POSE.stand(t, false), k = P_.bow || 0; Q.bend = .1 + k * .25; Q.head = { yaw: 0, pitch: .2 + k * .2 }; Q.hands = [{ p: [.2, 1.0 - k * .1, .3 + k * .15], roll: .3, pitch: -1.2 }, { p: [-.18, .92, .1], roll: -.3 }]; Q.elbows = [[.9, -.5, -.3], [-.6, -.3, -.5]]; figurePose(F, Q); } } }
@@ -1263,6 +1321,55 @@ async function order(i, opt) { const d = DISHES[i]; if (SV.busy) return; menuEl.
 async function runnerBread() { const sv = SV, seat = CUR; sv.bread = true; const S_ = sv.r; const b = new THREE.Group(); for (let i = 0; i < 4; i++) { const r = new THREE.Mesh(KIT.roll.g, KIT.roll.m); r.position.set((i - 1.5) * .05, 0, 0); b.add(r); }
   await fetchFrom(S_, 'galley', b); seat.kit.rolls.visible = true; sayP('THE RUNNER', 'Warm bread, pilot. The butter is on the table.', 3); await sleep(1400); backToRounds(S_); }
 
+/* ==== THE BAR CARD: the collection by country, four from the books, and Früton; the barman pours or shakes it and sets it
+   on the counter in front of you (quotes: Dracula ch. I–II, 1897; A Christmas Carol, Stave Five, 1843; Treasure Island
+   ch. I, 1883) */
+const DRINKS = [
+  ['THE COLLECTION', [['SINGLE MALT', 'SCOTLAND', 'neat, a drop of water', 'rocks', 0xc8822a], ['IRISH WHISKEY', 'IRELAND', 'neat', 'rocks', 0xd8a050], ['BOURBON', 'KENTUCKY', 'over one large ice', 'rocksIce', 0xb8661a],
+    ['JAPANESE WHISKY', 'JAPAN', 'a highball, very cold', 'highball', 0xe8c070], ['COGNAC', 'FRANCE', 'in a warmed snifter', 'snifter', 0xa85a1a], ['ARMAGNAC', 'FRANCE · GASCONY', 'in a snifter', 'snifter', 0x9a4a14],
+    ['TAWNY PORT', 'PORTUGAL · DOURO', 'a small glass', 'port', 0x8a2a1a], ['FINO SHERRY', 'SPAIN · JEREZ', 'chilled, in a copita', 'copita', 0xf0d890], ['AGED RUM', 'JAMAICA · BARBADOS', 'neat', 'rocks', 0x9a4a14],
+    ['TEQUILA AÑEJO', 'MEXICO · JALISCO', 'in a caballito', 'shot', 0xe8b860], ['MEZCAL', 'MEXICO · OAXACA', 'with orange and sal de gusano', 'copita', 0xf4eedc], ['GIN AND TONIC', 'ENGLAND', 'with a twist of lime', 'highballLime', 0xeaf6f2],
+    ['OUZO', 'GREECE', 'with cold water: it clouds', 'highball', 0xf4f2ec], ['BAIJIU', 'CHINA', 'in a small cup', 'cup', 0xfafaf4], ['SAKE', 'JAPAN', 'from the tokkuri', 'cup', 0xf8f6e8], ['VODKA', 'RUSSIA', 'ice cold', 'shot', 0xf2f8ff]]],
+  ['FROM THE BOOKS', [['OLD TOKAY', 'DRACULA', '“a bottle of old tokay”', 'wine', 0xd8a030], ['GOLDEN MEDIASCH', 'DRACULA', '“a queer sting on the tongue”', 'wine', 0xe8d060],
+    ['SMOKING BISHOP', 'A CHRISTMAS CAROL', '“a Christmas bowl of smoking bishop”', 'punch', 0x7a1a2a], ['RUM', 'TREASURE ISLAND', '“Yo-ho-ho, and a bottle of rum!”', 'rocks', 0x8a4a14]]],
+  ['WITHOUT', [['FRÜTON', 'THE SHIP’S OWN', 'orange and seltzer, over ice', 'highballIce', 0xff9a2a], ['SPRING WATER', 'VERONA', 'still and cold', 'highball', 0xd8eeff]]] ];
+const DRINK_LIST = DRINKS.flatMap(([, L]) => L);
+function barOpen() { if (!INSIDE.ok) return doorTry(); let k = 0;
+  menuEl.innerHTML = '<div class="crest">✦ THE PROW BAR · THE SKY DECK ✦</div><h1>THE BAR</h1><h2>top shelf, from all over the world</h2>' +
+    DRINKS.map(([t, L]) => '<div class="rule"></div><div class="crest" style="margin:8px 0 4px">' + t + '</div>' + L.map(([n, c, d]) => '<div class="dish" style="grid-template-columns:1fr auto;padding:6px 0"><div><b style="font-size:15px">' + n + '</b><small>' + c + '</small><i style="font-size:13px">' + d + '</i></div><button data-k="' + (k++) + '">POUR</button></div>').join('')).join('') +
+    '<div class="foot"><span>The barman pours or mixes it at the bar.</span><span>' + (BARSEAT.on ? '<button id="bStand">LEAVE THE STOOL</button> ' : '') + '<button id="bClose">CLOSE THE CARD</button></span></div>';
+  menuEl.querySelectorAll('button[data-k]').forEach(b => { b.disabled = BAR.busy; if (BAR.busy) b.style.opacity = .4; b.onclick = () => barOrder(+b.dataset.k); });
+  document.getElementById('bClose').onclick = () => { menuEl.style.display = 'none'; }; const bs = document.getElementById('bStand'); if (bs) bs.onclick = barStand; menuEl.style.display = 'block'; }
+const BARSEAT = { on: false };
+function barSit(i) { if (!INSIDE.ok) return doorTry(); if (SERVED.seated) standUp(); const s = BAR.stools[i]; const bx = BAR.cx + Math.cos(s.f) * (BAR.r - 1.12), bz = Math.sin(s.f) * (BAR.r - 1.12); Object.assign(BARSEAT, { on: true, i, x: bx, z: bz, eye: 1.34 }); Object.assign(P, { x: bx, z: bz, yaw: Math.atan2(Math.cos(s.f), -Math.sin(s.f)), pitch: -.06 }); sayP('THE BARMAN', 'Good evening, pilot. What will it be?', 2.6); setTimeout(barOpen, 700); }
+function barStand() { menuEl.style.display = 'none'; if (!BARSEAT.on) return; BARSEAT.on = false; const s = BAR.stools[BARSEAT.i]; P.x = BAR.cx + Math.cos(s.f) * (BAR.r - 1.6); P.z = Math.sin(s.f) * (BAR.r - 1.6); }
+/* the glasses, by kind */
+function barGlass(kind, col) { const g = new THREE.Group(), xt = M_XTAL, liq = new THREE.MeshStandardMaterial({ color: col, transparent: true, opacity: .78, roughness: .05, emissive: col, emissiveIntensity: .3, depthWrite: false });
+  const L = (pts, m, y = 0) => { const me = new THREE.Mesh(lathe(pts, 18), m); me.position.y = y; g.add(me); return me; };
+  let fill;
+  if (kind.startsWith('rocks')) { L([[0, 0], [.04, 0], [.042, .085], [.04, .085]], xt); fill = L([[0, 0], [.038, 0], [.039, .03], [0, .03]], liq, .008); }
+  else if (kind.startsWith('highball')) { L([[0, 0], [.032, 0], [.034, .15], [.032, .15]], xt); fill = L([[0, 0], [.03, 0], [.031, .12], [0, .12]], liq, .006); }
+  else if (kind === 'snifter') { L([[0, 0], [.03, 0], [.004, .008], [.003, .04], [.03, .05], [.05, .08], [.045, .12], [.032, .14], [.03, .14]], xt); fill = L([[0, 0], [.03, .002], [.046, .025], [0, .025]], liq, .052); }
+  else if (kind === 'wine' || kind === 'port') { const k = kind === 'port' ? .8 : 1; L(P_GOBLET.map(([a, b]) => [a * k, b * k]), xt); fill = L(LIQ.water.pts.map(([a, b]) => [a * k, b * k]), liq, LIQ.water.y * k); }
+  else if (kind === 'copita') { L([[0, 0], [.025, 0], [.003, .006], [.003, .06], [.018, .075], [.024, .1], [.018, .13], [.016, .13]], xt); fill = L([[0, 0], [.016, .003], [.022, .025], [0, .025]], liq, .068); }
+  else if (kind === 'shot') { L([[0, 0], [.018, 0], [.022, .09], [.02, .09]], xt); fill = L([[0, 0], [.017, 0], [.02, .07], [0, .07]], liq, .006); }
+  else if (kind === 'cup') { L([[0, 0], [.02, 0], [.028, .035], [.026, .035]], new THREE.MeshStandardMaterial({ color: 0xf6f2e6, roughness: .25, side: THREE.DoubleSide })); fill = L([[0, 0], [.02, 0], [.025, .02], [0, .02]], liq, .008);
+    const tk = new THREE.Mesh(lathe(BOTTLE.tokkuri, 16), new THREE.MeshStandardMaterial({ color: 0xf4f0e6, roughness: .3 })); tk.position.set(.09, 0, .02); tk.scale.setScalar(.8); g.add(tk); }
+  else if (kind === 'punch') { L([[0, 0], [.035, 0], [.04, .08], [.038, .08]], xt); fill = L([[0, 0], [.033, 0], [.037, .06], [0, .06]], liq, .006); const h = new THREE.Mesh(new THREE.TorusGeometry(.025, .005, 6, 12, Math.PI), xt); h.position.set(.045, .045, 0); h.rotation.z = -Math.PI / 2; g.add(h);
+    const sl = new THREE.Mesh(new THREE.CylinderGeometry(.022, .022, .005, 14), new THREE.MeshStandardMaterial({ color: 0xff8a1a })); sl.position.set(0, .07, 0); sl.rotation.x = .3; g.add(sl); g.userData.steam = true; }
+  if (kind.endsWith('Ice') || kind === 'highball' && col === 0xe8c070) for (let i = 0; i < (kind === 'rocksIce' ? 1 : 3); i++) { const c = new THREE.Mesh(new RoundedBoxGeometry(kind === 'rocksIce' ? .05 : .026, kind === 'rocksIce' ? .05 : .026, kind === 'rocksIce' ? .05 : .026, 2, .005), new THREE.MeshStandardMaterial({ color: 0xeef8ff, transparent: true, opacity: .55, roughness: .05, depthWrite: false })); c.position.set(0, .035 + i * .03, 0); c.rotation.set(i, i * 2, 0); g.add(c); }
+  if (kind === 'highballLime') { const lm = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, .006, 12, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({ color: 0x7ac83a })); lm.position.set(.02, .152, 0); lm.rotation.set(0, 0, 1.2); g.add(lm); }
+  fill.scale.y = .001; g.userData.fill = fill; return g; }
+async function barOrder(k) { const d = DRINK_LIST[k]; if (BAR.busy) return; menuEl.style.display = 'none'; BAR.busy = true;
+  /* where on the counter: in front of you */
+  const f = clamp(Math.atan2(P.z, P.x - BAR.cx), -BAR.a * .9, BAR.a * .9), bx = BAR.cx + Math.cos(f) * (BAR.r + .78), bz = Math.sin(f) * (BAR.r + .78);
+  BARMAN.x = bx; BARMAN.z = bz; BARMAN.F.g.position.set(bx, 0, bz); BARMAN.yaw = Math.atan2(-Math.cos(f), -Math.sin(f)); BARMAN.F.g.rotation.y = BARMAN.yaw;
+  sayP('THE BARMAN', d[0].charAt(0) + d[0].slice(1).toLowerCase() + ', ' + d[1].toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase()) + '. ' + (d[3].startsWith('highball') ? 'A moment.' : 'Very good.'), 2.6);
+  const mixed = d[3].startsWith('highball') || d[3] === 'punch'; BARMAN.mode = mixed ? 'shake' : 'pour'; BARMAN.shaker.visible = mixed; await sleep(mixed ? 2200 : 1300); BARMAN.shaker.visible = false;
+  if (BAR.glass) scene.remove(BAR.glass); const g = barGlass(d[3], d[4]); if (g.userData.steam) { const T_ST = ctex(64, 64, (x, w, h) => { const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, w, h); }); g.userData.puffs = [0, 1, 2].map(i => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: T_ST, transparent: true, depthWrite: false, opacity: .5 })); sp.userData.ph = i / 3; g.add(sp); return sp; }); } g.position.set(BAR.cx + Math.cos(f) * (BAR.r - .2), 1.11, Math.sin(f) * (BAR.r - .2)); scene.add(g); BAR.glass = g;
+  BARMAN.mode = 'pour'; await fill(g.userData.fill, 1, 1300); BARMAN.mode = 'work';
+  sayP('THE BARMAN', d[1] === 'A CHRISTMAS CAROL' ? 'Smoking bishop, hot, as Scrooge promised Bob Cratchit. Mind the steam.' : d[1] === 'TREASURE ISLAND' ? 'Rum, as Billy Bones had it at the Admiral Benbow. Yo-ho-ho.' : d[1] === 'DRACULA' ? (d[0] === 'OLD TOKAY' ? 'Old Tokay, as the Count poured for Harker at his first supper.' : 'Golden Mediasch, as Harker drank it at Bistritz.') : 'Your ' + d[0].toLowerCase() + ', pilot. Enjoy it.', 4); chime(); BAR.busy = false; }
+
 /* ==== THE INVITATION: Captain Ingram gives one at the end of every debrief (moonracer.invites); the maitre d' takes it at
    the door. ?guest=1: tonight you are the captain's guest. Inside once, inside for the evening. */
 const INSIDE = { ok: false };
@@ -1292,7 +1399,8 @@ function chime() { const A = audio(); if (!A) return; try { const t0 = A.current
 /* ==== LIGHT ==== */
 const hemi = new THREE.HemisphereLight(0xfff3e0, 0x5a4632, 1.0); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff0d8, 1.6); sun.position.set(-30, 60, 40); scene.add(sun); sun.target.position.set(24, 0, 0); scene.add(sun.target);
-const ROOM = [[4, 0, 0xffe2b8, 4, 8], [12.5, -5.6, 0xffd9a0, 5, 7], [12.5, 5.8, 0xffe0b0, 4, 7], [27, -5, 0xffd9a0, 3, 9], [27, 5, 0xffd9a0, 3, 9], [41, 0, 0xffd0a0, 5, 9], [35, 5, 0xffd9a8, 3, 6]].map(([x, z, c, i, d]) => { const p = new THREE.PointLight(c, i, d, 1.6); p.position.set(x, 2.8, z); p.userData.day = i; scene.add(p); return p; });
+const ROOM = [[4, 0, 0xffe2b8, 4, 8], [12.5, -5.6, 0xffd9a0, 5, 7], [12.5, 5.8, 0xffe0b0, 4, 7], [27, -5, 0xffd9a0, 3, 9], [27, 5, 0xffd9a0, 3, 9], [35, 5, 0xffd9a8, 3, 6]].map(([x, z, c, i, d]) => { const p = new THREE.PointLight(c, i, d, 1.6); p.position.set(x, 2.8, z); p.userData.day = i; scene.add(p); return p; });
+ROOM.push(BAR.light);
 
 /* ==== DAY AND EVENING, THE TINT ==== */
 const TINT = { on: false };
@@ -1315,7 +1423,8 @@ function blocked(x, z) { const r = .26; if (!inRoom(x, z, 0)) return true; for (
   for (const [a, b, c, d] of PSOL) if (x > a - r && x < c + r && z > b - r && z < d + r) return true;
   if (!INSIDE.ok && x > SD.lobby - .3) return true;                                                        /* the doors are shut */
   if (Math.hypot(x - LIFT.x, z) < LIFT.r + .2 && !(Math.hypot(x - LIFT.x, z) < LIFT.r - .3) && !(x > LIFT.x && Math.abs(z) < .7)) return true; return false; }   /* the lift's glass, open to the bow */
-function step(dt) { if (SERVED.seated) { if (K.KeyW || K.KeyS || K.ArrowUp || K.ArrowDown) { standUp(); } else { camera.position.set(P.x, CUR.seat.eye, P.z); camera.rotation.order = 'YXZ'; camera.rotation.set(P.pitch, -P.yaw, 0); P.yaw += ((K.ArrowRight ? 1 : 0) - (K.ArrowLeft ? 1 : 0)) * 1.2 * dt; return; } }
+function step(dt) { if (BARSEAT.on) { if (K.KeyW || K.KeyS || K.ArrowUp || K.ArrowDown) barStand(); else { P.yaw += ((K.ArrowRight ? 1 : 0) - (K.ArrowLeft ? 1 : 0)) * 1.2 * dt; camera.position.set(P.x, BARSEAT.eye, P.z); camera.rotation.order = 'YXZ'; camera.rotation.set(P.pitch, -P.yaw, 0); return; } }
+  if (SERVED.seated) { if (K.KeyW || K.KeyS || K.ArrowUp || K.ArrowDown) { standUp(); } else { camera.position.set(P.x, CUR.seat.eye, P.z); camera.rotation.order = 'YXZ'; camera.rotation.set(P.pitch, -P.yaw, 0); P.yaw += ((K.ArrowRight ? 1 : 0) - (K.ArrowLeft ? 1 : 0)) * 1.2 * dt; return; } }
   const f = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0), s = (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0), t = (K.ArrowRight ? 1 : 0) - (K.ArrowLeft ? 1 : 0);
   P.yaw += t * 1.6 * dt; const sp = (K.ShiftLeft || K.ShiftRight ? 2.8 : 1.6) * dt, fx = Math.sin(P.yaw), fz = -Math.cos(P.yaw), dx = (fx * f - fz * s) * sp, dz = (fz * f + fx * s) * sp;
   if (!blocked(P.x + dx, P.z)) P.x += dx; if (!blocked(P.x, P.z + dz)) P.z += dz;
@@ -1367,6 +1476,8 @@ function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.05, (no
   const a = ARR.on || menuEl.style.display === 'block' ? null : aim(); looking = a; lookEl.style.display = a ? 'block' : 'none'; if (a) lookEl.textContent = 'E · ' + a.label;
   if (sayT > 0 && (sayT -= dt) <= 0) sayEl.style.display = 'none';
   for (const f of FLAMES) f.scale.x = 1 + Math.sin(T * 13 + f.id) * .12;
+  if (BAR.glass && BAR.glass.userData.puffs) for (const sp of BAR.glass.userData.puffs) { const u = sp.userData; u.ph = (u.ph + dt * .25) % 1; sp.position.set(Math.sin(u.ph * 7) * .02, .09 + u.ph * .22, 0); sp.scale.setScalar(.05 + u.ph * .12); sp.material.opacity = .45 * (1 - u.ph); }
+  if (BAR.bub) for (const b of BAR.bub) { const u = b.userData; u.ph = (u.ph + dt * .3 * u.sp) % 1; b.position.set(u.x + Math.sin(u.ph * 9) * .01, .05 + u.ph * .36, u.z); }
   for (const [i, m] of ENV.userData.blink.entries()) m.visible = ((T + i * .13) % 1.6) < .2;
   OUT.rotation.y += dt * (Math.PI * 2 / 900); for (const c of CLOUDS) { c.position.x -= dt * 9; if (c.position.x < -1800) c.position.x += 3600; }
   musicStep(); if ((shipT -= dt) <= 0) { shipT = 2; hud(); }
@@ -1377,7 +1488,7 @@ if (!ARR.on) { UNDER.visible = false; LIFT.want = 1; LIFT.open = 1; }
 document.getElementById('skip').style.display = ARR.on ? 'block' : 'none';
 buildInst(); step(0); hud(); requestAnimationFrame(frame);
 setTimeout(() => { document.getElementById('fade').style.opacity = 0; }, 150);
-window.__sd = { SEATS, get CUR() { return CUR; }, get SV() { return SV; }, LIFT, THREE, P, camera, scene, renderer, PEOPLE, STEW, SERVED, INSIDE, DOORS, doorTry, sitDown, order, menuOpen, setNight, setTint, arrEnd, ARR, step, CAPT };
+window.__sd = { BAR, barOpen, barSit, barOrder, DRINK_LIST, SEATS, get CUR() { return CUR; }, get SV() { return SV; }, LIFT, THREE, P, camera, scene, renderer, PEOPLE, STEW, SERVED, INSIDE, DOORS, doorTry, sitDown, order, menuOpen, setNight, setTint, arrEnd, ARR, step, CAPT };
 log('the sky deck');
 </script>
 <script>window.MRTour && MRTour.page('skydeck');</script>
