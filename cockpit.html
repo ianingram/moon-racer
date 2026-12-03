@@ -170,8 +170,8 @@ const FRUTON = (() => {
   /* the lettering over the picture: the name in fat round letters, the flavour, an ALL NATURAL seal and line */
   function over(x, w, h, k) {
     x.save(); x.translate(w / 2, 150); x.rotate(-.06); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'italic 900 170px "Arial Rounded MT Bold", "Arial Black", Helvetica, sans-serif'; x.lineJoin = 'round';
-    x.lineWidth = 26; x.strokeStyle = k.ink; x.strokeText('Fruton', 0, 0); x.lineWidth = 10; x.strokeStyle = '#ffffff'; x.strokeText('Fruton', 0, 0);
-    const lg = x.createLinearGradient(0, -80, 0, 80); lg.addColorStop(0, '#ffffff'); lg.addColorStop(.5, k.name[0]); lg.addColorStop(1, k.name[1]); x.fillStyle = lg; x.fillText('Fruton', 0, 0); x.restore();
+    x.lineWidth = 26; x.strokeStyle = k.ink; x.strokeText('Früton', 0, 0); x.lineWidth = 10; x.strokeStyle = '#ffffff'; x.strokeText('Früton', 0, 0);
+    const lg = x.createLinearGradient(0, -80, 0, 80); lg.addColorStop(0, '#ffffff'); lg.addColorStop(.5, k.name[0]); lg.addColorStop(1, k.name[1]); x.fillStyle = lg; x.fillText('Früton', 0, 0); x.restore();
     x.fillStyle = k.ink; x.beginPath(); x.roundRect(w / 2 - 210, 238, 420, 50, 25); x.fill(); x.fillStyle = '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle'; fit(x, k.tag, 384, 30, 'bold #px Helvetica, Arial, sans-serif'); x.fillText(k.tag, w / 2, 264);
     x.save(); x.translate(w - 108, 392); x.rotate(.18); x.shadowColor = 'rgba(0,0,0,.4)'; x.shadowBlur = 16; x.fillStyle = '#d4af50'; x.beginPath(); for (let i = 0; i < 40; i++) { const r = i % 2 ? 80 : 88, a = i / 40 * Math.PI * 2; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.closePath(); x.fill(); x.shadowColor = 'transparent';
     x.fillStyle = '#fff6d8'; x.beginPath(); x.arc(0, 0, 70, 0, 6.3); x.fill(); x.strokeStyle = '#b8862e'; x.lineWidth = 3; x.beginPath(); x.arc(0, 0, 62, 0, 6.3); x.stroke();
@@ -211,7 +211,7 @@ const FRUTON = (() => {
   /* the selection column: all six, this machine's own first */
   function column(kind) {
     return tex(256, 1024, (x, w, h) => { x.fillStyle = '#16181c'; x.fillRect(0, 0, w, h);
-      x.fillStyle = '#062a12'; x.fillRect(24, 40, w - 48, 90); x.fillStyle = '#7dff9a'; x.font = 'bold 26px Menlo, monospace'; x.textAlign = 'center'; x.fillText('FRUTON', w / 2, 78); x.font = '20px Menlo, monospace'; x.fillText('2 CR · COLD', w / 2, 110);
+      x.fillStyle = '#062a12'; x.fillRect(24, 40, w - 48, 90); x.fillStyle = '#7dff9a'; x.font = 'bold 26px Menlo, monospace'; x.textAlign = 'center'; x.fillText('FRÜTON', w / 2, 78); x.font = '20px Menlo, monospace'; x.fillText('2 CR · COLD', w / 2, 110);
       [kind, ...KINDS.filter(n => n !== kind)].forEach((n, i) => { const y = 170 + i * 96, k = K[n]; x.fillStyle = '#2a2e35'; x.beginPath(); x.roundRect(24, y, w - 48, 80, 10); x.fill();
         x.fillStyle = k.col; x.beginPath(); x.roundRect(40, y + 12, 34, 56, 6); x.fill(); x.fillStyle = 'rgba(255,255,255,.5)'; x.fillRect(44, y + 16, 6, 48); x.fillStyle = '#d8d8d8'; x.fillRect(40, y + 12, 34, 6);
         x.fillStyle = '#f2efe6'; x.textAlign = 'left'; x.textBaseline = 'alphabetic'; const ln = k.label.split('\n');
@@ -230,7 +230,7 @@ const FRUTON = (() => {
     const tray = new THREE.Mesh(new THREE.BoxGeometry(.62, .2, .06), black); tray.position.set(-.1, .26, D + .01); g.add(tray);
     const flap = new THREE.Mesh(new THREE.BoxGeometry(.56, .15, .02), new THREE.MeshStandardMaterial({ color: 0x2a2e35, metalness: .6, roughness: .3, transparent: true, opacity: .85 })); flap.position.set(-.1, .26, D + .045); flap.rotation.x = -.15; g.add(flap);
     const head = new THREE.Mesh(new THREE.PlaneGeometry(W - .06, .16), new THREE.MeshBasicMaterial({ toneMapped: false, map: tex(512, 80, (x, w, h) => { x.fillStyle = k.ink; x.fillRect(0, 0, w, h);
-      x.fillStyle = '#ffffff'; x.font = 'italic 900 58px "Arial Black", Helvetica, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('Fruton', w / 2, h / 2 + 2); }) })); head.position.set(0, H - .04, D + .012); g.add(head);
+      x.fillStyle = '#ffffff'; x.font = 'italic 900 58px "Arial Black", Helvetica, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('Früton', w / 2, h / 2 + 2); }) })); head.position.set(0, H - .04, D + .012); g.add(head);
     const pool = new THREE.Mesh(new THREE.CircleGeometry(1.1, 32), new THREE.MeshBasicMaterial({ color: k.pool, transparent: true, opacity: .16, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
     pool.rotation.x = -Math.PI / 2; pool.scale.y = .7; pool.position.set(-.1, .02, D + .55); g.add(pool);
     g.userData.fruton = kind; return g; }
