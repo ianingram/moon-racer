@@ -2491,13 +2491,26 @@ function stepExtract(dt) {
   if (T.t > 4) { if (DS.mode !== 'home') vxBurst(DSS.pos.x, DSS.pos.z, 1.6, 12); DS.mode = 'home'; }
   if (T.t > 6.5 && !T.ended) { T.ended = true; finish(); }
 }
+/* the key (2 Dec 2026): every find made brings up the site's key (moonracer.keys; the captain's case lights its seal at the
+   debrief). Giza holds no key: it is the gate; all its finds made, the scans have found where it is (keys._gate).
+   moonracer.last is this mission's result, for the debrief aboard. */
+const niceName = n => String(n).split(' · ')[0].toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase());   /* STONEHENGE → Stonehenge, for speech */
+function missionResult(done) { const all = done === ORDER.length, gate = G.site.id === 'giza', R = { site: G.site.id, name: niceName(G.site.name), done, of: ORDER.length, clock: Math.round(T.clock), at: Date.now(),
+    missed: ORDER.filter(o => !o.done).map(o => o.title), key: all && !gate, gate: all && gate, debriefed: false };
+  try { const K = JSON.parse(localStorage.getItem('moonracer.keys') || '{}') || {}; R.newKey = R.key && !K[R.site];
+    if (R.key && !K[R.site]) K[R.site] = { at: R.at, clock: R.clock, of: R.of }; if (R.gate && !K._gate) K._gate = { at: R.at };
+    localStorage.setItem('moonracer.keys', JSON.stringify(K)); localStorage.setItem('moonracer.last', JSON.stringify(R)); } catch (e) {}
+  return R; }
 function finish() {
-  const done = ORDER.filter(o => o.done).length, mm = Math.floor(T.clock / 60), ss = Math.round(T.clock % 60);
+  const done = ORDER.filter(o => o.done).length, mm = Math.floor(T.clock / 60), ss = Math.round(T.clock % 60), R = missionResult(done);
   const c = document.getElementById('cardIn');
   c.innerHTML = '<h1>MISSION COMPLETE</h1><p style="color:#9fb3c2">' + esc(G.mission.title) + ' · ' + mm + ' MIN ' + String(ss).padStart(2, '0') + ' S · ' + done + ' OF ' + ORDER.length + ' FOUND</p>' +
-    ORDER.map(o => '<p style="margin:4px 0;' + (o.done ? '' : 'color:#6d7b86') + '">' + (o.done ? '✓ ' : '◇ ') + esc(o.title) + '</p>').join('') + '<div class="row" id="cardRow"></div>';
+    ORDER.map(o => '<p style="margin:4px 0;' + (o.done ? '' : 'color:#6d7b86') + '">' + (o.done ? '✓ ' : '◇ ') + esc(o.title) + '</p>').join('') +
+    (R.key ? '<p style="margin:14px 0 4px;color:#ffd070;font-size:15px;letter-spacing:.2em">🗝 THE KEY OF ' + esc(G.site.name.toUpperCase()) + (R.newKey ? '' : ' · ALREADY IN THE CASE') + '</p><p style="color:#9fb3c2;margin:2px 0">Take it home: the captain is waiting.</p>'
+      : R.gate ? '<p style="margin:14px 0 4px;color:#ffd070;font-size:15px;letter-spacing:.2em">THE SCANS POINT DOWN · THE GATE IS BELOW</p><p style="color:#9fb3c2;margin:2px 0">Far below the water table. Take it to the captain.</p>'
+      : '<p style="margin:14px 0 4px;color:#9fb3c2">' + (G.site.id === 'giza' ? 'Finish the survey and the scans will show where the gate is.' : 'The key comes up when every find is made: ' + (ORDER.length - done) + ' still to go.') + '</p>') + '<div class="row" id="cardRow"></div>';
   const row = document.getElementById('cardRow');
-  row.appendChild(btn('✈ BACK ABOARD · THE COCKPIT', () => { location.href = 'cockpit.html?site=' + G.site.id; }, 'primary'));
+  row.appendChild(btn('✈ BACK ABOARD · THE DEBRIEF', () => { location.href = 'drum.html?arrive=' + encodeURIComponent(G.site.id) + '&n=' + encodeURIComponent(R.name); }, 'primary'));
   row.appendChild(btn('↻ AGAIN', () => location.reload())); row.appendChild(btn('⌂ HOME', () => { location.href = 'index.html'; }));
   document.getElementById('card').classList.add('on'); try { localStorage.setItem('moonracer.at', G.site.id); } catch (e) {}
 }

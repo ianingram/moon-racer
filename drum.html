@@ -22,6 +22,9 @@ html,body{margin:0;height:100%;background:#07090c;overflow:hidden;font-family:Me
 #top{position:fixed;left:18px;top:14px;letter-spacing:.28em;font-size:13px}#top a{color:#d4af50;text-decoration:none}#top span{color:#8fa0b0;letter-spacing:.12em;margin-left:14px}
 #hud{position:fixed;left:18px;bottom:16px;font-size:12px;line-height:1.7;background:rgba(7,9,12,.62);border:1px solid rgba(212,175,80,.35);padding:10px 14px;min-width:250px}
 #hud b{color:#d4af50;font-weight:400;display:inline-block;width:70px}#zone{font-size:15px;letter-spacing:.2em;color:#7fe6ff;margin-bottom:4px}
+#aboard{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);z-index:8;width:min(720px,calc(100vw - 40px));background:rgba(9,12,16,.93);border:1px solid rgba(255,208,112,.6);padding:14px 18px;display:none;font:12px ui-monospace,Menlo,monospace;color:#f2efe6}
+#aboard b{color:#ffd070;font-weight:400;letter-spacing:.24em}#aboard p{font-size:15px;line-height:1.6;letter-spacing:.03em;margin:8px 0 12px}#aboard .r{display:flex;gap:8px}
+#aboard button{background:none;border:1px solid rgba(212,175,80,.55);color:#f2efe6;font:12px ui-monospace,Menlo,monospace;letter-spacing:.16em;padding:8px 14px;cursor:pointer}#aboard button.p{border-color:#ffd070;color:#ffd070}#aboard button:hover{background:rgba(255,208,112,.12)}
 #call{position:fixed;left:0;right:0;top:22%;text-align:center;font-size:26px;letter-spacing:.35em;color:#ffb84a;opacity:0;transition:opacity .5s;pointer-events:none;text-shadow:0 0 18px rgba(255,160,40,.6)}
 #keys{position:fixed;right:18px;bottom:16px;font-size:12px;line-height:1.8;text-align:right;color:#aab4be}#keys kbd{color:#e8dcc0;border:1px solid rgba(232,220,192,.4);padding:0 5px;border-radius:3px}
 #links{position:fixed;right:18px;top:14px;font-size:12px;letter-spacing:.15em}#links a{color:#d4af50;text-decoration:none;margin-left:14px}
@@ -35,6 +38,7 @@ html,body{margin:0;height:100%;background:#07090c;overflow:hidden;font-family:Me
 <div id="top"><a href="index.html">MOON RACER</a><span>THE DRUM · THE STUDIO AT WORK</span></div>
 <div id="links"><a href="board-lab.html">BOARD LAB</a><a href="hangar.html">HANGAR</a></div>
 <div id="call"></div>
+<div id="aboard"></div>
 <div id="over"><div id="overBar"><span id="overTitle"></span><span><a id="overNew" target="_blank" rel="noopener">OPEN IN A NEW TAB</a><button id="overX">✕ CLOSE (ESC)</button></span></div><iframe id="overFrame" src="about:blank"></iframe></div>
 <div id="hud"><div id="zone">THE RING</div><div><b>speed</b><span id="sp"></span></div><div><b>deck</b><span id="dk"></span></div><div><b>ring lap</b><span id="lap">—</span></div><div><b>spiral</b><span id="run">—</span></div><div><b>best</b><span id="rbest">—</span></div><div><b>tricks</b><span id="trk">—</span></div></div>
 <div id="keys"><kbd>W</kbd> faster &nbsp; <kbd>S</kbd> slower &nbsp; <kbd>A</kbd><kbd>D</kbd> turn<br><kbd>SPACE</kbd> hop (over the rail: the drop-in) &nbsp; <kbd>E</kbd> a door &nbsp; <kbd>B</kbd> off / on the board &nbsp; <kbd>C</kbd> call the board &nbsp; <kbd>R</kbd> back to the start &nbsp; <kbd>H</kbd> helmet (on foot) &nbsp; <kbd>L</kbd> daylight · the mirror ball<br>the lift: starboard, all four decks (E) &nbsp; <a href="drum.html?tour=1" style="color:#d4af50">◉ TAKE THE SHIP TOUR</a><br>the drop board studio is room 01, the cyan sign, bow side · every door opens: E parks your board in the rack and takes you in<br>tricks: in the air <kbd>A</kbd><kbd>D</kbd> spin · <kbd>S</kbd> barrel roll · land straight · kickers and grind boxes on the Spiral's slow lane<br>THE LONG RUN: the bridge at the stern of deck 3 (by the observation deck) · steers itself, A/D across<br>the Spiral: the gap in the rail at the bow, or E there to go up to its start<br><span id="credit"></span></div>
@@ -3041,10 +3045,10 @@ function tourKey(e) { if (LIFT.menu) { if (e.code === 'Escape') closeLift(); con
 /* ---- THE ARRIVAL: the iris opens, your craft rises through the keel and sets down; the iris closes under her; you step
    down, and the moment your feet touch the deck the crew salute. Cinema times in seconds. */
 const ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
-function startCine() { const c = myCraft(); c.rotation.set(0, 0, 0); c.position.set(0, -42, 0); crewShow(true); for (const q of CREW_LINE) { q.want = 0; q.k = 0; }
+function startCine(arrive) { const c = myCraft(); c.rotation.set(0, 0, 0); c.position.set(0, -42, 0); crewShow(true); for (const q of CREW_LINE) { q.want = 0; q.k = 0; }
   S.foot = true; setFoot(true); ME.g.visible = false; BRD.mode = 'idle'; BRD.x = 11.8; BRD.z = 3.4; BRD.y = .305; BRD.yaw = Math.PI / 2; B.g.position.set(BRD.x, BRD.y, BRD.z); B.g.rotation.set(0, BRD.yaw, 0);
-  TOUR.cine = { t: 0, touched: false }; TOUR.stop = 1; if (MRT) { MRT.go(1); MRT.card(1, { buttons: [{ label: 'SKIP ▸', fn: () => { if (TOUR.cine) TOUR.cine.t = Math.max(TOUR.cine.t, 11.3); } }], onLeave: () => { TOUR.stop = 0; } }); }
-  document.getElementById('zone').textContent = 'THE SHIP TOUR'; document.getElementById('dk').textContent = '1 · the drop deck'; }
+  TOUR.cine = { t: 0, touched: false, arrive }; TOUR.stop = 1; if (MRT && !arrive) { MRT.go(1); MRT.card(1, { buttons: [{ label: 'SKIP ▸', fn: () => { if (TOUR.cine) TOUR.cine.t = Math.max(TOUR.cine.t, 11.3); } }], onLeave: () => { TOUR.stop = 0; } }); }
+  document.getElementById('zone').textContent = arrive ? 'BACK ABOARD' : 'THE SHIP TOUR'; document.getElementById('dk').textContent = '1 · the drop deck'; }
 function stepCine(dt) { const C = TOUR.cine; C.t += dt; T += dt; const t = C.t, c = MYCRAFT;
   setIris(t < 7 ? ease(t / 2.4) : 1 - ease((t - 7.4) / 1.6));
   const yC = t < 2.2 ? -42 : t < 7.2 ? lerp(-42, 3.2, 1 - Math.pow(1 - ease((t - 2.2) / 5), 2)) : t < 10 ? lerp(3.2, 1.3, ease((t - 8.4) / 1.6)) : 1.3;
@@ -3056,7 +3060,7 @@ function stepCine(dt) { const C = TOUR.cine; C.t += dt; T += dt; const t = C.t, 
   if (t >= TA) { ME.g.visible = true; const k = ease((t - TA) / (TB - TA)), y = t < TB ? lerp(1.05, 0, k) + Math.sin(k * Math.PI) * .12 : 0, kw = clamp((t - TB) / (TW - TB), 0, 1);
     WALK.position.set(t < TB ? lerp(2.35, 2.95, k) : lerp(2.95, XW, kw), y, .4); ME.g.rotation.set(0, Math.PI / 2, 0); C.ph = (C.ph || 0) + dt * 6.4 * (t > TB && t < TW ? 1 : 0);
     figurePose(ME, t < TB ? FIGURE_POSE.walk(.6, .35, 0, false) : t < TW ? FIGURE_POSE.walk(C.ph, Math.min(1, (TW - t) * 2, (t - TB) * 3), 0, false) : FIGURE_POSE.stand(T, false));
-    if (t >= TB && !C.touched) { C.touched = true; for (const q of CREW_LINE) q.want = 1; call('WELCOME ABOARD'); if (MRT) tourGo(2); else TOUR.stop = 2; } }
+    if (t >= TB && !C.touched) { C.touched = true; for (const q of CREW_LINE) q.want = 1; if (C.arrive) call('WELCOME BACK'); else { call('WELCOME ABOARD'); if (MRT) tourGo(2); else TOUR.stop = 2; } } }
   stepCrew(dt); stepBoardFree(dt);
   /* the eye */
   let cp, cl; if (t < 7.6) { const k = ease(t / 7.6); cp = new THREE.Vector3(lerp(1.5, 5.5, k), lerp(13, 5, k), lerp(5, 8.5, k)); cl = new THREE.Vector3(0, lerp(-14, 1.5, ease(t / 7)), 0); }   /* inside the Spiral's lowest lap, over the bay */
@@ -3067,10 +3071,21 @@ function stepCine(dt) { const C = TOUR.cine; C.t += dt; T += dt; const t = C.t, 
   const cut = (t >= 10.4 && t - dt < 10.4) || t < .05; CAMP.lerp(cp, Math.min(1, dt * 2.5)); if (cut) CAMP.copy(cp); camera.position.copy(CAMP); TOUR.look = TOUR.look && !cut ? TOUR.look.lerp(cl, Math.min(1, dt * 3)) : cl.clone(); camera.lookAt(TOUR.look);
   if (callT > 0) { callT -= dt; if (callT <= 0) document.getElementById('call').style.opacity = 0; }
   if (C.skip && C.touched && !C.jumped) { C.jumped = true; C.t = Math.max(C.t, 14.4); }
-  if (C.t > 15.2) { TOUR.cine = null; setIris(0); for (const q of CREW_LINE) q.want = 0;
+  if (C.t > 15.2) { TOUR.cine = null; setIris(0); for (const q of CREW_LINE) q.want = 0; if (C.arrive) { TOUR.stop = 0; aboardCard(C.arrive); }
     Object.assign(S, { x: 6.2, z: .4, y: 0, yaw: -Math.PI / 2, v: 0, vy: 0, air: false, foot: true, room: null }); FOOT.ph = 0; BRD.mode = 'idle'; ME.g.visible = true; CAMP.copy(camera.position); } }
 /* ---- on load */
-function tourInit() { const q = new URLSearchParams(location.search), at = q.get('at'), u = MRT ? MRT.urlStop() : (q.has('tour') ? +(q.get('tour') || 1) : 0), st = MRT ? MRT.get() : null;
+/* ---- BACK FROM A SITE (2 Dec 2026): grounds.html's BACK ABOARD opens drum.html?arrive=<site>&n=<name>. The arrival plays
+   (the iris, your drop ship rising in, the crew's salute as your feet touch), then the deck officer sends you up to the
+   captain: THE DEBRIEF opens quarters.html?debrief=<site>. */
+function aboardCard(site) { const q = new URLSearchParams(location.search), name = q.get('n') || site; let R = null; try { R = JSON.parse(localStorage.getItem('moonracer.last') || 'null'); } catch (e) {}
+  const said = R && R.site === site ? (R.key ? 'You brought back the key of ' + name + '. The captain wants it in his own hands.' : R.gate ? 'The captain wants to hear about those scans under Giza. Now.' : 'The captain will want your findings from ' + name + '.') : 'The captain will want your report.';
+  const el = document.getElementById('aboard'); el.innerHTML = '<b>THE DECK OFFICER</b><p>Welcome back aboard. ' + said + ' He’s waiting in his office, up on deck 4.</p><div class="r"><button class="p" id="abGo">THE DEBRIEF · DECK 4 ▸</button><button id="abStay">LATER · STAY ON THE DECK</button></div>';
+  el.style.display = 'block'; history.replaceState(null, '', location.pathname);
+  document.getElementById('abGo').onclick = () => { fadeEl.style.opacity = 1; setTimeout(() => { location.href = 'quarters.html?debrief=' + encodeURIComponent(site); }, 420); };
+  document.getElementById('abStay').onclick = () => { el.style.display = 'none'; call('THE CAPTAIN · DECK 4 · THE LIFT'); }; }
+function tourInit() { const q = new URLSearchParams(location.search), at = q.get('at'), arrive = q.get('arrive');
+  if (arrive) { startCine(arrive); return; }
+  const u = MRT ? MRT.urlStop() : (q.has('tour') ? +(q.get('tour') || 1) : 0), st = MRT ? MRT.get() : null;
   if (at) { S.foot = true; setFoot(true); BRD.mode = 'heel'; placeAt(at); BRD.x = S.x; BRD.y = S.y + .305; BRD.z = S.z; }
   const n = u || (st && st.stop) || 0; if (!n) return;
   if (n === 1 || n === 2) { startCine(); return; }
