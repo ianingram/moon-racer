@@ -3331,13 +3331,14 @@ const liftEl = document.createElement('div'); liftEl.id = 'liftMenu';
 liftEl.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:25;display:none;background:rgba(7,12,10,.94);border:1px solid #8fe6a0;padding:14px 18px;font:12px Menlo,monospace;color:#e8dcc0;letter-spacing:.14em;min-width:280px;box-shadow:0 0 50px rgba(0,0,0,.7)';
 document.body.appendChild(liftEl);
 const fadeEl = document.createElement('div'); fadeEl.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .4s;z-index:24'; document.body.appendChild(fadeEl);
-const DECKN = ['', '1 · THE DROP DECK', '2 · THE RING DECK', '3 · BRIEFING · OBSERVATION', '4 · THE LANDING · COCKPIT · SUITE', '4 · CAPTAIN INGRAM’S SUITE'];
+const DECKN = ['', '1 · THE DROP DECK', '2 · THE RING DECK', '3 · BRIEFING · OBSERVATION', '4 · THE LANDING · COCKPIT · SUITE', '4 · CAPTAIN INGRAM’S SUITE', '6 · THE SKY DECK · OFFICERS’ MESS'];   /* (3 Dec) 6: up through the envelope to the sky deck (skydeck.html) */
 function openLift() { const here = liftDeck(); LIFT.menu = true; S.v = 0; S.keys = {};
   const want = TOUR.stop === 3 || TOUR.stop === 4 ? 2 : TOUR.stop === 5 ? 3 : TOUR.stop === 6 ? 4 : TOUR.done ? 5 : 0;
-  liftEl.innerHTML = '<div style="color:#8fe6a0;margin-bottom:8px">THE LIFT · YOU ARE ON DECK ' + here + '</div>' + [5, 4, 3, 2, 1].map(d => `<button data-d="${d}" ${d === here ? 'disabled' : ''} style="display:block;width:100%;text-align:left;margin:4px 0;background:${d === want ? 'rgba(212,175,80,.2)' : 'none'};border:1px solid ${d === want ? '#d4af50' : 'rgba(143,230,160,.45)'};color:${d === here ? '#55606c' : '#f2efe6'};font:12px Menlo,monospace;letter-spacing:.12em;padding:7px 10px;cursor:pointer">${d > 4 ? 4 : d} &nbsp;${DECKN[d].slice(4)}${d === want ? ' ◂' : ''}</button>`).join('') + '<div style="color:#8fa0b0;margin-top:8px;font-size:11px">1 – 4 · 5 THE SUITE · ESC TO STAY</div>';
+  liftEl.innerHTML = '<div style="color:#8fe6a0;margin-bottom:8px">THE LIFT · YOU ARE ON DECK ' + here + '</div>' + [6, 5, 4, 3, 2, 1].map(d => `<button data-d="${d}" ${d === here ? 'disabled' : ''} style="display:block;width:100%;text-align:left;margin:4px 0;background:${d === want ? 'rgba(212,175,80,.2)' : 'none'};border:1px solid ${d === want ? '#d4af50' : 'rgba(143,230,160,.45)'};color:${d === here ? '#55606c' : '#f2efe6'};font:12px Menlo,monospace;letter-spacing:.12em;padding:7px 10px;cursor:pointer">${d === 6 ? 'SKY' : d > 4 ? 4 : d} &nbsp;${DECKN[d].slice(4)}${d === want ? ' ◂' : ''}</button>`).join('') + '<div style="color:#8fa0b0;margin-top:8px;font-size:11px">1 – 4 · 5 THE SUITE · 6 THE SKY DECK · ESC TO STAY</div>';
   liftEl.querySelectorAll('button').forEach(b => b.onclick = () => liftTo(+b.dataset.d)); liftEl.style.display = 'block'; if (TOUR.stop === 3) tourGo(4); }
 function closeLift() { LIFT.menu = false; liftEl.style.display = 'none'; }
 function liftTo(d) { closeLift(); if (d === liftDeck() && !S.room) return; if (d === 5) { toSuite(); return; }
+  if (d === 6) { fadeEl.style.opacity = 1; call('UP THROUGH THE ENVELOPE · THE SKY DECK'); setTimeout(() => { location.href = 'skydeck.html'; }, 430); return; }
   if (d === 4 && TOUR.stop) { const url = 'cockpit.html' + (TOUR.stop ? '?tour=7' : ''); if (MRT && TOUR.stop) MRT.go(7); fadeEl.style.opacity = 1; setTimeout(() => { location.href = url; }, 420); return; }
   fadeEl.style.opacity = 1; setTimeout(() => { placeAt('deck' + d); fadeEl.style.opacity = 0; call(DECKN[d]); if (TOUR.stop && TOUR.stop < 7) tourGo(d === 2 ? 5 : d === 3 ? 6 : TOUR.stop); }, 430); }
 /* put her somewhere: at a deck's lift door, or out of the briefing room or the observation deck */
@@ -3402,7 +3403,7 @@ function tourStep(dt) { stepCrew(dt); gardenPush(); lightsStep(dt); raceStep(dt)
   if (TOUR.stop === 8 && !S.air && S.y < 1.2 && Math.hypot(S.x, S.z / ST) < 29 && TOUR.rode) tourEnd();
   if (TOUR.stop === 8 && S.y > 5) TOUR.rode = true;
   if (LIFT.menu && !nearLift()) closeLift(); }
-function tourKey(e) { if (LIFT.menu) { if (e.code === 'Escape') closeLift(); const d = { Digit1: 1, Digit2: 2, Digit3: 3, Digit4: 4, Digit5: 5 }[e.code]; if (d) liftTo(d); e.preventDefault(); return true; }
+function tourKey(e) { if (LIFT.menu) { if (e.code === 'Escape') closeLift(); const d = { Digit1: 1, Digit2: 2, Digit3: 3, Digit4: 4, Digit5: 5, Digit6: 6 }[e.code]; if (d) liftTo(d); e.preventDefault(); return true; }
   if (TOUR.cine) { if (['Space', 'Enter', 'Escape', 'KeyE'].includes(e.code)) { TOUR.cine.t = Math.max(TOUR.cine.t, 11.3); TOUR.cine.skip = true; } e.preventDefault(); return true; } return false; }
 /* ---- THE ARRIVAL: the iris opens, your craft rises through the keel and sets down; the iris closes under her; you step
    down, and the moment your feet touch the deck the crew salute. Cinema times in seconds. */

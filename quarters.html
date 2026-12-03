@@ -747,6 +747,7 @@ function debriefLines(L) { const out = [], F = findings(), FS = F && F.site === 
   else if (L.gate) out.push({ t: 'So the tunnels are real: far below the water table, under the plateau. That is where the gate is. It won’t open for us until all fourteen seals are lit. You hold ' + words(n) + '.' });
   else if (L.site === 'giza') out.push({ t: 'Finish the survey at Giza and the scans will tell us where the gate is. Go back when you’re ready.' });
   else out.push({ t: 'The key won’t come up until every find is made. Go back when you’re ready; the ship will wait.' });
+  out.push({ k: 'invite', t: 'One more thing. Dinner tonight in the officers’ mess, on the sky deck: here is your invitation. The lift from deck 4 goes all the way up.' });
   out.push({ k: 'chart', t: 'Where next? The chart’s on the table.' }); return out; }
 function debriefStart(site) { closePanel(); const L = lastMission();
   if (!site && !(L && !L.debriefed)) { DEB.on = true; DEB.lines = [{ k: 'salute', t: 'Pilot. Good to have you aboard.' }, { t: keysHeld() ? 'We hold ' + words(keysHeld()) + ' of the fourteen keys. The rest are out there.' : 'Fourteen keys, at fourteen sites, and the gate below Giza won’t open until every one is in that case.' }, { k: 'chart', t: 'Pick a site from the chart and the flight deck will take us there.' }]; }
@@ -755,12 +756,13 @@ function debriefStart(site) { closePanel(); const L = lastMission();
   DEB.i = -1; DEB.camNow.copy(camera.position); camera.getWorldDirection(DEB.lookNow); DEB.lookNow.multiplyScalar(3).add(camera.position); debNext(); }
 function debNext() { DEB.i++; const l = DEB.lines[DEB.i]; if (!l) return debEnd();
   DEB.cam = OFFICE_EYE[0]; DEB.look = OFFICE_EYE[1]; CAPT.salWant = l.k === 'salute' ? 1 : 0;
+  if (l.k === 'invite') chime();
   if (l.k === 'key') { const L = lastMission(), i = keySites().findIndex(s => s.id === (L && L.site)); DEB.seal = SEALS[i] ? { m: SEALS[i], t: 0 } : null; DEB.cam = CASE_EYE[0]; DEB.look = CASE_EYE[1]; }
   debEl.innerHTML = '<b>CAPTAIN INGRAM</b><p>' + esc(l.t) + '</p><div class="r">' + (l.k === 'chart' ? '<button id="debChart" class="p">THE CHART ▸</button><button id="debDone">STAND EASY</button>' : '<button id="debN" class="p">NEXT ▸</button>') + '<span>' + (DEB.i + 1) + ' / ' + DEB.lines.length + '</span></div>';
   debEl.style.display = 'block';
   if (l.k === 'chart') { document.getElementById('debChart').onclick = () => { debEnd(); chartOpen(); }; document.getElementById('debDone').onclick = debEnd; } else document.getElementById('debN').onclick = debNext; }
 function debEnd() { if (!DEB.on) return; DEB.on = false; debEl.style.display = 'none'; CAPT.salWant = 0; sealsLight();
-  const L = lastMission(); if (L && !L.debriefed) { L.debriefed = true; try { localStorage.setItem('moonracer.last', JSON.stringify(L)); } catch (e) {} }
+  const L = lastMission(); if (L && !L.debriefed) { L.debriefed = true; try { localStorage.setItem('moonracer.last', JSON.stringify(L)); localStorage.setItem('moonracer.invites', String((+localStorage.getItem('moonracer.invites') || 0) + 1)); } catch (e) {} say('✉ An invitation to the officers’ mess, the sky deck. The lift from deck 4.', 4); }   /* (3 Dec) one invitation to dinner for every mission debriefed (skydeck.html takes it at the door) */
   const p = camera.position, f = new THREE.Vector3(); camera.getWorldDirection(f); P.x = clamp(p.x, .4, W - .4); P.z = p.z; P.yaw = Math.atan2(f.x, -f.z); P.pitch = Math.asin(clamp(f.y, -1, 1)); if (blocked(P.x, P.z)) { P.x = 2.5; P.z = 2.95; P.yaw = Math.PI; P.pitch = -.05; }
   if (new URLSearchParams(location.search).has('debrief')) history.replaceState(null, '', location.pathname); }
 function debStep(dt) { if (!DEB.on) return; const k = Math.min(1, dt * 2.2); DEB.camNow.lerp(DEB.cam, k); DEB.lookNow.lerp(DEB.look, k); camera.position.copy(DEB.camNow); camera.lookAt(DEB.lookNow);
@@ -1093,7 +1095,7 @@ function go(href, msg) { say(msg, 2); document.getElementById('fade').style.opac
 document.getElementById('bCock').onclick = () => go('cockpit.html', 'Forward to the cockpit…');
 document.getElementById('bLeave').onclick = () => panelLeave();
 /* leaving the suite (1 Dec 2026): the ship is yours. Go ashore (the hangar's drop ships, to the site you are over), or explore her */
-const SHIPGO = [['THE LANDING · THE GUIDE IS WAITING · THE RACE', 'drum.html?at=suite', 'Out onto the landing…'], ['THE COCKPIT', 'cockpit.html', 'Forward to the cockpit…'], ['THE BRIEFING ROOM · DECK 3', 'briefing.html', 'Down to the briefing room…'], ['THE OBSERVATION DECK · DECK 3', 'observation.html', 'Down to the observation deck…'],
+const SHIPGO = [['THE LANDING · THE GUIDE IS WAITING · THE RACE', 'drum.html?at=suite', 'Out onto the landing…'], ['THE SKY DECK · THE OFFICERS’ MESS', 'skydeck.html', 'Up through the envelope to the sky deck…'], ['THE COCKPIT', 'cockpit.html', 'Forward to the cockpit…'], ['THE BRIEFING ROOM · DECK 3', 'briefing.html', 'Down to the briefing room…'], ['THE OBSERVATION DECK · DECK 3', 'observation.html', 'Down to the observation deck…'],
   ['DECK 3 · THE SPIRAL\u2019S START', 'drum.html?at=deck3', 'The lift, down to deck 3…'], ['THE RING DECK · THE ROOMS · THE STUDIO', 'drum.html?at=deck2', 'The lift, down to the ring deck…'], ['THE DROP DECK · THE FLEET', 'drum.html?at=deck1', 'The lift, down to the drop deck…']];
 function panelLeave() { let site = 'giza'; try { site = localStorage.getItem('moonracer.at') || 'giza'; } catch (e) {} const S_ = (SITES || []).find(x => x.id === site), nm = S_ ? S_.name : site;
   panel('LEAVING THE SUITE', 'THE FLIGHT DECK · DECK 4', '<p>The ship is yours. Go ashore, or explore her.</p><div class="lv"><button class="pri" data-u="hangar.html?ashore=' + encodeURIComponent(site) + '" data-m="Down the pole to the hangar…">⬇ GO ASHORE · ' + esc(nm).toUpperCase() + '</button></div><p class="d" style="margin-top:16px">EXPLORE THE SHIP</p><div class="lv">' + SHIPGO.map(([t, u, m]) => '<button data-u="' + u + '" data-m="' + m + '">' + t + '</button>').join('') + '</div><p class="d" style="margin-top:14px">Shore leave is half an hour: then all hands are called to the briefing room, and you go ashore. Or stay a while: close this and make yourself at home.</p>');
