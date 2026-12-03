@@ -1268,6 +1268,135 @@ function helmetModel(i) { if (!HELMET_BASE) HELMET_BASE = buildFigure({}); const
   for (const m of HELMET_BASE.helm.children) { if (!m.isMesh) continue; const c = new THREE.Mesh(m.geometry.clone(), m.material.clone()); c.position.copy(m.position); c.rotation.copy(m.rotation); h.add(c); }
   helmetStyle({ helm: h, C: HELMET_BASE.C }, i); return h; }
 helmetStyle(ME, helmetChosen());   /* (2 Dec) the helmet you took from the studio's wall */
+/* ==== THE OUTFIT (3 Dec 2026): what you wear, from the Outfitter on the ring deck (outfitter.html). One copy in each page
+   whose rider is seen (drum, grounds, hoopdreams, outfitter): keep the copies the same. Needs the figure (buildFigure).
+   OUTFIT.tops / .boots / .eyes   the catalogue: each { id, name, … }; the first of each is what you are issued.
+   outfitChosen()                 yours: moonracer.outfit, { top, boots, eyes } by id.
+   outfitSave(o)                  keeps it.
+   outfitApply(F, o)              dresses a figure: the flight suit's planes repainted (a jacket or hoodie over the trunk
+                                  and arms, coveralls head to foot, the boots below the band), and what is worn over it
+                                  fixed to the bones (a collar, a hood, drawstrings, the crest, shoulder boards; goggles
+                                  or glasses on the face, so they show only with the helmet off).
+   outfitPiece(kind, id)          one thing on its own, for the racks, the boot wall and the counter: facing +z.        */
+const OUTFIT = {
+  tops: [
+    { id: 'issue', name: 'THE ISSUE FLIGHT SUIT', kind: 'none', col: 0xd9d3c5 },
+    { id: 'flight', name: 'FLIGHT JACKET', line: 'brown leather, sheepskin collar', kind: 'jacket', col: 0x5e3b22, col2: 0x3a2414, collar: 0xe8dcc4, fur: true, zip: 0xc8a060 },
+    { id: 'bomber', name: 'BOMBER', line: 'olive, knit collar and cuffs', kind: 'jacket', col: 0x4f5c3a, col2: 0x2a3020, collar: 0x2a2a26, zip: 0xb8b8b0 },
+    { id: 'deck', name: 'DECK JACKET', line: 'navy, gold piping, the crest', kind: 'jacket', col: 0x1d2a44, col2: 0x121a2c, collar: 0x1d2a44, zip: 0xd4af50, crest: true },
+    { id: 'rain', name: 'RAIN SHELL', line: 'cyan, the hood rolled', kind: 'jacket', col: 0x2aa8c4, col2: 0x17606e, collar: 0x2aa8c4, zip: 0xe8f4f8, rollHood: true },
+    { id: 'h_crew', name: 'CREW HOODIE', line: 'grey, the ship’s crest', kind: 'hoodie', col: 0x8a8c92, col2: 0x6a6c72, strings: 0xf2efe6, crest: true, pants: 0x2a2e36 },
+    { id: 'h_mid', name: 'MIDNIGHT HOODIE', line: 'navy', kind: 'hoodie', col: 0x1d2733, col2: 0x141a22, strings: 0x7fe6ff, pants: 0x1a1d22 },
+    { id: 'h_sun', name: 'SUNBURST HOODIE', line: 'orange', kind: 'hoodie', col: 0xff8a2a, col2: 0xc8641a, strings: 0xf2efe6, pants: 0x2a2e36 },
+    { id: 'h_black', name: 'BLACK HOODIE', line: 'gold drawstrings', kind: 'hoodie', col: 0x16181c, col2: 0x0e1012, strings: 0xd4af50, crest: true, pants: 0x16181c },
+    { id: 'c_flight', name: 'FLIGHT DECK COVERALLS', line: 'yellow', kind: 'coverall', col: 0xe8c020, col2: 0x5a4a18, crest: true },
+    { id: 'c_eng', name: 'ENGINEERING COVERALLS', line: 'orange', kind: 'coverall', col: 0xe8661a, col2: 0x3a2a20, crest: true },
+    { id: 'c_studio', name: 'STUDIO COVERALLS', line: 'white', kind: 'coverall', col: 0xf2f0ea, col2: 0x8a8c92, crest: true },
+    { id: 'c_galley', name: 'GALLEY WHITES', line: 'double-breasted', kind: 'coverall', col: 0xfafaf6, col2: 0x3a3a40, galley: true },
+    { id: 'dress', name: 'OFFICERS’ DRESS JACKET', line: 'navy and gold', kind: 'dress', col: 0x1b2438, col2: 0x10141c, pants: 0x1b2438 } ],
+  boots: [
+    { id: 'mag', name: 'MAG BOOTS', line: 'the issue, black' }, { id: 'desert', name: 'DESERT BOOTS', line: 'tan suede', col: 0xc49a64, sole: 0x6a4a2a },
+    { id: 'high', name: 'HIGH-TOPS', line: 'white', col: 0xf2f2f0, sole: 0xe2e2de }, { id: 'cold', name: 'COLD WEATHER', line: 'grey, a fur cuff', col: 0x6a6a70, sole: 0x2a2a2e, fur: true },
+    { id: 'racing', name: 'RACING BOOTS', line: 'black, gold soles', col: 0x16181c, sole: 0xd4af50 } ],
+  eyes: [
+    { id: 'none', name: 'NOTHING OVER THE EYES' }, { id: 'g_aviator', name: 'AVIATOR GOGGLES', line: 'brass and leather', kind: 'goggles' }, { id: 'g_racing', name: 'RACING GOGGLES', line: 'mirrored', kind: 'goggles' },
+    { id: 'g_dust', name: 'DUST GOGGLES', line: 'for a khamsin', kind: 'goggles' }, { id: 's_aviator', name: 'AVIATORS', line: 'gold', kind: 'glasses' }, { id: 's_round', name: 'ROUND', line: 'tortoiseshell', kind: 'glasses' },
+    { id: 's_wrap', name: 'WRAPAROUND SHADES', line: 'black', kind: 'glasses' }, { id: 's_clear', name: 'CLEAR GLASSES', line: 'silver frames', kind: 'glasses' } ] };
+function outfitChosen() { try { const o = JSON.parse(localStorage.getItem('moonracer.outfit') || '{}'); return { top: o.top || 'issue', boots: o.boots || 'mag', eyes: o.eyes || 'none' }; } catch (e) { return { top: 'issue', boots: 'mag', eyes: 'none' }; } }
+function outfitSave(o) { try { localStorage.setItem('moonracer.outfit', JSON.stringify(o)); } catch (e) {} }
+const OUTFIT_PACK = new THREE.Color(0x34383e);
+const outfitFind = (list, id) => list.find(x => x.id === id) || list[0];
+const OUTFIT_M = (c, r = .7, m = 0, extra = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, flatShading: true, ...extra });
+/* the crest: the ship's gold A between wings, on a patch */
+let OUTFIT_CREST = null;
+function outfitCrest() { if (OUTFIT_CREST) return OUTFIT_CREST; const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#10151b'; x.beginPath(); x.arc(64, 64, 60, 0, 7); x.fill(); x.strokeStyle = '#d4af50'; x.lineWidth = 6; x.stroke();
+  x.fillStyle = '#ffd070'; x.font = 'bold 64px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('A', 64, 70); x.lineWidth = 3; for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { x.beginPath(); x.moveTo(64 + s * 22, 52 + i * 8); x.lineTo(64 + s * (46 - i * 5), 44 + i * 9); x.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; OUTFIT_CREST = t; return t; }
+/* the eyewear, built facing +z about the eyes (face coordinates: the eyes at ±0.035, −0.015, 0.0735) */
+function outfitEyes(id) { const g = new THREE.Group(), E = outfitFind(OUTFIT.eyes, id); if (!E.kind) return g; const y = -.015;
+  const brass = OUTFIT_M(0xc89a4a, .3, .8), gold = OUTFIT_M(0xd4af50, .25, .9), silver = OUTFIT_M(0xd8dce2, .2, .9), tort = OUTFIT_M(0x5a3218, .35, .1), black = OUTFIT_M(0x121416, .4, .2), leather = OUTFIT_M(0x4a2c18, .7, 0);
+  const lens = (c, o, mirror) => new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: o, roughness: .05, metalness: mirror ? .9 : .2, side: THREE.DoubleSide });
+  const strap = (col, w = .012) => { const s = new THREE.Mesh(new THREE.CylinderGeometry(.1, .1, w, 24, 1, true, 1.15, Math.PI * 2 - 2.3), OUTFIT_M(col, .8, 0, { side: THREE.DoubleSide })); s.scale.set(.8, 1, 1.06); s.position.set(0, y + .006, -.008); g.add(s); };
+  if (E.id === 'g_aviator' || E.id === 'g_dust') { for (const s of [1, -1]) { const cup = new THREE.Mesh(new THREE.CylinderGeometry(.021, .024, .02, 14, 1, true), E.id === 'g_aviator' ? brass : black); cup.rotation.x = Math.PI / 2; cup.position.set(s * .036, y, .088); g.add(cup);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(.021, .0035, 6, 16), E.id === 'g_aviator' ? brass : black); rim.position.set(s * .036, y, .098); g.add(rim);
+      const l = new THREE.Mesh(new THREE.CircleGeometry(.02, 16), lens(E.id === 'g_aviator' ? 0x9ac8a8 : 0x3a5a2a, .55)); l.position.set(s * .036, y, .0975); g.add(l); }
+    const br = new THREE.Mesh(new THREE.BoxGeometry(.016, .006, .006), E.id === 'g_aviator' ? brass : black); br.position.set(0, y, .099); g.add(br); strap(E.id === 'g_aviator' ? 0x4a2c18 : 0x3a3a34); }
+  else if (E.id === 'g_racing') { const v = new THREE.Mesh(new THREE.CylinderGeometry(.1, .1, .036, 24, 1, true, -.78, 1.56), lens(0xc8d8e8, .92, true)); v.position.set(0, y + .002, -.004); g.add(v);
+    for (const dy of [.02, -.016]) { const rim = new THREE.Mesh(new THREE.TorusGeometry(.1, .003, 4, 24, 1.56), black); rim.rotation.set(Math.PI / 2, 0, Math.PI / 2 - .78); rim.position.set(0, y + dy, -.004); g.add(rim); } strap(0x16181c, .016); }
+  else if (E.id === 's_wrap') { const v = new THREE.Mesh(new THREE.CylinderGeometry(.092, .092, .024, 24, 1, true, -.82, 1.64), lens(0x181a1e, .9, true)); v.position.set(0, y, -.005); g.add(v);
+    for (const s of [1, -1]) { const arm = new THREE.Mesh(new THREE.BoxGeometry(.004, .006, .09), black); arm.position.set(s * .075, y + .004, .0); g.add(arm); } }
+  else { const r = E.id === 's_round' ? .016 : .018, fm = E.id === 's_aviator' ? gold : E.id === 's_round' ? tort : silver, tube = E.id === 's_round' ? .0028 : .0016, ln = E.id === 's_aviator' ? lens(0x3a4a3a, .78) : E.id === 's_round' ? lens(0x8a6a3a, .35) : lens(0xe8f4ff, .2);
+    for (const s of [1, -1]) { const ring = new THREE.Mesh(E.id === 's_clear' ? new THREE.TorusGeometry(r, tube, 4, 4) : new THREE.TorusGeometry(r, tube, 6, 20), fm); ring.position.set(s * .035, y, .088); if (E.id === 's_aviator') ring.scale.set(1.05, .9, 1); if (E.id === 's_clear') { ring.rotation.z = Math.PI / 4; ring.scale.set(1.15, .85, 1); } g.add(ring);
+      const l = new THREE.Mesh(new THREE.CircleGeometry(r * .98, E.id === 's_clear' ? 4 : 20), ln); l.position.copy(ring.position); l.scale.copy(ring.scale); l.rotation.z = ring.rotation.z; g.add(l);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(.0025, .003, .085), fm); arm.position.set(s * .073, y + .004, .045); arm.rotation.y = s * .12; g.add(arm); }
+    for (const dy of E.id === 's_aviator' ? [.006, .016] : [.004]) { const br = new THREE.Mesh(new THREE.BoxGeometry(.02, .0025, .003), fm); br.position.set(0, y + dy, .09); g.add(br); } }
+  return g; }
+/* what goes over the suit, by bone; parts[] are kept so the next dressing takes them off */
+function outfitApply(F, o = outfitChosen()) {
+  const T = outfitFind(OUTFIT.tops, o.top), Bt = outfitFind(OUTFIT.boots, o.boots), geo = F.body.geometry, colA = geo.attributes.color, posA = geo.attributes.position, skA = geo.attributes.skinIndex;
+  if (!F.outfitC0) F.outfitC0 = Float32Array.from(colA.array); const c0 = F.outfitC0;
+  for (const p of F.outfitParts || []) p.parent && p.parent.remove(p); F.outfitParts = [];
+  const cS = new THREE.Color(F.C.suit), cT = cS.clone().multiplyScalar(.82), cP = cS.clone().multiplyScalar(.8), cU = new THREE.Color(F.C.under), cSole = new THREE.Color(0x14181d), near = (c, r, g, b) => Math.abs(c.r - r) + Math.abs(c.g - g) + Math.abs(c.b - b) < .01;
+  const BI = { hips: 0, spine: 1, chest: 2, neck: 3, head: 4, arms: [5, 6, 8, 9], hands: [7, 10], thighs: [11, 14], shins: [12, 15], feet: [13, 16] };
+  const col = new THREE.Color(T.col ?? F.C.suit), col2 = new THREE.Color(T.col2 ?? F.C.under), pants = T.pants != null ? new THREE.Color(T.pants) : null, bc = Bt.col != null ? new THREE.Color(Bt.col) : null, bs = Bt.sole != null ? new THREE.Color(Bt.sole) : null;
+  const shade = (c, k) => c.clone().multiplyScalar(k);
+  /* triangle by triangle (each is one colour), judged at its centre in the bind pose */
+  for (let t = 0; t < posA.count; t += 3) { const r = c0[t * 3], g = c0[t * 3 + 1], b = c0[t * 3 + 2], bone = skA.getX(t); let out = null;
+    const y = (posA.getY(t) + posA.getY(t + 1) + posA.getY(t + 2)) / 3, z = (posA.getZ(t) + posA.getZ(t + 1) + posA.getZ(t + 2)) / 3;
+    const isS = near(cS, r, g, b), isT = near(cT, r, g, b), isP = near(cP, r, g, b), isU = near(cU, r, g, b), isSole = near(cSole, r, g, b);
+    const foot = BI.feet.includes(bone) || (BI.shins.includes(bone) && y < .245), leg = !foot && (BI.thighs.includes(bone) || BI.shins.includes(bone) || (bone === BI.hips && y < .955)), arm = BI.arms.includes(bone), trunk = !leg && !foot && bone <= BI.neck && (bone !== BI.chest || z > -.132);
+    if (foot) { if (bc && isU) out = bc; else if (bs && isSole) out = bs; }
+    else if (T.kind === 'coverall' && (trunk || arm || leg)) { if (isS) out = col; else if (isT || isP) out = shade(col, .84); else if (isU) out = T.galley ? shade(col, .86) : col2; }
+    else if (T.kind !== 'none' && (trunk || arm)) { if (isS) out = col; else if (isT || isP) out = shade(col, .84); else if (isU) out = T.kind === 'hoodie' ? shade(col, .88) : shade(col, .66);
+      if (T.kind === 'hoodie' && out && trunk && z > .09 && y > .98 && y < 1.12) out = shade(col, .78); }
+    else if (T.kind !== 'none' && bone === BI.chest && z <= -.132 && (isS || isT || isP)) out = T.kind === 'coverall' ? shade(col, isS ? .8 : .7) : isS ? OUTFIT_PACK : shade(OUTFIT_PACK, .8);   /* the pack on the back, over the clothes */
+    else if (pants && leg) { if (isS) out = pants; else if (isT || isP) out = shade(pants, .86); }
+    for (let q = 0; q < 3; q++) { const k = (t + q) * 3; colA.array[k] = out ? out.r : c0[k]; colA.array[k + 1] = out ? out.g : c0[k + 1]; colA.array[k + 2] = out ? out.b : c0[k + 2]; } }
+  colA.needsUpdate = true;
+  /* the suit's gold and its glowing strips: under a jacket, a hoodie or the dress jacket, the pieces on the trunk and
+     arms are folded away (their triangles collapsed); with other boots than the issue, the boot cuffs and bands */
+  const covered = T.kind === 'jacket' || T.kind === 'hoodie' || T.kind === 'dress';
+  for (const m of F.g.children) { if (!m.isSkinnedMesh || m === F.body) continue; const pa = m.geometry.attributes.position, si = m.geometry.attributes.skinIndex;
+    if (!m.userData.p0) m.userData.p0 = Float32Array.from(pa.array); const p0 = m.userData.p0, lit = !!m.material.isMeshBasicMaterial;
+    for (let t = 0; t < pa.count; t += 3) { const bone = si.getX(t), y = p0[t * 3 + 1], arm = BI.arms.includes(bone) || BI.hands.includes(bone), trunk = bone <= BI.neck && !(bone === BI.hips && y < .87);
+      const hide = (lit && (covered || T.galley)) || (covered && (arm || trunk)) || (Bt.id !== 'mag' && (BI.feet.includes(bone) || BI.shins.includes(bone)));
+      for (let q = 0; q < 3; q++) for (let k = 0; k < 3; k++) pa.array[(t + q) * 3 + k] = hide ? p0[t * 3 + k] : p0[(t + q) * 3 + k]; }
+    pa.needsUpdate = true; }
+  const add = (parent, m, x, y, z) => { m.position.set(x, y, z); parent.add(m); F.outfitParts.push(m); return m; }, sh = FIG.shY;
+  if (T.kind === 'jacket' || T.kind === 'dress') { const cm = OUTFIT_M(T.collar ?? T.col, T.fur ? 1 : .6); const c = add(F.chest, new THREE.Mesh(new THREE.TorusGeometry(.082, T.fur ? .026 : T.rollHood ? .03 : .014, 6, 12), cm), 0, .405, -.004); c.rotation.x = Math.PI / 2 - .25; c.scale.set(1, 1.18, 1);
+    const zp = add(F.chest, new THREE.Mesh(new THREE.BoxGeometry(.008, .36, .004), OUTFIT_M(T.zip ?? 0xd4af50, .3, .8)), 0, .19, .14); zp.rotation.x = -.06; }
+  if (T.kind === 'hoodie') { const hood = add(F.chest, new THREE.Mesh(new THREE.SphereGeometry(.12, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), OUTFIT_M(T.col, .85, 0, { side: THREE.DoubleSide })), 0, .37, -.085); hood.rotation.x = -2.1; hood.scale.set(1, .75, .55);
+    const rib = add(F.chest, new THREE.Mesh(new THREE.TorusGeometry(.078, .016, 6, 12), OUTFIT_M(T.col2, .85)), 0, .405, .0); rib.rotation.x = Math.PI / 2 - .3; rib.scale.set(1, 1.15, 1);
+    for (const s of [1, -1]) { const st = add(F.chest, new THREE.Mesh(new THREE.CylinderGeometry(.0035, .0035, .13, 5), OUTFIT_M(T.strings, .5, T.strings === 0xd4af50 ? .8 : 0)), s * .028, .31, .138); st.rotation.x = -.08; const ag = add(F.chest, new THREE.Mesh(new THREE.CylinderGeometry(.005, .005, .016, 6), OUTFIT_M(0xd4af50, .3, .9)), s * .028, .24, .143); } }
+  if (T.crest) { const p = add(F.chest, new THREE.Mesh(new THREE.CircleGeometry(.032, 16), new THREE.MeshStandardMaterial({ map: outfitCrest(), roughness: .6 })), .075, .26, .136); p.rotation.y = .18; }
+  if (T.kind === 'dress') { const gm = OUTFIT_M(0xd4af50, .28, .9); for (const s of [1, -1]) { const sb = add(F.chest, new THREE.Mesh(new THREE.BoxGeometry(.11, .012, .06), gm), s * F.D.shX * .78, sh + .02, 0); }
+    for (let i = 0; i < 3; i++) for (const s of [1, -1]) add(F.chest, new THREE.Mesh(new THREE.SphereGeometry(.009, 6, 4), gm), s * .045, .3 - i * .085, .132 - i * .004); }
+  if (T.galley) { const wm = OUTFIT_M(0xe8e4dc, .4, 0); for (let i = 0; i < 3; i++) for (const s of [1, -1]) add(F.chest, new THREE.Mesh(new THREE.SphereGeometry(.009, 6, 4), wm), s * .05, .3 - i * .08, .136); }
+  if (Bt.fur) for (const L of F.leg) { const f = add(L.knee, new THREE.Mesh(new THREE.TorusGeometry(.072, .024, 6, 12), OUTFIT_M(0xdcd4c4, 1)), 0, -.262, -.002); f.rotation.x = Math.PI / 2; }
+  if (F.face) { const e = outfitEyes(o.eyes); if (e.children.length) { F.face.add(e); F.outfitParts.push(e); } }
+  F.outfit = { ...o }; return F; }
+/* one thing on its own: a top on a hanger, a pair of boots, a pair of goggles or glasses; facing +z */
+function outfitPiece(kind, id) { const g = new THREE.Group();
+  if (kind === 'eyes') { const e = outfitEyes(id); e.scale.setScalar(2.2); e.position.set(0, .04, -.2); g.add(e); return g; }
+  if (kind === 'boots') { const B = outfitFind(OUTFIT.boots, id), c = B.col ?? 0x27313d, s = B.sole ?? 0x14181d;
+    for (const sx of [-.07, .07]) { const sh = new THREE.Mesh(new THREE.CylinderGeometry(.052, .056, .22, 8), OUTFIT_M(c)); sh.position.set(sx, .15, -.02); g.add(sh);
+      const ft = new THREE.Mesh(new THREE.BoxGeometry(.1, .07, .22), OUTFIT_M(c)); ft.position.set(sx, .05, .04); g.add(ft); const so = new THREE.Mesh(new THREE.BoxGeometry(.105, .022, .232), OUTFIT_M(s)); so.position.set(sx, .011, .04); g.add(so);
+      if (B.fur) { const f = new THREE.Mesh(new THREE.TorusGeometry(.056, .02, 6, 12), OUTFIT_M(0xdcd4c4, 1)); f.rotation.x = Math.PI / 2; f.position.set(sx, .26, -.02); g.add(f); } }
+    return g; }
+  const T = outfitFind(OUTFIT.tops, id), m = OUTFIT_M(T.col, T.kind === 'jacket' && T.id === 'flight' ? .55 : .8), s = new THREE.Shape();
+  s.moveTo(-.2, -.36); s.lineTo(.2, -.36); s.lineTo(.21, .1); s.lineTo(.36, -.3); s.lineTo(.44, -.26); s.lineTo(.26, .24); s.lineTo(.12, .3); s.lineTo(-.12, .3); s.lineTo(-.26, .24); s.lineTo(-.44, -.26); s.lineTo(-.36, -.3); s.lineTo(-.21, .1); s.lineTo(-.2, -.36);
+  if (T.kind === 'coverall') { s.curves = []; const c = new THREE.Shape(); c.moveTo(-.2, -1.1); c.lineTo(-.04, -1.1); c.lineTo(0, -.45); c.lineTo(.04, -1.1); c.lineTo(.2, -1.1); c.lineTo(.21, .1); c.lineTo(.36, -.3); c.lineTo(.44, -.26); c.lineTo(.26, .24); c.lineTo(.12, .3); c.lineTo(-.12, .3); c.lineTo(-.26, .24); c.lineTo(-.44, -.26); c.lineTo(-.36, -.3); c.lineTo(-.21, .1); c.lineTo(-.2, -1.1);
+    const b = new THREE.Mesh(new THREE.ExtrudeGeometry(c, { depth: .06, bevelEnabled: true, bevelSize: .015, bevelThickness: .015, bevelSegments: 1 }), m); b.position.z = -.03; g.add(b); }
+  else { const b = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: .07, bevelEnabled: true, bevelSize: .02, bevelThickness: .02, bevelSegments: 1 }), m); b.position.z = -.035; g.add(b);
+    const cl = new THREE.Mesh(new THREE.TorusGeometry(.1, T.fur ? .035 : .02, 6, 12, Math.PI), OUTFIT_M(T.kind === 'hoodie' ? T.col : (T.collar ?? T.col), T.fur ? 1 : .7)); cl.position.set(0, .29, .02); cl.rotation.z = Math.PI; g.add(cl);
+    if (T.kind === 'hoodie') { const h = new THREE.Mesh(new THREE.SphereGeometry(.13, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), OUTFIT_M(T.col, .85, 0, { side: THREE.DoubleSide })); h.position.set(0, .3, -.03); h.scale.set(1, .6, .5); g.add(h);
+      for (const sx of [-.03, .03]) { const st = new THREE.Mesh(new THREE.CylinderGeometry(.005, .005, .16, 5), OUTFIT_M(T.strings)); st.position.set(sx, .2, .07); g.add(st); } }
+    else { const z = new THREE.Mesh(new THREE.BoxGeometry(.012, .62, .01), OUTFIT_M(T.zip ?? T.col2 ?? 0xd4af50, .3, .8)); z.position.set(0, -.04, .065); g.add(z); } }
+  if (T.crest) { const p = new THREE.Mesh(new THREE.CircleGeometry(.05, 16), new THREE.MeshStandardMaterial({ map: outfitCrest() })); p.position.set(.11, .12, .072); g.add(p); }
+  if (T.kind === 'dress') for (const sx of [-.3, .3]) { const sb = new THREE.Mesh(new THREE.BoxGeometry(.12, .02, .05), OUTFIT_M(0xd4af50, .3, .9)); sb.position.set(sx * .75, .25, .05); g.add(sb); }
+  const hook = new THREE.Mesh(new THREE.TorusGeometry(.04, .006, 5, 12, Math.PI * 1.3), OUTFIT_M(0xd4af50, .3, .9)); hook.position.set(0, .4, 0); g.add(hook);
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, .7, 5), OUTFIT_M(0xd4af50, .3, .9)); bar.rotation.z = Math.PI / 2; bar.position.set(0, .3, 0); g.add(bar); return g; }
+outfitApply(ME, outfitChosen());   /* (3 Dec) what you took from the Outfitter */
 
 
 /* ==== THE DROP BOARD STUDIO (room 01 on the ring deck; 1 Dec 2026): the design team's room. Ride up to its door and
@@ -1908,6 +2037,64 @@ const sfBox = (m, off, y, w, h, d, mat) => { const q = SF.at(m, off, y), b = new
   { const q = SF.at(0, .1, .012), g = new THREE.Group(); g.position.copy(q.p); g.rotation.y = q.ry; scene.add(g);
     const mat = new THREE.Mesh(new THREE.CircleGeometry(2.9, 48, 0, Math.PI), new THREE.MeshStandardMaterial({ color: 0x1c1712, metalness: .2, roughness: .8, side: THREE.DoubleSide })); mat.rotation.x = Math.PI / 2; g.add(mat);
     const arc = new THREE.Mesh(new THREE.RingGeometry(2.9, 3.02, 48, 1, 0, Math.PI), new THREE.MeshStandardMaterial({ color: 0xd4af50, metalness: .95, roughness: .25, side: THREE.DoubleSide })); arc.rotation.x = Math.PI / 2; arc.position.y = .004; g.add(arc); } }
+/* ==== THE OUTFITTER'S FRONT (3 Dec 2026; plans/outfitter-plan.png): the ship's store, in the bay between the drop
+   board studio's front and Amenti Interface's door. A narrow front in green and brass, 2.7 m along the wall: a glass
+   door with the shop lit warm behind it, a small window with a pair of boots and the aviator goggles, THE OUTFITTER
+   over both, and a hanging sign out over the deck. E at the door goes in (outfitter.html); you come back out here
+   (drum.html?at=outfitter). */
+const OUTF = { m0: 8.1, m1: 10.8, door: [8.34, 9.6], win: [9.84, 10.56] };
+OUTF.at = SF.at((OUTF.door[0] + OUTF.door[1]) / 2, 1.25, 0).p; OUTF.out = SF.at((OUTF.door[0] + OUTF.door[1]) / 2, 2.6, 0).p;
+const nearOutfitter = () => !S.room && !S.air && S.y > DR.d2 - 1 && S.y < DR.d3 - 1 && Math.hypot(S.x - OUTF.at.x, S.z - OUTF.at.z) < 2.0;
+function useOutfitter() { fadeEl.style.opacity = 1; setTimeout(() => { location.href = 'outfitter.html'; }, 420); }
+{ const green = new THREE.MeshStandardMaterial({ color: 0x1f3a30, metalness: .15, roughness: .5 }), gold = new THREE.MeshStandardMaterial({ color: 0xd4af50, metalness: .95, roughness: .25 }), OFF = .3, [d0, d1] = OUTF.door, [w0, w1] = OUTF.win;
+  /* the green front round the door and the window, a gold band along the top to meet the studio's */
+  for (const [m0, m1, y0, y1] of [[OUTF.m0, d0, 0, 4.9], [d1, w0, 0, 4.9], [w1, OUTF.m1, 0, 4.9], [d0, d1, 2.86, 4.9], [w0, w1, 0, .62], [w0, w1, 2.86, 4.9]]) sfBand(m0, m1, y0, y1, OFF, green);
+  sfBand(OUTF.m0, OUTF.m1, 4.82, 4.9, OFF + .01, gold); sfBand(OUTF.m0, OUTF.m1, 0, .12, OFF + .01, new THREE.MeshStandardMaterial({ color: 0x17130f, metalness: .3, roughness: .5 }));
+  sfBox(OUTF.m1, OFF / 2, 2.45, .06, 4.9, OFF, green);
+  /* the door: the shop seen through the glass, warm; brass frame and a long brass handle */
+  const inside = canvasTex(256, 512, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#3a5a48'); g.addColorStop(.7, '#2a4436'); g.addColorStop(1, '#6a4a2a'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    x.fillStyle = 'rgba(255,230,180,.25)'; x.fillRect(0, 0, w, 40); const cols = ['#5e3b22', '#4f5c3a', '#1d2a44', '#2aa8c4', '#8a8c92', '#ff8a2a', '#16181c', '#e8c020'];
+    for (let i = 0; i < 9; i++) { x.fillStyle = cols[i % cols.length]; x.fillRect(8 + i * 27, 190, 22, 90); x.fillStyle = '#d4af50'; x.fillRect(10 + i * 27, 184, 18, 3); }
+    x.fillStyle = 'rgba(212,175,80,.6)'; x.fillRect(0, 300, w, 3); x.fillStyle = '#7a5434'; x.fillRect(0, 420, w, 92); x.fillStyle = 'rgba(255,240,200,.18)'; x.fillRect(60, 330, 136, 60); });
+  sfBand(d0, d1, 0, 2.86, .06, new THREE.MeshBasicMaterial({ map: inside, color: new THREE.Color(.95, .95, .95), toneMapped: false }));
+  const glassT = canvasTex(512, 1024, (x, w, h) => { x.clearRect(0, 0, w, h); x.textAlign = 'center'; x.fillStyle = '#e8c86a'; x.font = 'bold 40px Georgia, serif'; x.fillText('THE', w / 2, 330); x.font = 'bold 66px Georgia, serif'; x.fillText('OUTFITTER', w / 2, 400);
+    x.font = '22px Menlo, monospace'; x.fillStyle = '#f2e2b0'; x.fillText('JACKETS · HOODIES · BOOTS', w / 2, 450); x.fillText('GOGGLES · GLASSES', w / 2, 482); x.font = 'italic 26px Georgia, serif'; x.fillText('everything free', w / 2, 540); });
+  sfBand(d0, d1, 0, 2.86, OFF - .02, new THREE.MeshStandardMaterial({ color: 0xbfe6f4, metalness: .2, roughness: .05, transparent: true, opacity: .14, depthWrite: false }));
+  sfBand(d0 + .06, d1 - .06, 0, 2.8, OFF - .01, new THREE.MeshBasicMaterial({ map: glassT, transparent: true, depthWrite: false, toneMapped: false }));
+  for (const m of [d0, d1]) sfBox(m, OFF + .02, 1.43, .07, 2.86, .07, gold); sfBand(d0, d1, 2.83, 2.9, OFF + .03, gold);
+  sfBox(d1 - .16, OFF + .08, 1.15, .035, .9, .035, gold);
+  /* the window: a pair of desert boots on a walnut block, the aviator goggles on a stand, lit from the top */
+  sfBand(w0, w1, .62, 2.86, .03, new THREE.MeshStandardMaterial({ color: 0x2a4436, roughness: .7 }));
+  { const q = SF.at((w0 + w1) / 2, .17, 0), g = new THREE.Group(); g.position.copy(q.p); g.rotation.y = q.ry; scene.add(g);
+    const blk = new THREE.Mesh(new THREE.BoxGeometry(.5, .22, .22), new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: .5 })); blk.position.set(0, .73, 0); g.add(blk);
+    const bt = outfitPiece('boots', 'desert'); bt.position.set(0, .84, -.02); bt.scale.setScalar(1.1); g.add(bt);
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(.012, .04, .5, 8), gold); st.position.set(0, 1.55, 0); g.add(st);
+    const gg = outfitPiece('eyes', 'g_aviator'); gg.scale.setScalar(1.6); gg.position.set(0, 1.74, .02); g.add(gg);
+    const tag = new THREE.Mesh(new THREE.PlaneGeometry(.5, .14), new THREE.MeshBasicMaterial({ toneMapped: false, map: canvasTex(256, 72, (x, w, h) => { x.fillStyle = '#10151b'; x.fillRect(0, 0, w, h); x.strokeStyle = '#d4af50'; x.lineWidth = 3; x.strokeRect(2, 2, w - 4, h - 4); x.fillStyle = '#ffd070'; x.font = 'bold 22px Menlo, monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('FREE · ALL HANDS', w / 2, h / 2); }) }));
+    tag.position.set(0, 1.08, .12); g.add(tag); }
+  sfBand(w0 + .05, w1 - .05, 2.78, 2.82, .25, glowMat(0xffe2aa, 1.8));
+  sfBand(w0, w1, .62, 2.86, OFF - .01, new THREE.MeshStandardMaterial({ color: 0x9fd8ee, metalness: .2, roughness: .05, transparent: true, opacity: .12, depthWrite: false }));
+  for (const m of [w0, w1]) sfBox(m, OFF + .02, 1.74, .06, 2.24, .06, gold); sfBand(w0, w1, .6, .66, OFF + .02, gold); sfBand(w0, w1, 2.83, 2.9, OFF + .03, gold);
+  /* the fascia: THE OUTFITTER in gold on black glass, lit */
+  const fasT = canvasTex(1024, 240, (x, w, h) => { x.fillStyle = '#0f1013'; x.fillRect(0, 0, w, h); x.strokeStyle = '#d4af50'; x.lineWidth = 5; x.strokeRect(3, 3, w - 6, h - 6); x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = 'bold 112px Georgia, "Times New Roman", serif'; x.save(); x.shadowColor = 'rgba(255,214,140,.9)'; x.shadowBlur = 26; x.fillStyle = '#f2d48a'; x.fillText('THE OUTFITTER', w / 2, h * .44); x.restore();
+    const g = x.createLinearGradient(0, h * .2, 0, h * .7); g.addColorStop(0, '#fff1c4'); g.addColorStop(.5, '#e7c26a'); g.addColorStop(1, '#a87a26'); x.fillStyle = g; x.fillText('THE OUTFITTER', w / 2, h * .44);
+    x.fillStyle = '#9fb3c2'; x.font = 'bold 24px Menlo, monospace'; x.fillText('THE SHIP’S STORE  ·  RING DECK', w / 2, h * .84); });
+  sfBand(OUTF.m0 + .05, OUTF.m1 - .05, 3.3, 3.95, OFF + .08, new THREE.MeshBasicMaterial({ map: fasT, toneMapped: false, color: new THREE.Color(1.12, 1.12, 1.12) }));
+  sfBand(OUTF.m0 + .05, OUTF.m1 - .05, 3.25, 3.3, OFF + .09, gold); sfBand(OUTF.m0 + .05, OUTF.m1 - .05, 3.95, 4.0, OFF + .09, gold);
+  /* the hanging sign, out over the deck on a brass bracket: a boot on one side, a jacket on the other */
+  { const q = SF.at(OUTF.m1 - .12, 0, 0), g = new THREE.Group(); g.position.copy(q.p); g.rotation.y = q.ry; scene.add(g);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(.04, .04, 1.15), gold); arm.position.set(0, 4.35, OFF + .55); g.add(arm);
+    const strut = new THREE.Mesh(new THREE.BoxGeometry(.03, .03, .75), gold); strut.position.set(0, 4.08, OFF + .3); strut.rotation.x = .7; g.add(strut);
+    const blade = (side) => canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#1f3a30'; x.fillRect(0, 0, w, h); x.strokeStyle = '#d4af50'; x.lineWidth = 8; x.strokeRect(6, 6, w - 12, h - 12); x.fillStyle = '#e7c26a';
+      if (side) { x.beginPath(); x.moveTo(90, 50); x.lineTo(130, 50); x.lineTo(132, 140); x.lineTo(196, 160); x.quadraticCurveTo(210, 180, 196, 196); x.lineTo(84, 196); x.closePath(); x.fill(); }
+      else { x.beginPath(); x.moveTo(98, 52); x.lineTo(158, 52); x.lineTo(206, 82); x.lineTo(190, 116); x.lineTo(170, 104); x.lineTo(168, 200); x.lineTo(88, 200); x.lineTo(86, 104); x.lineTo(66, 116); x.lineTo(50, 82); x.closePath(); x.fill(); x.fillStyle = '#1f3a30'; x.fillRect(126, 60, 4, 140); }
+      x.font = 'bold 26px Menlo, monospace'; x.textAlign = 'center'; x.fillStyle = '#ffd070'; x.fillText('OUTFITTER', w / 2, 236); });
+    for (const s of [1, -1]) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(.72, .72), new THREE.MeshBasicMaterial({ map: blade(s > 0), toneMapped: false, color: new THREE.Color(1.05, 1.05, 1.05) })); pl.rotation.y = s * Math.PI / 2; pl.position.set(s * .012, 3.92, OFF + .78); g.add(pl); }
+    for (const z of [.5, 1.06]) { const ch = new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, .1, 4), gold); ch.position.set(0, 4.3, OFF + z); g.add(ch); } }
+  /* a brass strip on the deck before the door, and a lamp washing the front */
+  { const q = SF.at((d0 + d1) / 2, .6, .006), mat = new THREE.Mesh(new THREE.PlaneGeometry(1.5, .9), new THREE.MeshStandardMaterial({ color: 0x1c1712, roughness: .8 })); mat.position.copy(q.p); mat.rotation.order = 'YXZ'; mat.rotation.set(-Math.PI / 2, q.ry, 0); scene.add(mat); }
+  { const q = SF.at((OUTF.m0 + OUTF.m1) / 2, 1.6, 4.6), l = new THREE.PointLight(0xffe0b0, 6, 6, 1.6); l.position.copy(q.p); scene.add(l); } }
 /* ==== FRUTON, THE SHIP'S SPARKLING FRUIT DRINK (2 Dec 2026): its soda machines, one copy in each page that has them
    (drum, hangar, engine-shop, briefing, cockpit). Keep the copies the same.
    FRUTON.machine(kind)  a machine 1.05 m wide, 2.0 m high, 0.82 m deep; its back on the wall at the group's origin,
@@ -3394,6 +3581,7 @@ function liftTo(d) { closeLift(); if (d === liftDeck() && !S.room) return; if (d
 function placeAt(w) { if (S.room === 'dept') leaveDept(); S.room = null; S.air = false; S.vy = 0; S.v = 0; S.chute = false; CANOPY.visible = false; S.run = null; S.drop = false;
   let x, z, y, yaw;
   if (w === 'suite') { const p = P(19, 270, 33); x = p.x; z = p.z * ST; y = 33; yaw = -Math.PI / 2; }   /* out of the captain's door on deck 4 */
+  else if (w === 'outfitter') { const p = OUTF.out; x = p.x; z = p.z; y = DR.d2; yaw = Math.atan2(p.x, p.z / (ST * ST)); }   /* (3 Dec) out of the Outfitter's door, facing the well */
   else if (w === 'brief' || w === 'obs') { const sgn = w === 'brief' ? -1 : 1; x = 0; z = sgn * 19.2 * ST; y = DR.d3; yaw = w === 'brief' ? Math.PI : 0; }
   else { const d = +w.slice(4) || 1; x = LIFT.stand - .5; z = LIFT.z - .7; y = LIFT.ys[d]; yaw = 0; }   /* out of the lift, facing along the deck toward the bow */
   Object.assign(S, { x, z, yaw, y: y + (S.foot ? 0 : HOVER), lapA: null });
@@ -3558,6 +3746,7 @@ function useDoor() {
   if (nearLift()) { openLift(); return; }
   { const d3 = nearDeck3Door(); if (d3) { useDeck3Door(d3); return; } }
   if (nearJunc()) { toStart(); return; }
+  if (nearOutfitter()) { useOutfitter(); return; }
   { const i = nearDept(); if (i) { enterDept(i); return; } }
   if (!S.room && nearDoor()) { STU.entryFoot = !!S.foot; STU.noHeel = !!S.foot && BRD.mode !== 'heel'; S.room = 'studio'; STU.picLoad(); STU.planLoad(); FOOT.bx = 0; FOOT.bz = 6.6 + STU.DZ; S.x = 0; S.z = 5.4 + STU.DZ; S.y = STU.y + HOVER; S.yaw = 0; S.v = 0; CAMP.set(0, STU.y + 3, 7.2 + STU.DZ); call('THE DROP BOARD STUDIO'); }
   else if (S.room && S.z > 4.6 + STU.DZ && Math.abs(S.x) < 2.6) { S.room = null; S.x = DOOR.x; S.z = DOOR.z; if (STU.entryFoot) { S.foot = true; S.y = DR.d2; if (!STU.noHeel) { BRD.mode = 'heel'; BRD.x = S.x; BRD.y = S.y + .305; BRD.z = S.z; } } else { S.foot = false; BRD.mode = 'under'; setFoot(false); S.y = DR.d2 + HOVER; } S.yaw = Math.atan2(DOOR.x, DOOR.z / (ST * ST)); S.v = 0; CAMP.set(DOOR.x * 1.05, DR.d2 + 3, DOOR.z * 1.05); S.lapA = null; }
@@ -3700,7 +3889,7 @@ function step(dt) {
   for (const S_ of SP.slots) { const lap = Math.floor(S_.th / 360), near = L1 && L1.k === lap && L1.th > S_.th - 50 && L1.th < S_.th + 2 && L1.r < SP.rm + .3; S_.mat.color.setRGB(1, .78, .23).multiplyScalar(near ? 2.2 + .8 * Math.sin(T * 14) : 1.0 + .35 * Math.sin(T * 3 + S_.i)); }
   SP.padMat.color.setRGB(.5, .9, 1).multiplyScalar(1.1 + .5 * Math.sin(T * 6));
   const fz = !S.room && FRUTON.near(_frv.set(S.x, S.y, S.z), 1.9), kc = nearCourt();
-  const nd = nearDept(), d3 = nearDeck3Door(), d4 = nearDeck4Door(), gd = nearGalleryDoor(), zone = fz ? 'E · A FRÜTON · ' + FRUTON.K[fz.userData.fruton].tag : kc ? (kc === COURT.stand ? 'E · THE FRÜTON STAND · FRESH FRUIT & SELTZER' : kc.bar ? 'E · THE DROP BAR · FRÜTON & SOFT DRINKS' : 'E · ORDER · ' + kc.name + ' · ' + kc.cui) : gd >= 0 ? 'E · PARK THE BOARD · THE GALLERY ' + GAL.list[gd].name : atGate() ? 'E · RACE THE CREW (THREE LAPS DOWN THE SPIRAL)' : d4 ? 'E · ' + { cockpit: 'THE COCKPIT', suite: 'CAPTAIN INGRAM’S SUITE', crew: 'CREW ONLY' }[d4] : nearLift() ? 'E · THE LIFT · ALL DECKS' : S.y > 32 && !S.air ? 'DECK 4 · THE LANDING' : d3 ? 'E · ' + (d3 === 'brief' ? 'THE BRIEFING ROOM' : 'THE OBSERVATION DECK') : nearDoor() ? 'E · ENTER THE DROP BOARD STUDIO' : nd ? 'E · PARK YOUR BOARD · ENTER ' + NAMES_ALL[nd] : nearJunc() ? 'E · UP TO THE SPIRAL\'S START' : S.chute ? 'UNDER THE CHUTE · A D STEER' : foot ? (BRD.mode === 'heel' ? 'ON FOOT · B BACK ON THE BOARD' : BRD.mode === 'fetch' ? 'REMOTE FETCH · THE BOARD IS COMING' : 'ON FOOT · C CALLS THE BOARD') : gk === 'bridge' ? 'THE LONG RUN · START · W TO GO' : isLR(gk) && !foot ? 'THE LONG RUN' + (S.run && S.run.long ? ' · ' + S.run.t.toFixed(1) + ' S' : '') : S.drop ? 'DROP' : falling ? 'IN THE AIR' : L1 ? 'THE SPIRAL · LAP ' + (L1.k + 1) + (L1.r < SP.rm ? ' · FAST' : ' · SLOW') : S.y > DR.d3 - .5 ? 'DECK 3' : S.y < DR.d2 - 1 ? (g > .3 ? 'THE SPIRAL' : 'THE DROP DECK') : !onTrack && r < DR.well ? (g > DR.d2 - .1 && Math.abs(S.x) < DR.chan.w ? 'THE CHANNEL' : g > .3 ? 'THE SPIRAL' : 'IN THE AIR') : 'THE RING';
+  const nd = nearDept(), d3 = nearDeck3Door(), d4 = nearDeck4Door(), gd = nearGalleryDoor(), zone = fz ? 'E · A FRÜTON · ' + FRUTON.K[fz.userData.fruton].tag : kc ? (kc === COURT.stand ? 'E · THE FRÜTON STAND · FRESH FRUIT & SELTZER' : kc.bar ? 'E · THE DROP BAR · FRÜTON & SOFT DRINKS' : 'E · ORDER · ' + kc.name + ' · ' + kc.cui) : gd >= 0 ? 'E · PARK THE BOARD · THE GALLERY ' + GAL.list[gd].name : atGate() ? 'E · RACE THE CREW (THREE LAPS DOWN THE SPIRAL)' : d4 ? 'E · ' + { cockpit: 'THE COCKPIT', suite: 'CAPTAIN INGRAM’S SUITE', crew: 'CREW ONLY' }[d4] : nearLift() ? 'E · THE LIFT · ALL DECKS' : S.y > 32 && !S.air ? 'DECK 4 · THE LANDING' : d3 ? 'E · ' + (d3 === 'brief' ? 'THE BRIEFING ROOM' : 'THE OBSERVATION DECK') : nearDoor() ? 'E · ENTER THE DROP BOARD STUDIO' : nearOutfitter() ? 'E · THE OUTFITTER · THE SHIP’S STORE' : nd ? 'E · PARK YOUR BOARD · ENTER ' + NAMES_ALL[nd] : nearJunc() ? 'E · UP TO THE SPIRAL\'S START' : S.chute ? 'UNDER THE CHUTE · A D STEER' : foot ? (BRD.mode === 'heel' ? 'ON FOOT · B BACK ON THE BOARD' : BRD.mode === 'fetch' ? 'REMOTE FETCH · THE BOARD IS COMING' : 'ON FOOT · C CALLS THE BOARD') : gk === 'bridge' ? 'THE LONG RUN · START · W TO GO' : isLR(gk) && !foot ? 'THE LONG RUN' + (S.run && S.run.long ? ' · ' + S.run.t.toFixed(1) + ' S' : '') : S.drop ? 'DROP' : falling ? 'IN THE AIR' : L1 ? 'THE SPIRAL · LAP ' + (L1.k + 1) + (L1.r < SP.rm ? ' · FAST' : ' · SLOW') : S.y > DR.d3 - .5 ? 'DECK 3' : S.y < DR.d2 - 1 ? (g > .3 ? 'THE SPIRAL' : 'THE DROP DECK') : !onTrack && r < DR.well ? (g > DR.d2 - .1 && Math.abs(S.x) < DR.chan.w ? 'THE CHANNEL' : g > .3 ? 'THE SPIRAL' : 'IN THE AIR') : 'THE RING';
   if (zone !== S.zone) { S.zone = zone; document.getElementById('zone').textContent = zone; }
   if (onTrack) { if (S.lapA == null) { S.lapA = a; S.lapSum = 0; S.lapT = 0; } else { let d = a - S.lapA; if (d > 180) d -= 360; if (d < -180) d += 360; S.lapSum += d; S.lapA = a; S.lapT += dt;
       if (Math.abs(S.lapSum) >= 360) { if (!S.best || S.lapT < S.best) S.best = S.lapT; document.getElementById('lap').textContent = S.lapT.toFixed(1) + ' s · best ' + S.best.toFixed(1) + ' s'; S.lapSum = 0; S.lapT = 0; call('LAP'); } } } else S.lapA = null;
