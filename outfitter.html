@@ -739,10 +739,13 @@ function fitCard() { const k = fit.tab, L = OUTFIT[KINDS[k][1]], cur = fit.o[k],
     '<p class="d" style="margin-top:12px;font-size:11px">You wear it everywhere you are seen: aboard on foot and on the board, on the ground missions, in Hoop Dreams. Goggles and glasses show with the helmet off; helmets are next door at the Drop Board Studio.</p>');
   pEl.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { fit.tab = b.dataset.t; fitCard(); });
   pEl.querySelectorAll('.it').forEach(b => b.onclick = () => { fit.o = { ...fit.o, [k]: b.dataset.id }; if (k === 'eyes' && fit.helmet) { fit.helmet = false; figureHelmet(ME, 'off'); } outfitApply(ME, fit.o); fitCard(); });
-  $('fWear').onclick = () => { fit.saved = { ...fit.o }; outfitSave(fit.saved); chime(); sayP('THE CLERK', 'It’s yours, pilot. No charge.', 2.6); fitCard(); hud(); log('outfit: ' + JSON.stringify(fit.saved)); };
+  $('fWear').onclick = () => { fit.saved = { ...fit.o }; outfitSave(fit.saved); wardrobeAdd(fit.saved); chime(); sayP('THE CLERK', 'It’s yours, pilot. No charge.', 2.6); fitCard(); hud(); log('outfit: ' + JSON.stringify(fit.saved)); };
   $('fBack').onclick = () => { fit.o = { ...fit.saved }; outfitApply(ME, fit.o); fitCard(); };
   $('fHelm').onclick = () => { fit.helmet = !fit.helmet; figureHelmet(ME, fit.helmet ? 'on' : 'off'); fitCard(); };
   $('fLeave').onclick = fitClose; }
+/* (3 Dec) what you have worn hangs in your cabin's wardrobe (cabin.html): moonracer.wardrobe = { tops: [ids], boots, eyes } */
+function wardrobeAdd(o) { try { const w = JSON.parse(localStorage.getItem('moonracer.wardrobe') || '{}') || {}; for (const [k, id] of [['tops', o.top], ['boots', o.boots], ['eyes', o.eyes]]) { w[k] = w[k] || []; if (!w[k].includes(id)) w[k].push(id); } localStorage.setItem('moonracer.wardrobe', JSON.stringify(w)); } catch (e) {} }
+wardrobeAdd(outfitChosen());
 function fitClose() { if (!fit.on) return; fit.on = false; ME.g.visible = false; closePanel(); fit.o = { ...fit.saved }; outfitApply(ME, fit.o); if (fit.helmet) { fit.helmet = false; figureHelmet(ME, 'off'); } P.x = ST_.x + 1.9; P.z = ST_.z + 2.3; P.yaw = -2.6; P.pitch = .02; camera.fov = 64; camera.clearViewOffset(); camera.updateProjectionMatrix(); hud(); }
 function fitCam(dt) { fit.spin += dt * (fit.drag ? 0 : .45); ME.g.rotation.y = fit.spin; figurePose(ME, Object.assign(FIGURE_POSE.stand(T, false), { head: { yaw: Math.sin(T * .4) * .25, pitch: -.02 } }));
   /* from the front and a little to the side, clear of the counter; the picture slid left so the card does not cover you */

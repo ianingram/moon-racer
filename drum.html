@@ -3295,7 +3295,7 @@ function deck4At(x, zr, r, put) { if (r > DR.wall) return; if (r > 12.6 && r < 1
   { const im = new THREE.InstancedMesh(new THREE.CylinderGeometry(.045, .045, 1, 5), M.steel, rods.length), m4 = new THREE.Matrix4(); rods.forEach((q, i) => im.setMatrixAt(i, m4.makeScale(1, q[3], 1).setPosition(q[0], q[1], q[2]))); HULLG.add(im); }
   /* deck 4's doors: the cockpit forward, the suite to port, crew only aft (the lift's door is with the lift) */
   const dm = new THREE.MeshStandardMaterial({ color: 0x2b333e, metalness: .7, roughness: .4 });
-  for (const [a, txt, col] of [[0, 'THE COCKPIT', '#7fe6ff'], [270, 'CAPTAIN INGRAM’S SUITE', '#ffd070'], [180, 'CREW ONLY', '#8fa0b0']]) {
+  for (const [a, txt, col] of [[0, 'THE COCKPIT', '#7fe6ff'], [270, 'CAPTAIN INGRAM’S SUITE', '#ffd070'], [180, 'CREW COUNTRY · CABINS', '#8fa0b0']]) {
     const p = P(DR.wall - .08, a, D4); p.z *= ST; const grp = new THREE.Group(); grp.position.copy(p); grp.lookAt(0, D4, 0); scene.add(grp);
     for (const s of [-1, 1]) { const leaf = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2.7), dm); leaf.position.set(s * .57, 1.35, .01); grp.add(leaf); }
     const seam = new THREE.Mesh(new THREE.PlaneGeometry(.05, 2.7), glowMat(new THREE.Color(col).getHex(), 1.3)); seam.position.set(0, 1.35, .03); grp.add(seam);
@@ -3304,7 +3304,7 @@ function deck4At(x, zr, r, put) { if (r > DR.wall) return; if (r > 12.6 && r < 1
     const plate = new THREE.Mesh(new THREE.PlaneGeometry(2.6, .42), new THREE.MeshBasicMaterial({ toneMapped: false, map: canvasTex(560, 90, (x, w, h) => { x.fillStyle = '#10151b'; x.fillRect(0, 0, w, h); x.fillStyle = col; x.font = 'bold 30px Menlo, monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, w / 2, h / 2 + 2); }) }));
     plate.position.set(0, 4.35, .05); grp.add(plate); } }
 const nearDeck4Door = () => { if (S.room || S.air || S.y < D4 - .5) return null; const zr = S.z / ST, r = Math.hypot(S.x, zr), a = angOf(S.x, zr); if (r < DR.wall - 3) return null; return a < 7 || a > 353 ? 'cockpit' : Math.abs(a - 270) < 7 ? 'suite' : Math.abs(a - 180) < 7 ? 'crew' : null; };
-function useDeck4Door(w) { if (w === 'crew') { call('CREW ONLY'); return; } fadeEl.style.opacity = 1; setTimeout(() => { location.href = w === 'cockpit' ? 'cockpit.html' : 'quarters.html'; }, 420); }
+function useDeck4Door(w) { if (w === 'crew' && !MRLOG.cabin()) { call('CREW ONLY · YOUR CABIN COMES WITH YOUR FIRST MISSION'); return; } fadeEl.style.opacity = 1; setTimeout(() => { location.href = w === 'cockpit' ? 'cockpit.html' : w === 'crew' ? 'cabin.html' : 'quarters.html'; }, 420); }   /* (3 Dec) the stern door: your cabin */
 /* ---- the crew's boards (2 Dec): each rides one of the five, merged to a dozen meshes, its cores idling cyan */
 const CREW_BOARDS = { PIA: 'knight', OKAFOR: 'king', LINDQVIST: 'bishop', TANAKA: 'rook', SILVA: 'queen', REYES: 'knight', MBEKI: 'bishop' };
 function mergeBoardMeshes(root) { root.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), buckets = new Map(), kill = [];
@@ -3567,26 +3567,50 @@ const liftEl = document.createElement('div'); liftEl.id = 'liftMenu';
 liftEl.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:25;display:none;background:rgba(7,12,10,.94);border:1px solid #8fe6a0;padding:14px 18px;font:12px Menlo,monospace;color:#e8dcc0;letter-spacing:.14em;min-width:280px;box-shadow:0 0 50px rgba(0,0,0,.7)';
 document.body.appendChild(liftEl);
 const fadeEl = document.createElement('div'); fadeEl.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .4s;z-index:24'; document.body.appendChild(fadeEl);
-const DECKN = ['', '1 · THE DROP DECK', '2 · THE RING DECK', '3 · BRIEFING · OBSERVATION', '4 · THE LANDING · COCKPIT · SUITE', '4 · CAPTAIN INGRAM’S SUITE', '6 · THE SKY DECK · OFFICERS’ MESS'];   /* (3 Dec) 6: up through the envelope to the sky deck (skydeck.html) */
+const DECKN = ['', '1 · THE DROP DECK', '2 · THE RING DECK', '3 · BRIEFING · OBSERVATION', '4 · THE LANDING · COCKPIT · SUITE', '4 · CAPTAIN INGRAM’S SUITE', '6 · THE SKY DECK · OFFICERS’ MESS', '4 · YOUR CABIN · CREW COUNTRY'];   /* (3 Dec) 7: your cabin (cabin.html), once it is yours */   /* (3 Dec) 6: up through the envelope to the sky deck (skydeck.html) */
 function openLift() { const here = liftDeck(); LIFT.menu = true; S.v = 0; S.keys = {};
   const want = TOUR.stop === 3 || TOUR.stop === 4 ? 2 : TOUR.stop === 5 ? 3 : TOUR.stop === 6 ? 4 : TOUR.done ? 5 : 0;
-  liftEl.innerHTML = '<div style="color:#8fe6a0;margin-bottom:8px">THE LIFT · YOU ARE ON DECK ' + here + '</div>' + [6, 5, 4, 3, 2, 1].map(d => `<button data-d="${d}" ${d === here ? 'disabled' : ''} style="display:block;width:100%;text-align:left;margin:4px 0;background:${d === want ? 'rgba(212,175,80,.2)' : 'none'};border:1px solid ${d === want ? '#d4af50' : 'rgba(143,230,160,.45)'};color:${d === here ? '#55606c' : '#f2efe6'};font:12px Menlo,monospace;letter-spacing:.12em;padding:7px 10px;cursor:pointer">${d === 6 ? 'SKY' : d > 4 ? 4 : d} &nbsp;${DECKN[d].slice(4)}${d === want ? ' ◂' : ''}</button>`).join('') + '<div style="color:#8fa0b0;margin-top:8px;font-size:11px">1 – 4 · 5 THE SUITE · 6 THE SKY DECK · ESC TO STAY</div>';
+  liftEl.innerHTML = '<div style="color:#8fe6a0;margin-bottom:8px">THE LIFT · YOU ARE ON DECK ' + here + '</div>' + (MRLOG.cabin() ? [6, 7, 5, 4, 3, 2, 1] : [6, 5, 4, 3, 2, 1]).map(d => `<button data-d="${d}" ${d === here ? 'disabled' : ''} style="display:block;width:100%;text-align:left;margin:4px 0;background:${d === want ? 'rgba(212,175,80,.2)' : 'none'};border:1px solid ${d === want ? '#d4af50' : 'rgba(143,230,160,.45)'};color:${d === here ? '#55606c' : '#f2efe6'};font:12px Menlo,monospace;letter-spacing:.12em;padding:7px 10px;cursor:pointer">${d === 6 ? 'SKY' : d > 4 ? 4 : d} &nbsp;${DECKN[d].slice(4)}${d === want ? ' ◂' : ''}</button>`).join('') + '<div style="color:#8fa0b0;margin-top:8px;font-size:11px">1 – 4 · 5 THE SUITE · 6 THE SKY DECK · ESC TO STAY</div>';
   liftEl.querySelectorAll('button').forEach(b => b.onclick = () => liftTo(+b.dataset.d)); liftEl.style.display = 'block'; if (TOUR.stop === 3) tourGo(4); }
 function closeLift() { LIFT.menu = false; liftEl.style.display = 'none'; }
 function liftTo(d) { closeLift(); if (d === liftDeck() && !S.room) return; if (d === 5) { toSuite(); return; }
+  if (d === 7) { fadeEl.style.opacity = 1; call('YOUR CABIN · CREW COUNTRY'); setTimeout(() => { location.href = 'cabin.html'; }, 430); return; }
   if (d === 6) { fadeEl.style.opacity = 1; call('UP THROUGH THE ENVELOPE · THE SKY DECK'); setTimeout(() => { location.href = 'skydeck.html'; }, 430); return; }
   if (d === 4 && TOUR.stop) { const url = 'cockpit.html' + (TOUR.stop ? '?tour=7' : ''); if (MRT && TOUR.stop) MRT.go(7); fadeEl.style.opacity = 1; setTimeout(() => { location.href = url; }, 420); return; }
   fadeEl.style.opacity = 1; setTimeout(() => { placeAt('deck' + d); fadeEl.style.opacity = 0; call(DECKN[d]); if (TOUR.stop && TOUR.stop < 7) tourGo(d === 2 ? 5 : d === 3 ? 6 : TOUR.stop); }, 430); }
 /* put her somewhere: at a deck's lift door, or out of the briefing room or the observation deck */
 function placeAt(w) { if (S.room === 'dept') leaveDept(); S.room = null; S.air = false; S.vy = 0; S.v = 0; S.chute = false; CANOPY.visible = false; S.run = null; S.drop = false;
   let x, z, y, yaw;
-  if (w === 'suite') { const p = P(19, 270, 33); x = p.x; z = p.z * ST; y = 33; yaw = -Math.PI / 2; }   /* out of the captain's door on deck 4 */
+  if (w === 'crew') { const p = P(19, 180, 33); x = p.x; z = p.z * ST; y = 33; yaw = 0; }   /* (3 Dec) out of the stern door, from your cabin */
+  else if (w === 'suite') { const p = P(19, 270, 33); x = p.x; z = p.z * ST; y = 33; yaw = -Math.PI / 2; }   /* out of the captain's door on deck 4 */
   else if (w === 'outfitter') { const p = OUTF.out; x = p.x; z = p.z; y = DR.d2; yaw = Math.atan2(p.x, p.z / (ST * ST)); }   /* (3 Dec) out of the Outfitter's door, facing the well */
   else if (w === 'brief' || w === 'obs') { const sgn = w === 'brief' ? -1 : 1; x = 0; z = sgn * 19.2 * ST; y = DR.d3; yaw = w === 'brief' ? Math.PI : 0; }
   else { const d = +w.slice(4) || 1; x = LIFT.stand - .5; z = LIFT.z - .7; y = LIFT.ys[d]; yaw = 0; }   /* out of the lift, facing along the deck toward the bow */
   Object.assign(S, { x, z, yaw, y: y + (S.foot ? 0 : HOVER), lapA: null });
   if (S.foot && (BRD.mode === 'heel' || BRD.mode === 'idle' || BRD.mode === 'fetch')) { BRD.mode = 'heel'; BRD.x = x - Math.sin(yaw) * -1.25; BRD.z = z; BRD.y = y + .305; }
   const fx = -Math.sin(yaw), fz = -Math.cos(yaw); CAMP.set(x - fx * 3.3, S.y + 2, z - fz * 3.3); }
+/* ==== THE MISSION LOG (3 Dec 2026): every mission's field tablet, kept for the cabin's tablet shelf (cabin.html). One
+   copy in each page that writes or reads it (grounds, quarters, drum, cabin): keep the copies the same.
+   moonracer.log = [ { at, site, name, title, done, of, clock, missed, key, newKey, gate, debriefed, words[],
+                       height, reads[], samples[], scans[], photos[] } ]   oldest first.
+   MRLOG.get()           the list (the first time, the last mission already flown is filed from moonracer.last and
+                         moonracer.findings; missions before that were never kept).
+   MRLOG.add(e)          files a finished mission; if the browser runs out of room the oldest tablets give up their
+                         photographs first.
+   MRLOG.mark(at, o)     adds to the tablet filed at that time (the captain's words, at the debrief).
+   MRLOG.cabin()         is the cabin yours: given at the first debrief (moonracer.cabin), or any mission debriefed
+                         before cabins were built.                                                                       */
+const MRLOG = (() => {
+  const J = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
+  function put(L) { for (let pass = 0; pass <= L.length; pass++) { try { localStorage.setItem('moonracer.log', JSON.stringify(L)); return true; } catch (e) { const old = L.find(t => (t.photos || []).length); if (!old) return false; old.photos = []; old.photosGone = true; } } return false; }
+  function get() { let L = J('moonracer.log', null); if (Array.isArray(L)) return L; L = [];
+    const last = J('moonracer.last', null), F = J('moonracer.findings', null);
+    if (last && last.site) { const f = F && F.site === last.site ? F : {}; L.push({ ...last, height: f.height || null, reads: f.reads || [], samples: f.samples || [], scans: f.scans || [], photos: (f.photos || []).slice(-6), words: last.debriefed ? [] : null }); }
+    put(L); return L; }
+  function add(e) { const L = get(); if (L.some(t => t.at === e.at)) return; L.push(e); put(L); }
+  function mark(at, o) { const L = get(), t = L.find(t => t.at === at); if (!t) return; Object.assign(t, o); put(L); }
+  function cabin() { if (localStorage.getItem('moonracer.cabin')) return true; const last = J('moonracer.last', null); return !!(last && last.debriefed); }
+  return { get, add, mark, cabin }; })();
 /* deck 3's two doors: the briefing room at the bow (0°), the observation deck at the stern (180°) */
 { const dm = new THREE.MeshStandardMaterial({ color: 0x2b333e, metalness: .7, roughness: .4 });
   for (const a of [0, 180]) { const sgn = a ? 1 : -1, g = new THREE.Group(); g.position.set(0, DR.d3, sgn * (DR.wall - .08) * ST); g.rotation.y = a ? Math.PI : 0; scene.add(g);
@@ -3640,7 +3664,7 @@ function tourStep(dt) { stepCrew(dt); gardenPush(); lightsStep(dt); raceStep(dt)
   if (TOUR.stop === 8 && !S.air && S.y < 1.2 && Math.hypot(S.x, S.z / ST) < 29 && TOUR.rode) tourEnd();
   if (TOUR.stop === 8 && S.y > 5) TOUR.rode = true;
   if (LIFT.menu && !nearLift()) closeLift(); }
-function tourKey(e) { if (LIFT.menu) { if (e.code === 'Escape') closeLift(); const d = { Digit1: 1, Digit2: 2, Digit3: 3, Digit4: 4, Digit5: 5, Digit6: 6 }[e.code]; if (d) liftTo(d); e.preventDefault(); return true; }
+function tourKey(e) { if (LIFT.menu) { if (e.code === 'Escape') closeLift(); const d = { Digit1: 1, Digit2: 2, Digit3: 3, Digit4: 4, Digit5: 5, Digit6: 6, Digit7: MRLOG.cabin() ? 7 : 0 }[e.code]; if (d) liftTo(d); e.preventDefault(); return true; }
   if (TOUR.cine) { if (['Space', 'Enter', 'Escape', 'KeyE'].includes(e.code)) { TOUR.cine.t = Math.max(TOUR.cine.t, 11.3); TOUR.cine.skip = true; } e.preventDefault(); return true; } return false; }
 /* ---- THE ARRIVAL: the iris opens, your craft rises through the keel and sets down; the iris closes under her; you step
    down, and the moment your feet touch the deck the crew salute. Cinema times in seconds. */
@@ -3889,7 +3913,7 @@ function step(dt) {
   for (const S_ of SP.slots) { const lap = Math.floor(S_.th / 360), near = L1 && L1.k === lap && L1.th > S_.th - 50 && L1.th < S_.th + 2 && L1.r < SP.rm + .3; S_.mat.color.setRGB(1, .78, .23).multiplyScalar(near ? 2.2 + .8 * Math.sin(T * 14) : 1.0 + .35 * Math.sin(T * 3 + S_.i)); }
   SP.padMat.color.setRGB(.5, .9, 1).multiplyScalar(1.1 + .5 * Math.sin(T * 6));
   const fz = !S.room && FRUTON.near(_frv.set(S.x, S.y, S.z), 1.9), kc = nearCourt();
-  const nd = nearDept(), d3 = nearDeck3Door(), d4 = nearDeck4Door(), gd = nearGalleryDoor(), zone = fz ? 'E · A FRÜTON · ' + FRUTON.K[fz.userData.fruton].tag : kc ? (kc === COURT.stand ? 'E · THE FRÜTON STAND · FRESH FRUIT & SELTZER' : kc.bar ? 'E · THE DROP BAR · FRÜTON & SOFT DRINKS' : 'E · ORDER · ' + kc.name + ' · ' + kc.cui) : gd >= 0 ? 'E · PARK THE BOARD · THE GALLERY ' + GAL.list[gd].name : atGate() ? 'E · RACE THE CREW (THREE LAPS DOWN THE SPIRAL)' : d4 ? 'E · ' + { cockpit: 'THE COCKPIT', suite: 'CAPTAIN INGRAM’S SUITE', crew: 'CREW ONLY' }[d4] : nearLift() ? 'E · THE LIFT · ALL DECKS' : S.y > 32 && !S.air ? 'DECK 4 · THE LANDING' : d3 ? 'E · ' + (d3 === 'brief' ? 'THE BRIEFING ROOM' : 'THE OBSERVATION DECK') : nearDoor() ? 'E · ENTER THE DROP BOARD STUDIO' : nearOutfitter() ? 'E · THE OUTFITTER · THE SHIP’S STORE' : nd ? 'E · PARK YOUR BOARD · ENTER ' + NAMES_ALL[nd] : nearJunc() ? 'E · UP TO THE SPIRAL\'S START' : S.chute ? 'UNDER THE CHUTE · A D STEER' : foot ? (BRD.mode === 'heel' ? 'ON FOOT · B BACK ON THE BOARD' : BRD.mode === 'fetch' ? 'REMOTE FETCH · THE BOARD IS COMING' : 'ON FOOT · C CALLS THE BOARD') : gk === 'bridge' ? 'THE LONG RUN · START · W TO GO' : isLR(gk) && !foot ? 'THE LONG RUN' + (S.run && S.run.long ? ' · ' + S.run.t.toFixed(1) + ' S' : '') : S.drop ? 'DROP' : falling ? 'IN THE AIR' : L1 ? 'THE SPIRAL · LAP ' + (L1.k + 1) + (L1.r < SP.rm ? ' · FAST' : ' · SLOW') : S.y > DR.d3 - .5 ? 'DECK 3' : S.y < DR.d2 - 1 ? (g > .3 ? 'THE SPIRAL' : 'THE DROP DECK') : !onTrack && r < DR.well ? (g > DR.d2 - .1 && Math.abs(S.x) < DR.chan.w ? 'THE CHANNEL' : g > .3 ? 'THE SPIRAL' : 'IN THE AIR') : 'THE RING';
+  const nd = nearDept(), d3 = nearDeck3Door(), d4 = nearDeck4Door(), gd = nearGalleryDoor(), zone = fz ? 'E · A FRÜTON · ' + FRUTON.K[fz.userData.fruton].tag : kc ? (kc === COURT.stand ? 'E · THE FRÜTON STAND · FRESH FRUIT & SELTZER' : kc.bar ? 'E · THE DROP BAR · FRÜTON & SOFT DRINKS' : 'E · ORDER · ' + kc.name + ' · ' + kc.cui) : gd >= 0 ? 'E · PARK THE BOARD · THE GALLERY ' + GAL.list[gd].name : atGate() ? 'E · RACE THE CREW (THREE LAPS DOWN THE SPIRAL)' : d4 ? 'E · ' + { cockpit: 'THE COCKPIT', suite: 'CAPTAIN INGRAM’S SUITE', crew: MRLOG.cabin() ? 'CREW COUNTRY · YOUR CABIN' : 'CREW ONLY' }[d4] : nearLift() ? 'E · THE LIFT · ALL DECKS' : S.y > 32 && !S.air ? 'DECK 4 · THE LANDING' : d3 ? 'E · ' + (d3 === 'brief' ? 'THE BRIEFING ROOM' : 'THE OBSERVATION DECK') : nearDoor() ? 'E · ENTER THE DROP BOARD STUDIO' : nearOutfitter() ? 'E · THE OUTFITTER · THE SHIP’S STORE' : nd ? 'E · PARK YOUR BOARD · ENTER ' + NAMES_ALL[nd] : nearJunc() ? 'E · UP TO THE SPIRAL\'S START' : S.chute ? 'UNDER THE CHUTE · A D STEER' : foot ? (BRD.mode === 'heel' ? 'ON FOOT · B BACK ON THE BOARD' : BRD.mode === 'fetch' ? 'REMOTE FETCH · THE BOARD IS COMING' : 'ON FOOT · C CALLS THE BOARD') : gk === 'bridge' ? 'THE LONG RUN · START · W TO GO' : isLR(gk) && !foot ? 'THE LONG RUN' + (S.run && S.run.long ? ' · ' + S.run.t.toFixed(1) + ' S' : '') : S.drop ? 'DROP' : falling ? 'IN THE AIR' : L1 ? 'THE SPIRAL · LAP ' + (L1.k + 1) + (L1.r < SP.rm ? ' · FAST' : ' · SLOW') : S.y > DR.d3 - .5 ? 'DECK 3' : S.y < DR.d2 - 1 ? (g > .3 ? 'THE SPIRAL' : 'THE DROP DECK') : !onTrack && r < DR.well ? (g > DR.d2 - .1 && Math.abs(S.x) < DR.chan.w ? 'THE CHANNEL' : g > .3 ? 'THE SPIRAL' : 'IN THE AIR') : 'THE RING';
   if (zone !== S.zone) { S.zone = zone; document.getElementById('zone').textContent = zone; }
   if (onTrack) { if (S.lapA == null) { S.lapA = a; S.lapSum = 0; S.lapT = 0; } else { let d = a - S.lapA; if (d > 180) d -= 360; if (d < -180) d += 360; S.lapSum += d; S.lapA = a; S.lapT += dt;
       if (Math.abs(S.lapSum) >= 360) { if (!S.best || S.lapT < S.best) S.best = S.lapT; document.getElementById('lap').textContent = S.lapT.toFixed(1) + ' s · best ' + S.best.toFixed(1) + ' s'; S.lapSum = 0; S.lapT = 0; call('LAP'); } } } else S.lapA = null;

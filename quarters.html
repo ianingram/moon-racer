@@ -726,6 +726,28 @@ function panelSeals() { const K = keys(), L = keySites(), n = L.filter(s => K[s.
   document.getElementById('sealChart').onclick = () => { closePanel(); chartOpen(); }; }
 function panelChart() { chartOpen(); }
 
+/* ==== THE MISSION LOG (3 Dec 2026): every mission's field tablet, kept for the cabin's tablet shelf (cabin.html). One
+   copy in each page that writes or reads it (grounds, quarters, drum, cabin): keep the copies the same.
+   moonracer.log = [ { at, site, name, title, done, of, clock, missed, key, newKey, gate, debriefed, words[],
+                       height, reads[], samples[], scans[], photos[] } ]   oldest first.
+   MRLOG.get()           the list (the first time, the last mission already flown is filed from moonracer.last and
+                         moonracer.findings; missions before that were never kept).
+   MRLOG.add(e)          files a finished mission; if the browser runs out of room the oldest tablets give up their
+                         photographs first.
+   MRLOG.mark(at, o)     adds to the tablet filed at that time (the captain's words, at the debrief).
+   MRLOG.cabin()         is the cabin yours: given at the first debrief (moonracer.cabin), or any mission debriefed
+                         before cabins were built.                                                                       */
+const MRLOG = (() => {
+  const J = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
+  function put(L) { for (let pass = 0; pass <= L.length; pass++) { try { localStorage.setItem('moonracer.log', JSON.stringify(L)); return true; } catch (e) { const old = L.find(t => (t.photos || []).length); if (!old) return false; old.photos = []; old.photosGone = true; } } return false; }
+  function get() { let L = J('moonracer.log', null); if (Array.isArray(L)) return L; L = [];
+    const last = J('moonracer.last', null), F = J('moonracer.findings', null);
+    if (last && last.site) { const f = F && F.site === last.site ? F : {}; L.push({ ...last, height: f.height || null, reads: f.reads || [], samples: f.samples || [], scans: f.scans || [], photos: (f.photos || []).slice(-6), words: last.debriefed ? [] : null }); }
+    put(L); return L; }
+  function add(e) { const L = get(); if (L.some(t => t.at === e.at)) return; L.push(e); put(L); }
+  function mark(at, o) { const L = get(), t = L.find(t => t.at === at); if (!t) return; Object.assign(t, o); put(L); }
+  function cabin() { if (localStorage.getItem('moonracer.cabin')) return true; const last = J('moonracer.last', null); return !!(last && last.debriefed); }
+  return { get, add, mark, cabin }; })();
 /* ==== THE DEBRIEF: Captain Ingram goes through what you brought back, line by line, built from the mission's result and the
    field tablet's survey; sets the key in the case and its seal lights; the chart is the last word. */
 const DEB = { on: false, i: 0, lines: [], cam: null, look: null, camNow: new THREE.Vector3(), lookNow: new THREE.Vector3(), seal: null };
@@ -747,6 +769,7 @@ function debriefLines(L) { const out = [], F = findings(), FS = F && F.site === 
   else if (L.gate) out.push({ t: 'So the tunnels are real: far below the water table, under the plateau. That is where the gate is. It won’t open for us until all fourteen seals are lit. You hold ' + words(n) + '.' });
   else if (L.site === 'giza') out.push({ t: 'Finish the survey at Giza and the scans will tell us where the gate is. Go back when you’re ready.' });
   else out.push({ t: 'The key won’t come up until every find is made. Go back when you’re ready; the ship will wait.' });
+  if (!MRLOG.cabin()) out.push({ k: 'cabin', t: 'And this is yours: the key to cabin 4-08. Crew country, behind the stern door on deck 4. Your kit is already in it, and your field tablet will be on the shelf.' });   /* (3 Dec) your cabin, at the first debrief */
   out.push({ k: 'invite', t: 'One more thing. Dinner tonight in the officers’ mess, on the sky deck: here is your invitation. The lift from deck 4 goes all the way up.' });
   out.push({ k: 'chart', t: 'Where next? The chart’s on the table.' }); return out; }
 function debriefStart(site) { closePanel(); const L = lastMission();
@@ -756,13 +779,13 @@ function debriefStart(site) { closePanel(); const L = lastMission();
   DEB.i = -1; DEB.camNow.copy(camera.position); camera.getWorldDirection(DEB.lookNow); DEB.lookNow.multiplyScalar(3).add(camera.position); debNext(); }
 function debNext() { DEB.i++; const l = DEB.lines[DEB.i]; if (!l) return debEnd();
   DEB.cam = OFFICE_EYE[0]; DEB.look = OFFICE_EYE[1]; CAPT.salWant = l.k === 'salute' ? 1 : 0;
-  if (l.k === 'invite') chime();
+  if (l.k === 'invite' || l.k === 'cabin') chime();
   if (l.k === 'key') { const L = lastMission(), i = keySites().findIndex(s => s.id === (L && L.site)); DEB.seal = SEALS[i] ? { m: SEALS[i], t: 0 } : null; DEB.cam = CASE_EYE[0]; DEB.look = CASE_EYE[1]; }
   debEl.innerHTML = '<b>CAPTAIN INGRAM</b><p>' + esc(l.t) + '</p><div class="r">' + (l.k === 'chart' ? '<button id="debChart" class="p">THE CHART ▸</button><button id="debDone">STAND EASY</button>' : '<button id="debN" class="p">NEXT ▸</button>') + '<span>' + (DEB.i + 1) + ' / ' + DEB.lines.length + '</span></div>';
   debEl.style.display = 'block';
   if (l.k === 'chart') { document.getElementById('debChart').onclick = () => { debEnd(); chartOpen(); }; document.getElementById('debDone').onclick = debEnd; } else document.getElementById('debN').onclick = debNext; }
 function debEnd() { if (!DEB.on) return; DEB.on = false; debEl.style.display = 'none'; CAPT.salWant = 0; sealsLight();
-  const L = lastMission(); if (L && !L.debriefed) { L.debriefed = true; try { localStorage.setItem('moonracer.last', JSON.stringify(L)); localStorage.setItem('moonracer.invites', String((+localStorage.getItem('moonracer.invites') || 0) + 1)); } catch (e) {} say('✉ An invitation to the officers’ mess, the sky deck. The lift from deck 4.', 4); }   /* (3 Dec) one invitation to dinner for every mission debriefed (skydeck.html takes it at the door) */
+  const L = lastMission(); if (L && !L.debriefed) { L.debriefed = true; try { localStorage.setItem('moonracer.last', JSON.stringify(L)); localStorage.setItem('moonracer.invites', String((+localStorage.getItem('moonracer.invites') || 0) + 1)); } catch (e) {} const newCabin = DEB.lines.some(l => l.k === 'cabin'); MRLOG.mark(L.at, { debriefed: true, words: DEB.lines.filter(l => l.k !== 'chart').map(l => l.t) }); try { if (!localStorage.getItem('moonracer.cabin')) localStorage.setItem('moonracer.cabin', String(Date.now())); } catch (e) {} say(newCabin ? '🗝 Cabin 4-08 is yours: the stern door on deck 4. ✉ And an invitation to the sky deck.' : '✉ An invitation to the officers’ mess, the sky deck. The lift from deck 4.', 5); }   /* (3 Dec) one invitation to dinner for every mission debriefed (skydeck.html takes it at the door) */
   const p = camera.position, f = new THREE.Vector3(); camera.getWorldDirection(f); P.x = clamp(p.x, .4, W - .4); P.z = p.z; P.yaw = Math.atan2(f.x, -f.z); P.pitch = Math.asin(clamp(f.y, -1, 1)); if (blocked(P.x, P.z)) { P.x = 2.5; P.z = 2.95; P.yaw = Math.PI; P.pitch = -.05; }
   if (new URLSearchParams(location.search).has('debrief')) history.replaceState(null, '', location.pathname); }
 function debStep(dt) { if (!DEB.on) return; const k = Math.min(1, dt * 2.2); DEB.camNow.lerp(DEB.cam, k); DEB.lookNow.lerp(DEB.look, k); camera.position.copy(DEB.camNow); camera.lookAt(DEB.lookNow);
@@ -1097,6 +1120,7 @@ document.getElementById('bLeave').onclick = () => panelLeave();
 /* leaving the suite (1 Dec 2026): the ship is yours. Go ashore (the hangar's drop ships, to the site you are over), or explore her */
 const SHIPGO = [['THE LANDING · THE GUIDE IS WAITING · THE RACE', 'drum.html?at=suite', 'Out onto the landing…'], ['THE SKY DECK · THE OFFICERS’ MESS', 'skydeck.html', 'Up through the envelope to the sky deck…'], ['THE COCKPIT', 'cockpit.html', 'Forward to the cockpit…'], ['THE BRIEFING ROOM · DECK 3', 'briefing.html', 'Down to the briefing room…'], ['THE OBSERVATION DECK · DECK 3', 'observation.html', 'Down to the observation deck…'],
   ['DECK 3 · THE SPIRAL\u2019S START', 'drum.html?at=deck3', 'The lift, down to deck 3…'], ['THE RING DECK · THE ROOMS · THE STUDIO', 'drum.html?at=deck2', 'The lift, down to the ring deck…'], ['THE DROP DECK · THE FLEET', 'drum.html?at=deck1', 'The lift, down to the drop deck…']];
+if (MRLOG.cabin()) SHIPGO.splice(1, 0, ['YOUR CABIN · 4-08 · CREW COUNTRY', 'cabin.html', 'Aft to your cabin…']);   /* (3 Dec) */
 function panelLeave() { let site = 'giza'; try { site = localStorage.getItem('moonracer.at') || 'giza'; } catch (e) {} const S_ = (SITES || []).find(x => x.id === site), nm = S_ ? S_.name : site;
   panel('LEAVING THE SUITE', 'THE FLIGHT DECK · DECK 4', '<p>The ship is yours. Go ashore, or explore her.</p><div class="lv"><button class="pri" data-u="hangar.html?ashore=' + encodeURIComponent(site) + '" data-m="Down the pole to the hangar…">⬇ GO ASHORE · ' + esc(nm).toUpperCase() + '</button></div><p class="d" style="margin-top:16px">EXPLORE THE SHIP</p><div class="lv">' + SHIPGO.map(([t, u, m]) => '<button data-u="' + u + '" data-m="' + m + '">' + t + '</button>').join('') + '</div><p class="d" style="margin-top:14px">Shore leave is half an hour: then all hands are called to the briefing room, and you go ashore. Or stay a while: close this and make yourself at home.</p>');
   pEl.querySelectorAll('.lv button').forEach(b => b.onclick = () => { if (window.MRTour) MRTour.liberty(!b.classList.contains('pri')); go(b.dataset.u, b.dataset.m); }); }   /* exploring starts shore leave: thirty minutes (tour.js) */
