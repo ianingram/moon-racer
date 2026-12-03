@@ -856,7 +856,7 @@ orangeTree(5.75, 7.95, 11); orangeTree(10.3, 7.95, 29);
 /* the photo wall, a brass light over every picture */
 const SLOTS = { 'ship-1': [30, 40, 230, 150], 'ship-2': [30, 215, 110, 150], 'ship-3': [150, 215, 110, 150], 'crew-1': [290, 40, 260, 170], 'crew-2': [290, 235, 125, 130], 'crew-3': [425, 235, 125, 130],
   'family-1': [580, 40, 220, 150], 'family-2': [580, 215, 105, 150], 'family-3': [695, 215, 105, 150], 'friends-1': [830, 40, 220, 150], 'friends-2': [830, 215, 220, 150] };
-const GROUPS = { ship: ['THE SHIP', 0x7fe6ff], crew: ['THE CREW', 0xd4af50], family: ['FAMILY', 0xffb84a], friends: ['FRIENDS', 0x8fe6a0] };
+const GROUPS = { ship: ['THE SHIP', 0x7fe6ff], crew: ['THE CREW', 0xd4af50], family: ['THE OLD WORLD', 0xffb84a], friends: ['THE NEW WORLD', 0x8fe6a0] };
 const FRAMES = {};
 const T_WASH = ctex(64, 128, (x, w, h) => { const g = x.createRadialGradient(w / 2, 0, 2, w / 2, 10, h * .95); g.addColorStop(0, 'rgba(255,220,160,.55)'); g.addColorStop(1, 'rgba(255,220,160,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
 const M_WASH = new THREE.MeshBasicMaterial({ map: T_WASH, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, opacity: .45 });

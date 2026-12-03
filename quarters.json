@@ -1,5 +1,5 @@
 {
- "note": "The captain's suite: what hangs in each frame on the photo wall, and what the lounge monitor shows. A frame's file is a path in this repo or a Media Door URL. placeholder: true marks a frame waiting for the captain's own photograph.",
+ "note": "The captain's suite: what hangs in each frame on the photo wall, and what the lounge monitor shows. A frame's file is a path in this repo or a Media Door URL. Nothing personal hangs here: the ship, the crew, and the tour's painted skies (2 Dec 2026).",
  "frames": [
   {
    "slot": "ship-1",
@@ -39,37 +39,38 @@
   },
   {
    "slot": "family-1",
-   "file": "quarters/family-guitar.jpg",
+   "file": "https://amenti-media.ingram-ian.workers.dev/m/misc/giza-sun-gemini-2_5-flash-image-0.png",
+   "title": "Giza at sunset",
    "crop": 0.5,
-   "title": "At the guitar",
-   "note": "The captain's photograph."
+   "note": "Painted for the tour (Gemini, from our own sheet): the sky over the site, as the ship comes in."
   },
   {
    "slot": "family-2",
-   "file": "quarters/family-sunset.jpg",
-   "crop": 0.42,
-   "title": "Evening on the water",
-   "note": "The captain's photograph."
+   "file": "https://amenti-media.ingram-ian.workers.dev/m/misc/stonehenge-left-gemini-2_5-flash-image-0.png",
+   "title": "Stonehenge",
+   "crop": 0.5,
+   "note": "Painted for the tour (Gemini, from our own sheet): the sky over the site, as the ship comes in."
   },
   {
    "slot": "family-3",
-   "file": "quarters/family-christmas.jpg",
-   "title": "Christmas",
-   "note": "The captain's photograph."
+   "file": "https://amenti-media.ingram-ian.workers.dev/m/misc/athens-left-gemini-2_5-flash-image-0.png",
+   "title": "Athens",
+   "crop": 0.5,
+   "note": "Painted for the tour (Gemini, from our own sheet): the sky over the site, as the ship comes in."
   },
   {
    "slot": "friends-1",
-   "file": "https://amenti-media.ingram-ian.workers.dev/m/amenti-live/v18-cape-day.jpg",
-   "crop": 0.3,
-   "title": "Snowboarding with friends",
-   "note": "Waiting for the captain's photograph. For now: the Cape from altitude, painted.",
-   "placeholder": true
+   "file": "https://amenti-media.ingram-ian.workers.dev/m/misc/teotihuacan-sun-gemini-2_5-flash-image-0.png",
+   "title": "Teotihuacan at sunset",
+   "crop": 0.5,
+   "note": "Painted for the tour (Gemini, from our own sheet): the sky over the site, as the ship comes in."
   },
   {
    "slot": "friends-2",
-   "file": "quarters/friends-park.jpg",
-   "title": "In the park",
-   "note": "The captain's photograph."
+   "file": "https://amenti-media.ingram-ian.workers.dev/m/misc/tiwanaku-left-gemini-2_5-flash-image-0.png",
+   "title": "Tiwanaku",
+   "crop": 0.5,
+   "note": "Painted for the tour (Gemini, from our own sheet): the sky over the site, as the ship comes in."
   }
  ],
  "screensaver": {
@@ -101,14 +102,6 @@
     "file": "quarters/ship-over-the-cape.jpg",
     "title": "Over the Cape",
     "credit": "Moon Racer"
-   }
-  ],
-  "films": [
-   {
-    "video": "https://amenti-media.ingram-ian.workers.dev/m/misc/moonracer-quarters-family-ball.mp4",
-    "title": "Ball practice",
-    "credit": "The captain's film · click the screen for sound",
-    "every": 5
    }
   ]
  },
