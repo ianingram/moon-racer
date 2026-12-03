@@ -940,7 +940,35 @@
     "encD"
    ],
    "maxTris": 90000,
-   "tex": 2048
+   "tex": 2048,
+   "credit": {
+    "title": "Gobekli Tepe",
+    "author": "rmark",
+    "authorUrl": "https://sketchfab.com/rmark",
+    "url": "https://sketchfab.com/3d-models/gobekli-tepe-5a4d25c355ff48d59ab76c36812b9cf3",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "simplified and recompressed for Moon Racer"
+   },
+   "file": "models/gobekli/main.glb",
+   "kb": 640,
+   "triangles": 88546,
+   "from": 3256203,
+   "bbox": [
+    [
+     -145.908,
+     -34.409,
+     -98.387
+    ],
+    [
+     128.918,
+     44.769,
+     106.128
+    ]
+   ],
+   "fetched": "2026-12-03",
+   "status": "ok",
+   "fetchedUid": "5a4d25c355ff48d59ab76c36812b9cf3"
   }
  ]
 }

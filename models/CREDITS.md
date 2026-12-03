@@ -32,6 +32,9 @@ Models from [Sketchfab](https://sketchfab.com), used under their Creative Common
 - **Great Pyramid of Khufu** — "[The Great Pyramid of Giza](https://sketchfab.com/3d-models/the-great-pyramid-of-giza-4a251113722f4d969b6cf2ca5f35c502)" by [ianicolo](https://sketchfab.com/ianicolo), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); simplified and recompressed for Moon Racer. File: `models/giza/khufu.glb`
 - **Pyramid of Khafre** — "[The Pyramid of Khafre (Giza, Egypt)](https://sketchfab.com/3d-models/the-pyramid-of-khafre-giza-egypt-3417cf251498446a92cc5ee2eea12de5)" by [Ishxxn](https://sketchfab.com/1shxxn), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); simplified and recompressed for Moon Racer. File: `models/giza/khafre.glb`
 - **Pyramid of Menkaure** — "[Pyramid of Menkaure, Giza pyramid complex, Egypt](https://sketchfab.com/3d-models/pyramid-of-menkaure-giza-pyramid-complex-egypt-b03835b1723c4395a50d0a8c54861c6b)" by [PolarNick239](https://sketchfab.com/PolarNick239), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); simplified and recompressed for Moon Racer. File: `models/giza/menkaure.glb`
+## gobekli
+
+- **The main excavation: Enclosures A to D** — "[Gobekli Tepe](https://sketchfab.com/3d-models/gobekli-tepe-5a4d25c355ff48d59ab76c36812b9cf3)" by [rmark](https://sketchfab.com/rmark), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); simplified and recompressed for Moon Racer. File: `models/gobekli/main.glb`
 ## jerusalem
 
 - **The Temple Mount as Herod rebuilt it (a reconstruction)** — "[Temple Of Jerusalem](https://sketchfab.com/3d-models/temple-of-jerusalem-a7f30ea386d14efc9ed91acd2f4c6e84)" by [Kiefer_Ramazzina](https://sketchfab.com/Kiefer_Ramazzina), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); simplified and recompressed for Moon Racer. File: `models/jerusalem/temple.glb`
