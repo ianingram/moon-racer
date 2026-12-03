@@ -27,11 +27,13 @@ const VB = { L: 1.78, W: .34, WAIST: .3, CORE_Z: .6, CORE_R: .118, DECK_Y: .03, 
 /* the engine shop's numbers (2 Dec 2026). Set on the core stand in engine-shop.html, kept as moonracer.tune.board
    { tilt (deg, the gimbals' swing to drive and brake), thrust (x, the cores' rating), mass (kg, the rider) }. The
    cores together lift 2.2 times board (9 kg) and a 75 kg rider at the factory rating; tilted, part of that drives and
-   part still lifts. pull: the drive and the brake against the factory (34.4 deg, 1.0, 75 kg); a tilt that leaves less
-   lift than weight at full drive scrapes, and the pull falls with it. speed: the top speed, as the root of the pull. */
-const VB_FACTORY = { tilt: .6 * 180 / Math.PI, thrust: 1, mass: 75 };
-const vbTune = (() => { let T = null; const r = Math.PI / 180, s0 = Math.sin(.6);
-  const read = () => { let s = {}; try { s = (JSON.parse(localStorage.getItem('moonracer.tune') || '{}') || {}).board || {}; } catch (e) {}
+   part still lifts. pull: the drive and the brake against the factory (22 deg, 1.0, 75 kg); a tilt that leaves less
+   lift than weight at full drive scrapes, and the pull falls with it. speed: the top speed, as the root of the pull.
+   The factory tilt is 22 deg (Ian, 2 Dec: a narrow range, as real vectoring nozzles swing ~20 deg); the drive is set so
+   22 deg rides as the board always has. Settings saved before the change (no v: 2) are set aside. */
+const VB_FACTORY = { tilt: 22, thrust: 1, mass: 75 };
+const vbTune = (() => { let T = null; const r = Math.PI / 180, s0 = Math.sin(VB_FACTORY.tilt * r);
+  const read = () => { let s = {}; try { s = (JSON.parse(localStorage.getItem('moonracer.tune') || '{}') || {}).board || {}; } catch (e) {} if (s.v !== 2) s = {};
     const tilt = Math.max(5, Math.min(35, +s.tilt || VB_FACTORY.tilt)), thrust = Math.max(.6, Math.min(1.5, +s.thrust || 1)), mass = Math.max(50, Math.min(110, +s.mass || 75));
     const k = 84 / (mass + 9), hover = 2.2 * thrust * k, lift = hover * Math.cos(tilt * r), pull = thrust * Math.sin(tilt * r) / s0 * k * Math.min(1, lift);
     T = { tilt, tiltR: tilt * r, thrust, mass, hover, lift, pull, brake: pull, speed: Math.max(.6, Math.min(1.35, Math.sqrt(pull))), scrapes: lift < 1 }; return T; };
