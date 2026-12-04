@@ -2,7 +2,8 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Moon Racer · The Halo-Deck</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<!-- THE HALO-DECK (3 Dec 2026). A room aboard where your survey of a site is rebuilt round you at true size, age by age.
+<!-- THE HALO-DECK (3 Dec 2026; its own room the same day: its own stop on the lift, a black room 24 m square under a gold grid,
+     the program panel by the door, the walls dissolving into the site when a program runs). A room aboard where your survey of a site is rebuilt round you at true size, age by age.
      Stonehenge first: 8000 BC (the pine posts), 3000 BC (the first enclosure), 2500 BC (the stones raised), and today (the
      scan from your mission, set true, with your finds pinned where you made them). Lines are reconstruction, from English
      Heritage's plans and the excavations; the scan is what survives. O lays the 2500 BC outlines over today's stones. -->
@@ -14,7 +15,7 @@ canvas{display:block}
 #top a{color:var(--brass);text-decoration:none;letter-spacing:.32em;font-size:13px}#top div{font-size:9.5px;letter-spacing:.24em;color:#8fb8c8;margin-top:3px}
 #back{position:fixed;right:14px;top:12px;z-index:5;background:rgba(4,10,16,.6);border:1px solid rgba(212,175,80,.5);color:#f2efe6;font:10.5px ui-monospace,Menlo,monospace;letter-spacing:.2em;padding:8px 12px;cursor:pointer}
 #dial{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:5;display:flex;gap:6px;align-items:center;background:rgba(4,10,16,.7);border:1px solid rgba(127,230,255,.3);padding:8px 10px}
-#dial button{background:none;border:1px solid rgba(127,230,255,.35);color:#cfefff;font:11px ui-monospace,Menlo,monospace;letter-spacing:.16em;padding:8px 12px;cursor:pointer}
+#dial button{background:none;border:1px solid rgba(127,230,255,.35);color:#cfefff;font:11px ui-monospace,Menlo,monospace;letter-spacing:.12em;padding:8px 10px;cursor:pointer;white-space:nowrap}
 #dial button.on{border-color:var(--brass);color:#ffd070;background:rgba(212,175,80,.12)}
 #dial .sep{width:1px;height:26px;background:rgba(127,230,255,.25);margin:0 4px}
 #card{position:fixed;right:14px;top:58px;z-index:5;width:min(340px,calc(100vw - 28px));max-height:calc(100vh - 150px);overflow:auto;background:rgba(4,10,16,.78);border:1px solid rgba(127,230,255,.3);padding:12px 14px;box-sizing:border-box}
@@ -22,7 +23,12 @@ canvas{display:block}
 #card p{font-size:11.5px;line-height:1.6;color:#cfe0ea;margin:0 0 8px}#card h3{font-size:10px;letter-spacing:.22em;color:var(--cy);margin:12px 0 4px;font-weight:600}
 #card .src a{color:#8fb8c8;font-size:10px;display:block;line-height:1.5}#card .k{font-size:10px;color:#6f8a98;letter-spacing:.06em}
 #card .hide{float:right;background:none;border:0;color:#8fb8c8;cursor:pointer;font:11px ui-monospace,Menlo,monospace}
-#help{position:fixed;left:14px;bottom:16px;z-index:5;font-size:10px;letter-spacing:.12em;color:#7fa3b3;line-height:1.7;background:rgba(4,10,16,.55);padding:6px 10px;border:1px solid rgba(127,230,255,.18)}
+#help{position:fixed;left:14px;top:62px;z-index:5;font-size:10px;letter-spacing:.12em;color:#7fa3b3;line-height:1.7;background:rgba(4,10,16,.55);padding:6px 10px;border:1px solid rgba(127,230,255,.18)}
+#prompt{position:fixed;left:50%;top:58%;transform:translateX(-50%);z-index:6;display:none;font-size:11px;letter-spacing:.24em;color:#ffd070;background:rgba(6,8,10,.7);border:1px solid rgba(212,175,80,.5);padding:7px 12px}
+#prog,#lift{position:fixed;inset:0;z-index:9;display:none;align-items:center;justify-content:center;background:rgba(2,3,5,.6)}#prog .in,#lift .in{background:rgba(8,8,6,.96);border:1px solid rgba(212,175,80,.55);padding:18px 22px;width:min(560px,calc(100vw - 30px));box-sizing:border-box}
+#prog h1,#lift h1{margin:0 0 4px;font-size:16px;letter-spacing:.3em;color:var(--brass)}#prog h2,#lift h2{margin:0 0 14px;font-size:10px;letter-spacing:.2em;color:#9fb3c2;font-weight:400}
+#prog .pg{border:1px solid rgba(212,175,80,.35);padding:10px 12px;margin:8px 0}#prog .pg b{display:block;color:#f2efe6;letter-spacing:.14em;font-size:12.5px}#prog .pg span{display:block;color:#9fb3c2;font-size:10.5px;margin:3px 0 8px;line-height:1.5}#prog .pg.off{opacity:.42}
+#prog button,#lift button{background:none;border:1px solid rgba(212,175,80,.5);color:#f2efe6;font:11px ui-monospace,Menlo,monospace;letter-spacing:.14em;padding:7px 11px;cursor:pointer;margin:2px 4px 2px 0}#prog button.run{background:#d4af50;color:#0b0e12;border:0}#lift button{display:block;width:100%;text-align:left;margin:5px 0}#prog .x,#lift .x{margin-top:10px}
 #lines{position:fixed;inset:0;z-index:3;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(127,230,255,.035) 0 1px,transparent 1px 3px)}
 #load{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:#020407;color:var(--cy);letter-spacing:.4em;font-size:12px;transition:opacity 1.2s}
 @media (max-width:760px){#card{top:auto;bottom:70px;max-height:34vh}#help{display:none}}
@@ -30,10 +36,10 @@ canvas{display:block}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
 <div id="top"><a href="index.html">MOON RACER</a><div id="where">THE HALO-DECK</div></div>
-<button id="back">✈ BACK ABOARD</button>
+<button id="back">⇲ THE LIFT</button>
 <div id="card"></div>
 <div id="dial"></div>
-<div id="help">DRAG TO LOOK · W A S D TO WALK · SHIFT RUN<br>T TABLETOP / WALK · 1–4 THE AGES · O OVERLAY</div>
+<div id="help"></div><div id="prompt"></div><div id="prog"></div><div id="lift"></div>
 <div id="lines"></div>
 <div id="load">THE HALO-DECK · RESOLVING</div>
 <script type="module">
@@ -62,22 +68,61 @@ const CY = new THREE.Color(0x7fe6ff), GOLD = new THREE.Color(0xd4af50), SUN = ne
 const P = (e, n, y = 0) => new THREE.Vector3(e, y, -n);             /* (east, north) in metres from the middle of the circle */
 const dirOf = az => [Math.sin(az * D2R), Math.cos(az * D2R)];
 
+const DECK = new THREE.Group(); scene.add(DECK);
 /* the deck: a grid floor, 5 m and 50 m lines fading out, and the emitter ring at its edge */
 { const g = new THREE.PlaneGeometry(1400, 1400); g.rotateX(-Math.PI / 2);
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { c: { value: CY } },
     vertexShader: 'varying vec3 w; void main(){ vec4 p = modelMatrix * vec4(position,1.); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
     fragmentShader: 'uniform vec3 c; varying vec3 w; float ln(float v, float s, float t){ float f = abs(fract(v / s + .5) - .5) * s; return 1. - smoothstep(0., t, f); }' +
       'void main(){ float a = max(ln(w.x,5.,.05), ln(w.z,5.,.05)) * .16 + max(ln(w.x,50.,.12), ln(w.z,50.,.12)) * .35; float r = length(w.xz); a *= 1. - smoothstep(180., 620., r); gl_FragColor = vec4(c * 1.6, a); }' });
-  const floor = new THREE.Mesh(g, m); floor.renderOrder = -1; scene.add(floor);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(640, .5, 6, 180), new THREE.MeshBasicMaterial({ color: CY.clone().multiplyScalar(1.4), toneMapped: false, transparent: true, opacity: .35 })); ring.rotation.x = Math.PI / 2; scene.add(ring);
-  const dome = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.SphereGeometry(660, 36, 12, 0, Math.PI * 2, 0, Math.PI / 2)), new THREE.LineBasicMaterial({ color: 0x1d4a5a, transparent: true, opacity: .25, fog: false })); scene.add(dome); }
+  m.uniforms.a = { value: 0 }; m.fragmentShader = m.fragmentShader.replace('gl_FragColor = vec4(c * 1.6, a);', 'gl_FragColor = vec4(c * 1.6, a * aa);').replace('uniform vec3 c;', 'uniform vec3 c; uniform float aa;'); m.uniforms.aa = m.uniforms.a;
+  const floor = new THREE.Mesh(g, m); floor.renderOrder = -1; DECK.add(floor); DECK.userData.floor = m;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(640, .5, 6, 180), new THREE.MeshBasicMaterial({ color: CY.clone().multiplyScalar(1.4), toneMapped: false, transparent: true, opacity: 0 })); ring.rotation.x = Math.PI / 2; DECK.add(ring); DECK.userData.mats = [[ring.material, .35]];
+  const dome = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.SphereGeometry(660, 36, 12, 0, Math.PI * 2, 0, Math.PI / 2)), new THREE.LineBasicMaterial({ color: 0x1d4a5a, transparent: true, opacity: 0, fog: false })); DECK.add(dome); DECK.userData.mats.push([dome.material, .25]); }
+
+
+/* ==== THE ROOM (3 Dec 2026): the halo-deck itself, its own stop on the lift. A black room 24 m square and 8 m high under a gold
+   grid, the lift door in the south wall, the program panel beside it. Run a program and the walls dissolve from the top down
+   into the site; the door frame stays, faint, where the exit is. End it and the room comes back round you. */
+const PROG = { on: false, k: 0, site: 'stonehenge' }, RHALF = 12, RHT = 8;
+const roomU = { k: { value: 0 }, c: { value: new THREE.Color(0xd4af50) } };
+const ROOM = new THREE.Group(); scene.add(ROOM);
+{ const g = new THREE.BoxGeometry(RHALF * 2, RHT, RHALF * 2); g.translate(0, RHT / 2, 0);
+  const m = new THREE.ShaderMaterial({ uniforms: roomU, side: THREE.BackSide, transparent: true,
+    vertexShader: 'varying vec3 w; varying vec3 n; void main(){ vec4 p = modelMatrix * vec4(position,1.); w = p.xyz; n = normal; gl_Position = projectionMatrix * viewMatrix * p; }',
+    fragmentShader: 'uniform float k; uniform vec3 c; varying vec3 w; varying vec3 n;' +
+      'float ln(float v, float t){ float f = abs(fract(v + .5) - .5); return 1. - smoothstep(0., t, f); }' +
+      'void main(){ vec2 q = abs(n.y) > .5 ? w.xz : abs(n.x) > .5 ? w.zy : w.xy; float g = max(ln(q.x, .025), ln(q.y, .025)); float G = max(ln(q.x * .25, .006), ln(q.y * .25, .006));' +
+      ' float cut = k * 9.6 - 0.8; float h = w.y + (abs(n.y) > .5 && w.y > 4. ? 0. : 0.); float edge = smoothstep(cut - .6, cut, h) * (1. - step(h, cut - .6));' +
+      ' if (k > .001 && h > 8.6 - cut) discard; float burn = (k > .001) ? smoothstep(8.6 - cut - .5, 8.6 - cut, h) : 0.;' +
+      ' vec3 col = vec3(.008, .008, .006) + c * (g * .55 + G * .45) * (1.2 + burn * 3.) ; gl_FragColor = vec4(col, 1. - k * .15); }' });
+  const box = new THREE.Mesh(g, m); ROOM.add(box); ROOM.userData.box = box; }
+/* the lift door: a lit frame in the south wall and two closed leaves; it stays, faint, through a program */
+const DOOR = new THREE.Group(); DOOR.position.set(0, 0, RHALF - .02); scene.add(DOOR);
+{ const fm = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffe2a0).multiplyScalar(.85), toneMapped: false, transparent: true });
+  for (const x of [-1.25, 1.25]) { const b = new THREE.Mesh(new THREE.BoxGeometry(.12, 3.0, .12), fm); b.position.set(x, 1.5, 0); DOOR.add(b); }
+  const t = new THREE.Mesh(new THREE.BoxGeometry(2.62, .12, .12), fm); t.position.set(0, 3.0, 0); DOOR.add(t);
+  const lm = new THREE.MeshStandardMaterial({ color: 0x14120c, roughness: .6, metalness: .4, transparent: true });
+  for (const x of [-.6, .6]) { const l = new THREE.Mesh(new THREE.BoxGeometry(1.18, 2.92, .06), lm); l.position.set(x, 1.46, -.05); DOOR.add(l); }
+  DOOR.userData.fm = fm; DOOR.userData.lm = lm;
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 48; const x = cv.getContext('2d'); x.fillStyle = '#d4af50'; x.font = '600 26px ui-monospace,Menlo,monospace'; x.textAlign = 'center'; x.fillText('THE LIFT', 128, 32);
+  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.6, .3), new THREE.MeshBasicMaterial({ map: tx, transparent: true, toneMapped: false })); sg.position.set(0, 3.35, -.06); sg.rotation.y = Math.PI; DOOR.add(sg); DOOR.userData.sign = sg.material; }
+/* the program panel, beside the door */
+const PANEL = new THREE.Group(); PANEL.position.set(3.2, 0, RHALF - 1.4); ROOM.add(PANEL);
+{ const body = new THREE.Mesh(new THREE.BoxGeometry(.9, 1.05, .45), new THREE.MeshStandardMaterial({ color: 0x1a1710, roughness: .5, metalness: .6 })); body.position.y = .525; PANEL.add(body);
+  const cv = document.createElement('canvas'); cv.width = 320; cv.height = 200; const x = cv.getContext('2d'); x.fillStyle = '#05070a'; x.fillRect(0, 0, 320, 200); x.strokeStyle = '#d4af50'; x.strokeRect(6, 6, 308, 188);
+  x.fillStyle = '#d4af50'; x.font = '600 24px ui-monospace,Menlo,monospace'; x.fillText('HALO-DECK', 22, 46); x.fillStyle = '#7fe6ff'; x.font = '18px ui-monospace,Menlo,monospace'; x.fillText('PROGRAMS', 22, 82);
+  x.fillStyle = '#cfe0ea'; x.font = '15px ui-monospace,Menlo,monospace'; x.fillText('▸ STONEHENGE', 22, 118); x.globalAlpha = .45; x.fillText('  GIZA', 22, 142); x.fillText('  GÖBEKLI TEPE', 22, 166);
+  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+  const sc = new THREE.Mesh(new THREE.PlaneGeometry(.82, .52), new THREE.MeshBasicMaterial({ map: tx, toneMapped: false })); sc.position.set(0, 1.16, .02); sc.rotation.x = -.55; sc.rotation.order = 'YXZ'; sc.rotation.y = Math.PI; PANEL.add(sc); }
+PANEL.rotation.y = 0;
 
 /* ==== the ages: each a group whose materials fade together */
 const AGES = {}; const AGE_ORDER = ['m8000', 'n3000', 's2500', 'today'];
 function age(id) { const g = new THREE.Group(); g.userData.mats = []; g.userData.a = 0; g.visible = false; scene.add(g); AGES[id] = g; return g; }
 function mat(g, m, base) { m.userData.base = base ?? (m.opacity ?? 1); m.transparent = true; m.opacity = 0; g.userData.mats.push(m); return m; }
 const lineM = (g, c, o = 1) => mat(g, new THREE.LineBasicMaterial({ color: c.clone().multiplyScalar(1.6), toneMapped: false, fog: true }), o);
-const fillM = (g, c, o = .1) => mat(g, new THREE.MeshBasicMaterial({ color: c, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }), o);
+const fillM = (g, c, o = .1) => mat(g, new THREE.MeshBasicMaterial({ color: c.clone().multiplyScalar(.55), depthWrite: false, side: THREE.DoubleSide }), o * 1.4);
 /* a stone (or post) as glowing edges round a faint body: at (e,n), facing the bearing `face`, w across, t thick, h tall */
 function block(g, { e, n, y = 0, w, t, h, face = 0, c = CY, lean = 0, cyl = false, lm, fm }) {
   const geo = cyl ? new THREE.CylinderGeometry(w / 2, w / 2 * 1.05, h, 10, 1) : new THREE.BoxGeometry(w, h, t); geo.translate(0, h / 2, 0);
@@ -212,24 +257,25 @@ async function pins() { let L = []; try { L = JSON.parse(localStorage.getItem('m
 /* ==== the dial, the card, fading between ages */
 let cur = 'today', overlay = false;
 const dial = document.getElementById('dial'), card = document.getElementById('card');
-function drawDial() { dial.innerHTML = AGE_ORDER.map(id => '<button data-a="' + id + '" class="' + (id === cur ? 'on' : '') + '">' + ERA[id].t + '</button>').join('') + '<span class="sep"></span><button data-o="1" class="' + (overlay ? 'on' : '') + '">OVERLAY</button><button data-t="1">' + (CAM.mode === 'walk' ? 'TABLETOP' : 'WALK') + '</button>';
-  dial.querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.a) setAge(b.dataset.a); else if (b.dataset.o) { overlay = !overlay; drawDial(); } else toggleCam(); }); }
+function drawDial() { dial.style.display = PROG.on ? 'flex' : 'none'; dial.innerHTML = AGE_ORDER.map(id => '<button data-a="' + id + '" class="' + (id === cur ? 'on' : '') + '">' + ERA[id].t + '</button>').join('') + '<span class="sep"></span><button data-o="1" class="' + (overlay ? 'on' : '') + '">OVERLAY</button><button data-t="1">' + (CAM.mode === 'walk' ? 'TABLETOP' : 'WALK') + '</button><span class="sep"></span><button data-x="1">END PROGRAM</button>';
+  dial.querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.a) setAge(b.dataset.a); else if (b.dataset.o) { overlay = !overlay; drawDial(); } else if (b.dataset.x) endProgram(); else toggleCam(); }); }
 let found = 0;
 function drawCard() { const E = ERA[cur]; card.innerHTML = '<button class="hide" id="hideCard">–</button><h1>' + E.t + '</h1><h2>' + E.s + '</h2>' + E.p.map(p => '<p>' + esc(p) + '</p>').join('') +
   (cur === 'today' ? '<p class="k">' + (found ? 'Your finds here: ' + found + ', pinned where you made them (◈ a reading).' : 'No survey of yours here yet: land at ' + SITE.toUpperCase() + ' and your finds will be pinned where you make them.') + '</p>' : '') +
   '<h3>HOW WE KNOW</h3><div class="src">' + E.src.map(([t, u]) => '<a href="' + u + '" target="_blank" rel="noopener">' + esc(t) + '</a>').join('') + '</div>';
   document.getElementById('hideCard').onclick = () => { card.style.display = 'none'; }; }
-function setAge(id) { cur = id; drawDial(); drawCard(); card.style.display = 'block'; }
-function stepAges(dt) { for (const id of AGE_ORDER) { const g = AGES[id]; if (!g) continue; const want = id === cur || (overlay && cur === 'today' && id === 's2500') ? 1 : 0;
+function setAge(id) { cur = id; drawDial(); drawCard(); card.style.display = PROG.on ? 'block' : 'none'; }
+function stepAges(dt) { for (const id of AGE_ORDER) { const g = AGES[id]; if (!g) continue; const want = PROG.on && (id === cur || (overlay && cur === 'today' && id === 's2500')) ? 1 : 0;
   g.userData.a += (want - g.userData.a) * Math.min(1, dt * 2.4); if (Math.abs(want - g.userData.a) < .003) g.userData.a = want; g.visible = g.userData.a > .01;
   for (const m of g.userData.mats) m.opacity = m.userData.base * g.userData.a * (overlay && cur === 'today' && id === 's2500' ? .8 : 1); } }
 
 /* ==== the camera: walk at eye height, or the tabletop view (orbit) */
-const CAM = { mode: 'walk', x: 46, z: -38.6, yaw: -230 * D2R, eye: 1.7, pitch: -.02, oa: 230 * D2R, oe: .62, or: 190 };
-const K = {}; addEventListener('keydown', e => { K[e.code] = true; if (e.code === 'KeyT') toggleCam(); if (e.code === 'KeyO') { overlay = !overlay; drawDial(); }
-  const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code); if (i >= 0) setAge(AGE_ORDER[i]); if (e.code === 'Escape') leave(); });
+const CAM = { mode: 'walk', x: 0, z: RHALF - 3, yaw: 0, eye: 1.7, pitch: -.02, oa: 230 * D2R, oe: .62, or: 190 };
+const K = {}; addEventListener('keydown', e => { K[e.code] = true; if (e.code === 'KeyT' && PROG.on) toggleCam(); if (e.code === 'KeyO' && PROG.on) { overlay = !overlay; drawDial(); }
+  const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code); if (i >= 0 && PROG.on) setAge(AGE_ORDER[i]); if (e.code === 'Escape') { if (document.getElementById('prog').style.display === 'flex' || document.getElementById('lift').style.display === 'flex') closeMenus(); else if (PROG.on) endProgram(); }
+  if (e.code === 'KeyE') use(); if (e.code === 'KeyX' && PROG.on) endProgram(); });
 addEventListener('keyup', e => { K[e.code] = false; });
-function toggleCam() { CAM.mode = CAM.mode === 'walk' ? 'table' : 'walk'; drawDial(); }
+function toggleCam() { if (!PROG.on) return; CAM.mode = CAM.mode === 'walk' ? 'table' : 'walk'; drawDial(); }
 let drag = null; renderer.domElement.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, yaw: CAM.yaw, pitch: CAM.pitch, oa: CAM.oa, oe: CAM.oe }; });
 addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
   if (CAM.mode === 'walk') { CAM.yaw = drag.yaw - dx * .005; CAM.pitch = Math.max(-1.2, Math.min(1.2, drag.pitch - dy * .004)); } else { CAM.oa = drag.oa - dx * .006; CAM.oe = Math.max(.08, Math.min(1.45, drag.oe + dy * .004)); } });
@@ -240,6 +286,7 @@ function stepCam(dt) {
     if (K.ArrowLeft) CAM.yaw += dt * 1.6; if (K.ArrowRight) CAM.yaw -= dt * 1.6;
     CAM.x += (-Math.sin(CAM.yaw) * f + Math.cos(CAM.yaw) * s) * sp; CAM.z += (-Math.cos(CAM.yaw) * f - Math.sin(CAM.yaw) * s) * sp;
     const r = Math.hypot(CAM.x, CAM.z); if (r > 600) { CAM.x *= 600 / r; CAM.z *= 600 / r; }
+    if (!PROG.on || PROG.k < .5) { CAM.x = Math.max(-RHALF + .6, Math.min(RHALF - .6, CAM.x)); CAM.z = Math.max(-RHALF + .6, Math.min(RHALF - .6, CAM.z)); if (Math.hypot(CAM.x - PANEL.position.x, CAM.z - PANEL.position.z) < .75) { const a = Math.atan2(CAM.z - PANEL.position.z, CAM.x - PANEL.position.x); CAM.x = PANEL.position.x + Math.cos(a) * .75; CAM.z = PANEL.position.z + Math.sin(a) * .75; } }
     if (TODAY.grp && AGES.today.userData.a > .5) { if (!(fN0++ % 6)) { _rc.set(_v.set(CAM.x, 300, CAM.z), DOWN); const h = _rc.intersectObject(TODAY.grp, true)[0]; CAM.eye = (h ? h.point.y : 0) + 1.7; } } else CAM.eye = 1.7;
     camera.position.set(CAM.x, CAM.eye, CAM.z); camera.rotation.set(CAM.pitch, CAM.yaw, 0, 'YXZ'); }
   else { camera.position.set(Math.sin(CAM.oa) * Math.cos(CAM.oe) * CAM.or, Math.sin(CAM.oe) * CAM.or + 2, Math.cos(CAM.oa) * Math.cos(CAM.oe) * CAM.or); camera.lookAt(0, 2, 0); }
@@ -247,23 +294,50 @@ function stepCam(dt) {
 const _v = new THREE.Vector3(), _rc = new THREE.Raycaster(), DOWN = new THREE.Vector3(0, -1, 0), TODAY = { grp: null }; let fN0 = 0;
 function size() { renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', size); size();
-function leave() { document.body.style.transition = 'opacity .8s'; document.body.style.opacity = 0; setTimeout(() => { location.href = 'quarters.html'; }, 800); }
-document.getElementById('back').onclick = leave;
+function go(u) { document.body.style.transition = 'opacity .8s'; document.body.style.opacity = 0; setTimeout(() => { location.href = u; }, 800); }
+const LIFTGO = [['THE SKY DECK · THE OFFICERS’ MESS', 'skydeck.html'], ['DECK 4 · THE LANDING · COCKPIT · SUITE', 'drum.html?at=deck4'], ['CAPTAIN INGRAM’S SUITE', 'quarters.html'], ['THE COCKPIT', 'cockpit.html'],
+  ['DECK 3 · BRIEFING · OBSERVATION', 'drum.html?at=deck3'], ['THE RING DECK · THE ROOMS', 'drum.html?at=deck2'], ['THE DROP DECK · THE FOOD COURT · THE FLEET', 'drum.html?at=deck1']];
+try { if (localStorage.getItem('moonracer.cabin')) LIFTGO.splice(2, 0, ['YOUR CABIN · 4-08 · CREW COUNTRY', 'cabin.html']); } catch (e) {}
+function openLift() { if (PROG.on) { endProgram(); return; } const L = document.getElementById('lift');
+  L.innerHTML = '<div class="in"><h1>THE LIFT</h1><h2>THE HALO-DECK · WHERE TO?</h2>' + LIFTGO.map(([t, u]) => '<button data-u="' + u + '">' + t + '</button>').join('') + '<div class="x"><button id="liftX">STAY</button></div></div>'; L.style.display = 'flex';
+  L.querySelectorAll('button[data-u]').forEach(b => b.onclick = () => go(b.dataset.u)); document.getElementById('liftX').onclick = closeMenus; }
+function closeMenus() { document.getElementById('prog').style.display = 'none'; document.getElementById('lift').style.display = 'none'; }
+document.getElementById('back').onclick = openLift;
+/* the programs: one per site surveyed well enough; Stonehenge first */
+function openPrograms() { const P_ = document.getElementById('prog');
+  P_.innerHTML = '<div class="in"><h1>THE HALO-DECK · PROGRAMS</h1><h2>YOUR SURVEYS, REBUILT AT TRUE SIZE · AGE BY AGE</h2>' +
+    '<div class="pg"><b>STONEHENGE · THROUGH TIME</b><span>' + (found ? 'With your survey: ' + found + ' finds pinned where you made them.' : 'From the published plans; land at Stonehenge and your finds join it.') + '</span>' + AGE_ORDER.map(a => '<button class="run" data-a="' + a + '">' + ERA[a].t + '</button>').join('') + '</div>' +
+    '<div class="pg off"><b>GIZA</b><span>Not yet built: survey it and the program follows.</span></div><div class="pg off"><b>GÖBEKLI TEPE</b><span>Not yet built: survey it and the program follows.</span></div>' +
+    '<div class="x"><button id="progX">CLOSE</button></div></div>'; P_.style.display = 'flex';
+  P_.querySelectorAll('button[data-a]').forEach(b => b.onclick = () => { closeMenus(); runProgram(b.dataset.a); }); document.getElementById('progX').onclick = closeMenus; }
+function runProgram(a) { PROG.on = true; CAM.mode = 'walk'; setAge(a); drawDial(); hint(); console.log('[moon-racer] the halo-deck: program running, ' + a); }
+function endProgram() { PROG.on = false; CAM.mode = 'walk'; drawDial(); card.style.display = 'none'; hint();
+  if (Math.abs(CAM.x) > RHALF - .6 || Math.abs(CAM.z) > RHALF - .6) { const f = document.getElementById('load'); CAM.x = 0; CAM.z = RHALF - 3; CAM.yaw = 0; CAM.pitch = 0; }
+  console.log('[moon-racer] the halo-deck: program ended'); }
+const promptEl = document.getElementById('prompt'); let near = null;
+function use() { if (document.getElementById('prog').style.display === 'flex' || document.getElementById('lift').style.display === 'flex') return; if (near === 'panel') openPrograms(); else if (near === 'door') openLift(); }
+function stepRoom(dt) { PROG.k += ((PROG.on ? 1 : 0) - PROG.k) * Math.min(1, dt * (PROG.on ? .55 : 1.6)); if (Math.abs((PROG.on ? 1 : 0) - PROG.k) < .002) PROG.k = PROG.on ? 1 : 0;
+  roomU.k.value = PROG.k; ROOM.visible = PROG.k < .995; PANEL.visible = PROG.k < .6;
+  DECK.userData.floor.uniforms.a.value = PROG.k; for (const [m, b] of DECK.userData.mats) m.opacity = b * PROG.k; DECK.visible = PROG.k > .01;
+  const fo = 1 - .65 * PROG.k; DOOR.userData.fm.opacity = fo; DOOR.userData.lm.opacity = 1 - .9 * PROG.k; DOOR.userData.sign.opacity = fo;
+  near = null; if (CAM.mode === 'walk') { if (!PROG.on && Math.hypot(CAM.x - PANEL.position.x, CAM.z - PANEL.position.z) < 2.2) near = 'panel'; else if (Math.abs(CAM.x) < 1.8 && CAM.z > RHALF - 2.4 && Math.abs(CAM.z) < RHALF + 1) near = 'door'; }
+  const t = near === 'panel' ? 'E · THE PROGRAMS' : near === 'door' ? (PROG.on ? 'E · END PROGRAM' : 'E · THE LIFT') : ''; if (promptEl.textContent !== t) { promptEl.textContent = t; promptEl.style.display = t ? 'block' : 'none'; } }
+function hint() { document.getElementById('help').innerHTML = PROG.on ? 'DRAG TO LOOK · W A S D TO WALK · SHIFT RUN<br>T TABLETOP / WALK · 1–4 THE AGES · O OVERLAY · X END' : 'DRAG TO LOOK · W A S D TO WALK<br>E AT THE PANEL: THE PROGRAMS · E AT THE DOOR: THE LIFT'; }
 
 /* ==== go */
 (async () => {
-  if (SITE !== 'stonehenge') { document.getElementById('load').textContent = 'NO HALO-DECK PROGRAM FOR ' + SITE.toUpperCase() + ' YET'; return; }
-  document.getElementById('where').textContent = 'THE HALO-DECK · STONEHENGE THROUGH TIME';
+  document.getElementById('where').textContent = 'THE HALO-DECK';
   buildStonehenge(); try { await loadToday(); } catch (e) { console.log('[moon-racer] the halo-deck: no scan (' + e.message + ')'); }
   try { found = await pins(); } catch (e) { found = 0; }
-  const a = Q.get('age'); setAge(AGE_ORDER.includes(a) ? a : 's2500'); if (Q.get('cam') === 'table') toggleCam();
+  const a = Q.get('age'); setAge(AGE_ORDER.includes(a) ? a : 's2500'); drawDial(); hint();
+  if (Q.has('run')) setTimeout(() => { runProgram(AGE_ORDER.includes(a) ? a : 's2500'); if (Q.get('cam') === 'table') toggleCam(); }, 1600);
   const ld = document.getElementById('load'); ld.style.opacity = 0; setTimeout(() => ld.remove(), 1300);
   console.log('[moon-racer] the halo-deck: ' + SITE + ' resolved');
 })();
 let last = performance.now(), fr = 0, fT = 0, fN = 0;
-function loop(t) { const dt = Math.min(.1, (t - last) / 1000); last = t; stepCam(dt); stepAges(dt); composer.render();
+function loop(t) { const dt = Math.min(.1, (t - last) / 1000); last = t; stepCam(dt); stepRoom(dt); stepAges(dt); composer.render();
   fr++; fT += dt; if (fT > 4 && fN < 5) { console.log('[moon-racer] halo-deck ' + (fr / fT).toFixed(1) + ' fps'); fr = 0; fT = 0; fN++; } requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
-window.__hd = { AGES, setAge, CAM, toggleCam, scene, camera, get overlay() { return overlay; }, set overlay(v) { overlay = v; drawDial(); } };
+window.__hd = { PROG, runProgram, endProgram, openPrograms, openLift, use, AGES, setAge, CAM, toggleCam, scene, camera, get overlay() { return overlay; }, set overlay(v) { overlay = v; drawDial(); } };
 </script>
 </body></html>
