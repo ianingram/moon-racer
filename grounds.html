@@ -382,14 +382,15 @@ async function buildBackground() {
    painted sun stands at sunAz, the horizon a tenth up; the real sun and its light put there too. */
 const SKY = { az: 250, el: 18, top: .5 };
 const domeU = { pano: { value: null }, panoOn: { value: 0 }, rot: { value: 0 }, top: { value: .5 }, hz: { value: .1 },
-  zen: { value: new THREE.Color(0x2c5a9c) }, hor: { value: new THREE.Color(0xc4d6e6) } };
+  zen: { value: new THREE.Color(0x2c5a9c) }, hor: { value: new THREE.Color(0xc4d6e6) },
+  sunD: { value: new THREE.Vector3(0, 1, 0) }, glowC: { value: new THREE.Color(0) }, glowK: { value: 0 } };
 const FOG = new THREE.Color(0xc9c6bc);
 let dome, sunL, hemi, sunGlow;
 function buildSky() {
   dome = new THREE.Mesh(new THREE.SphereGeometry(30000, 48, 24), new THREE.ShaderMaterial({ uniforms: domeU, side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n#include <logdepthbuf_vertex>\n}',
     fragmentShader: `#include <logdepthbuf_pars_fragment>
-      uniform sampler2D pano; uniform float panoOn, rot, top, hz; uniform vec3 zen, hor; varying vec3 vD;
+      uniform sampler2D pano; uniform float panoOn, rot, top, hz, glowK; uniform vec3 zen, hor, sunD, glowC; varying vec3 vD;
       void main(){
         #include <logdepthbuf_fragment>
         vec3 d = normalize(vD); float el = asin(clamp(d.y, -1.0, 1.0));
@@ -400,6 +401,7 @@ function buildSky() {
           p = mix(p, zen, smoothstep(0.93, 1.0, v)); p = mix(p, hor, smoothstep(hz + 0.01, hz - 0.03, v));
           c = mix(c, p, panoOn);
         }
+        if (glowK > 0.001) { float g = max(dot(d, sunD), 0.0); c += glowC * glowK * (pow(g, 7.0) * 0.8 + pow(g, 90.0) * 1.2) * (1.0 - smoothstep(0.0, 0.8, el)); }
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
       }` }));
@@ -427,6 +429,7 @@ function loadSky(site) {
 }
 function sunDir(light) { const a = SKY.az * D2R, e = Math.max(light ? 24 : 4, SKY.el) * D2R; return new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)); }
 function stepSky(dt) {
+  skyTrigger(); if (SKYT.on) { stepSkyClock(dt); return; }
   if (SKY.fade) domeU.panoOn.value = Math.min(1, domeU.panoOn.value + dt * .6);
   dome.position.copy(camera.position);
   /* the light comes from a little higher than the painted sun, so the faces turned from a low sun are not black */
@@ -435,6 +438,79 @@ function stepSky(dt) {
   scene.fog.color.copy(FOG).lerp(domeU.hor.value, .7 * domeU.panoOn.value);
   { const h = Math.max(0, camera.position.y - (G.base || 0) - 200); scene.fog.near = 1800 + h * 3; scene.fog.far = 17000 + h * 24; stepClouds(h); }
 }
+
+/* ==== THE SKY CLOCK (3 Dec 2026): a find with `sky` in the mission is a moment in the sky — Stonehenge's midsummer
+   sunrise, midwinter sunset and the major-standstill moonrise. Ride to the place and the day jumps there: the screen
+   dims, the clock card names the day and hour, and the sky is drawn by the game from where the sun (and moon) really
+   stood — the tracks in the mission, a point every couple of minutes, worked out for the site beforehand (PyEphem).
+   The hour runs fast (`secs` for the whole track), then holds at its end. Night, twilight and dawn colours follow the
+   sun's height; stars come out; the moon is drawn; low light throws long shadows (switched on only for these moments).
+   Face the sun or moon and photograph it (F): the reading card opens. */
+const SKYT = { on: false, o: null, k: 0, tr: null, built: false, shadow: false, sunA: [0, -20], moonA: null };
+const SKY_KF = [ [-18, 0x010207, 0x03050c, 0x000000, 0], [-12, 0x030716, 0x0b1124, 0x2a1c30, .15], [-6, 0x0e1b40, 0x2c3558, 0x9a4e3a, .55],
+  [-2, 0x223a70, 0x6c6a80, 0xff7a3c, .95], [1, 0x345c9a, 0xb7a08e, 0xffa04c, 1.0], [6, 0x3a68aa, 0xc6c2b8, 0xffd08c, .5], [15, 0x2c5a9c, 0xc4d6e6, 0xfff0d0, .12] ];
+const _kc = [new THREE.Color(), new THREE.Color()];
+function skyKF(h, i) { let a = SKY_KF[0], b = SKY_KF[SKY_KF.length - 1];
+  for (let j = 0; j < SKY_KF.length - 1; j++) if (h >= SKY_KF[j][0] && h <= SKY_KF[j + 1][0]) { a = SKY_KF[j]; b = SKY_KF[j + 1]; break; }
+  if (h < SKY_KF[0][0]) b = a; if (h > b[0]) a = b; const t = b[0] > a[0] ? (h - a[0]) / (b[0] - a[0]) : 0;
+  if (i === 4) return a[4] + (b[4] - a[4]) * t; return _kc[0].setHex(a[i]).lerp(_kc[1].setHex(b[i]), t); }
+const azAlt = (az, alt) => { const a = az * D2R, e = alt * D2R; return new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)); };
+let SKYO = null;
+function skyBuild() { if (SKYO) return SKYO; SKYO = {};
+  { const n = 1600, pos = new Float32Array(n * 3); let r = 9; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < n; i++) { const z = rnd() * 1.08 - .08, t = rnd() * Math.PI * 2, q = Math.sqrt(1 - z * z); pos.set([Math.cos(t) * q * 24000, z * 24000, Math.sin(t) * q * 24000], i * 3); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    SKYO.stars = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xdfe8ff, size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+    SKYO.stars.renderOrder = -1; SKYO.stars.frustumCulled = false; scene.add(SKYO.stars); }
+  const disc = (draw) => new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(128, 128, draw), depthWrite: false, fog: false, toneMapped: false, transparent: true }));
+  SKYO.sun = disc((x) => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, '#fffaf0'); g.addColorStop(.42, '#fff2d8'); g.addColorStop(.5, 'rgba(255,220,170,.5)'); g.addColorStop(.62, 'rgba(255,200,140,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
+  SKYO.sun.scale.set(560, 560, 1); SKYO.sun.renderOrder = -1; scene.add(SKYO.sun);
+  SKYO.moon = disc((x) => { x.fillStyle = '#e9e6dc'; x.beginPath(); x.arc(64, 64, 40, 0, Math.PI * 2); x.fill(); x.fillStyle = 'rgba(120,118,112,.45)';
+    for (const [cx, cy, r] of [[52, 50, 11], [70, 46, 8], [62, 66, 9], [78, 64, 6], [48, 72, 6], [84, 54, 4]]) { x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill(); }
+    const g = x.createRadialGradient(64, 64, 38, 64, 64, 64); g.addColorStop(0, 'rgba(230,236,255,.35)'); g.addColorStop(1, 'rgba(230,236,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
+  SKYO.moon.scale.set(900, 900, 1); SKYO.moon.renderOrder = -1; SKYO.moon.visible = false; scene.add(SKYO.moon);
+  const st = document.createElement('style'); st.textContent = '#skyclock{position:fixed;left:50%;top:44px;transform:translateX(-50%);z-index:9;display:none;text-align:center;font:11px ui-monospace,Menlo,monospace;letter-spacing:.24em;color:#f2efe6;background:rgba(6,8,12,.55);border:1px solid rgba(212,175,80,.4);padding:7px 14px}#skyclock b{display:block;color:#d4af50;font-weight:600;letter-spacing:.3em;margin-bottom:2px}#skyfade{position:fixed;inset:0;background:#000;z-index:8;pointer-events:none;opacity:0;transition:opacity 1.4s}';
+  document.head.appendChild(st); SKYO.clock = document.createElement('div'); SKYO.clock.id = 'skyclock'; document.body.appendChild(SKYO.clock);
+  SKYO.fade = document.createElement('div'); SKYO.fade.id = 'skyfade'; document.body.appendChild(SKYO.fade); return SKYO; }
+function skyTrigger() { if (!ORDER || SKYT.o && !SKYT.o.done && SKYT.on) return;
+  for (const o of ORDER) { if (!o.sky || o.done || SKYT.o === o || !afterOk(o) || T.state === 'inside' || T.state === 'insert') continue; const [ox, oz] = EN(o.at); if (Math.hypot(BD.x - ox, BD.z - oz) < (o.r || 10)) { skyStart(o); return; } } }
+function skyStart(o) { skyBuild(); SKYT.on = true; SKYT.o = o; SKYT.k = 0; SKYT.tr = o.sky; SKYO.fade.style.transition = 'none'; SKYO.fade.style.opacity = 1;
+  requestAnimationFrame(() => requestAnimationFrame(() => { SKYO.fade.style.transition = 'opacity 1.6s'; SKYO.fade.style.opacity = 0; }));
+  scene.environment = null; domeU.panoOn.value = 0; SKY.fade = false; skyShadows(true); SKYO.clock.style.display = 'block'; whoosh(.4);
+  talk('', o.sky.say || o.title, 7); console.log('[moon-racer] the sky clock: ' + o.sky.label); }
+function skyAt(arr, k) { if (!arr) return null; const f = k * (arr.length - 1), i = Math.min(arr.length - 2, Math.floor(f)), t = f - i, a = arr[i], b = arr[i + 1];
+  let da = b[0] - a[0]; if (da > 180) da -= 360; if (da < -180) da += 360; return [(a[0] + da * t + 360) % 360, a[1] + (b[1] - a[1]) * t]; }
+function skyShadows(on) { if (SKYT.shadow === on) return; SKYT.shadow = on; renderer.shadowMap.enabled = on; renderer.shadowMap.type = THREE.PCFSoftShadowMap; sunL.castShadow = on;
+  if (on) { const c = sunL.shadow.camera; c.left = -115; c.right = 115; c.top = 115; c.bottom = -115; c.near = 1; c.far = 1400; c.updateProjectionMatrix(); sunL.shadow.mapSize.set(2048, 2048); sunL.shadow.bias = -.0006; sunL.shadow.normalBias = .06; }
+  scene.traverse(m => { if (!m.isMesh || m === dome) return; if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); const big = m.geometry.boundingSphere.radius * Math.max(m.scale.x, m.scale.z, 1) > 400;
+    m.receiveShadow = on; m.castShadow = on && !big; [].concat(m.material).forEach(mt => mt && (mt.needsUpdate = true)); }); }
+const SKY_C = new THREE.Vector3(), _sd = new THREE.Vector3();
+function stepSkyClock(dt) { const S = SKYT.tr; SKYT.k = Math.min(1, SKYT.k + dt / (S.secs || 60));
+  const sun = skyAt(S.sun, SKYT.k), moon = skyAt(S.moon, SKYT.k); SKYT.sunA = sun; SKYT.moonA = moon; const h = sun[1];
+  const sd = azAlt(sun[0], sun[1]); domeU.sunD.value.copy(sd); domeU.zen.value.copy(skyKF(h, 1)); domeU.hor.value.copy(skyKF(h, 2)); domeU.glowC.value.copy(skyKF(h, 3)); domeU.glowK.value = skyKF(h, 4);
+  dome.position.copy(camera.position); const cp = camera.position;
+  const night = 1 - THREE.MathUtils.smoothstep(h, -11, -3); SKYO.stars.material.opacity = night * .95; SKYO.stars.position.copy(cp);
+  SKYO.sun.position.copy(cp).addScaledVector(sd, 26000); SKYO.sun.material.opacity = THREE.MathUtils.smoothstep(h, -.75, -.1); { const r = THREE.MathUtils.smoothstep(h, 0, 8); SKYO.sun.material.color.setRGB(3.2, 1.9 + 1.1 * r, 1.0 + 1.6 * r); }
+  sunGlow.position.copy(cp).addScaledVector(sd, 26000); sunGlow.material.opacity = THREE.MathUtils.smoothstep(h, -6, 1) * .9;
+  if (moon) { const md = azAlt(moon[0], moon[1]); SKYO.moon.visible = true; SKYO.moon.position.copy(cp).addScaledVector(md, 26000); SKYO.moon.material.opacity = THREE.MathUtils.smoothstep(moon[1], -.6, .05);
+    const r = THREE.MathUtils.smoothstep(moon[1], 0, 6); SKYO.moon.material.color.setRGB(1.6, 1.05 + .5 * r, .62 + .9 * r); } else SKYO.moon.visible = false;
+  /* the light: the sun when it is up or near, else the moon */
+  const sunUp = THREE.MathUtils.smoothstep(h, -2, 6), moonUp = moon ? THREE.MathUtils.smoothstep(moon[1], -.5, 4) * (1 - sunUp) : 0;
+  const ld = sunUp > .02 || !moon ? sd : azAlt(moon[0], moon[1]); _sd.copy(ld); _sd.y = Math.max(_sd.y, Math.sin(1.4 * D2R)); _sd.normalize();
+  SKY_C.set(0, groundY(0, 0), 0); sunL.position.copy(SKY_C).addScaledVector(_sd, 650); sunL.target.position.copy(SKY_C);
+  sunL.intensity = 2.6 * sunUp + .5 * moonUp; sunL.color.setHex(0xffe2b8).lerp(_kc[0].setHex(0xff8a40), 1 - THREE.MathUtils.smoothstep(h, 0, 10)); if (moonUp > sunUp) sunL.color.setHex(0xa8bcff);
+  hemi.intensity = .2 + 1.4 * THREE.MathUtils.smoothstep(h, -12, 8) + .18 * moonUp; hemi.color.copy(domeU.zen.value).lerp(_kc[1].setHex(0xfff1e0), THREE.MathUtils.smoothstep(h, -4, 12)); hemi.groundColor.setHex(0x2a2418).lerp(_kc[1].setHex(0xb09070), THREE.MathUtils.smoothstep(h, -4, 12));
+  scene.fog.color.copy(domeU.hor.value); { const hh = Math.max(0, cp.y - (G.base || 0) - 200); scene.fog.near = 1800 + hh * 3; scene.fog.far = 17000 + hh * 24; stepClouds(hh); }
+  /* the clock card */
+  const t = new Date(Date.parse(S.start) + SKYT.k * S.mins * 60000 + (S.tz || 0) * 3600000), hr = t.getUTCHours(), mi = t.getUTCMinutes();
+  SKYO.clock.innerHTML = '<b>' + esc(S.label) + '</b>' + esc(S.day) + ' · ' + ((hr + 11) % 12 + 1) + ':' + String(mi).padStart(2, '0') + (hr < 12 ? ' AM ' : ' PM ') + esc(S.tzName || ''); }
+/* the photograph of a sky moment: stand at the place, the sun (or moon) up, and face it */
+function skyPhotoOk(o) { const S = o.sky, A = S.body === 'moon' ? SKYT.moonA : SKYT.sunA; if (SKYT.o !== o || !A) return 'Wait for the moment: ride to the place first.';
+  if (A[1] < (S.minAlt ?? -.6)) return S.body === 'moon' ? 'Wait for the moon to come up.' : 'Wait for the sun to come up.';
+  if (A[1] > (S.maxAlt ?? 12)) return 'Too late: it is well up now.';
+  const d = new THREE.Vector3(); camera.getWorldDirection(d); const have = (Math.atan2(d.x, -d.z) / D2R + 360) % 360; let dy = Math.abs(have - A[0]); if (dy > 180) dy = 360 - dy;
+  if (dy > (S.within || 14)) return 'Face the ' + (S.body === 'moon' ? 'moon' : 'sun') + ' and take it again (it is at ' + Math.round(A[0]) + '°, you face ' + Math.round(have) + '°).';
+  return ''; }
 
 /* ==== THE STRUCTURES: the site's Sketchfab models, placed as the cockpit places them (models.json: span or height or
    scale, heading, offset east/north, stretchY), each seated on the levelled ground under it; and any primitive
@@ -2092,6 +2168,7 @@ function enteredRun(r) { document.getElementById('where').textContent = G.missio
 
 /* ==== THE MISSION: finds, notes, the pickup */
 const OBJ = {}; let ORDER = [];
+function afterOk(o) { return !o.after || [].concat(o.after).every(a => OBJ[a] && OBJ[a].done); }   /* (3 Dec) after: one find, or a list of them */
 function complete(id) {
   const o = OBJ[id]; if (!o || o.done) return; o.done = true; o.t = T.clock; drawMission(); chime();
   if (o.note) talk('FOUND · ' + o.title.toUpperCase(), o.note, 11);
@@ -2335,7 +2412,7 @@ function stepRide(dt) {
     WRAY.set(new THREE.Vector3(BD.x, BD.y + .95, BD.z), new THREE.Vector3(dx / d, 0, dz / d)); WRAY.far = d + .75;
     const hit = WRAY.intersectObject(m.grp, true).find(h => h.face && Math.abs(h.face.normal.clone().transformDirection(h.object.matrixWorld).y) < .6);
     if (hit) { nx = BD.x; nz = BD.z; if (Math.abs(BD.v) > 5) thump(); BD.v *= -.2; } }
-  for (const o of ORDER) if (o.at && !o.read && !o.done && (!o.after || OBJ[o.after].done)) { const [ox, oz] = EN(o.at); if (Math.hypot(BD.x - ox, BD.z - oz) < (o.r || 20)) complete(o.id); }
+  for (const o of ORDER) if (o.at && !o.read && !o.done && afterOk(o)) { const [ox, oz] = EN(o.at); if (Math.hypot(BD.x - ox, BD.z - oz) < (o.r || 20)) complete(o.id); }
   const X = G.ext; nx = clamp(nx, X.x0, X.x1); nz = clamp(nz, X.z0, X.z1);
   if ((nx === X.x0 || nx === X.x1 || nz === X.z0 || nz === X.z1) && Math.abs(BD.v) > 4) { talk(CP, 'That is the edge of the map. Turn back toward the site.', 3); BD.v *= .5; }
   if (Math.hypot(nx, nz) > 2200 && (!T.farSaid || T.clock - T.farSaid > 45)) { T.farSaid = T.clock; talk(CP, 'You are ' + (Math.hypot(nx, nz) / 1000).toFixed(1) + ' km out. The site is at the markers; X twice and I will come for you.', 6); }
@@ -2403,7 +2480,7 @@ function stepFoot(dt) { figureHelmet(BOARD.rider, SV.helm); const thr = (K.f ? 1
   let nx = BD.x + Math.sin(BD.yaw) * BD.v * dt, nz = BD.z - Math.cos(BD.yaw) * BD.v * dt;
   for (const s of G.solids) { const dx = nx - s.x, dz = nz - s.z; if (Math.abs(dx) < s.hx && Math.abs(dz) < s.hz) { const px = s.hx - Math.abs(dx), pz = s.hz - Math.abs(dz); if (px < pz) nx = s.x + Math.sign(dx) * s.hx; else nz = s.z + Math.sign(dz) * s.hz; BD.v *= .3; } }
   const X = G.ext; BD.x = clamp(nx, X.x0, X.x1); BD.z = clamp(nz, X.z0, X.z1); BD.y = groundY(BD.x, BD.z);
-  for (const o of ORDER) if (o.at && !o.read && !o.done && (!o.after || OBJ[o.after].done)) { const [ox, oz] = EN(o.at); if (Math.hypot(BD.x - ox, BD.z - oz) < (o.r || 20)) complete(o.id); }
+  for (const o of ORDER) if (o.at && !o.read && !o.done && afterOk(o)) { const [ox, oz] = EN(o.at); if (Math.hypot(BD.x - ox, BD.z - oz) < (o.r || 20)) complete(o.id); }
   BD.ph = (BD.ph || 0) + dt * (2.2 + 5.2 * Math.min(1, Math.abs(BD.v) / 1.5)); const amp = Math.min(1, Math.abs(BD.v) / 1.5);
   RIDERG.position.set(BD.x, BD.y, BD.z); RIDERG.rotation.set(0, -BD.yaw + Math.PI, 0); figurePose(BOARD.rider, amp < .03 ? FIGURE_POSE.stand(T.clock) : FIGURE_POSE.walk(BD.ph, amp, turn));
   let p = null; if (PYR.foot && Math.hypot(BD.x - PYR.foot.x, BD.z - PYR.foot.z) < 26) p = { say: 'E — climb to the entrance, 17 m up the north face', go: goIn }; setPrompt(p); }
@@ -2740,22 +2817,23 @@ const MRLOG = (() => {
 SV.readings = SV.readings || [];
 const READ = { el: null, o: null, pick: [] };
 function readCheck(img) { const d = new THREE.Vector3(); camera.getWorldDirection(d); let near = null;
-  for (const o of ORDER) { if (!o.read || o.done || (o.after && !OBJ[o.after].done)) continue; const [ox, oz] = EN(o.at), dist = Math.hypot(BD.x - ox, BD.z - oz); if (dist > (o.r || 12)) continue;
+  for (const o of ORDER) { if (!o.read || o.done || !afterOk(o)) continue; const [ox, oz] = EN(o.at), dist = Math.hypot(BD.x - ox, BD.z - oz); if (dist > (o.r || 12) + (o.sky ? 6 : 0)) continue;
+    if (o.sky) { const why = skyPhotoOk(o); if (why) { talk('', why, 4); return; } readOpen(o, img); return; }
     const want = Math.atan2(ox - camera.position.x, oz - camera.position.z), have = Math.atan2(d.x, d.z); let dy = Math.abs(want - have); if (dy > Math.PI) dy = 2 * Math.PI - dy;
     if (dy < 50 * D2R || dist < 3) { readOpen(o, img); return; } near = o; }
   if (near) talk('', 'Face ' + near.read.name.split(' · ')[0].toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase()) + ' and take it again.', 3); }
 function readOpen(o, img) { READ.o = o; READ.pick = o.read.q.map(() => -1); T.paused = true;
   if (!READ.el) { READ.el = document.createElement('div'); READ.el.id = 'read'; document.body.appendChild(READ.el);
     const st = document.createElement('style'); st.textContent = '#read{position:fixed;inset:0;z-index:14;display:none;align-items:center;justify-content:center;background:rgba(3,5,8,.72)}#read .in{background:rgba(10,13,18,.96);border:1px solid rgba(212,175,80,.55);padding:18px 22px;width:min(760px,calc(100vw - 30px));max-height:calc(100vh - 30px);overflow:auto;box-sizing:border-box}' +
-      '#read h1{margin:0 0 2px;font-size:17px;letter-spacing:.26em;color:var(--brass);font-weight:600}#read h2{margin:0 0 12px;font-size:10.5px;letter-spacing:.2em;color:#9fb3c2;font-weight:400}#read .ims{display:grid;grid-template-columns:1fr 1.25fr;gap:10px}#read .ims figure{margin:0}#read .ims img{width:100%;max-height:300px;object-fit:cover;display:block;border:1px solid #2a3440}#read figcaption{font-size:9.5px;color:#6d7b86;letter-spacing:.06em;margin-top:3px;line-height:1.4}#read figcaption a{color:#9fb3c2}' +
+      '#read h1{margin:0 0 2px;font-size:17px;letter-spacing:.26em;color:var(--brass);font-weight:600}#read h2{margin:0 0 12px;font-size:10.5px;letter-spacing:.2em;color:#9fb3c2;font-weight:400}#read .ims{display:grid;grid-template-columns:1fr 1.25fr;gap:10px}#read .ims figure{margin:0}#read .ims img{width:100%;max-height:300px;object-fit:cover;display:block;border:1px solid #2a3440}#read .txt p{margin:0;font-size:12px;line-height:1.55;color:#c8d2da;letter-spacing:.03em}#read figcaption{font-size:9.5px;color:#6d7b86;letter-spacing:.06em;margin-top:3px;line-height:1.4}#read figcaption a{color:#9fb3c2}' +
       '#read .q{margin:14px 0 4px;font-size:12.5px;letter-spacing:.06em;color:#f2efe6}#read .op{display:flex;flex-wrap:wrap;gap:6px}#read .op button{background:none;border:1px solid rgba(127,230,255,.4);color:#f2efe6;font:11.5px ui-monospace,Menlo,monospace;letter-spacing:.08em;padding:7px 10px;cursor:pointer}#read .op button.on{border-color:#ffd070;color:#ffd070;background:rgba(212,175,80,.12)}#read .op button.ok{border-color:#8fe6a0;color:#8fe6a0}#read .op button.no{border-color:#ff7a5a;color:#ff7a5a}' +
       '#read .ft{display:flex;gap:8px;margin-top:14px;align-items:center}#read .ft button{background:#d4af50;color:#0b0e12;border:0;font:11px ui-monospace,Menlo,monospace;letter-spacing:.2em;padding:8px 14px;cursor:pointer}#read .ft button.lt{background:none;color:#f2efe6;border:1px solid rgba(212,175,80,.5)}#read .ft span{color:#9fb3c2;font-size:11.5px;letter-spacing:.06em}';
     document.head.appendChild(st); }
   const R = o.read, src = /^https?:/.test(R.img) ? R.img : R.img;
-  READ.el.innerHTML = '<div class="in"><h1>THE READING · ' + esc(R.name) + '</h1><h2>' + esc(R.where || G.mission.title) + '</h2><div class="ims"><figure><img src="' + img + '" alt=""><figcaption>YOUR PHOTOGRAPH</figcaption></figure><figure><img id="readRef" alt=""><figcaption>' + esc(R.caption || '') + ' · ' + esc(R.credit || '') + (R.src ? ' · <a href="' + R.src + '" target="_blank" rel="noopener">source</a>' : '') + '</figcaption></figure></div>' +
+  READ.el.innerHTML = '<div class="in"><h1>THE READING · ' + esc(R.name) + '</h1><h2>' + esc(R.where || G.mission.title) + '</h2><div class="ims"><figure><img src="' + img + '" alt=""><figcaption>YOUR PHOTOGRAPH</figcaption></figure>' + (R.img ? '<figure><img id="readRef" alt=""><figcaption>' + esc(R.caption || '') + ' · ' + esc(R.credit || '') + (R.src ? ' · <a href="' + R.src + '" target="_blank" rel="noopener">source</a>' : '') + '</figcaption></figure>' : '<figure class="txt"><p>' + esc(R.caption || '') + '</p></figure>') + '</div>' +
     R.q.map((q, i) => '<div class="q">' + (i + 1) + '. ' + esc(q.ask) + '</div><div class="op" data-q="' + i + '">' + q.opts.map((t, j) => '<button data-j="' + j + '">' + esc(t) + '</button>').join('') + '</div>').join('') +
     '<div class="ft"><button id="readGo">READ IT</button><button class="lt" id="readLater">LATER</button><span id="readSay"></span></div></div>';
-  const ref = READ.el.querySelector('#readRef'); ref.onerror = () => { if (!ref.dataset.f) { ref.dataset.f = 1; ref.src = LIVE + R.img; } }; ref.src = src;
+  const ref = READ.el.querySelector('#readRef'); if (ref) ref.onerror = () => { if (!ref.dataset.f) { ref.dataset.f = 1; ref.src = LIVE + R.img; } }; if (ref) ref.src = src;
   READ.el.querySelectorAll('.op').forEach(row => row.querySelectorAll('button').forEach(b => b.onclick = () => { const i = +row.dataset.q; READ.pick[i] = +b.dataset.j; row.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }));
   READ.el.querySelector('#readGo').onclick = readGo; READ.el.querySelector('#readLater').onclick = readClose; READ.el.style.display = 'flex'; }
 function readGo() { const o = READ.o, R = o.read; if (READ.pick.some(p => p < 0)) { READ.el.querySelector('#readSay').textContent = 'Answer every question first.'; return; }
@@ -2825,7 +2903,7 @@ function mark(id, label, cls) { if (!MARKS[id]) { const e = document.createEleme
 function stepMarks() {
   const show = [], here = camera.position, inside = T.state === 'inside';
   if (PYR.foot && !OBJ.entrance.done) show.push(['entrance', 'THE ENTRANCE', PYR.mark || PYR.door, '']);
-  for (const o of ORDER) if (o.at && !o.done && (!o.after || OBJ[o.after].done)) { const [x, z] = EN(o.at); show.push([o.id, o.mark || o.title.toUpperCase(), new THREE.Vector3(x, groundY(x, z) + (o.up || 6), z), '']); }
+  for (const o of ORDER) if (o.at && !o.done && afterOk(o)) { const [x, z] = EN(o.at); show.push([o.id, o.mark || o.title.toUpperCase(), new THREE.Vector3(x, groundY(x, z) + (o.up || 6), z), '']); }
   const sph = (G.site.monuments || []).find(m => m.id === 'sphinx');
   if (sph && OBJ.sphinx && !OBJ.sphinx.done) { const [x, z] = toXZ(sph.lat, sph.lon); show.push(['sphinx', 'THE SPHINX', new THREE.Vector3(x, groundY(x, z) + 24, z), '']); }
   if (SMOKE.on) { const [x, z] = EN(G.mission.rv); show.push(['rv', 'PICKUP', new THREE.Vector3(x, groundY(x, z) + 12, z), 'rv']); }
@@ -3004,5 +3082,5 @@ function simulate(dt) {
   }
 }
 boot().catch(e => console.log('[moon-racer] ' + e.message));
-window.__gm = { WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
+window.__gm = { SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
 </script></body></html>
