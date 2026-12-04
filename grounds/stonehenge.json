@@ -1,5 +1,5 @@
 {
- "_about": "THE GROUND MISSION at Stonehenge, for grounds.html. Places are metres from the site's lat/lon — the middle of the stone circle — (east, north). Facts from English Heritage and the pages listed under sources; the places of the Heel Stone (77.4 m out), the Cursus (700 m north) and the henge's ditch (about 100 m across) are to those figures, on the monument's north-east axis (taken here as 50° from north, toward the midsummer sunrise); the Avenue's banks and the Cursus's are drawn in outline, not surveyed. 30 Nov 2026. (3 Dec 2026) Three sky moments: the midsummer sunrise from the centre, the midwinter sunset from beside the Heel Stone, the major-standstill moonrise from Station Stone 93 (placed from the scan, 40.5 m out at 298 degrees). Their sun and moon tracks (azimuth, altitude, every 2 minutes) were computed with PyEphem for 51.17889 N, 1.82611 W.",
+ "_about": "THE GROUND MISSION at Stonehenge, for grounds.html. Places are metres from the site's lat/lon — the middle of the stone circle — (east, north). Facts from English Heritage and the pages listed under sources; the places of the Heel Stone (77.4 m out), the Cursus (700 m north) and the henge's ditch (about 100 m across) are to those figures, on the monument's north-east axis (taken here as 50° from north, toward the midsummer sunrise); the Avenue's banks and the Cursus's are drawn in outline, not surveyed. 30 Nov 2026. (3 Dec 2026) Three sky moments: the midsummer sunrise from the centre, the midwinter sunset from beside the Heel Stone, the major-standstill moonrise from Station Stone 93 (placed from the scan, 40.5 m out at 298 degrees). Their sun and moon tracks (azimuth, altitude, every 2 minutes) were computed with PyEphem for 51.17889 N, 1.82611 W. (4 Dec 2026) The zone's ground is the Environment Agency's 1 m LIDAR composite (bare earth), resampled to 2 m in the game's frame: sites/stonehenge/lidar-h.png.",
  "site": "stonehenge",
  "title": "STONEHENGE · ON THE GROUND",
  "dz": [
@@ -940,6 +940,16 @@
   [
    "Sun and moon paths: computed for the site with PyEphem",
    "https://rhodesmill.org/pyephem/"
+  ],
+  [
+   "Ground: Environment Agency LIDAR Composite DTM 1 m (2022), © Environment Agency, Open Government Licence",
+   "https://environment.data.gov.uk/dataset/13787b9a-26a4-4775-8523-806d13af58fc"
   ]
- ]
+ ],
+ "lidar": {
+  "file": "sites/stonehenge/lidar-h.png",
+  "base": 61,
+  "cell": 2,
+  "credit": "© Environment Agency copyright and/or database right 2022. All rights reserved. Open Government Licence v3.0."
+ }
 }

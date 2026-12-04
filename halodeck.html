@@ -516,7 +516,7 @@ function buildXian() { const TC = new THREE.Color(0xe8905c), W = new THREE.Color
 
 /* the programs: each site's ages, where its middle stands in the room, the age it starts at, and which age the overlay lays over today */
 const PROGS = {
-  stonehenge: { name: 'STONEHENGE · THROUGH TIME', place: 'Stonehenge', ages: ['m8000', 'n3000', 's2500', 'today'], centre: [0, 0], start: 's2500', today: 'today', over: 's2500', build: () => buildStonehenge() },
+  stonehenge: { name: 'STONEHENGE · THROUGH TIME', place: 'Stonehenge', ages: ['m8000', 'n3000', 's2500', 'today'], centre: [0, 0], start: 's2500', today: 'today', over: 's2500', lidarHole: 70, build: () => buildStonehenge() },
   giza: { name: 'GIZA · THE PYRAMIDS AS BUILT', place: 'Giza', ages: ['z3000', 'z2560', 'z2500', 'ztoday'], centre: [190, -200], start: 'z2500', today: 'ztoday', over: 'z2500', fog: .0009, table: 1100, build: () => buildGiza() },
   baalbek: { name: 'BAALBEK · THE SANCTUARY OF JUPITER', place: 'Baalbek', ages: ['b16', 'b60', 'b250', 'btoday'], centre: [80, 0], start: 'b250', today: 'btoday', over: 'b250', fog: .0012, table: 750, build: () => buildBaalbek() },
   aksum: { name: 'AKSUM · THE GIANT STELAE', place: 'Aksum', ages: ['k200', 'k330', 'k1937', 'ktoday'], centre: [-22, -38], start: 'k330', today: 'ktoday', over: 'k330', fog: .002, table: 260, build: () => buildAksum() },
@@ -541,8 +541,8 @@ const ERA = {
       'The layout is drawn from published plans, not surveyed stone by stone. The Heel Stone, Station Stones and Slaughter Stone are placed from your scan.'],
     src: [['English Heritage: the stones of Stonehenge', 'https://www.english-heritage.org.uk/visit/places/stonehenge/things-to-do/stone-circle/stones-of-stonehenge/'], ['English Heritage: Description of Stonehenge', 'https://www.english-heritage.org.uk/visit/places/stonehenge/history-and-stories/history/description/'], ['Stones of Stonehenge: the Heel Stone', 'https://www.stonesofstonehenge.org.uk/2015/02/the-heelstone-stone-96.html'], ['Britannica: Stonehenge', 'https://www.britannica.com/topic/Stonehenge'], ['Stonehenge (Wikipedia)', 'https://en.wikipedia.org/wiki/Stonehenge']] },
   today: { k: '4', t: 'TODAY', s: 'YOUR SCAN, SET TRUE',
-    p: ['What survives: the scan from your survey, turned and scaled to the ground. Press O to lay the 2500 BC outlines over it: every outline with no stone in it is a stone fallen, broken or taken away.'],
-    src: [['Scan: "Stonehenge England - VR" by Graphic solutions (Sketchfab, CC BY 4.0)', 'https://sketchfab.com/3d-models/stonehenge-england-vr-7e7febabef2045a68755cc39c8c7c91f']] },
+    p: ['What survives: the scan from your survey, turned and scaled to the ground. Round it, out to 600 m, the ground itself is a laser scan from the air: look for the round barrows, and the banks of the Avenue running north-east. Press O to lay the 2500 BC outlines over it: every outline with no stone in it is a stone fallen, broken or taken away.'],
+    src: [['Ground: Environment Agency LIDAR Composite DTM 1 m (2022), Open Government Licence', 'https://environment.data.gov.uk/dataset/13787b9a-26a4-4775-8523-806d13af58fc'], ['Scan: "Stonehenge England - VR" by Graphic solutions (Sketchfab, CC BY 4.0)', 'https://sketchfab.com/3d-models/stonehenge-england-vr-7e7febabef2045a68755cc39c8c7c91f']] },
   z3000: { t: 'BEFORE', s: 'THE PLATEAU, BEFORE THE PYRAMIDS',
     p: ['A limestone plateau about 60 m above the sea, on the west bank of the Nile. It was used long before the pyramids: the tomb of King Djet of the First Dynasty was found toward its edge, and a king of the Second Dynasty was buried here too.',
       'The dotted squares are where the three pyramids will stand.'],
@@ -660,6 +660,26 @@ async function loadModel(site, PR, e, st, many) { const g = AGES[PR.today], load
   scene.updateMatrixWorld(true); if (many) { console.log('[moon-racer] the halo-deck: today\'s scan placed, ' + e.id); return; } const rc = new THREE.Raycaster(new THREE.Vector3(site === 'stonehenge' ? 0 : 0, 400, site === 'stonehenge' ? -22 : 0), new THREE.Vector3(0, -1, 0)), hit = rc.intersectObject(grp, true)[0]; if (hit) grp.position.y -= hit.point.y;
   console.log('[moon-racer] the halo-deck: today\'s scan placed, ' + e.id); }
 
+/* ==== (4 Dec) THE LASER SCAN under a site's today (PROGS.<site>.lidar: the ground mission's own file, grounds/<id>.json lidar):
+   the bare earth every 2 m, drawn here every 4 m out to 600 m, the circle's middle at 0; a hole in the middle where the
+   3D scan brings its own ground. Stonehenge: the Environment Agency's 1 m LIDAR composite (Open Government Licence). */
+const LIDAR = {};
+async function loadLidar(site) { const PR = PROGS[site], ms = await getJSON('grounds/' + site + '.json'), L = ms && ms.lidar; if (!L) return;
+  let blob = null; for (const u of [L.file, LIVE + L.file]) { try { const r = await fetch(u); if (r.ok) { blob = await r.blob(); break; } } catch (e) {} } if (!blob) return;
+  let img; try { img = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); } catch (e) { img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(blob); }); }
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height).data, w = c.width, h = c.height, a = new Float32Array(w * h); for (let i = 0; i < a.length; i++) a[i] = (d[i * 4] * 256 + d[i * 4 + 1]) / 100;
+  const x0 = ms.region.x[0], z0 = -ms.region.n[1], at = (X, Z) => { const fx = Math.max(0, Math.min(w - 1.001, (X - x0) / L.cell)), fz = Math.max(0, Math.min(h - 1.001, (Z - z0) / L.cell)), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j;
+    return (a[j * w + i] * (1 - u) + a[j * w + i + 1] * u) * (1 - v) + (a[(j + 1) * w + i] * (1 - u) + a[(j + 1) * w + i + 1] * u) * v; }, h0 = at(0, 0), R = 600, st = 3, n = 2 * R / st + 1, pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3), ix = [];
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const X = -R + i * st, Z = -R + j * st, k = (j * n + i) * 3; pos[k] = X; pos[k + 1] = at(X, Z) - h0; pos[k + 2] = Z;
+    const sh = Math.max(.06, Math.min(1, .42 + ((at(X - 2, Z) - at(X + 2, Z)) + (at(X, Z - 2) - at(X, Z + 2))) * .55)); col[k] = .04 * sh; col[k + 1] = .26 * sh; col[k + 2] = .32 * sh; }   /* lit from the north-west, as a lidar picture is, the slopes drawn strong */
+  for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const X = -R + (i + .5) * st, Z = -R + (j + .5) * st, r = Math.hypot(X, Z); if (r < (PR.lidarHole || 0) || r > R) continue; const k = j * n + i; ix.push(k, k + n, k + 1, k + 1, k + n, k + n + 1); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setIndex(ix);
+  const g = AGES[PR.today], m = mat(g, new THREE.MeshBasicMaterial({ vertexColors: true }), .9); m.depthWrite = true;
+  const mesh = new THREE.Mesh(geo, m); mesh.position.y = -.05; g.add(mesh); LIDAR[site] = { at: (X, Z) => at(X, Z) - h0, R };
+  label(g, 'THE GROUND · A LASER SCAN', P(-330, -330, 12), { c: '#7fe6ff', size: .8, sub: '1 m airborne lidar · © Environment Agency, Open Government Licence' });
+  console.log('[moon-racer] the halo-deck: laser-scanned ground laid, ' + site); }
+
 /* ==== your survey: every find made at this site (moonracer.log), pinned where you made it; readings marked */
 async function pins(site) { let L = []; try { L = JSON.parse(localStorage.getItem('moonracer.log') || '[]').filter(t => t.site === site); } catch (e) {}
   const mission = await getJSON('grounds/' + site + '.json').catch(() => null); const g = AGES[PROGS[site].today]; if (!mission) return 0;
@@ -704,7 +724,7 @@ function stepCam(dt) {
     CAM.x += (-Math.sin(CAM.yaw) * f + Math.cos(CAM.yaw) * s) * sp; CAM.z += (-Math.cos(CAM.yaw) * f - Math.sin(CAM.yaw) * s) * sp;
     const r = Math.hypot(CAM.x, CAM.z), R_ = PROGS[PROG.site].walk || 600; if (r > R_) { CAM.x *= R_ / r; CAM.z *= R_ / r; }
     if (!PROG.on || PROG.k < .5) { CAM.x = Math.max(-RHALF + .6, Math.min(RHALF - .6, CAM.x)); CAM.z = Math.max(-RHALF + .6, Math.min(RHALF - .6, CAM.z)); if (Math.hypot(CAM.x - PANEL.position.x, CAM.z - PANEL.position.z) < .75) { const a = Math.atan2(CAM.z - PANEL.position.z, CAM.x - PANEL.position.x); CAM.x = PANEL.position.x + Math.cos(a) * .75; CAM.z = PANEL.position.z + Math.sin(a) * .75; } }
-    const TG = TODAYG[PROG.site]; if (TG && PROG.on && AGES[PROGS[PROG.site].today].userData.a > .5) { if (!(fN0++ % 6)) { _rc.set(_v.set(CAM.x, 300, CAM.z), DOWN); const h = _rc.intersectObject(TG, true)[0]; CAM.eye = (h ? h.point.y : 0) + 1.7; } } else CAM.eye = 1.7 + (PROG.on && PROG.k > .5 && PROGS[PROG.site].ground ? PROGS[PROG.site].ground(CAM.x, CAM.z) : 0);
+    const TG = TODAYG[PROG.site]; if (TG && PROG.on && AGES[PROGS[PROG.site].today].userData.a > .5) { if (!(fN0++ % 6)) { _rc.set(_v.set(CAM.x, 300, CAM.z), DOWN); const h = _rc.intersectObject(TG, true)[0], L = LIDAR[PROG.site]; CAM.eye = (h ? h.point.y : L && Math.hypot(CAM.x, CAM.z) < L.R ? L.at(CAM.x + PROGS[PROG.site].centre[0], CAM.z - PROGS[PROG.site].centre[1]) : 0) + 1.7; } } else CAM.eye = 1.7 + (PROG.on && PROG.k > .5 && PROGS[PROG.site].ground ? PROGS[PROG.site].ground(CAM.x, CAM.z) : 0);
     camera.position.set(CAM.x, CAM.eye, CAM.z); camera.rotation.set(CAM.pitch, CAM.yaw, 0, 'YXZ'); }
   else { camera.position.set(Math.sin(CAM.oa) * Math.cos(CAM.oe) * CAM.or, Math.sin(CAM.oe) * CAM.or + 2, Math.cos(CAM.oa) * Math.cos(CAM.oe) * CAM.or); camera.lookAt(0, 2, 0); }
   for (const s of LABELS) { const d = camera.position.distanceTo(s.getWorldPosition(_v)), k = s.userData.k * Math.max(6, d) * (CAM.mode === 'table' ? .7 : 1); s.scale.set(s.userData.w * k, s.userData.h * k, 1); s.material.visible = d < (PROGS[PROG.site].far || (PROGS[PROG.site].table ? 1800 : 420)); } }
@@ -748,7 +768,7 @@ function hint() { document.getElementById('help').innerHTML = PROG.on ? 'DRAG TO
   for (const [id, PR] of Object.entries(PROGS)) { PG = new THREE.Group(); PG.position.set(-PR.centre[0], 0, PR.centre[1]); scene.add(PG); PR.g = PG; PR.build(); }
   PG = null; buildSurveys(); PROG.site = PROGS[SITE] ? SITE : 'stonehenge'; if (Q.get('layer')) SURVEY.on = true;
   if (Q.get('from') === 'survey') { CAM.x = RHALF - 3; CAM.z = 0; CAM.yaw = Math.PI / 2; }
-  await Promise.all(Object.keys(PROGS).map(async id => { try { await loadToday(id); } catch (e) { console.log('[moon-racer] the halo-deck: no scan for ' + id + ' (' + e.message + ')'); } try { FOUND[id] = await pins(id); } catch (e) { FOUND[id] = 0; } }));
+  await Promise.all(Object.keys(PROGS).map(async id => { try { await loadToday(id); await loadLidar(id); } catch (e) { console.log('[moon-racer] the halo-deck: no scan for ' + id + ' (' + e.message + ')'); } try { FOUND[id] = await pins(id); } catch (e) { FOUND[id] = 0; } }));
   const a = Q.get('age'); setAge(PROGS[PROG.site].ages.includes(a) ? a : PROGS[PROG.site].start); drawDial(); hint();
   if (Q.has('run')) setTimeout(() => { runProgram(PROGS[PROG.site].ages.includes(a) ? a : PROGS[PROG.site].start); if (Q.get('cam') === 'table') toggleCam(); }, 1600);
   const ld = document.getElementById('load'); ld.style.opacity = 0; setTimeout(() => ld.remove(), 1300);
