@@ -104,7 +104,7 @@ button.primary{color:#1c140b;background:var(--gold);border-color:var(--gold)}
 #tab .ft{display:flex;justify-content:space-between;font-size:9.5px;color:var(--dim);padding:6px 4px 0}#tab .ft .sy{color:#8fe6a0}
 @media (max-width:760px){#mission{top:auto;bottom:90px;right:10px;width:auto;left:10px}#credit{display:none}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","astronomy-engine":"https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/esm/astronomy.min.js"}}</script>
 </head><body>
 <div id="top"><a href="index.html">MOON RACER</a><div class="b" id="where">ON THE GROUND</div></div>
 <div id="bar"></div>
@@ -472,9 +472,9 @@ function skyBuild() { if (SKYO) return SKYO; SKYO = {};
   const st = document.createElement('style'); st.textContent = '#skyclock{position:fixed;left:50%;top:44px;transform:translateX(-50%);z-index:9;display:none;text-align:center;font:11px ui-monospace,Menlo,monospace;letter-spacing:.24em;color:#f2efe6;background:rgba(6,8,12,.55);border:1px solid rgba(212,175,80,.4);padding:7px 14px}#skyclock b{display:block;color:#d4af50;font-weight:600;letter-spacing:.3em;margin-bottom:2px}#skyfade{position:fixed;inset:0;background:#000;z-index:8;pointer-events:none;opacity:0;transition:opacity 1.4s}';
   document.head.appendChild(st); SKYO.clock = document.createElement('div'); SKYO.clock.id = 'skyclock'; document.body.appendChild(SKYO.clock);
   SKYO.fade = document.createElement('div'); SKYO.fade.id = 'skyfade'; document.body.appendChild(SKYO.fade); return SKYO; }
-function skyTrigger() { if (!ORDER || SKYT.o && !SKYT.o.done && SKYT.on) return;
+function skyTrigger() { if (!ORDER || SKYT.o && !SKYT.o.done && !SKYT.o.live && SKYT.on) return;
   for (const o of ORDER) { if (!o.sky || o.done || SKYT.o === o || !afterOk(o) || T.state === 'inside' || T.state === 'insert') continue; const [ox, oz] = EN(o.at); if (Math.hypot(BD.x - ox, BD.z - oz) < (o.r || 10)) { skyStart(o); return; } } }
-function skyStart(o) { skyBuild(); SKYT.on = true; SKYT.o = o; SKYT.k = 0; SKYT.tr = o.sky; SKYO.fade.style.transition = 'none'; SKYO.fade.style.opacity = 1;
+function skyStart(o) { skyBuild(); if (PLANS) PLANS.forEach(s => s.visible = false); SKYT.on = true; SKYT.o = o; SKYT.k = 0; SKYT.tr = o.sky; SKYO.fade.style.transition = 'none'; SKYO.fade.style.opacity = 1;
   requestAnimationFrame(() => requestAnimationFrame(() => { SKYO.fade.style.transition = 'opacity 1.6s'; SKYO.fade.style.opacity = 0; }));
   scene.environment = null; domeU.panoOn.value = 0; SKY.fade = false; skyShadows(true); SKYO.clock.style.display = 'block'; whoosh(.4);
   talk('', o.sky.say || o.title, 7); console.log('[moon-racer] the sky clock: ' + o.sky.label); }
@@ -485,11 +485,13 @@ function skyShadows(on) { if (SKYT.shadow === on) return; SKYT.shadow = on; rend
   scene.traverse(m => { if (!m.isMesh || m === dome) return; if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); const big = m.geometry.boundingSphere.radius * Math.max(m.scale.x, m.scale.z, 1) > 400;
     m.receiveShadow = on; m.castShadow = on && !big; [].concat(m.material).forEach(mt => mt && (mt.needsUpdate = true)); }); }
 const SKY_C = new THREE.Vector3(), _sd = new THREE.Vector3();
-function stepSkyClock(dt) { const S = SKYT.tr; SKYT.k = Math.min(1, SKYT.k + dt / (S.secs || 60));
-  const sun = skyAt(S.sun, SKYT.k), moon = skyAt(S.moon, SKYT.k); SKYT.sunA = sun; SKYT.moonA = moon; const h = sun[1];
+function stepSkyClock(dt) { const S = SKYT.tr; let sun, moon;
+  if (S.live) { S.ms += dt * 1000; S.acc = (S.acc || 0) + dt; if (!S.cache || S.acc > .5) { S.acc = 0; S.cache = skyLive(S.ms); } sun = S.cache.sun; moon = S.cache.moon; }
+  else { SKYT.k = Math.min(1, SKYT.k + dt / (S.secs || 60)); sun = skyAt(S.sun, SKYT.k); moon = skyAt(S.moon, SKYT.k); }
+  SKYT.sunA = sun; SKYT.moonA = moon; const h = sun[1];
   const sd = azAlt(sun[0], sun[1]); domeU.sunD.value.copy(sd); domeU.zen.value.copy(skyKF(h, 1)); domeU.hor.value.copy(skyKF(h, 2)); domeU.glowC.value.copy(skyKF(h, 3)); domeU.glowK.value = skyKF(h, 4);
   dome.position.copy(camera.position); const cp = camera.position;
-  const night = 1 - THREE.MathUtils.smoothstep(h, -11, -3); SKYO.stars.material.opacity = night * .95; SKYO.stars.position.copy(cp);
+  const night = 1 - THREE.MathUtils.smoothstep(h, -11, -3); SKYO.stars.material.opacity = night * .95; SKYO.stars.position.copy(cp); if (S.live) stepPlanets(S.cache, night);
   SKYO.sun.position.copy(cp).addScaledVector(sd, 26000); SKYO.sun.material.opacity = THREE.MathUtils.smoothstep(h, -.75, -.1); { const r = THREE.MathUtils.smoothstep(h, 0, 8); SKYO.sun.material.color.setRGB(3.2, 1.9 + 1.1 * r, 1.0 + 1.6 * r); }
   sunGlow.position.copy(cp).addScaledVector(sd, 26000); sunGlow.material.opacity = THREE.MathUtils.smoothstep(h, -6, 1) * .9;
   if (moon) { const md = azAlt(moon[0], moon[1]); SKYO.moon.visible = true; SKYO.moon.position.copy(cp).addScaledVector(md, 26000); SKYO.moon.material.opacity = THREE.MathUtils.smoothstep(moon[1], -.6, .05);
@@ -502,6 +504,7 @@ function stepSkyClock(dt) { const S = SKYT.tr; SKYT.k = Math.min(1, SKYT.k + dt 
   hemi.intensity = .2 + 1.4 * THREE.MathUtils.smoothstep(h, -12, 8) + .18 * moonUp; hemi.color.copy(domeU.zen.value).lerp(_kc[1].setHex(0xfff1e0), THREE.MathUtils.smoothstep(h, -4, 12)); hemi.groundColor.setHex(0x2a2418).lerp(_kc[1].setHex(0xb09070), THREE.MathUtils.smoothstep(h, -4, 12));
   scene.fog.color.copy(domeU.hor.value); { const hh = Math.max(0, cp.y - (G.base || 0) - 200); scene.fog.near = 1800 + hh * 3; scene.fog.far = 17000 + hh * 24; stepClouds(hh); }
   /* the clock card */
+  if (S.live) { SKYO.clock.innerHTML = '<b>' + esc(S.label) + '</b>' + esc(sunTimeLabel(S.ms)); return; }
   const t = new Date(Date.parse(S.start) + SKYT.k * S.mins * 60000 + (S.tz || 0) * 3600000), hr = t.getUTCHours(), mi = t.getUTCMinutes();
   SKYO.clock.innerHTML = '<b>' + esc(S.label) + '</b>' + esc(S.day) + ' · ' + ((hr + 11) % 12 + 1) + ':' + String(mi).padStart(2, '0') + (hr < 12 ? ' AM ' : ' PM ') + esc(S.tzName || ''); }
 /* the photograph of a sky moment: stand at the place, the sun (or moon) up, and face it */
@@ -511,6 +514,72 @@ function skyPhotoOk(o) { const S = o.sky, A = S.body === 'moon' ? SKYT.moonA : S
   const d = new THREE.Vector3(); camera.getWorldDirection(d); const have = (Math.atan2(d.x, -d.z) / D2R + 360) % 360; let dy = Math.abs(have - A[0]); if (dy > 180) dy = 360 - dy;
   if (dy > (S.within || 14)) return 'Face the ' + (S.body === 'moon' ? 'moon' : 'sun') + ' and take it again (it is at ' + Math.round(A[0]) + '°, you face ' + Math.round(have) + '°).';
   return ''; }
+
+/* ==== THE SKY SIGHTING (3 Dec 2026): at every landing, the real sky. Y brings it up: the sky over the site now if it is
+   dark there, else the best hour of the coming night (the most planets up). The sun, moon and the five planets the eye
+   can see (Mercury, Venus, Mars, Jupiter, Saturn) are put where they truly are, worked out live in the page with the
+   Astronomy Engine library (Don Cross, MIT licence), planets as steady points of light as bright as they really are. The
+   stars are drawn for the look of the night, not charted. Plant the tripod (T), level it, put the cross on a planet and
+   read it (SPACE): the sighting card asks which planet it is, then gives its true bearing and height and how far out you
+   were. Sightings go on the field tablet, home to the captain and to your cabin. Optional: never needed for the key. */
+let ASTRO = null; const astroLoad = () => ASTRO ? Promise.resolve(ASTRO) : import('astronomy-engine').then(m => (ASTRO = m));
+const PLANETS = [['Mercury', 0xe6dccb], ['Venus', 0xfff8e8], ['Mars', 0xffa47a], ['Jupiter', 0xfff0d6], ['Saturn', 0xf4e0a8]];
+const PFACT = { Mercury: 'A year on Mercury is 88 Earth days (NASA).', Venus: 'The hottest planet, not Mercury: a mean surface temperature of 464 °C. A day there, 243 Earth days, is longer than its year of 225 (NASA).',
+  Mars: 'In 2018 a dust storm wrapped the whole Red Planet; NASA\'s Mars Reconnaissance Orbiter watched it (NASA).', Jupiter: 'Its Great Red Spot is a storm bigger than Earth that has raged for hundreds of years (NASA).',
+  Saturn: 'The only planet in our solar system less dense than water (NASA).', Moon: 'The Romans could see seven bright wanderers: the Sun, the Moon and the five brightest planets, and named them after their gods (NASA).' };
+const sunTimeLabel = ms => { const t = new Date(ms + (G.site.lon || 0) / 15 * 3600000), h = t.getUTCHours(), m = t.getUTCMinutes();
+  return t.getUTCDate() + ' ' + ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][t.getUTCMonth()] + ' ' + t.getUTCFullYear() + ' · ' + ((h + 11) % 12 + 1) + ':' + String(m).padStart(2, '0') + (h < 12 ? ' AM' : ' PM') + ' LOCAL SUN TIME'; };
+function skyLive(ms) { const A = ASTRO, ob = new A.Observer(G.site.lat, G.site.lon, G.site.elev || 0), d = new Date(ms);
+  const at = b => { const eq = A.Equator(b, d, ob, true, true), h = A.Horizon(d, ob, eq.ra, eq.dec, 'normal'); return [h.azimuth, h.altitude]; };
+  return { sun: at('Sun'), moon: at('Moon'), pl: PLANETS.map(([n]) => ({ n, a: at(n), mag: A.Illumination(n, d).mag })) }; }
+async function skyNightGo() {
+  if (SKYT.on && SKYT.tr && SKYT.tr.live) { talk('', 'The night sky is up. Plant the tripod (T), level it, and read a planet (SPACE).', 5); return; }
+  if (SKYT.on && SKYT.o && !SKYT.o.done) { talk('', 'Finish this moment first.', 3); return; }
+  try { await astroLoad(); } catch (e) { talk('', 'The star charts would not load (no connection to the library). Try again in a moment.', 5); return; }
+  const now = Date.now(); let best = null, dark = false;
+  for (let m = 0; m <= 30 * 60; m += 20) { const L = skyLive(now + m * 60000); if (L.sun[1] < -12) { dark = true; const sc = L.pl.filter(p => p.a[1] > 8).length; if (!best || sc > best.sc) best = { ms: now + m * 60000, sc }; if (m === 0 && sc > 0) break; } else if (dark) break; }
+  if (!best) { talk('', 'No real darkness here in the next day.', 4); return; }
+  const o = { id: '_sky', live: true, done: false }, S = { live: true, ms: best.ms, label: best.ms === now ? 'THE SKY TONIGHT · NOW' : 'THE SKY TONIGHT', tzName: '', say: '' };
+  o.sky = S; skyBuild(); SKYT.on = true; SKYT.o = o; SKYT.tr = S; SKYT.k = 0; SKYO.fade.style.transition = 'none'; SKYO.fade.style.opacity = 1;
+  requestAnimationFrame(() => requestAnimationFrame(() => { SKYO.fade.style.transition = 'opacity 1.6s'; SKYO.fade.style.opacity = 0; }));
+  scene.environment = null; domeU.panoOn.value = 0; SKY.fade = false; skyShadows(false); SKYO.clock.style.display = 'block'; whoosh(.4); planetsBuild();
+  const up = skyLive(best.ms).pl.filter(p => p.a[1] > 2).length;
+  talk('', (best.ms === now ? 'It is night here now. ' : 'Daylight here: the ship holds you till the best of tonight. ') + (up ? up + ' planet' + (up === 1 ? ' is' : 's are') + ' up: the bright steady points. Plant the tripod (T), level it, put the cross on one and read it (SPACE).' : 'No planets are up tonight; the moon is your mark.'), 9);
+  console.log('[moon-racer] the sky sighting: ' + new Date(best.ms).toISOString() + ', ' + up + ' planets up'); drawMission(); }
+let PLANS = null;
+function planetsBuild() { if (PLANS) return; PLANS = PLANETS.map(([n, c]) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(64, 64, x => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.18, 'rgba(255,255,255,.95)'); g.addColorStop(.42, 'rgba(255,255,255,.18)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }), color: new THREE.Color(c), depthWrite: false, fog: false, toneMapped: false, transparent: true }));
+  s.renderOrder = -1; s.visible = false; scene.add(s); return s; }); }
+function stepPlanets(L, night) { if (!PLANS) return; const cp = camera.position;
+  L.pl.forEach((p, i) => { const s = PLANS[i], up = p.a[1] > -.3; s.visible = up && night > .05; if (!s.visible) return; s.position.copy(cp).addScaledVector(azAlt(p.a[0], p.a[1]), 26000);
+    const b = Math.pow(10, -.4 * (p.mag + 1)), sz = 150 + 260 * Math.min(1.6, Math.sqrt(b)); s.scale.set(sz, sz, 1); s.material.opacity = night * Math.min(1, .55 + .45 * Math.sqrt(b)); s.material.color.multiplyScalar(1); }); }
+/* a reading on the sky: is a planet (or the moon) in the cross? */
+function skySight(r) { const S = SKYT.on && SKYT.tr && SKYT.tr.live ? SKYT.tr : null;
+  if (!S) { talk('', 'Only sky there. For the planets, press Y: the real sky over the site.', 4); return; }
+  const L = skyLive(S.ms), aim = azAlt(r.brg, r.el); let best = null;
+  for (const p of [...L.pl, { n: 'Moon', a: L.moon, mag: -10 }]) { if (p.a[1] < -.5) continue; const sep = aim.angleTo(azAlt(p.a[0], p.a[1])) / D2R; if (!best || sep < best.sep) best = { ...p, sep }; }
+  if (!best || best.sep > 2.5) { talk('', 'No planet in the cross. The planets are the bright points that do not twinkle; the nearest is ' + (best ? Math.round(best.sep) + '° away' : 'below the horizon') + '.', 5); return; }
+  sightOpen(r, best, L, S.ms); }
+const SIGHT = { el: null };
+function sightOpen(r, body, L, ms) { T.paused = true;
+  if (!SIGHT.el) { SIGHT.el = document.createElement('div'); SIGHT.el.id = 'sight'; document.body.appendChild(SIGHT.el);
+    const st = document.createElement('style'); st.textContent = '#sight{position:fixed;inset:0;z-index:14;display:none;align-items:center;justify-content:center;background:rgba(3,5,8,.6)}#sight .in{background:rgba(8,11,18,.96);border:1px solid rgba(127,230,255,.5);padding:18px 22px;width:min(560px,calc(100vw - 30px));box-sizing:border-box;font-family:ui-monospace,Menlo,monospace}' +
+      '#sight h1{margin:0 0 2px;font-size:16px;letter-spacing:.26em;color:#7fe6ff;font-weight:600}#sight h2{margin:0 0 12px;font-size:10.5px;letter-spacing:.18em;color:#9fb3c2;font-weight:400}#sight .rd{font-size:13px;color:#f2efe6;letter-spacing:.08em;margin:6px 0 12px}#sight .q{font-size:12.5px;color:#f2efe6;margin:4px 0 8px}' +
+      '#sight .op{display:flex;flex-wrap:wrap;gap:6px}#sight .op button{background:none;border:1px solid rgba(127,230,255,.4);color:#f2efe6;font:11.5px ui-monospace,Menlo,monospace;letter-spacing:.08em;padding:7px 11px;cursor:pointer}#sight .op button.ok{border-color:#8fe6a0;color:#8fe6a0}#sight .op button.no{border-color:#ff7a5a;color:#ff7a5a}' +
+      '#sight .res{margin-top:12px;font-size:12px;line-height:1.6;color:#cfe0ea}#sight .res b{color:#ffd070}#sight .ft{margin-top:14px}#sight .ft button{background:#d4af50;color:#0b0e12;border:0;font:11px ui-monospace,Menlo,monospace;letter-spacing:.2em;padding:8px 14px;cursor:pointer}';
+    document.head.appendChild(st); }
+  const names = ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Moon'], up = new Set([...L.pl.filter(p => p.a[1] > 0).map(p => p.n), body.n]);
+  const opts = names.filter(n => up.has(n) || n === 'Venus' || n === 'Jupiter' || n === 'Saturn').slice(0, 6);
+  SIGHT.el.innerHTML = '<div class="in"><h1>SKY SIGHTING · ' + esc(niceName(G.site.name)).toUpperCase() + '</h1><h2>' + esc(sunTimeLabel(ms)) + '</h2><div class="rd">YOUR READING · BEARING ' + svFmt(r.brg, 1) + '° · ELEVATION ' + svFmt(r.el, 1) + '°</div>' +
+    '<div class="q">Which is it?</div><div class="op">' + opts.map(n => '<button data-n="' + n + '">' + n.toUpperCase() + '</button>').join('') + '</div><div class="res" id="sRes"></div><div class="ft" id="sFt"></div></div>';
+  SIGHT.el.style.display = 'flex';
+  SIGHT.el.querySelectorAll('.op button').forEach(b => b.onclick = () => { if (SIGHT.el.dataset.done === '1') return; SIGHT.el.dataset.done = '1'; const right = b.dataset.n === body.n;
+    SIGHT.el.querySelectorAll('.op button').forEach(x => { if (x.dataset.n === body.n) x.classList.add('ok'); else if (x === b) x.classList.add('no'); });
+    const err = body.sep, rec = { name: body.n, brg: +r.brg.toFixed(1), el: +r.el.toFixed(1), trueBrg: +body.a[0].toFixed(1), trueEl: +body.a[1].toFixed(1), err: +err.toFixed(2), right, at: ms, t: svClock() };
+    SV.sightings.push(rec); svSave(); chime();
+    document.getElementById('sRes').innerHTML = (right ? '<b>Right: ' : '<b>It is ') + body.n.toUpperCase() + '.</b> Its true place: bearing ' + svFmt(body.a[0], 1) + '°, ' + svFmt(body.a[1], 1) + '° up. Your reading was ' + (err < .1 ? 'on it' : svFmt(err, 1) + '° out') + '.<br>' + esc(PFACT[body.n] || '');
+    document.getElementById('sFt').innerHTML = '<button id="sDone">LOGGED · CLOSE</button>'; document.getElementById('sDone').onclick = sightClose; drawMission(); });
+  SIGHT.el.dataset.done = '0'; }
+function sightClose() { if (SIGHT.el) SIGHT.el.style.display = 'none'; T.paused = false; }
 
 /* ==== THE STRUCTURES: the site's Sketchfab models, placed as the cockpit places them (models.json: span or height or
    scale, heading, offset east/north, stretchY), each seated on the levelled ground under it; and any primitive
@@ -2177,6 +2246,7 @@ function complete(id) {
 function drawMission() {
   const el = document.getElementById('mission'); let h = '<h1>' + esc(G.mission.title) + '</h1>';
   for (const o of ORDER) h += '<div class="o' + (o.done ? ' done' : '') + '"><b>' + (o.done ? '✓' : '◇') + '</b><div>' + esc(o.title) + (o.done && o.note ? '<small>' + esc(o.note) + '</small>' : '') + '</div></div>';
+  { const sg = (SV.sightings || []).filter(x => x.right); h += '<div class="o' + (sg.length ? ' done' : '') + '"><b style="color:#7fe6ff">' + (sg.length ? '✓' : '✦') + '</b><div>Optional · a sky sighting: Y for the night sky, then plant the tripod (T) and read a planet (SPACE)' + (sg.length ? '<small>' + sg.map(x => x.name + ' · ' + x.trueBrg + '°, ' + x.trueEl + '° up · ' + x.err + '° out').join(' · ') + '</small>' : '') + '</div></div>'; }   /* (3 Dec) */
   if (SMOKE.on) h += '<div class="o"><b style="color:#ff7a4a">▲</b><div>Ride to the red smoke for the pickup</div></div>';
   h += '<div class="src">Sources: ' + (G.mission.sources || []).map(([t, u]) => '<a href="' + u + '" target="_blank" rel="noopener">' + esc(t) + '</a>').join(' · ') + '</div>';
   el.innerHTML = h;
@@ -2497,11 +2567,11 @@ function stepFoot(dt) { figureHelmet(BOARD.rider, SV.helm); const thr = (K.f ? 1
    Geosci. Instrum. Method. Data Syst. 8, 29); the plateau is Middle–Upper Eocene limestone (same). The height is graded
    against the top as it stands today, 138.5 m (the atlas); Petrie's original apex, 5776 in = 146.7 m, is shown beside
    it. What the line finds far below the water table is our story, not the record. */
-const SV = { helm: 'off', jE: 0, jA: 0, mode: null, st: [], reads: [], photos: [], samples: [], scans: [], az: 0, el: 0, bub: [0, 0], ok: 0, busy: 0, snap: false, tab: 'sums', open: false, top: null, line: null, aimT: 0, hit: null };
+const SV = { helm: 'off', jE: 0, jA: 0, mode: null, st: [], reads: [], photos: [], samples: [], scans: [], az: 0, el: 0, bub: [0, 0], ok: 0, busy: 0, snap: false, tab: 'sums', open: false, top: null, line: null, aimT: 0, hit: null, sightings: [] };
 const SV_INST = 1.5, SV_TODAY = 138.5, SV_PETRIE = 146.7;
 const svFmt = (v, n = 2) => (Math.round(v * 10 ** n) / 10 ** n).toFixed(n);
 const svClock = () => { const s = Math.floor(T.clock); return 'T+' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-function svTop() { if (SV.top) return SV.top; const m = G.models[G.mission.pyramid.model]; if (!m) return null; m.grp.updateMatrixWorld(true);
+function svTop() { if (SV.top) return SV.top; const m = G.mission.pyramid && G.models[G.mission.pyramid.model]; if (!m) return null;   /* (3 Dec) no pyramid at this site: no apex */ m.grp.updateMatrixWorld(true);
   let best = null; const v = new THREE.Vector3(); m.grp.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); o.localToWorld(v); if (!best || v.y > best.y) best = v.clone(); } });
   return SV.top = best; }
 /* the tripod: three legs and a head, the board docked on it */
@@ -2545,7 +2615,7 @@ function stepSight(dt) {
   { const a = wxShimmer(SV.hit ? SV.hit.d : 300) * D2R, t = T.clock; SV.jE = a * (Math.sin(t * 7.3) * .6 + Math.sin(t * 13.1 + 1) * .4); SV.jA = a * .7 * (Math.sin(t * 6.1 + 2) * .6 + Math.sin(t * 11.7) * .4); }
   if (SV.mode === 'level') { SV.bub[0] = clamp(SV.bub[0] - ax * dt * .7, -1, 1); SV.bub[1] = clamp(SV.bub[1] + ay * dt * .7, -1, 1);
     if (Math.hypot(SV.bub[0], SV.bub[1]) < .1) { SV.ok += dt; if (SV.ok > .5) { SV.mode = 'sight'; chime(); talk('', 'Level. The cross is live: aim with the arrows (SHIFT fine) or drag, SPACE to read.', 6); svUI(); } } else SV.ok = 0; }
-  else { const r = (K.boost ? 1.2 : 9) * D2R; SV.az += ax * r * dt; SV.el = clamp(SV.el + ay * r * dt, -.3, 1.2); }
+  else { const r = (K.boost ? 1.2 : 9) * D2R; SV.az += ax * r * dt; SV.el = clamp(SV.el + ay * r * dt, -.3, SKYT.on && SKYT.tr && SKYT.tr.live ? 1.5 : 1.2); }
   /* the board on the head, nose along the aim; the rider stood beside it */
   BRD.x = SV.cur.x; BRD.z = SV.cur.z; BRD.y = SV.cur.gy + SV_INST + .03;
   BOARD.g.position.set(BRD.x, BRD.y, BRD.z); BOARD.g.rotation.set(0, 0, 0); BOARD.g.rotateY(-SV.az); BOARD.g.rotateX(SV.mode === 'sight' ? SV.el : 0);
@@ -2569,6 +2639,7 @@ function svRead() {
   const apex = !!(to && aim.angleTo(to) * to.length() < 6);   /* the cross within 6 m of the top, on it or just over it */
   const r = { st: SV.cur.id, el: (SV.el + SV.jE) / D2R, brg: (((SV.az + SV.jA) / D2R) % 360 + 360) % 360, apex, on: apex ? 'THE APEX' : SV.hit ? ( SV.hit.p.y > PYR.base + 2 && Math.hypot(SV.hit.p.x - PYR.cx, SV.hit.p.z - PYR.cz) < PYR.half + 5 ? 'THE NORTH FACE' : 'THE GROUND') : 'SKY', t: svClock() };
   if (SV.hit && !apex && SV.hit.p.y > PYR.base + 2) { const near = (G.site.monuments || []).map(m => [m, Math.hypot(...toXZ(m.lat, m.lon).map((v, i) => v - [SV.hit.p.x, SV.hit.p.z][i]))]).sort((a, b) => a[1] - b[1])[0]; if (near && near[1] < 200) r.on = near[0].name.toUpperCase(); }
+  if (r.on === 'SKY' && !SV.hit) { svUI(); skySight(r); return; }   /* (3 Dec) the sky sighting */
   SV.reads.push(r); chime(); talk('', 'Station ' + r.st + ': elevation ' + svFmt(r.el, 1) + '°, bearing ' + svFmt(r.brg, 1) + '° — on ' + r.on.toLowerCase() + '.', 4);
   svSum(); svSave(); svUI();
 }
@@ -2649,7 +2720,7 @@ function svDrawScan(s) {
   if (s.k > .3) { x.fillStyle = '#ffd070'; x.fillText('DRY · HIGH RESISTANCE · 45–70 M', W - 200, H - 6); }
 }
 /* the tablet, and what goes home */
-function svSave() { try { localStorage.setItem('moonracer.findings', JSON.stringify({ site: G.site.id, at: Date.now(), height: SV.height, reads: SV.reads, samples: SV.samples, scans: SV.scans.map(({ cv, ...s }) => s), photos: SV.photos, readings: SV.readings || [] })); SV.synced = true; } catch (e) { SV.synced = false; } }
+function svSave() { try { localStorage.setItem('moonracer.findings', JSON.stringify({ site: G.site.id, at: Date.now(), height: SV.height, reads: SV.reads, samples: SV.samples, scans: SV.scans.map(({ cv, ...s }) => s), photos: SV.photos, readings: SV.readings || [], sightings: SV.sightings || [] })); SV.synced = true; } catch (e) { SV.synced = false; } }
 function svUI(quick) {
   const R = document.getElementById('reticle'), Bb = document.getElementById('bubble');
   R.style.display = SV.mode === 'sight' ? 'block' : 'none'; Bb.style.display = SV.mode === 'level' ? 'block' : 'none';
@@ -2683,6 +2754,7 @@ function svKey(code) {
   if (code === 'KeyH' && T.state === 'foot') { SV.helm = SV.helm === 'on' ? 'off' : 'on'; figureHelmet(BOARD.rider, SV.helm); talk('', SV.helm === 'on' ? 'Helmet on.' : 'Helmet in the pack.', 2); return true; }
   if (code === 'KeyF') { svPhoto(); return true; }
   if (code === 'KeyK') { svCore(); return true; }
+  if (code === 'KeyY') { skyNightGo(); return true; }   /* (3 Dec) the real sky over the site */
   if (code === 'KeyL') { svLine(); return true; }
   return false;
 }
@@ -2850,7 +2922,7 @@ function missionResult(done) { const all = done === ORDER.length, gate = G.site.
   try { const K = JSON.parse(localStorage.getItem('moonracer.keys') || '{}') || {}; R.newKey = R.key && !K[R.site];
     if (R.key && !K[R.site]) K[R.site] = { at: R.at, clock: R.clock, of: R.of }; if (R.gate && !K._gate) K._gate = { at: R.at };
     localStorage.setItem('moonracer.keys', JSON.stringify(K)); localStorage.setItem('moonracer.last', JSON.stringify(R)); } catch (e) {}
-  try { MRLOG.add({ ...R, title: G.mission && G.mission.title, height: SV.height || null, reads: SV.reads || [], samples: SV.samples || [], scans: (SV.scans || []).map(({ cv, ...s }) => s), photos: (SV.photos || []).slice(-6), readings: SV.readings || [], words: null }); } catch (e) {}   /* (3 Dec) the tablet, filed for the cabin's shelf */
+  try { MRLOG.add({ ...R, title: G.mission && G.mission.title, height: SV.height || null, reads: SV.reads || [], samples: SV.samples || [], scans: (SV.scans || []).map(({ cv, ...s }) => s), photos: (SV.photos || []).slice(-6), readings: SV.readings || [], sightings: SV.sightings || [], words: null }); } catch (e) {}   /* (3 Dec) the tablet, filed for the cabin's shelf */
   return R; }
 function finish() {
   const done = ORDER.filter(o => o.done).length, mm = Math.floor(T.clock / 60), ss = Math.round(T.clock % 60), R = missionResult(done);
@@ -3082,5 +3154,5 @@ function simulate(dt) {
   }
 }
 boot().catch(e => console.log('[moon-racer] ' + e.message));
-window.__gm = { SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
+window.__gm = { skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
 </script></body></html>
