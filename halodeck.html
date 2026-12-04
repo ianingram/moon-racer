@@ -255,9 +255,48 @@ function buildGobekli() {
   age('gtoday');
 }
 
+/* ==== GIZA. Places: metres from the site's lat/lon, the middle of the Great Pyramid (east, north); the three pyramids and the
+   Sphinx from the atlas (sites.json monuments: base, height). Temples, causeways and queens' pyramids drawn schematic, from
+   the published descriptions, not surveyed; the causeway routes are approximate. */
+const GZ = { khufu: [0, 0, 230.33, 146.6], khafre: [-322, -338, 215.25, 143.5], menkaure: [-563, -737, 103.4, 65.5], sphinx: [348, -430] };
+function pyramid(g, [e, n, b, h], { c = new THREE.Color(0xf4ecd8), o = .16, lo = 1, y = 0, granite = 0, rot = 0 } = {}) {
+  const geo = new THREE.ConeGeometry(b / Math.SQRT2, h, 4, 1); geo.rotateY(Math.PI / 4 + rot * D2R); geo.translate(0, h / 2, 0);
+  const m = new THREE.Mesh(geo, fillM(g, c, o)); m.position.copy(P(e, n, y)); g.add(m);
+  const l = new THREE.LineSegments(new THREE.EdgesGeometry(geo), lineM(g, c, lo)); l.position.copy(m.position); g.add(l);
+  if (granite) { const gh = granite, gg = new THREE.ConeGeometry(b / Math.SQRT2, h, 4, 1, true); gg.rotateY(Math.PI / 4); gg.translate(0, h / 2, 0); /* the granite courses: a band at the foot */
+    const pts = []; for (let i = 0; i <= 4; i++) { const a = i / 4 * Math.PI * 2 + Math.PI / 4, r = (b / Math.SQRT2) * (1 - gh / h); pts.push(new THREE.Vector3(Math.cos(a) * r, gh, Math.sin(a) * r).add(P(e, n, y))); }
+    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineM(g, new THREE.Color(0xff8a70), 1))); } }
+function causeway(g, pts, m) { g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map(([e, n]) => P(e, n, .6))), m)); }
+function sphinx(g, bright) { const [e, n] = GZ.sphinx, sm = lineM(g, GOLD, bright), sf = fillM(g, GOLD, .05 * bright);
+  block(g, { e, n, w: 19, t: 57, h: 13, face: 0, lm: sm, fm: sf }); block(g, { e: e + 24, n, w: 8, t: 10, h: 20, face: 0, lm: sm, fm: sf }); }
+function gizaComplex(g, which, bright, cased) { const W = new THREE.Color(0xfff6e0), cw = lineM(g, GOLD, .7 * bright);
+  if (which.includes('khufu')) { pyramid(g, GZ.khufu, { c: W, o: cased ? .2 : .05, lo: bright });
+    for (const [de, dn] of [[150, -60], [150, -110], [150, -160]]) pyramid(g, [de, dn, 47, 30], { c: W, o: cased ? .14 : .04, lo: .7 * bright });
+    block(g, { e: 140, n: 0, w: 40, t: 52, h: 4, lm: cw, fm: fillM(g, GOLD, .04) }); causeway(g, [[160, 0], [420, -60], [700, -140]], cw); }
+  if (which.includes('khafre')) { pyramid(g, GZ.khafre, { c: W, o: cased ? .2 : .05, lo: bright, y: 10, granite: cased ? 1.5 : 0 }); pyramid(g, [-322, -480, 20, 14], { c: W, o: .08, lo: .6 * bright, y: 10 });
+    block(g, { e: -322 + 140, n: -338, w: 46, t: 110, h: 5, y: 10, lm: cw, fm: fillM(g, GOLD, .04) }); causeway(g, [[-322 + 165, -338], [300, -450]], cw); block(g, { e: 300, n: -455, w: 45, t: 45, h: 9, lm: cw, fm: fillM(g, GOLD, .05) }); }
+  if (which.includes('menkaure')) { pyramid(g, GZ.menkaure, { c: W, o: cased ? .2 : .05, lo: bright, granite: cased ? 10 : 0 });
+    for (const de of [-60, 0, 60]) pyramid(g, [-563 + de, -737 - 95, 32, 20], { c: W, o: .08, lo: .6 * bright });
+    block(g, { e: -563 + 80, n: -737, w: 45, t: 55, h: 4, lm: cw, fm: fillM(g, GOLD, .04) }); causeway(g, [[-563 + 105, -737], [-60, -780]], cw); }
+  if (which.includes('sphinx')) sphinx(g, bright); }
+function buildGiza() {
+  { const g = age('z3000'); const dm = lineM(g, CY, .25);
+    for (const [e, n, b] of [GZ.khufu, GZ.khafre, GZ.menkaure]) { const s = b / 2, pts = [[-s, -s], [s, -s], [s, s], [-s, s], [-s, -s]].map(([x, y]) => P(e + x, n + y, .3)); g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), dm)); }
+    label(g, 'THE BARE PLATEAU', P(-200, -300, 30), { c: '#7fe6ff', sub: 'about 60 m above the sea; where the pyramids will stand, dotted' });
+    label(g, 'TOMBS OF THE FIRST DYNASTY', P(250, -700, 12), { c: '#ffd070', size: .8, sub: 'King Djet’s tomb, at the edge of the plateau (place not drawn)' }); }
+  { const g = age('z2560'); gizaComplex(g, ['khufu'], 1, true);
+    label(g, 'THE GREAT PYRAMID OF KHUFU · 146.6 M', P(0, 0, 160), { c: '#fff2c8', sub: 'cased in fine white limestone; about 27 years in the building' });
+    label(g, 'THE QUEENS’ PYRAMIDS', P(150, -110, 38), { c: '#ffd070', size: .7 }); label(g, 'CAUSEWAY TO THE VALLEY TEMPLE', P(420, -60, 10), { c: '#ffd070', size: .7, sub: 'the temple lies under the village of Nazlet el-Samman' }); }
+  { const g = age('z2500'); gizaComplex(g, ['khufu', 'khafre', 'menkaure', 'sphinx'], 1, true);
+    label(g, 'KHUFU · 146.6 M', P(0, 0, 160), { c: '#fff2c8', size: .8 }); label(g, 'KHAFRE · 143.5 M', P(-322, -338, 166), { c: '#fff2c8', size: .8, sub: 'its lowest course in granite (red)' });
+    label(g, 'MENKAURE · 65.5 M', P(-563, -737, 80), { c: '#fff2c8', size: .8, sub: 'its first sixteen courses in red granite' }); label(g, 'THE GREAT SPHINX', P(348, -430, 30), { c: '#ffd070', size: .8, sub: 'by Khafre’s valley temple' }); }
+  age('ztoday');
+}
+
 /* the programs: each site's ages, where its middle stands in the room, the age it starts at, and which age the overlay lays over today */
 const PROGS = {
   stonehenge: { name: 'STONEHENGE · THROUGH TIME', place: 'Stonehenge', ages: ['m8000', 'n3000', 's2500', 'today'], centre: [0, 0], start: 's2500', today: 'today', over: 's2500', build: () => buildStonehenge() },
+  giza: { name: 'GIZA · THE PYRAMIDS AS BUILT', place: 'Giza', ages: ['z3000', 'z2560', 'z2500', 'ztoday'], centre: [190, -200], start: 'z2500', today: 'ztoday', over: 'z2500', fog: .0009, table: 1100, build: () => buildGiza() },
   gobekli: { name: 'GÖBEKLI TEPE · THE FIRST MONUMENTS', place: 'Göbekli Tepe', ages: ['g9500', 'g8500', 'g8000', 'gtoday'], centre: [2, -46], start: 'g9500', today: 'gtoday', over: 'g9500', build: () => buildGobekli() } };
 const FOUND = {}, TODAYG = {};
 const ERA = {
@@ -279,6 +318,22 @@ const ERA = {
   today: { k: '4', t: 'TODAY', s: 'YOUR SCAN, SET TRUE',
     p: ['What survives: the scan from your survey, turned and scaled to the ground. Press O to lay the 2500 BC outlines over it: every outline with no stone in it is a stone fallen, broken or taken away.'],
     src: [['Scan: "Stonehenge England - VR" by Graphic solutions (Sketchfab, CC BY 4.0)', 'https://sketchfab.com/3d-models/stonehenge-england-vr-7e7febabef2045a68755cc39c8c7c91f']] },
+  z3000: { t: 'BEFORE', s: 'THE PLATEAU, BEFORE THE PYRAMIDS',
+    p: ['A limestone plateau about 60 m above the sea, on the west bank of the Nile. It was used long before the pyramids: the tomb of King Djet of the First Dynasty was found toward its edge, and a king of the Second Dynasty was buried here too.',
+      'The dotted squares are where the three pyramids will stand.'],
+    src: [['World History Encyclopedia: Giza', 'https://www.worldhistory.org/giza/'], ['Giza Plateau (Wikipedia)', 'https://en.wikipedia.org/wiki/Giza_Plateau']] },
+  z2560: { t: '2560 BC', s: 'THE GREAT PYRAMID FINISHED',
+    p: ['Khufu’s pyramid, finished about 2560 BC after some 27 years of building: 146.6 m high, its core of yellowish limestone cased in finer, light-coloured stone, smooth and white from top to bottom.',
+      'Beside it, the small pyramids of the royal family; on its east side the mortuary temple, and a causeway down to a valley temple at the edge of the floodplain (the route here is approximate: the temple now lies under the village of Nazlet el-Samman).'],
+    src: [['Britannica: Pyramids of Giza', 'https://www.britannica.com/topic/Pyramids-of-Giza'], ['Great Pyramid of Giza (Wikipedia)', 'https://en.wikipedia.org/wiki/Great_Pyramid_of_Giza'], ['World History Encyclopedia: Giza timeline', 'https://www.worldhistory.org/timeline/giza/'], ['Giza pyramid complex (Wikipedia)', 'https://en.wikipedia.org/wiki/Giza_pyramid_complex']] },
+  z2500: { t: '2500 BC', s: 'THREE PYRAMIDS AND THE SPHINX',
+    p: ['Khafre’s pyramid (about 2530 BC, 143.5 m, on ground about 10 m higher) and Menkaure’s (about 2510 BC, 65.5 m) join Khufu’s, and the Great Sphinx (about 2500 BC) lies by Khafre’s valley temple.',
+      'All were cased in white limestone; the lowest course of Khafre’s and the first sixteen courses of Menkaure’s were red granite (the red lines). Each pyramid has its mortuary temple and a walled causeway to a valley temple.',
+      'Temples, causeways and the small pyramids are drawn schematic; the three pyramids and the Sphinx stand at their true places and sizes.'],
+    src: [['NOVA: the Giza complex', 'https://www.pbs.org/wgbh/nova/pyramid/explore/gizahistory2.html'], ['Pyramid of Menkaure (Wikipedia)', 'https://en.wikipedia.org/wiki/Pyramid_of_Menkaure'], ['World History Encyclopedia: Giza', 'https://www.worldhistory.org/giza/'], ['Britannica: Pyramids of Giza', 'https://www.britannica.com/topic/Pyramids-of-Giza']] },
+  ztoday: { t: 'TODAY', s: 'YOUR SCANS',
+    p: ['The pyramids as they stand: the casing almost all gone (the Great Pyramid is now about 138 m high), only a patch of it left near the top of Khafre’s. Press O to lay the cased pyramids of 2500 BC over them.'],
+    src: [['Britannica: Pyramids of Giza', 'https://www.britannica.com/topic/Pyramids-of-Giza'], ['Scans: models.json credits (Sketchfab, CC BY)', 'https://ianingram.github.io/moon-racer/models.json']] },
   g9500: { t: '9500 BC', s: 'THE ENCLOSURES RAISED',
     p: ['Hunter-gatherers, before farming, raised great round enclosures on the hilltop: T-shaped limestone pillars, 3 to 4 m high, set in the walls with benches between them, all facing a central pair up to 5.5 m high. The earliest were built between about 9500 and 9000 BC.',
       'The central pair of Enclosure D weigh about 8 to 10 tonnes each. Each enclosure has its own animals: foxes in B, boars in C, birds in D.',
@@ -299,16 +354,17 @@ const ERA = {
 
 /* ==== today: the scan, placed exactly as the ground mission places it (models.json: span, heading, offset), the ground at the circle's middle at 0 */
 async function loadToday(site) { const PR = PROGS[site];
-  const mj = await getJSON('models.json'), list = Array.isArray(mj) ? mj : mj.models || [], e = list.find(m => m.site === site && m.file);
+  const mj = await getJSON('models.json'), list = Array.isArray(mj) ? mj : mj.models || [], es = list.filter(m => m.site === site && m.file && m.status === 'ok');
   const sj = await getJSON('sites.json'), st = (sj.sites || []).find(x => x.id === site);
-  if (!e || !st) return; const g = AGES[PR.today], loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder); loader.setCrossOrigin('anonymous');
+  if (!es.length || !st) return; for (const e of es) await loadModel(site, PR, e, st, es.length > 1); }
+async function loadModel(site, PR, e, st, many) { const g = AGES[PR.today], loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder); loader.setCrossOrigin('anonymous');
   const gl = await new Promise((ok, no) => loader.load(e.file, ok, null, () => loader.load(LIVE + e.file, ok, null, no)));
   const s = gl.scene, box = new THREE.Box3().setFromObject(s, true), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
   const k = e.span / Math.max(size.x, size.z), inner = new THREE.Group(), grp = new THREE.Group(); s.position.set(-c.x, -box.min.y, -c.z); inner.add(s); inner.scale.setScalar(k); inner.rotation.y = (e.heading || 0) * D2R;
   const [oe, on] = e.offset || [0, 0], la = e.lat + on / 110574, lo = e.lon + oe / (111320 * Math.cos(e.lat * D2R));
-  grp.position.set((lo - st.lon) * 111320 * Math.cos(st.lat * D2R), 0, -(la - st.lat) * 110574); grp.add(inner); g.add(grp); TODAYG[site] = grp;
+  grp.position.set((lo - st.lon) * 111320 * Math.cos(st.lat * D2R), 0, -(la - st.lat) * 110574); grp.add(inner); if (!TODAYG[site]) { TODAYG[site] = new THREE.Group(); g.add(TODAYG[site]); } TODAYG[site].add(grp);   /* the scans of a site together, for the eye's height */
   s.traverse(o => { if (!o.isMesh) return; if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); let m = o.material; if (!m.isMeshStandardMaterial && !m.isMeshPhongMaterial && !m.isMeshLambertMaterial) { const n = new THREE.MeshStandardMaterial({ map: m.map, color: m.color, vertexColors: !!(o.geometry.attributes.color) }); o.material = n; m = n; } if (!o.geometry.attributes.color) m.vertexColors = false; m.emissive = new THREE.Color(0x0d4a5c); m.emissiveIntensity = .9; m.roughness = 1; mat(g, m, .9); m.depthWrite = true; });
-  scene.updateMatrixWorld(true); const rc = new THREE.Raycaster(new THREE.Vector3(site === 'stonehenge' ? 0 : 0, 400, site === 'stonehenge' ? -22 : 0), new THREE.Vector3(0, -1, 0)), hit = rc.intersectObject(grp, true)[0]; if (hit) grp.position.y -= hit.point.y;
+  scene.updateMatrixWorld(true); if (many) { console.log('[moon-racer] the halo-deck: today\'s scan placed, ' + e.id); return; } const rc = new THREE.Raycaster(new THREE.Vector3(site === 'stonehenge' ? 0 : 0, 400, site === 'stonehenge' ? -22 : 0), new THREE.Vector3(0, -1, 0)), hit = rc.intersectObject(grp, true)[0]; if (hit) grp.position.y -= hit.point.y;
   console.log('[moon-racer] the halo-deck: today\'s scan placed, ' + e.id); }
 
 /* ==== your survey: every find made at this site (moonracer.log), pinned where you made it; readings marked */
@@ -316,7 +372,7 @@ async function pins(site) { let L = []; try { L = JSON.parse(localStorage.getIte
   const mission = await getJSON('grounds/' + site + '.json').catch(() => null); const g = AGES[PROGS[site].today]; if (!mission) return 0;
   const missed = new Set(), readings = new Map(); let any = false;
   for (const t of L) { any = true; for (const r of t.readings || []) readings.set(r.id, r); }
-  const doneIds = new Set(); for (const o of mission.objectives) { if (!o.at) continue; if (L.some(t => !(t.missed || []).includes(o.title))) doneIds.add(o.id); }
+  const doneIds = new Set(); for (const o of mission.objectives) { if (L.some(t => !(t.missed || []).includes(o.title))) doneIds.add(o.id); }   /* every find counts; those with a place are pinned */
   const pm = lineM(g, GOLD, .9);
   for (const o of mission.objectives) { if (!o.at || !doneIds.has(o.id)) continue; const v = P(o.at[0], o.at[1]);
     g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([v.clone().setY(0), v.clone().setY(9)]), pm));
@@ -348,7 +404,7 @@ let drag = null; renderer.domElement.addEventListener('pointerdown', e => { drag
 addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
   if (CAM.mode === 'walk') { CAM.yaw = drag.yaw - dx * .005; CAM.pitch = Math.max(-1.2, Math.min(1.2, drag.pitch - dy * .004)); } else { CAM.oa = drag.oa - dx * .006; CAM.oe = Math.max(.08, Math.min(1.45, drag.oe + dy * .004)); } });
 addEventListener('pointerup', () => { drag = null; });
-renderer.domElement.addEventListener('wheel', e => { if (CAM.mode === 'table') CAM.or = Math.max(40, Math.min(700, CAM.or * (1 + Math.sign(e.deltaY) * .1))); }, { passive: true });
+renderer.domElement.addEventListener('wheel', e => { if (CAM.mode === 'table') CAM.or = Math.max(40, Math.min(2000, CAM.or * (1 + Math.sign(e.deltaY) * .1))); }, { passive: true });
 function stepCam(dt) {
   if (CAM.mode === 'walk') { const sp = (K.ShiftLeft || K.ShiftRight ? 18 : 5.5) * dt, f = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0), s = (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0);
     if (K.ArrowLeft) CAM.yaw += dt * 1.6; if (K.ArrowRight) CAM.yaw -= dt * 1.6;
@@ -358,7 +414,7 @@ function stepCam(dt) {
     const TG = TODAYG[PROG.site]; if (TG && PROG.on && AGES[PROGS[PROG.site].today].userData.a > .5) { if (!(fN0++ % 6)) { _rc.set(_v.set(CAM.x, 300, CAM.z), DOWN); const h = _rc.intersectObject(TG, true)[0]; CAM.eye = (h ? h.point.y : 0) + 1.7; } } else CAM.eye = 1.7;
     camera.position.set(CAM.x, CAM.eye, CAM.z); camera.rotation.set(CAM.pitch, CAM.yaw, 0, 'YXZ'); }
   else { camera.position.set(Math.sin(CAM.oa) * Math.cos(CAM.oe) * CAM.or, Math.sin(CAM.oe) * CAM.or + 2, Math.cos(CAM.oa) * Math.cos(CAM.oe) * CAM.or); camera.lookAt(0, 2, 0); }
-  for (const s of LABELS) { const d = camera.position.distanceTo(s.getWorldPosition(_v)), k = s.userData.k * Math.max(6, d) * (CAM.mode === 'table' ? .7 : 1); s.scale.set(s.userData.w * k, s.userData.h * k, 1); s.material.visible = d < 420; } }
+  for (const s of LABELS) { const d = camera.position.distanceTo(s.getWorldPosition(_v)), k = s.userData.k * Math.max(6, d) * (CAM.mode === 'table' ? .7 : 1); s.scale.set(s.userData.w * k, s.userData.h * k, 1); s.material.visible = d < (PROGS[PROG.site].table ? 1800 : 420); } }
 const _v = new THREE.Vector3(), _rc = new THREE.Raycaster(), DOWN = new THREE.Vector3(0, -1, 0); let fN0 = 0;
 function size() { renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', size); size();
@@ -375,12 +431,12 @@ document.getElementById('back').onclick = openLift;
 function openPrograms() { const P_ = document.getElementById('prog');
   P_.innerHTML = '<div class="in"><h1>THE HALO-DECK · PROGRAMS</h1><h2>YOUR SURVEYS, REBUILT AT TRUE SIZE · AGE BY AGE</h2>' +
     Object.entries(PROGS).map(([id, PR]) => '<div class="pg"><b>' + PR.name + '</b><span>' + (FOUND[id] ? 'With your survey: ' + FOUND[id] + ' finds pinned where you made them.' : 'From the published plans; land at ' + PR.place + ' and your finds join it.') + '</span>' + PR.ages.map(a => '<button class="run" data-s="' + id + '" data-a="' + a + '">' + ERA[a].t + '</button>').join('') + '</div>').join('') +
-    '<div class="pg off"><b>GIZA</b><span>Not yet built: survey it and the program follows.</span></div>' +
+
     '<div class="x"><button id="progX">CLOSE</button></div></div>'; P_.style.display = 'flex';
   P_.querySelectorAll('button[data-a]').forEach(b => b.onclick = () => { closeMenus(); runProgram(b.dataset.a, b.dataset.s); }); document.getElementById('progX').onclick = closeMenus; }
-function runProgram(a, site) { if (site) PROG.site = site; if (!PROGS[PROG.site].ages.includes(a)) a = PROGS[PROG.site].start; PROG.on = true; CAM.mode = 'walk'; overlay = false; setAge(a); drawDial(); hint();
+function runProgram(a, site) { if (site) PROG.site = site; scene.fog.density = PROGS[PROG.site].fog || .0028; CAM.or = PROGS[PROG.site].table || 190; if (!PROGS[PROG.site].ages.includes(a)) a = PROGS[PROG.site].start; PROG.on = true; CAM.mode = 'walk'; overlay = false; setAge(a); drawDial(); hint();
   document.getElementById('where').textContent = 'THE HALO-DECK · ' + PROGS[PROG.site].name; console.log('[moon-racer] the halo-deck: program running, ' + PROG.site + ' ' + a); }
-function endProgram() { PROG.on = false; CAM.mode = 'walk'; drawDial(); card.style.display = 'none'; hint(); document.getElementById('where').textContent = 'THE HALO-DECK';
+function endProgram() { PROG.on = false; scene.fog.density = .0028; CAM.mode = 'walk'; drawDial(); card.style.display = 'none'; hint(); document.getElementById('where').textContent = 'THE HALO-DECK';
   if (Math.abs(CAM.x) > RHALF - .6 || Math.abs(CAM.z) > RHALF - .6) { const f = document.getElementById('load'); CAM.x = 0; CAM.z = RHALF - 3; CAM.yaw = 0; CAM.pitch = 0; }
   console.log('[moon-racer] the halo-deck: program ended'); }
 const promptEl = document.getElementById('prompt'); let near = null;
