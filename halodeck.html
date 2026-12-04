@@ -20,7 +20,8 @@ canvas{display:block}
 #dial .sep{width:1px;height:26px;background:rgba(127,230,255,.25);margin:0 4px}
 #card{position:fixed;right:14px;top:58px;z-index:5;width:min(340px,calc(100vw - 28px));max-height:calc(100vh - 150px);overflow:auto;background:rgba(4,10,16,.78);border:1px solid rgba(127,230,255,.3);padding:12px 14px;box-sizing:border-box}
 #card h1{margin:0;font-size:22px;color:var(--brass);letter-spacing:.14em}#card h2{margin:2px 0 10px;font-size:10px;letter-spacing:.22em;color:#8fb8c8;font-weight:400}
-#card p{font-size:11.5px;line-height:1.6;color:#cfe0ea;margin:0 0 8px}#card img.rec{width:100%;display:block;border:1px solid rgba(127,230,255,.25);margin:0 0 4px}#card .recnote{font-size:9.5px;letter-spacing:.05em;color:#8fa6b4;margin:0 0 10px;line-height:1.5}#card h3{font-size:10px;letter-spacing:.22em;color:var(--cy);margin:12px 0 4px;font-weight:600}
+#card p{font-size:11.5px;line-height:1.6;color:#cfe0ea;margin:0 0 8px}#card img.rec{width:100%;display:block;border:1px solid rgba(127,230,255,.25);margin:0 0 4px}#card .cov{margin:6px 0 2px}#card .cov div{display:flex;align-items:center;gap:8px;font-size:10px;letter-spacing:.05em;color:#cfe0ea;margin:4px 0}#card .cov span{width:124px;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#card .cov em{flex:1;height:5px;background:rgba(127,230,255,.13);display:block;font-style:normal}#card .cov b{display:block;height:5px;background:#7fe6ff}#card .cov i{width:26px;text-align:right;font-style:normal;color:#8fa6b4}
+#card .recnote{font-size:9.5px;letter-spacing:.05em;color:#8fa6b4;margin:0 0 10px;line-height:1.5}#card h3{font-size:10px;letter-spacing:.22em;color:var(--cy);margin:12px 0 4px;font-weight:600}
 #card .src a{color:#8fb8c8;font-size:10px;display:block;line-height:1.5}#card .k{font-size:10px;color:#6f8a98;letter-spacing:.06em}
 #card .hide{float:right;background:none;border:0;color:#8fb8c8;cursor:pointer;font:11px ui-monospace,Menlo,monospace}
 #help{position:fixed;left:14px;top:62px;z-index:5;font-size:10px;letter-spacing:.12em;color:#7fa3b3;line-height:1.7;background:rgba(4,10,16,.55);padding:6px 10px;border:1px solid rgba(127,230,255,.18)}
@@ -182,12 +183,22 @@ function stoneGeo(w, t, h, cyl, seed) {
     v.y += wob(v.z, v.x + 5, v.y) * h * .018; if (ty > .97) v.y += (rnd() - .5) * h * .05;
     p.setXYZ(i, v.x, Math.max(0, v.y), v.z); }
   geo.computeVertexNormals(); return geo; }
-let SEED = 1;
+let SEED = 1, CURPART = null;
+/* ==== WHAT YOU SURVEYED (4 Dec 2026): the ground mission scores each named part of a site from your photographs and keeps
+   it in moonracer.survey. Here a part is rebuilt in proportion to its best frames — unsurveyed it stays a ghost in outline,
+   fully surveyed it stands in stone. The part a stone belongs to is set by CURPART as the site is built. */
+const SURVEYED = { got: {}, groups: {}, parts: [] };
+function surveyLoad(site) { try { const all = JSON.parse(localStorage.getItem('moonracer.survey') || '{}'); SURVEYED.got = all[site] || {}; } catch (e) { SURVEYED.got = {}; }
+  getJSON('grounds/' + site + '.json').then(m => { SURVEYED.parts = (m && m.parts) || []; drawCard(); }).catch(() => {}); }
+const surveyOf = id => { const a = SURVEYED.got[id]; if (!Array.isArray(a) || !a.length) return 0; return a.reduce((x, y) => x + y, 0) / a.length; };
+const surveyAny = () => Object.keys(SURVEYED.got).length > 0;
+function partGroup(sg, id) { const k = (sg.uuid + '|' + id); if (SURVEYED.groups[k]) return SURVEYED.groups[k];
+  const g2 = new THREE.Group(); g2.userData.part = id; sg.add(g2); SURVEYED.groups[k] = g2; return g2; }
 function solidStone(g, { e, n, y, w, t, h, face, lean, cyl, tint }) { const sg = g.userData.sg; if (!sg) return;
   const m = new THREE.Mesh(stoneGeo(w, t, h, cyl, SEED++), stoneMat()); m.castShadow = true; m.receiveShadow = true;
   if (tint) { m.material = m.material.clone(); m.material.color.set(tint); }
   const grp = new THREE.Group(); grp.position.copy(P(e, n, y)); grp.rotation.order = 'YXZ'; grp.rotation.y = -face * D2R; grp.rotation.x = -lean * D2R;
-  grp.add(m); sg.add(grp); return grp; }
+  grp.add(m); (CURPART ? partGroup(sg, CURPART) : sg).add(grp); return grp; }
 function grassMat() { return GRASS_MAT || (GRASS_MAT = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0,
   map: Object.assign(canvasTex(512, 512, (x, w, h) => { const d = x.createImageData(w, h), q = d.data, rn = SRND(19);
     for (let i = 0; i < w * h; i++) { const X = i % w, Y = (i / w) | 0; let v = 0, f = 1, A = .5;
@@ -258,26 +269,30 @@ function buildStonehenge() {
   /* ---- 2500 BC: the stones raised */
   { const g = age('s2500', 1); earth(g, .45); aubrey(g, false);
     const sm = lineM(g, CY, .85), sf = fillM(g, CY, .035);
+    CURPART = 'sarsens';
     for (let i = 0; i < 30; i++) { const az = AX + 6 + i * 12, [s, c] = dirOf(az); block(g, { e: s * 15.6, n: c * 15.6, w: 2.1, t: 1.1, h: 4.0, face: az + 90, lm: sm, fm: sf }); }
     { const pts = [], pts2 = []; for (let i = 0; i <= 120; i++) { const az = i * 3, [s, c] = dirOf(az); pts.push(P(s * 15.6, c * 15.6, 4.0)); pts2.push(P(s * 15.6, c * 15.6, 4.8)); }
       for (const p of [pts, pts2]) g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(p), sm));
       for (let i = 0; i < 30; i++) { const [s, c] = dirOf(AX + i * 12); g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([P(s * 15.6, c * 15.6, 4.0), P(s * 15.6, c * 15.6, 4.8)]), sm)); }
       const lg = new THREE.CylinderGeometry(16.15, 16.15, .8, 120, 1, true); lg.translate(0, 4.4, 0); g.add(new THREE.Mesh(lg, sf));
+      CURPART = 'sarsens';
       for (let i = 0; i < 30; i++) { const a0 = AX + 6 + i * 12, a1 = a0 + 12, [s0, c0] = dirOf(a0), [s1, c1] = dirOf(a1), mx = (s0 + s1) / 2 * 15.88, mn = (c0 + c1) / 2 * 15.88, az = (a0 + a1) / 2;
-        solidStone(g, { e: mx, n: mn, y: 4.0, w: 3.3, t: 1.0, h: .85, face: az, lean: 0 }); } }   /* the lintel ring, each stone curved to its bay (drawn straight) */
+        solidStone(g, { e: mx, n: mn, y: 4.0, w: 3.3, t: 1.0, h: .85, face: az, lean: 0 }); } CURPART = null; }   /* the lintel ring, each stone curved to its bay (drawn straight) */
+    CURPART = 'trilithons';
     /* the horseshoe of five trilithons, open to the north-east; the tallest on the axis at the back */
     for (const [da, r, h] of [[0, 7.6, 7.3], [-50, 8.2, 6.5], [50, 8.2, 6.5], [-97, 8.6, 6.0], [97, 8.6, 6.0]]) { const az = AX + 180 + da, [s, c] = dirOf(az), e = s * r, n = c * r, tx = Math.cos(az * D2R), tn = -Math.sin(az * D2R);
       for (const o of [-1.25, 1.25]) block(g, { e: e + tx * o, n: n + tn * o, w: 2.2, t: 1.2, h, face: az + 90, lm: sm, fm: sf });
       block(g, { e, n, y: h, w: 4.9, t: 1.1, h: 1.0, face: az + 90, lm: sm, fm: sf }); }
+    CURPART = 'bluestones';
     /* bluestones: a circle and an inner horseshoe (their final settings, about 2400-2200 BC) */
     const bm = lineM(g, new THREE.Color(0x8fb0ff), .9), bf = fillM(g, new THREE.Color(0x8fb0ff), .07);
     for (let i = 0; i < 60; i++) { const az = AX + 3 + i * 6, [s, c] = dirOf(az); block(g, { e: s * 11.6, n: c * 11.6, w: .9, t: .55, h: 2.0, face: az + 90, lm: bm, fm: bf, tint: 0x8d9bb0 }); }
     for (let i = 0; i < 19; i++) { const da = -105 + i * (210 / 18), az = AX + 180 + da, r = 5.4 + Math.abs(da) / 105 * 1.2, [s, c] = dirOf(az); block(g, { e: s * r, n: c * r, w: .7, t: .5, h: 2.2, face: az + 90, lm: bm, fm: bf, tint: 0x8d9bb0 }); }
     { const [s, c] = dirOf(AX + 180); block(g, { e: s * 3.2, n: c * 3.2, w: 4.9, t: 1.0, h: .5, face: AX + 90, c: new THREE.Color(0x9fe8b0) }); }
     /* the outliers, placed from the scan: the Heel Stone, the four Station Stones, the Slaughter Stone standing at the entrance */
-    block(g, { e: 59.3, n: 49.8, w: 2.4, t: 2.0, h: 4.9, face: 140, c: GOLD });
+    CURPART = 'heel'; block(g, { e: 59.3, n: 49.8, w: 2.4, t: 2.0, h: 4.9, face: 140, c: GOLD }); CURPART = 'stations';
     for (const [e, n, nm] of [[-35.7, 19.2, '93'], [-9.4, 41.25, '94'], [40.1, -17.7, '91'], [13.8, -39.8, '92']]) { block(g, { e, n, w: 1.2, t: .9, h: 2.7, face: 50, c: GOLD }); label(g, 'STATION STONE ' + nm, P(e, n, 5), { c: '#ffd070', size: .7 }); }
-    block(g, { e: 35.4, n: 27.9, w: 2.1, t: 1.0, h: 4.6, face: 140, c: GOLD });
+    CURPART = 'slaughter'; block(g, { e: 35.4, n: 27.9, w: 2.1, t: 1.0, h: 4.6, face: 140, c: GOLD }); CURPART = null;
     /* the Avenue, two banks about 12 m apart, straight out along the axis (built after the stones) */
     { const am = lineM(g, GOLD, .55); for (const off of [-6, 6]) { const [s, c] = dirOf(AX), px = Math.cos(AX * D2R) * off, pn = -Math.sin(AX * D2R) * off;
         g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([P(s * 52 + px, c * 52 + pn, .4), P(s * 560 + px, c * 560 + pn, .4)]), am)); } }
@@ -422,7 +437,11 @@ function setSolid(v) { if (!PROGS[PROG.site].solid) { if (v) say('No solid build
   drawDial(); hint(); }
 function stepSolid(dt) { const want = PROG.on && SOLID.on && PROGS[PROG.site].solid ? 1 : 0;
   SOLID.k += (want - SOLID.k) * Math.min(1, dt * 1.6); if (Math.abs(want - SOLID.k) < .004) SOLID.k = want;
-  for (const id in AGES) { const sg = AGES[id].userData.sg; if (sg) sg.visible = SOLID.k > .02 && AGES[id].visible; }
+  for (const id in AGES) { const sg = AGES[id].userData.sg; if (!sg) continue; sg.visible = SOLID.k > .02 && AGES[id].visible;
+    if (!sg.visible) continue;
+    for (const g2 of sg.children) { if (!g2.userData.part) continue; const c = surveyAny() ? surveyOf(g2.userData.part) : 1;
+      g2.visible = c > .04; g2.traverse(o => { if (!o.isMesh) return; if (!o.material.userData.cov) { o.material = o.material.clone(); o.material.userData.cov = 1; o.material.transparent = true; }
+        o.material.opacity = Math.min(1, c * 1.15) * SOLID.k; }); } }
   if (!SKY.dome) return;
   SKY.dome.visible = SOLID.k > .02; SKY.u.k.value = SOLID.k; BLOOM.strength = .55 - .42 * SOLID.k; setExposure(SOLID.k); SKY.hemi.intensity = .62 * SOLID.k; SKY.sun.intensity = 3.1 * SOLID.k;
   scene.fog.density = (PROGS[PROG.site].fog || .0028) * (1 - SOLID.k) + .00028 * SOLID.k;
@@ -791,6 +810,9 @@ function drawDial() { dial.style.display = PROG.on ? 'flex' : 'none'; dial.inner
 function drawCard() { const E = ERA[cur]; card.innerHTML = '<button class="hide" id="hideCard">–</button><h1>' + E.t + '</h1><h2>' + E.s + '</h2>' +
   (E.art ? '<img class="rec" alt="" src="' + E.art + '" onerror="this.onerror=null;this.src=\'' + LIVE + E.art + '\'"><p class="recnote">A painted reconstruction, not a photograph: drawn to the measurements on this card, and wrong wherever we are wrong. Painted for Moon Racer with Gemini, 4 Dec 2026.</p>' : '') +
   E.p.map(p => '<p>' + esc(p) + '</p>').join('') +
+  (SURVEYED.parts.length && PROGS[PROG.site].solid ? '<h3>YOUR SURVEY</h3><div class="cov">' + SURVEYED.parts.map(q => { const w = Math.round(surveyOf(q.id) * 100);
+    return '<div><span>' + esc(q.name) + '</span><em><b style="width:' + w + '%"></b></em><i>' + w + '</i></div>'; }).join('') + '</div>' +
+    (surveyAny() ? '' : '<p class="k">Nothing surveyed here yet. Land at Stonehenge, photograph the stones, and each part will stand in stone here in proportion to the frames you took of it.</p>') : '') +
   (cur === PROGS[PROG.site].today ? '<p class="k">' + (FOUND[PROG.site] ? 'Your finds here: ' + FOUND[PROG.site] + ', pinned where you made them (◈ a reading).' : 'No survey of yours here yet: land at ' + PROGS[PROG.site].place + ' and your finds will be pinned where you make them.') + '</p>' : '') +
   '<h3>HOW WE KNOW</h3><div class="src">' + E.src.map(([t, u]) => '<a href="' + u + '" target="_blank" rel="noopener">' + esc(t) + '</a>').join('') + '</div>';
   document.getElementById('hideCard').onclick = () => { card.style.display = 'none'; }; }
@@ -860,7 +882,7 @@ function hint() { document.getElementById('help').innerHTML = PROG.on ? 'DRAG TO
 (async () => {
   document.getElementById('where').textContent = 'THE HALO-DECK';
   for (const [id, PR] of Object.entries(PROGS)) { PG = new THREE.Group(); PG.position.set(-PR.centre[0], 0, PR.centre[1]); scene.add(PG); PR.g = PG; PR.build(); }
-  PG = null; buildSurveys(); PROG.site = PROGS[SITE] ? SITE : 'stonehenge'; if (Q.get('layer')) SURVEY.on = true; if (Q.get('solid')) SOLID.want = true;
+  PG = null; buildSurveys(); surveyLoad(PROGS[SITE] ? SITE : 'stonehenge'); PROG.site = PROGS[SITE] ? SITE : 'stonehenge'; if (Q.get('layer')) SURVEY.on = true; if (Q.get('solid')) SOLID.want = true;
   if (Q.get('from') === 'survey') { CAM.x = RHALF - 3; CAM.z = 0; CAM.yaw = Math.PI / 2; }
   await Promise.all(Object.keys(PROGS).map(async id => { try { await loadToday(id); await loadLidar(id); } catch (e) { console.log('[moon-racer] the halo-deck: no scan for ' + id + ' (' + e.message + ')'); } try { FOUND[id] = await pins(id); } catch (e) { FOUND[id] = 0; } }));
   const a = Q.get('age'); setAge(PROGS[PROG.site].ages.includes(a) ? a : PROGS[PROG.site].start); drawDial(); hint();
@@ -872,6 +894,6 @@ let last = performance.now(), fr = 0, fT = 0, fN = 0, TT = 0;
 function loop(t) { const dt = Math.min(.1, (t - last) / 1000); last = t; TT += dt; stepCam(dt); stepRoom(dt); stepAges(dt); stepSurvey(dt, TT); stepSolid(dt); composer.render();
   fr++; fT += dt; if (fT > 4 && fN < 5) { console.log('[moon-racer] halo-deck ' + (fr / fT).toFixed(1) + ' fps'); fr = 0; fT = 0; fN++; } requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
-window.__hd = { SOLID, setSolid, SKY, SURVEY, setSurvey, PROG, runProgram, endProgram, openPrograms, openLift, use, AGES, setAge, CAM, toggleCam, scene, camera, get overlay() { return overlay; }, set overlay(v) { overlay = v; drawDial(); } };
+window.__hd = { SURVEYED, surveyOf, SOLID, setSolid, SKY, SURVEY, setSurvey, PROG, runProgram, endProgram, openPrograms, openLift, use, AGES, setAge, CAM, toggleCam, scene, camera, get overlay() { return overlay; }, set overlay(v) { overlay = v; drawDial(); } };
 </script>
 </body></html>

@@ -2713,8 +2713,69 @@ function svSnapNow() {
   const d = new THREE.Vector3(); camera.getWorldDirection(d); const brg = ((Math.atan2(d.x, -d.z) / D2R) % 360 + 360) % 360;
   let img = ''; try { img = c.toDataURL('image/jpeg', .72); } catch (e) {}
   SV.photos.push({ n: SV.photos.length + 1, img, brg, t: svClock() }); if (SV.photos.length > 12) SV.photos.shift();
-  whoosh(.3); talk('', 'Photo ' + SV.photos[SV.photos.length - 1].n + ' · bearing ' + Math.round(brg) + '°', 2); svSave(); svUI(); readCheck(img); if (SV.photos.length >= 6 && OBJ.photos && !OBJ.photos.done) complete('photos');
+  const cg = covPhoto();
+  whoosh(.3); talk('', 'Photo ' + SV.photos[SV.photos.length - 1].n + ' · bearing ' + Math.round(brg) + '°' + (cg ? ' · ' + cg.part.name + ' ' + Math.round(cg.k * 100) + '%' + (cg.n > 1 ? ' (+' + (cg.n - 1) + ' more)' : '') : ''), 2.4); svSave(); svUI(); readCheck(img); if (SV.photos.length >= 6 && OBJ.photos && !OBJ.photos.done) complete('photos');
 }
+/* ==== THE SURVEY'S COVERAGE (4 Dec 2026). A site is divided into named parts, each a place and a size in metres
+   (grounds/<id>.json parts). A photograph scores every part it can see: how large the part sits on the frame, how
+   square-on you are to it. A part is covered by sector, not by one lucky frame: its bearings are split in four (or
+   as its entry says), each sector keeps the best frame you ever took from it, and the part's coverage is their mean.
+   So a stone circle wants walking round, and the halo-deck rebuilds each part in proportion. There are no viewpoints to stand on: you
+   photograph the place the way a person would and the coverage falls out of it. Kept in moonracer.survey, by site. */
+const COV = { parts: [], got: {}, site: '' };
+function covLoad() { COV.parts = (G.mission.parts || []).map(p => ({ ...p })); COV.site = G.site.id;
+  try { const all = JSON.parse(localStorage.getItem('moonracer.survey') || '{}'); COV.got = all[COV.site] || {}; } catch (e) { COV.got = {}; }
+  for (const p of COV.parts) { const n = p.sectors || 4; if (!Array.isArray(COV.got[p.id]) || COV.got[p.id].length !== n) COV.got[p.id] = new Array(n).fill(0); }
+  console.log('[moon-racer] the survey: ' + COV.parts.length + ' parts, ' + covDone() + '% covered'); }
+function covSave() { try { const all = JSON.parse(localStorage.getItem('moonracer.survey') || '{}'); all[COV.site] = COV.got; localStorage.setItem('moonracer.survey', JSON.stringify(all)); } catch (e) {} }
+const covOf = p => { const a = COV.got[p.id]; return a && a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0; };
+function covDone() { if (!COV.parts.length) return 0; let s = 0; for (const p of COV.parts) s += covOf(p); return Math.round(s / COV.parts.length * 100); }
+const _cv = new THREE.Vector3(), _cp = new THREE.Vector3(), _cf = new THREE.Frustum(), _cm = new THREE.Matrix4();
+/* what this one frame is worth to each part */
+function covScore() {
+  if (!COV.parts.length) return [];
+  camera.updateMatrixWorld(); _cm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _cf.setFromProjectionMatrix(_cm);
+  const eye = camera.position, out = [];
+  for (const p of COV.parts) {
+    const [e, n] = p.at, x = e, z = -n, y = groundY(x, z) + (p.h || 4) / 2, r = (p.r || 10);
+    _cp.set(x, y, z); if (!_cf.intersectsSphere(new THREE.Sphere(_cp, r))) continue;
+    const d = eye.distanceTo(_cp); if (d < 1) continue;
+    /* how much of the frame it fills: its angular size against the camera's */
+    const ang = 2 * Math.atan(r / d), full = camera.fov * D2R;
+    let k = clamp(ang / (full * .42), 0, 1);                               /* filling two fifths of the frame is a full-value frame */
+    if (d > (p.far || 220)) k *= clamp(1 - (d - (p.far || 220)) / 260, 0, 1);  /* too far off and the detail is not there */
+    /* square-on: looking along the part's face scores more than a grazing angle (parts with no face score 1) */
+    if (p.face != null) { const fx = Math.sin(p.face * D2R), fz = -Math.cos(p.face * D2R), vx = (eye.x - x) / d, vz = (eye.z - z) / d;
+      k *= .45 + .55 * Math.abs(fx * vx + fz * vz); }
+    /* height: a frame taken from the air is worth less for a surface than one taken standing at it */
+    if (p.ground !== false && eye.y - groundY(eye.x, eye.z) > 40) k *= .5;
+    const brg = ((Math.atan2(eye.x - x, -(eye.z - z)) / D2R) % 360 + 360) % 360, ns = p.sectors || 4, sec = Math.floor(brg / 360 * ns) % ns;
+    if (k > .02) out.push([p, k, sec]);
+  }
+  return out;
+}
+function covPhoto() {
+  const got = covScore(); if (!got.length) return null;
+  let best = null, n = 0;
+  for (const [p, k, sec] of got) { const a = COV.got[p.id]; if (!a) continue; if (k > a[sec] + .01) { a[sec] = Math.min(1, k); n++; const c = covOf(p); if (!best || c > best[1]) best = [p, c]; } }
+  if (n) { covSave(); covUI(); }
+  return n ? { part: best[0], k: best[1], n } : null;
+}
+/* the readout: every part and how far it is surveyed */
+let covEl = null;
+function covUI() {
+  if (!COV.parts.length) return;
+  if (!covEl) { covEl = document.createElement('div'); covEl.id = 'cov';
+    covEl.style.cssText = 'position:fixed;left:14px;bottom:92px;z-index:6;background:rgba(4,10,16,.72);border:1px solid rgba(127,230,255,.28);padding:8px 10px;font:10px ui-monospace,Menlo,monospace;letter-spacing:.08em;color:#cfe0ea;max-width:260px;display:none';
+    document.body.appendChild(covEl); }
+  covEl.innerHTML = '<div style="color:#d4af50;letter-spacing:.2em;margin-bottom:5px">THE SURVEY · ' + covDone() + '%</div>' +
+    COV.parts.map(p => { const k = covOf(p), w = Math.round(k * 100);
+      return '<div style="display:flex;align-items:center;gap:6px;margin:2px 0"><span style="flex:1;color:' + (k > .85 ? '#9fe8b0' : k > .2 ? '#cfe0ea' : '#6f8a98') + '">' + p.name + '</span>' +
+        '<span style="width:52px;height:5px;background:rgba(127,230,255,.14);position:relative"><span style="position:absolute;left:0;top:0;bottom:0;width:' + w + '%;background:' + (k > .85 ? '#9fe8b0' : '#7fe6ff') + '"></span></span>' +
+        '<span style="width:26px;text-align:right;color:#8fa6b4">' + w + '</span></div>'; }).join('');
+}
+function covToggle() { if (!covEl) covUI(); if (!covEl) return; const on = covEl.style.display === 'none'; covEl.style.display = on ? 'block' : 'none'; if (on) covUI(); }
+
 /* the busy jobs (coring, the line) hold you still, working */
 function stepBusy(dt) {
   SV.busy -= dt; BD.v = 0; figureHelmet(BOARD.rider, SV.helm); BD.y = groundY(BD.x, BD.z); RIDERG.position.set(BD.x, BD.y, BD.z); RIDERG.rotation.set(0, -BD.yaw + Math.PI, 0);
@@ -2775,6 +2836,7 @@ function svKey(code) {
   if (code === 'KeyI') { SV.open = !SV.open; svUI(); return true; }
   if (code === 'KeyH' && T.state === 'foot') { SV.helm = SV.helm === 'on' ? 'off' : 'on'; figureHelmet(BOARD.rider, SV.helm); talk('', SV.helm === 'on' ? 'Helmet on.' : 'Helmet in the pack.', 2); return true; }
   if (code === 'KeyF') { svPhoto(); return true; }
+  if (code === 'KeyC') { covToggle(); return true; }
   if (code === 'KeyK') { svCore(); return true; }
   if (code === 'KeyY') { skyNightGo(); return true; }   /* (3 Dec) the real sky over the site */
   if (code === 'KeyL') { svLine(); return true; }
@@ -3130,6 +3192,7 @@ async function boot() {
   const R = G.mission.region; G.region = { x: R.x, n: R.n };
   G.close = [...(G.site.ground || [])].reverse().find(g => g.height); G.H = await loadHeight(G.close.height);
   if (G.mission.lidar) { try { await loadLidar(G.mission.lidar); } catch (e) { console.log('[moon-racer] no laser scan (' + e.message + ')'); } }
+  covLoad();
   const models = (mj.models || []).filter(e => e.site === G.site.id && e.status === 'ok' && e.file);
   planGround(models); if (G.mission.pyramid) pyramidFrame();
   buildSky(); loadSky(G.site); buildGround(); buildBackground();
@@ -3177,5 +3240,5 @@ function simulate(dt) {
   }
 }
 boot().catch(e => console.log('[moon-racer] ' + e.message));
-window.__gm = { skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
+window.__gm = { COV, covOf, covScore, covPhoto, covUI, covToggle, covDone, skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
 </script></body></html>

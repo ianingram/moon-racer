@@ -1,5 +1,5 @@
 {
- "_about": "THE GROUND MISSION at Stonehenge, for grounds.html. Places are metres from the site's lat/lon — the middle of the stone circle — (east, north). Facts from English Heritage and the pages listed under sources; the places of the Heel Stone (77.4 m out), the Cursus (700 m north) and the henge's ditch (about 100 m across) are to those figures, on the monument's north-east axis (taken here as 50° from north, toward the midsummer sunrise); the Avenue's banks and the Cursus's are drawn in outline, not surveyed. 30 Nov 2026. (3 Dec 2026) Three sky moments: the midsummer sunrise from the centre, the midwinter sunset from beside the Heel Stone, the major-standstill moonrise from Station Stone 93 (placed from the scan, 40.5 m out at 298 degrees). Their sun and moon tracks (azimuth, altitude, every 2 minutes) were computed with PyEphem for 51.17889 N, 1.82611 W. (4 Dec 2026) The zone's ground is the Environment Agency's 1 m LIDAR composite (bare earth), resampled to 2 m in the game's frame: sites/stonehenge/lidar-h.png.",
+ "_about": "THE GROUND MISSION at Stonehenge, for grounds.html. Places are metres from the site's lat/lon — the middle of the stone circle — (east, north). Facts from English Heritage and the pages listed under sources; the places of the Heel Stone (77.4 m out), the Cursus (700 m north) and the henge's ditch (about 100 m across) are to those figures, on the monument's north-east axis (taken here as 50° from north, toward the midsummer sunrise); the Avenue's banks and the Cursus's are drawn in outline, not surveyed. 30 Nov 2026. (3 Dec 2026) Three sky moments: the midsummer sunrise from the centre, the midwinter sunset from beside the Heel Stone, the major-standstill moonrise from Station Stone 93 (placed from the scan, 40.5 m out at 298 degrees). Their sun and moon tracks (azimuth, altitude, every 2 minutes) were computed with PyEphem for 51.17889 N, 1.82611 W. (4 Dec 2026) The zone's ground is the Environment Agency's 1 m LIDAR composite (bare earth), resampled to 2 m in the game's frame: sites/stonehenge/lidar-h.png. (4 Dec 2026) parts: the named pieces of the site the survey scores, each a place in metres from the circle's middle, a radius and a height; a photograph scores every part it can see by how large it sits on the frame and how square-on you are. The halo-deck rebuilds each part in proportion to its best frame.",
  "site": "stonehenge",
  "title": "STONEHENGE · ON THE GROUND",
  "dz": [
@@ -951,5 +951,107 @@
   "base": 61,
   "cell": 2,
   "credit": "© Environment Agency copyright and/or database right 2022. All rights reserved. Open Government Licence v3.0."
- }
+ },
+ "parts": [
+  {
+   "id": "sarsens",
+   "name": "THE SARSEN CIRCLE",
+   "at": [
+    0,
+    0
+   ],
+   "r": 16.2,
+   "h": 4.9,
+   "far": 120,
+   "sectors": 6
+  },
+  {
+   "id": "trilithons",
+   "name": "THE TRILITHONS",
+   "at": [
+    -3.1,
+    -2.6
+   ],
+   "r": 9.5,
+   "h": 7.3,
+   "far": 110,
+   "sectors": 4
+  },
+  {
+   "id": "bluestones",
+   "name": "THE BLUESTONES",
+   "at": [
+    0,
+    0
+   ],
+   "r": 11.8,
+   "h": 2.2,
+   "far": 90,
+   "sectors": 4
+  },
+  {
+   "id": "earthwork",
+   "name": "THE DITCH AND BANKS",
+   "at": [
+    0,
+    0
+   ],
+   "r": 55,
+   "h": 3.5,
+   "far": 320,
+   "ground": false,
+   "sectors": 6
+  },
+  {
+   "id": "heel",
+   "name": "THE HEEL STONE",
+   "at": [
+    59.3,
+    49.8
+   ],
+   "r": 2.6,
+   "h": 4.9,
+   "face": 140,
+   "far": 80,
+   "sectors": 4
+  },
+  {
+   "id": "slaughter",
+   "name": "THE SLAUGHTER STONE",
+   "at": [
+    35.4,
+    27.9
+   ],
+   "r": 2.2,
+   "h": 4.6,
+   "face": 140,
+   "far": 70,
+   "sectors": 4
+  },
+  {
+   "id": "stations",
+   "name": "THE STATION STONES",
+   "at": [
+    2.2,
+    0.7
+   ],
+   "r": 42,
+   "h": 2.7,
+   "far": 120,
+   "sectors": 4
+  },
+  {
+   "id": "avenue",
+   "name": "THE AVENUE",
+   "at": [
+    137.9,
+    115.7
+   ],
+   "r": 110,
+   "h": 1,
+   "far": 420,
+   "ground": false,
+   "sectors": 3
+  }
+ ]
 }
