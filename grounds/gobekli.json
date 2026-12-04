@@ -1,0 +1,341 @@
+{
+ "_about": "THE GROUND MISSION at Göbekli Tepe, for grounds.html. Places are metres from the site's lat/lon, the middle of the mound (east, north). The main excavation (Enclosures A–D, on the mound's southern slope) is rmark's photogrammetry scan (models.json: gobekli-main); the scan is the ground there (surface): the board rides its floors; the pillars' places are read off the scan (its central pair of Enclosure D, the standing pillar on Enclosure C's pedestal). Its scale (50 m across) comes from Enclosure D's central pillars, 5.5 m tall; its compass turn from the DAI photographs (C in front, D to its east, the hill rising north). The unfinished pillar is placed on the western plateau, 'several hundred metres' from the tell (DAI), its size from the DAI: about 7 m long, 1.5 m thick. Readings (finds with `read`) are made with the camera: photograph the pillar and answer from the carving. Facts from the DAI's Tepe Telegrams, UNESCO and the pages listed under sources. 3 Dec 2026.",
+ "site": "gobekli",
+ "title": "GÖBEKLI TEPE · ON THE GROUND",
+ "dz": [
+  175,
+  -150
+ ],
+ "approach": [
+  1100,
+  -1150
+ ],
+ "rv": [
+  175,
+  150
+ ],
+ "region": {
+  "x": [
+   -1400,
+   1400
+  ],
+  "n": [
+   -1300,
+   1300
+  ]
+ },
+ "say": {
+  "pickup": "east of the hill",
+  "edge": "That is the edge of the drop zone. Turn back toward the hill.",
+  "over": "The Harran plain below, the hill of Göbekli Tepe ahead on its ridge"
+ },
+ "ground": {
+  "haze": "#b49a6a",
+  "field": [
+   300,
+   380,
+   1
+  ],
+  "dust": "#d8c49c",
+  "tint": [
+   1.75,
+   1.55,
+   1.25
+  ]
+ },
+ "flats": [],
+ "walls": [],
+ "props": [
+  {
+   "kind": "tree",
+   "at": [
+    12,
+    6
+   ],
+   "h": 6.5,
+   "name": "The mulberry tree"
+  },
+  {
+   "kind": "tpillar",
+   "at": [
+    -210,
+    -150
+   ],
+   "yaw": 20,
+   "len": 7,
+   "w": 1.4,
+   "head": 2.1,
+   "headLen": 1.8,
+   "crack": true,
+   "name": "The unfinished pillar"
+  }
+ ],
+ "objectives": [
+  {
+   "id": "land",
+   "title": "Drop from 20,000 ft and land on the plateau"
+  },
+  {
+   "id": "summit",
+   "title": "Ride to the top of the hill",
+   "mark": "THE TOP",
+   "at": [
+    12,
+    6
+   ],
+   "r": 16,
+   "up": 9,
+   "note": "Göbekli Tepe, 'Potbelly Hill': a mound about 300 m across and up to 15 m high, built up over some 1,500 years, from about 9500 to 8000 BC, on the highest point of the Germuş range. A lone mulberry tree on the top marks a place of pilgrimage; the main excavation lies to its south and west."
+  },
+  {
+   "id": "encD",
+   "title": "Ride down into Enclosure D",
+   "mark": "ENCLOSURE D",
+   "at": [
+    11.0,
+    -42.5
+   ],
+   "r": 6,
+   "up": 5,
+   "note": "The best preserved of the monumental buildings: a round-oval ring wall set with T-shaped pillars, all turned toward the central pair. Those two stand about 5.5 m tall and weigh some 8 to 10 tonnes each, slotted into pedestals cut from the bedrock floor."
+  },
+  {
+   "id": "p18",
+   "title": "Read Pillar 18 (photograph it: F)",
+   "mark": "PILLAR 18",
+   "at": [
+    11.7,
+    -45.2
+   ],
+   "r": 5,
+   "up": 4,
+   "after": "encD",
+   "read": {
+    "name": "PILLAR 18",
+    "where": "ENCLOSURE D · THE EASTERN CENTRAL PILLAR",
+    "img": "sites/gobekli/site.jpg",
+    "caption": "Enclosure D, its two central pillars in the middle",
+    "credit": "Teomancimit · CC BY-SA 3.0",
+    "src": "https://commons.wikimedia.org/wiki/File:G%C3%B6bekli_Tepe,_Urfa.jpg",
+    "q": [
+     {
+      "ask": "What does Pillar 18 carry under its arm?",
+      "opts": [
+       "A fox",
+       "A boar",
+       "A snake",
+       "A vulture"
+      ],
+      "a": 0
+     },
+     {
+      "ask": "Where do its two hands rest?",
+      "opts": [
+       "On its stomach, above a belt",
+       "Raised to its head",
+       "Down at its sides",
+       "Holding a staff"
+      ],
+      "a": 0
+     }
+    ]
+   },
+   "note": "Pillar 18 is a person in stone: an arm bent at the elbow down each side, two hands meeting over the stomach, a belt and a loincloth carved on it, and a fox under its arm (DAI). The pillars are stylised people, gathered round the central pair as if at a meeting."
+  },
+  {
+   "id": "p43",
+   "title": "Read Pillar 43, the Vulture Stone (F)",
+   "mark": "PILLAR 43",
+   "at": [
+    3.7,
+    -38.3
+   ],
+   "r": 5,
+   "up": 4,
+   "after": "encD",
+   "read": {
+    "name": "PILLAR 43 · THE VULTURE STONE",
+    "where": "ENCLOSURE D · IN THE RING WALL, NORTH-WEST",
+    "img": "sites/gobekli/read-p43.jpg",
+    "caption": "Pillar 43, its west face",
+    "credit": "Sue Fleckney · CC BY-SA 4.0 · World History Encyclopedia",
+    "src": "https://www.worldhistory.org/image/13200/vulture-stone-gobekli-tepe/",
+    "q": [
+     {
+      "ask": "Which bird dominates its western face?",
+      "opts": [
+       "A vulture",
+       "A crane",
+       "An owl",
+       "A duck"
+      ],
+      "a": 0
+     },
+     {
+      "ask": "What runs along the top of the pillar?",
+      "opts": [
+       "Three box-like objects with arches",
+       "A row of snakes",
+       "A line of foxes",
+       "A band of hands"
+      ],
+      "a": 0
+     },
+     {
+      "ask": "What is the man near the bottom missing?",
+      "opts": [
+       "His head",
+       "His arms",
+       "His legs"
+      ],
+      "a": 0
+     }
+    ]
+   },
+   "note": "The most lavishly carved of the pillars. A big vulture lifts one wing; there are other birds, a scorpion, a headless man, and along the top three box-like objects with arched tops, each with an animal on it (DAI). In 2017 two researchers read it as a star map of a comet strike; the excavators answered that the pillar is younger than that date and its animals are the same as on stones across the site."
+  },
+  {
+   "id": "encC",
+   "title": "Ride into Enclosure C, the largest",
+   "mark": "ENCLOSURE C",
+   "at": [
+    -6.8,
+    -50.1
+   ],
+   "r": 6,
+   "up": 5,
+   "note": "About 30 m across, with two or three concentric walls: the largest of the buildings excavated so far. Its two central pillars, 35 and 37, were smashed in prehistoric times and the pieces left in a big pit dug for the purpose; the western one was partly restored in 2009. Boars, in reliefs and sculptures, fill its imagery."
+  },
+  {
+   "id": "p27",
+   "title": "Read Pillar 27 (F)",
+   "mark": "PILLAR 27",
+   "at": [
+    -11.1,
+    -47.2
+   ],
+   "r": 5,
+   "up": 4,
+   "after": "encC",
+   "read": {
+    "name": "PILLAR 27",
+    "where": "ENCLOSURE C · IN THE RING WALL",
+    "img": "sites/gobekli/read-p27.jpg",
+    "caption": "Pillar 27, Enclosure C",
+    "credit": "Erkcan · public domain",
+    "src": "https://commons.wikimedia.org/wiki/File:GobeklitepeHeykel.jpg",
+    "q": [
+     {
+      "ask": "What stands out from the shaft in high relief?",
+      "opts": [
+       "A predator, moving downwards",
+       "A coiled snake",
+       "A crouching boar",
+       "A human head"
+      ],
+      "a": 0
+     },
+     {
+      "ask": "And below it, carved in flat relief?",
+      "opts": [
+       "A small boar",
+       "A vulture",
+       "A fox"
+      ],
+      "a": 0
+     }
+    ]
+   },
+   "note": "On Pillar 27's shaft a snarling predator moves downward in high relief, carved from the same piece of stone as the pillar; below it a much smaller boar was added in flat relief (DAI). Predators and boars both show their teeth: the carvers' interest was in the dangerous parts."
+  },
+  {
+   "id": "p35",
+   "title": "Read the restored Pillar 35 (F)",
+   "mark": "PILLAR 35",
+   "at": [
+    -6.4,
+    -50.1
+   ],
+   "r": 4,
+   "up": 4,
+   "after": "encC",
+   "read": {
+    "name": "PILLAR 35",
+    "where": "ENCLOSURE C · THE WESTERN CENTRAL PILLAR",
+    "img": "sites/gobekli/read-p35.jpg",
+    "caption": "A fox in low relief on a restored central pillar",
+    "credit": "Zhengan · CC BY-SA 4.0",
+    "src": "https://commons.wikimedia.org/wiki/File:G%C3%B6bekli_Tepe_Pillar.JPG",
+    "q": [
+     {
+      "ask": "Which animal is carved on its broad side?",
+      "opts": [
+       "A large fox",
+       "An aurochs",
+       "A lion",
+       "A crane"
+      ],
+      "a": 0
+     },
+     {
+      "ask": "What happened to Enclosure C's two central pillars?",
+      "opts": [
+       "Smashed in prehistoric times, the pieces left in a pit",
+       "Thrown down by an earthquake in 1900",
+       "Taken away to a museum"
+      ],
+      "a": 0
+     }
+    ]
+   },
+   "note": "The western central pillar of Enclosure C, smashed in prehistory with its partner and partly restored in 2009. On its broad side, a large fox in low relief."
+  },
+  {
+   "id": "quarry",
+   "title": "Find the unfinished pillar on the western plateau",
+   "mark": "THE UNFINISHED PILLAR",
+   "at": [
+    -210,
+    -150
+   ],
+   "r": 10,
+   "up": 3,
+   "note": "Left in the quarry at the edge of the western plateau: a T-pillar about 7 m long and 1.5 m thick, the largest found at the site. Raised, it would have weighed about 50 tonnes. The limestone here lies in banks 0.6 to 1.5 m thick split by fault lines, so the masons only had to cut round a piece, not under it; this one was probably given up for a crack, or for being too big (DAI)."
+  }
+ ],
+ "sources": [
+  [
+   "DAI Tepe Telegrams: making and moving monoliths",
+   "https://www.dainst.blog/the-tepe-telegrams/?p=347"
+  ],
+  [
+   "DAI Tepe Telegrams: Pillar 43, of animals and a headless man",
+   "https://www.dainst.blog/the-tepe-telegrams/2016/10/14/of-animals-and-a-headless-man-gobekli-tepe-pillar-43/"
+  ],
+  [
+   "DAI Tepe Telegrams: boars in Enclosure C",
+   "https://dainst.blog/the-tepe-telegrams/2016/07/15/boars-in-gobekli-tepes-enclosure-c-just-a-story-of-hunters-and-prey/"
+  ],
+  [
+   "DAI Tepe Telegrams: Pillar 18",
+   "https://dainst.blog/the-tepe-telegrams/?p=7401"
+  ],
+  [
+   "Google Arts & Culture: Building C",
+   "https://artsandculture.google.com/asset/building-c-g%C3%B6bekli-tepe/EgGvgsLOmAxJxg"
+  ],
+  [
+   "UNESCO World Heritage List: Göbekli Tepe",
+   "https://whc.unesco.org/en/list/1572/"
+  ],
+  [
+   "Göbekli Tepe (Wikipedia)",
+   "https://en.wikipedia.org/wiki/G%C3%B6bekli_Tepe"
+  ]
+ ],
+ "surface": {
+  "model": "gobekli-main",
+  "inset": 0.97,
+  "band": 0.6
+ }
+}

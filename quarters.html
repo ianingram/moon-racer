@@ -763,6 +763,7 @@ function debriefLines(L) { const out = [], F = findings(), FS = F && F.site === 
     if ((FS.samples || []).length) bits.push(words(FS.samples.length).replace(/^./, c => c.toUpperCase()) + ' core' + (FS.samples.length === 1 ? '' : 's') + ' of the bedrock, on their way to the lab.');
     if ((FS.photos || []).length) bits.push((FS.photos.length) + ' photograph' + (FS.photos.length === 1 ? '' : 's') + ', pinned up on the wall behind you.');
     if (bits.length) out.push({ t: bits.join(' ') });
+    if ((FS.readings || []).length) out.push({ t: 'And you read the stones: ' + FS.readings.map(r => r.name.split(' · ').pop().toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase())).join(', ') + '. I have your notes. The carvers were telling us something, and we are learning to read it.' });   /* (3 Dec) the readings */
     if ((FS.scans || []).some(s => s.k > .3)) out.push({ t: 'And your scans. Dry, far below the water table, where it should be wet. Something is down there, under the plateau.' }); }
   if (L.key) { out.push({ k: 'key', t: 'And you brought up the key of ' + L.name + '. It goes where it belongs.' });
     out.push({ t: n >= 14 ? 'Fourteen. Every seal is lit. The gate at Giza is waiting for us.' : 'That’s ' + words(n) + ' of fourteen. ' + words(14 - n).replace(/^./, c => c.toUpperCase()) + ' to go before the gate at Giza will open.' }); }

@@ -222,7 +222,44 @@ function farY(x, z) {
   const h00 = H[j * n + i], h10 = H[j * n + i + 1], h01 = H[(j + 1) * n + i], h11 = H[(j + 1) * n + i + 1];
   return u + v <= 1 ? h00 + u * (h10 - h00) + v * (h01 - h00) : h11 + (1 - u) * (h01 - h11) + (1 - v) * (h10 - h11);
 }
+/* ==== A SCAN THAT IS THE GROUND (3 Dec 2026, grounds/<id>.json surface: { model, inset }): a photogrammetry scan of a
+   dig (Göbekli Tepe's main excavation) is not a thing standing on the ground but the ground itself, pits and all. Once
+   it has loaded it is set to the hill (its rim on the scanned terrain), its top surface is drawn into a height grid
+   (half-metre cells, the narrow pillars and walls worn off so the board rides the floors, not the stones' tops; the
+   stones stop it as walls), groundY() reads that grid inside the scan's oval, and the terrain is cut away under it. */
+const SURF = { on: false, hole: new THREE.Vector4(0, 0, 0, 0) };
+function surfCell(x, z, A = SURF.h) { const S = SURF, i = Math.floor((x - S.x0) / S.cell), j = Math.floor((z - S.z0) / S.cell); if (i < 0 || j < 0 || i >= S.nx || j >= S.nz) return null; const h = A[j * S.nx + i]; return h > -1e8 ? h : null; }
+function surfAt(x, z) { const S = SURF, dx = (x - S.cx) / S.rx, dz = (z - S.cz) / S.rz, r = Math.sqrt(dx * dx + dz * dz); if (r >= 1 + S.band) return null;
+  if (r < 1) { const h = surfCell(x, z); if (h !== null) return h; }
+  /* past the scan's edge, the ground eases from its rim to the hill */
+  const k = .97 / Math.max(r, 1e-6), rim = surfCell(S.cx + (x - S.cx) * k, S.cz + (z - S.cz) * k, S.top); SURF.on = false; const o = groundY(x, z); SURF.on = true;
+  return rim === null ? o : lerp(rim, o, sstep(clamp((r - .97) / (S.band + .03), 0, 1))); }
+function surfaceFrom(grp, inner, size) { const S = SURF, cell = .5; grp.updateMatrixWorld(true); const cx = grp.position.x, cz = grp.position.z, rx = size.x / 2 * (S.inset || .9), rz = size.z / 2 * (S.inset || .9);
+  /* the top surface into a grid: every triangle laid down, the highest point kept */
+  const x0 = cx - size.x / 2, z0 = cz - size.z / 2, nx = Math.ceil(size.x / cell) + 1, nz = Math.ceil(size.z / cell) + 1, H = new Float32Array(nx * nz).fill(-1e9), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  inner.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position, ix = o.geometry.index, M = o.matrixWorld, n = ix ? ix.count : p.count;
+    for (let t = 0; t < n; t += 3) { const ia = ix ? ix.getX(t) : t, ib = ix ? ix.getX(t + 1) : t + 1, ic = ix ? ix.getX(t + 2) : t + 2;
+      a.fromBufferAttribute(p, ia).applyMatrix4(M); b.fromBufferAttribute(p, ib).applyMatrix4(M); c.fromBufferAttribute(p, ic).applyMatrix4(M);
+      const i0 = Math.max(0, Math.floor((Math.min(a.x, b.x, c.x) - x0) / cell)), i1 = Math.min(nx - 1, Math.ceil((Math.max(a.x, b.x, c.x) - x0) / cell)), j0 = Math.max(0, Math.floor((Math.min(a.z, b.z, c.z) - z0) / cell)), j1 = Math.min(nz - 1, Math.ceil((Math.max(a.z, b.z, c.z) - z0) / cell));
+      const d = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z); if (Math.abs(d) < 1e-9) continue;
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const px = x0 + (i + .5) * cell, pz = z0 + (j + .5) * cell, l1 = ((b.z - c.z) * (px - c.x) + (c.x - b.x) * (pz - c.z)) / d, l2 = ((c.z - a.z) * (px - c.x) + (a.x - c.x) * (pz - c.z)) / d, l3 = 1 - l1 - l2;
+        if (l1 < -.02 || l2 < -.02 || l3 < -.02) continue; const y = l1 * a.y + l2 * b.y + l3 * c.y, k = j * nx + i; if (y > H[k]) H[k] = y; } } });
+  /* wear the stones off: the lowest within ~0.9 m, then smoothed a little */
+  const E = new Float32Array(nx * nz).fill(-1e9), R = 2; for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { let m = 1e9, any = false;
+    for (let v = -R; v <= R; v++) for (let u = -R; u <= R; u++) { const ii = i + u, jj = j + v; if (ii < 0 || jj < 0 || ii >= nx || jj >= nz) continue; const h = H[jj * nx + ii]; if (h > -1e8) { any = true; if (h < m) m = h; } }
+    if (any) E[j * nx + i] = m; }
+  const F = new Float32Array(nx * nz).fill(-1e9); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { let s = 0, w = 0; for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) { const ii = i + u, jj = j + v; if (ii < 0 || jj < 0 || ii >= nx || jj >= nz) continue; const h = E[jj * nx + ii]; if (h > -1e8) { s += h; w++; } } if (w) F[j * nx + i] = s / w; }
+  /* fill the scan's holes from their edges, so the ground has no pits where the photographs saw nothing */
+  for (let pass = 0; pass < 40; pass++) { let left = 0; const G2 = F.slice(); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; if (F[k] > -1e8) continue; let s = 0, w = 0;
+      for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ii = i + u, jj = j + v; if (ii < 0 || jj < 0 || ii >= nx || jj >= nz) continue; const h = F[jj * nx + ii]; if (h > -1e8) { s += h; w++; } }
+      if (w) G2[k] = s / w; else left++; } F.set(G2); if (!left) break; }
+  Object.assign(S, { x0, z0, cell, nx, nz, h: F, top: H, cx, cz, rx, rz, band: S.band || .6, on: true }); S.hole.set(cx, cz, rx * .97, rz * .97);
+  /* the near terrain round the scan, re-laid to meet its rim */
+  if (GROUND.near) { const P = GROUND.near.geometry.attributes.position, R1 = 1 + S.band + .05; for (let v = 0; v < P.count; v++) { const px = P.getX(v), pz = P.getZ(v), ex = (px - cx) / rx, ez = (pz - cz) / rz; if (ex * ex + ez * ez < R1 * R1) P.setY(v, groundY(px, pz)); }
+    P.needsUpdate = true; GROUND.near.geometry.computeVertexNormals(); }
+  console.log('[moon-racer] the scan is the ground: ' + nx + ' × ' + nz + ' half-metre cells'); }
 function groundY(x, z) {
+  if (SURF.on) { const s = surfAt(x, z); if (s !== null) return s; }
   { const R = G.region; if (x < R.x[0] || x > R.x[1] || z < -R.n[1] || z > -R.n[0]) return farY(x, z); }
   const [lat, lon] = toLL(x, z); let h = scanAt(lat, lon) + relief(x, z);
   for (const f of G.flats) { const d = Math.max(Math.abs(x - f.x) - f.hx, Math.abs(z - f.z) - f.hz);
@@ -255,10 +292,11 @@ function shadowed(mat) { const prev = mat.onBeforeCompile, sand = !!mat.userData
 function sandDetail(mat) {
   mat.userData.sand = true;
   mat.onBeforeCompile = sh => {
-    sh.uniforms.sand = { value: SAND }; sh.uniforms.uField = { value: new THREE.Vector3(...((G.mission.ground && G.mission.ground.field) || [64, 150, 0])) }; sh.uniforms.uTint = { value: new THREE.Vector3(...((G.mission.ground && G.mission.ground.tint) || [1, 1, 1])) };
+    sh.uniforms.uHole = { value: SURF.hole }; sh.uniforms.sand = { value: SAND }; sh.uniforms.uField = { value: new THREE.Vector3(...((G.mission.ground && G.mission.ground.field) || [64, 150, 0])) }; sh.uniforms.uTint = { value: new THREE.Vector3(...((G.mission.ground && G.mission.ground.tint) || [1, 1, 1])) };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp, vWn;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz; vWn = normalize(mat3(modelMatrix) * objectNormal);');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp, vWn; uniform sampler2D sand; uniform vec3 uField, uTint;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp, vWn; uniform sampler2D sand; uniform vec3 uField, uTint; uniform vec4 uHole;')
       .replace('#include <map_fragment>', `#include <map_fragment>
+        if (uHole.z > 0.0) { vec2 hd = (vWp.xz - uHole.xy) / uHole.zw; if (dot(hd, hd) < 1.0) discard; }
         { vec3 sat = diffuseColor.rgb; float dc = length(vWp - cameraPosition);
           float near = 1.0 - smoothstep(40.0, 600.0, dc), mid = 1.0 - smoothstep(600.0, 6000.0, dc);
           float s1 = texture2D(sand, vWp.xz / 1900.0).b - 0.5, s2 = texture2D(sand, vWp.xz / 430.0 + 0.37).b - 0.5;
@@ -421,6 +459,9 @@ function placeModel(e) {
     { const J = gl.parser.json; s.traverse(o => { if (!o.isMesh || !o.material || o.material.map) return; const as = gl.parser.associations.get(o.material), mi = as && as.materials;
         const sg = mi != null && J.materials[mi] && J.materials[mi].extensions && J.materials[mi].extensions.KHR_materials_pbrSpecularGlossiness;
         if (sg && sg.diffuseTexture) gl.parser.getDependency('texture', sg.diffuseTexture.index).then(t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; o.material.map = t; o.material.vertexColors = false; o.material.color.set(0xffffff); o.material.roughness = 1; o.material.needsUpdate = true; }); }); }
+    const sf = G.mission.surface; if (sf && sf.model === e.id) { SURF.inset = sf.inset; SURF.band = sf.band; grp.updateMatrixWorld(true); const sz = size.clone().multiplyScalar(k), R0x = sz.x * .45, R0z = sz.z * .45, rc = new THREE.Raycaster(), ds = [];   /* the top of the trench round the dig meets the hill */   /* (3 Dec) set its rim on the hill */
+      for (let q = 0; q < 24; q++) { const an = q / 24 * Math.PI * 2, px = x + Math.cos(an) * R0x, pz = z + Math.sin(an) * R0z; rc.set(new THREE.Vector3(px, grp.position.y + 600, pz), new THREE.Vector3(0, -1, 0)); const hit = rc.intersectObject(inner, true)[0]; if (hit) ds.push(hit.point.y - groundY(px, pz)); }
+      if (ds.length > 8) { ds.sort((p, q) => p - q); grp.position.y -= ds[ds.length >> 1]; } surfaceFrom(grp, inner, sz); }
     G.models[e.id] = { e, grp, size: size.multiplyScalar(k) }; credit();
     if (G.mission.pyramid && G.mission.pyramid.model === e.id) markEntrance();
     console.log('[moon-racer] structure: ' + e.id); };
@@ -465,6 +506,20 @@ function buildProps() {
       geo.computeVertexNormals(); const st = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x8f8a80, roughness: .95 })); st.position.set(x, y - 1.0, z);
       if (p.toward) { const [tx, tz] = EN(p.toward), yaw = Math.atan2(tx - x, tz - z); st.rotation.set(0, yaw, 0); st.rotateX((p.lean || 0) * D2R); }
       scene.add(st); G.solids.push({ x, z, hx: p.w / 2 + .3, hz: p.w / 2 + .3, h: p.h, name: p.name || 'The stone' }); }
+    else if (p.kind === 'tpillar') { const [x, z] = EN(p.at), y = groundY(x, z), yaw = (p.yaw || 0) * D2R, g = new THREE.Group(); g.position.set(x, y, z); scene.add(g);   /* (3 Dec) a T-pillar still lying in its bed of bedrock, laid to the slope */
+      { const ux = Math.cos(yaw), uz = -Math.sin(yaw), a = 4, ax = groundY(x + ux * a, z + uz * a) - groundY(x - ux * a, z - uz * a), az = groundY(x - uz * a, z + ux * a) - groundY(x + uz * a, z - ux * a); g.rotation.order = 'YXZ'; g.rotation.set(-Math.atan2(az, 2 * a), yaw, Math.atan2(ax, 2 * a)); }
+      const rock = new THREE.MeshStandardMaterial({ color: 0xc9b48e, roughness: .95 }), cut = new THREE.MeshStandardMaterial({ color: 0x6e5d44, roughness: 1 }), L = p.len || 7, Wd = p.w || 1.4, Hd = p.head || 2.0, HL = p.headLen || 1.8;
+      const bed = new THREE.Mesh(new THREE.BoxGeometry(L + 3, .5, Hd + 2.6), rock); bed.position.y = -.2; g.add(bed);
+      const ch = new THREE.Mesh(new THREE.BoxGeometry(L + .9, .5, Hd + .9), cut); ch.position.set(0, -.14, 0); g.add(ch);
+      const s = new THREE.Shape(); s.moveTo(-L / 2, -Wd / 2); s.lineTo(L / 2 - HL, -Wd / 2); s.lineTo(L / 2 - HL, -Hd / 2); s.lineTo(L / 2, -Hd / 2); s.lineTo(L / 2, Hd / 2); s.lineTo(L / 2 - HL, Hd / 2); s.lineTo(L / 2 - HL, Wd / 2); s.lineTo(-L / 2, Wd / 2); s.lineTo(-L / 2, -Wd / 2);
+      const pil = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: .55, bevelEnabled: true, bevelSize: .04, bevelThickness: .04, bevelSegments: 1 }), new THREE.MeshStandardMaterial({ color: 0xdccba6, roughness: .9 })); pil.rotation.x = -Math.PI / 2; pil.position.y = -.28; g.add(pil);
+      if (p.crack) { const cr = new THREE.Mesh(new THREE.BoxGeometry(.05, .02, Wd * .9), cut); cr.position.set(-L * .18, .29, 0); cr.rotation.y = .3; g.add(cr); }
+      G.solids.push({ x, z, hx: L / 2, hz: Hd / 2, h: .3, name: p.name || 'The unfinished pillar' }); }
+    else if (p.kind === 'tree') { const [x, z] = EN(p.at), y = groundY(x, z), g = new THREE.Group(); g.position.set(x, y, z); scene.add(g); const h = p.h || 6;   /* (3 Dec) a lone tree */
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(.18, .32, h * .45, 7), new THREE.MeshStandardMaterial({ color: 0x5a4632, roughness: .9 })); tr.position.y = h * .22; g.add(tr);
+      const lm = new THREE.MeshStandardMaterial({ color: 0x4f6e2e, roughness: .85, flatShading: true });
+      for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, r = i ? h * .22 : 0, b = new THREE.Mesh(new THREE.IcosahedronGeometry(h * (i ? .2 : .26), 1), lm); b.position.set(Math.cos(a) * r, h * (.62 + (i % 3) * .07), Math.sin(a) * r); g.add(b); }
+      G.solids.push({ x, z, hx: .5, hz: .5, h, name: p.name || 'The tree' }); }
     else if (p.kind === 'banks') { const [x0, z0] = EN(p.from), [x1, z1] = EN(p.to), L = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / L, uz = (z1 - z0) / L, n = Math.max(2, Math.round(L / 8));
       for (const s of [-1, 1]) { const pos = [], idx = [];
         for (let i = 0; i <= n; i++) { const cx = x0 + ux * L * i / n - uz * s * p.gap / 2, cz = z0 + uz * L * i / n + ux * s * p.gap / 2;
@@ -2271,13 +2326,16 @@ function stepRide(dt) {
   for (const s of G.solids) { const dx = nx - s.x, dz = nz - s.z; if (Math.abs(dx) < s.hx && Math.abs(dz) < s.hz) {
     const px = s.hx - Math.abs(dx), pz = s.hz - Math.abs(dz); if (px < pz) nx = s.x + Math.sign(dx) * s.hx; else nz = s.z + Math.sign(dz) * s.hz;
     if (Math.abs(BD.v) > 6) { talk('', s.name + ' — no way through the stone.', 2.5); thump(); } BD.v *= .25; } }
+  /* (3 Dec) in a scan that is the ground, the stones are where its top stands well above its worn floor */
+  if (SURF.on) { const ax = nx + fx * .6 * Math.sign(BD.v || 1), az = nz + fz * .6 * Math.sign(BD.v || 1), tp = surfCell(ax, az, SURF.top), fl = surfCell(ax, az);
+    if (tp !== null && fl !== null && tp - fl > 1.1 && tp > BD.y - .4) { nx = BD.x; nz = BD.z; if (Math.abs(BD.v) > 5) { thump(); talk('', 'Stone ahead: no way through.', 2); } BD.v *= -.2; } }
   /* among a scan's own stones (grounds/<id>.json walls): a ray ahead at chest height; anything upright stops the board */
   for (const id of G.mission.walls || []) { const m = G.models[id]; if (!m || Math.hypot(nx - m.grp.position.x, nz - m.grp.position.z) > 75) continue;
     const dx = nx - BD.x, dz = nz - BD.z, d = Math.hypot(dx, dz); if (d < 1e-4) continue;
     WRAY.set(new THREE.Vector3(BD.x, BD.y + .95, BD.z), new THREE.Vector3(dx / d, 0, dz / d)); WRAY.far = d + .75;
     const hit = WRAY.intersectObject(m.grp, true).find(h => h.face && Math.abs(h.face.normal.clone().transformDirection(h.object.matrixWorld).y) < .6);
     if (hit) { nx = BD.x; nz = BD.z; if (Math.abs(BD.v) > 5) thump(); BD.v *= -.2; } }
-  for (const o of ORDER) if (o.at && !o.done && (!o.after || OBJ[o.after].done)) { const [ox, oz] = EN(o.at); if (Math.hypot(BD.x - ox, BD.z - oz) < (o.r || 20)) complete(o.id); }
+  for (const o of ORDER) if (o.at && !o.read && !o.done && (!o.after || OBJ[o.after].done)) { const [ox, oz] = EN(o.at); if (Math.hypot(BD.x - ox, BD.z - oz) < (o.r || 20)) complete(o.id); }
   const X = G.ext; nx = clamp(nx, X.x0, X.x1); nz = clamp(nz, X.z0, X.z1);
   if ((nx === X.x0 || nx === X.x1 || nz === X.z0 || nz === X.z1) && Math.abs(BD.v) > 4) { talk(CP, 'That is the edge of the map. Turn back toward the site.', 3); BD.v *= .5; }
   if (Math.hypot(nx, nz) > 2200 && (!T.farSaid || T.clock - T.farSaid > 45)) { T.farSaid = T.clock; talk(CP, 'You are ' + (Math.hypot(nx, nz) / 1000).toFixed(1) + ' km out. The site is at the markers; X twice and I will come for you.', 6); }
@@ -2345,7 +2403,7 @@ function stepFoot(dt) { figureHelmet(BOARD.rider, SV.helm); const thr = (K.f ? 1
   let nx = BD.x + Math.sin(BD.yaw) * BD.v * dt, nz = BD.z - Math.cos(BD.yaw) * BD.v * dt;
   for (const s of G.solids) { const dx = nx - s.x, dz = nz - s.z; if (Math.abs(dx) < s.hx && Math.abs(dz) < s.hz) { const px = s.hx - Math.abs(dx), pz = s.hz - Math.abs(dz); if (px < pz) nx = s.x + Math.sign(dx) * s.hx; else nz = s.z + Math.sign(dz) * s.hz; BD.v *= .3; } }
   const X = G.ext; BD.x = clamp(nx, X.x0, X.x1); BD.z = clamp(nz, X.z0, X.z1); BD.y = groundY(BD.x, BD.z);
-  for (const o of ORDER) if (o.at && !o.done && (!o.after || OBJ[o.after].done)) { const [ox, oz] = EN(o.at); if (Math.hypot(BD.x - ox, BD.z - oz) < (o.r || 20)) complete(o.id); }
+  for (const o of ORDER) if (o.at && !o.read && !o.done && (!o.after || OBJ[o.after].done)) { const [ox, oz] = EN(o.at); if (Math.hypot(BD.x - ox, BD.z - oz) < (o.r || 20)) complete(o.id); }
   BD.ph = (BD.ph || 0) + dt * (2.2 + 5.2 * Math.min(1, Math.abs(BD.v) / 1.5)); const amp = Math.min(1, Math.abs(BD.v) / 1.5);
   RIDERG.position.set(BD.x, BD.y, BD.z); RIDERG.rotation.set(0, -BD.yaw + Math.PI, 0); figurePose(BOARD.rider, amp < .03 ? FIGURE_POSE.stand(T.clock) : FIGURE_POSE.walk(BD.ph, amp, turn));
   let p = null; if (PYR.foot && Math.hypot(BD.x - PYR.foot.x, BD.z - PYR.foot.z) < 26) p = { say: 'E — climb to the entrance, 17 m up the north face', go: goIn }; setPrompt(p); }
@@ -2485,7 +2543,7 @@ function svSnapNow() {
   const d = new THREE.Vector3(); camera.getWorldDirection(d); const brg = ((Math.atan2(d.x, -d.z) / D2R) % 360 + 360) % 360;
   let img = ''; try { img = c.toDataURL('image/jpeg', .72); } catch (e) {}
   SV.photos.push({ n: SV.photos.length + 1, img, brg, t: svClock() }); if (SV.photos.length > 12) SV.photos.shift();
-  whoosh(.3); talk('', 'Photo ' + SV.photos[SV.photos.length - 1].n + ' · bearing ' + Math.round(brg) + '°', 2); svSave(); svUI(); if (SV.photos.length >= 6 && OBJ.photos && !OBJ.photos.done) complete('photos');
+  whoosh(.3); talk('', 'Photo ' + SV.photos[SV.photos.length - 1].n + ' · bearing ' + Math.round(brg) + '°', 2); svSave(); svUI(); readCheck(img); if (SV.photos.length >= 6 && OBJ.photos && !OBJ.photos.done) complete('photos');
 }
 /* the busy jobs (coring, the line) hold you still, working */
 function stepBusy(dt) {
@@ -2514,7 +2572,7 @@ function svDrawScan(s) {
   if (s.k > .3) { x.fillStyle = '#ffd070'; x.fillText('DRY · HIGH RESISTANCE · 45–70 M', W - 200, H - 6); }
 }
 /* the tablet, and what goes home */
-function svSave() { try { localStorage.setItem('moonracer.findings', JSON.stringify({ site: G.site.id, at: Date.now(), height: SV.height, reads: SV.reads, samples: SV.samples, scans: SV.scans.map(({ cv, ...s }) => s), photos: SV.photos })); SV.synced = true; } catch (e) { SV.synced = false; } }
+function svSave() { try { localStorage.setItem('moonracer.findings', JSON.stringify({ site: G.site.id, at: Date.now(), height: SV.height, reads: SV.reads, samples: SV.samples, scans: SV.scans.map(({ cv, ...s }) => s), photos: SV.photos, readings: SV.readings || [] })); SV.synced = true; } catch (e) { SV.synced = false; } }
 function svUI(quick) {
   const R = document.getElementById('reticle'), Bb = document.getElementById('bubble');
   R.style.display = SV.mode === 'sight' ? 'block' : 'none'; Bb.style.display = SV.mode === 'level' ? 'block' : 'none';
@@ -2674,6 +2732,37 @@ const MRLOG = (() => {
   function mark(at, o) { const L = get(), t = L.find(t => t.at === at); if (!t) return; Object.assign(t, o); put(L); }
   function cabin() { if (localStorage.getItem('moonracer.cabin')) return true; const last = J('moonracer.last', null); return !!(last && last.debriefed); }
   return { get, add, mark, cabin }; })();
+/* ==== THE READING (3 Dec 2026): a find with `read` in the mission (Göbekli Tepe's pillars) is made with the camera,
+   not by riding to it. Stand near the pillar, face it and take a photograph (F): the reading card opens with your
+   photograph beside a credited photograph of the real carving, and a question or two on what is carved there. Answer
+   them right and the find is made; your readings go on the field tablet (SV.readings), home to the captain and to
+   your cabin's shelf. */
+SV.readings = SV.readings || [];
+const READ = { el: null, o: null, pick: [] };
+function readCheck(img) { const d = new THREE.Vector3(); camera.getWorldDirection(d); let near = null;
+  for (const o of ORDER) { if (!o.read || o.done || (o.after && !OBJ[o.after].done)) continue; const [ox, oz] = EN(o.at), dist = Math.hypot(BD.x - ox, BD.z - oz); if (dist > (o.r || 12)) continue;
+    const want = Math.atan2(ox - camera.position.x, oz - camera.position.z), have = Math.atan2(d.x, d.z); let dy = Math.abs(want - have); if (dy > Math.PI) dy = 2 * Math.PI - dy;
+    if (dy < 50 * D2R || dist < 3) { readOpen(o, img); return; } near = o; }
+  if (near) talk('', 'Face ' + near.read.name.split(' · ')[0].toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase()) + ' and take it again.', 3); }
+function readOpen(o, img) { READ.o = o; READ.pick = o.read.q.map(() => -1); T.paused = true;
+  if (!READ.el) { READ.el = document.createElement('div'); READ.el.id = 'read'; document.body.appendChild(READ.el);
+    const st = document.createElement('style'); st.textContent = '#read{position:fixed;inset:0;z-index:14;display:none;align-items:center;justify-content:center;background:rgba(3,5,8,.72)}#read .in{background:rgba(10,13,18,.96);border:1px solid rgba(212,175,80,.55);padding:18px 22px;width:min(760px,calc(100vw - 30px));max-height:calc(100vh - 30px);overflow:auto;box-sizing:border-box}' +
+      '#read h1{margin:0 0 2px;font-size:17px;letter-spacing:.26em;color:var(--brass);font-weight:600}#read h2{margin:0 0 12px;font-size:10.5px;letter-spacing:.2em;color:#9fb3c2;font-weight:400}#read .ims{display:grid;grid-template-columns:1fr 1.25fr;gap:10px}#read .ims figure{margin:0}#read .ims img{width:100%;max-height:300px;object-fit:cover;display:block;border:1px solid #2a3440}#read figcaption{font-size:9.5px;color:#6d7b86;letter-spacing:.06em;margin-top:3px;line-height:1.4}#read figcaption a{color:#9fb3c2}' +
+      '#read .q{margin:14px 0 4px;font-size:12.5px;letter-spacing:.06em;color:#f2efe6}#read .op{display:flex;flex-wrap:wrap;gap:6px}#read .op button{background:none;border:1px solid rgba(127,230,255,.4);color:#f2efe6;font:11.5px ui-monospace,Menlo,monospace;letter-spacing:.08em;padding:7px 10px;cursor:pointer}#read .op button.on{border-color:#ffd070;color:#ffd070;background:rgba(212,175,80,.12)}#read .op button.ok{border-color:#8fe6a0;color:#8fe6a0}#read .op button.no{border-color:#ff7a5a;color:#ff7a5a}' +
+      '#read .ft{display:flex;gap:8px;margin-top:14px;align-items:center}#read .ft button{background:#d4af50;color:#0b0e12;border:0;font:11px ui-monospace,Menlo,monospace;letter-spacing:.2em;padding:8px 14px;cursor:pointer}#read .ft button.lt{background:none;color:#f2efe6;border:1px solid rgba(212,175,80,.5)}#read .ft span{color:#9fb3c2;font-size:11.5px;letter-spacing:.06em}';
+    document.head.appendChild(st); }
+  const R = o.read, src = /^https?:/.test(R.img) ? R.img : R.img;
+  READ.el.innerHTML = '<div class="in"><h1>THE READING · ' + esc(R.name) + '</h1><h2>' + esc(R.where || G.mission.title) + '</h2><div class="ims"><figure><img src="' + img + '" alt=""><figcaption>YOUR PHOTOGRAPH</figcaption></figure><figure><img id="readRef" alt=""><figcaption>' + esc(R.caption || '') + ' · ' + esc(R.credit || '') + (R.src ? ' · <a href="' + R.src + '" target="_blank" rel="noopener">source</a>' : '') + '</figcaption></figure></div>' +
+    R.q.map((q, i) => '<div class="q">' + (i + 1) + '. ' + esc(q.ask) + '</div><div class="op" data-q="' + i + '">' + q.opts.map((t, j) => '<button data-j="' + j + '">' + esc(t) + '</button>').join('') + '</div>').join('') +
+    '<div class="ft"><button id="readGo">READ IT</button><button class="lt" id="readLater">LATER</button><span id="readSay"></span></div></div>';
+  const ref = READ.el.querySelector('#readRef'); ref.onerror = () => { if (!ref.dataset.f) { ref.dataset.f = 1; ref.src = LIVE + R.img; } }; ref.src = src;
+  READ.el.querySelectorAll('.op').forEach(row => row.querySelectorAll('button').forEach(b => b.onclick = () => { const i = +row.dataset.q; READ.pick[i] = +b.dataset.j; row.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }));
+  READ.el.querySelector('#readGo').onclick = readGo; READ.el.querySelector('#readLater').onclick = readClose; READ.el.style.display = 'flex'; }
+function readGo() { const o = READ.o, R = o.read; if (READ.pick.some(p => p < 0)) { READ.el.querySelector('#readSay').textContent = 'Answer every question first.'; return; }
+  let right = 0; READ.el.querySelectorAll('.op').forEach(row => { const i = +row.dataset.q, ok = READ.pick[i] === R.q[i].a; if (ok) right++; row.querySelectorAll('button').forEach(x => { x.classList.remove('ok', 'no'); if (+x.dataset.j === READ.pick[i]) x.classList.add(ok ? 'ok' : 'no'); }); });
+  if (right < R.q.length) { READ.el.querySelector('#readSay').textContent = right + ' of ' + R.q.length + ' right. Look at the stone again, and try once more.'; whoosh(.15); return; }
+  SV.readings.push({ id: o.id, name: R.name, answers: R.q.map(q => [q.ask, q.opts[q.a]]), t: svClock() }); svSave(); readClose(); complete(o.id); }
+function readClose() { if (READ.el) READ.el.style.display = 'none'; T.paused = false; sayBox.style.display = 'none'; }
 /* the key (2 Dec 2026): every find made brings up the site's key (moonracer.keys; the captain's case lights its seal at the
    debrief). Giza holds no key: it is the gate; all its finds made, the scans have found where it is (keys._gate).
    moonracer.last is this mission's result, for the debrief aboard. */
@@ -2683,7 +2772,7 @@ function missionResult(done) { const all = done === ORDER.length, gate = G.site.
   try { const K = JSON.parse(localStorage.getItem('moonracer.keys') || '{}') || {}; R.newKey = R.key && !K[R.site];
     if (R.key && !K[R.site]) K[R.site] = { at: R.at, clock: R.clock, of: R.of }; if (R.gate && !K._gate) K._gate = { at: R.at };
     localStorage.setItem('moonracer.keys', JSON.stringify(K)); localStorage.setItem('moonracer.last', JSON.stringify(R)); } catch (e) {}
-  try { MRLOG.add({ ...R, title: G.mission && G.mission.title, height: SV.height || null, reads: SV.reads || [], samples: SV.samples || [], scans: (SV.scans || []).map(({ cv, ...s }) => s), photos: (SV.photos || []).slice(-6), words: null }); } catch (e) {}   /* (3 Dec) the tablet, filed for the cabin's shelf */
+  try { MRLOG.add({ ...R, title: G.mission && G.mission.title, height: SV.height || null, reads: SV.reads || [], samples: SV.samples || [], scans: (SV.scans || []).map(({ cv, ...s }) => s), photos: (SV.photos || []).slice(-6), readings: SV.readings || [], words: null }); } catch (e) {}   /* (3 Dec) the tablet, filed for the cabin's shelf */
   return R; }
 function finish() {
   const done = ORDER.filter(o => o.done).length, mm = Math.floor(T.clock / 60), ss = Math.round(T.clock % 60), R = missionResult(done);
@@ -2718,8 +2807,17 @@ function stepCamOut(dt) {
   if (T.state === 'fall' || T.state === 'sky' || T.state === 'chute') { _vbDir.set(BD.vx || 0, BD.vy || 0, BD.vz || 0).multiplyScalar(dt); CAM.pos.add(_vbDir); CAM.look.add(_vbDir); }   /* the eye falls with her */
   CAM.pos.lerp(want, Math.min(1, dt * (T.state === 'insert' ? 3 : 5))); CAM.look.lerp(look, Math.min(1, dt * 6));
   const gy = groundY(CAM.pos.x, CAM.pos.z) + .6; if (CAM.pos.y < gy) CAM.pos.y = gy;
-  camera.position.copy(CAM.pos); camera.lookAt(CAM.look);
+  camera.position.copy(CAM.pos);
+  if (SURF.on && T.state !== 'insert') camWall();
+  camera.lookAt(CAM.look);
 }
+/* in the dig: walk from the rider's head to the eye; where the stone of the scan stands in the way, bring the eye in and lift it clear */
+const _cwA = new THREE.Vector3();
+function camWall() { const S = SURF, a = _cwA.set(BD.x, BD.y + 1.6, BD.z), e = camera.position, n = 16; let last = 0;
+  for (let i = 1; i <= n; i++) { const t = i / n, x = a.x + (e.x - a.x) * t, z = a.z + (e.z - a.z) * t, y = a.y + (e.y - a.y) * t;
+    const dx = (x - S.cx) / S.rx, dz = (z - S.cz) / S.rz; if (dx * dx + dz * dz > 1) { last = t; continue; }
+    const top = surfCell(x, z, S.top); if (top !== null && top > y - .35) break; last = t; }
+  if (last < 1) { e.lerpVectors(a, e, Math.max(.12, last * .9)); const top = surfCell(e.x, e.z, S.top); if (top !== null && e.y < top + .5) e.y = top + .5; } }
 
 /* ==== markers over the places still to find, and the smoke */
 const MARKS = {};
