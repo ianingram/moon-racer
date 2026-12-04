@@ -118,8 +118,8 @@ const PANEL = new THREE.Group(); PANEL.position.set(3.2, 0, RHALF - 1.4); ROOM.a
 PANEL.rotation.y = 0;
 
 /* ==== the ages: each a group whose materials fade together */
-const AGES = {}; const AGE_ORDER = ['m8000', 'n3000', 's2500', 'today'];
-function age(id) { const g = new THREE.Group(); g.userData.mats = []; g.userData.a = 0; g.visible = false; scene.add(g); AGES[id] = g; return g; }
+const AGES = {}; let PG = null;
+function age(id) { const g = new THREE.Group(); g.userData.mats = []; g.userData.a = 0; g.visible = false; (PG || scene).add(g); AGES[id] = g; return g; }
 function mat(g, m, base) { m.userData.base = base ?? (m.opacity ?? 1); m.transparent = true; m.opacity = 0; g.userData.mats.push(m); return m; }
 const lineM = (g, c, o = 1) => mat(g, new THREE.LineBasicMaterial({ color: c.clone().multiplyScalar(1.6), toneMapped: false, fog: true }), o);
 const fillM = (g, c, o = .1) => mat(g, new THREE.MeshBasicMaterial({ color: c.clone().multiplyScalar(.55), depthWrite: false, side: THREE.DoubleSide }), o * 1.4);
@@ -210,6 +210,56 @@ function buildStonehenge() {
   /* ---- today: the scan from your mission, as the mission sets it */
   age('today');
 }
+/* ==== GÖBEKLI TEPE. Places: metres from the site's lat/lon (east, north), as in the ground mission. Enclosures C and D set out
+   from your scan (their centres, Pillar 18, the Vulture Stone, Pillars 27 and 35); the rest of each ring, the walls and the
+   later buildings drawn from the published descriptions (DAI), not surveyed stone by stone. Enclosures A and B are not drawn. */
+function tpillar(g, { e, n, h, face = 0, c = CY, lm, fm, br = 1.2, th = .45 }) {   /* a T-pillar: the shaft, and the head across the top */
+  block(g, { e, n, w: br, t: th, h: h - .9, face, c, lm, fm }); block(g, { e, n, y: h - .9, w: br * 1.6, t: th, h: .9, face, c, lm, fm }); }
+function ringWall(g, ce, cn, r, y, m, gaps = []) { const grp = { add: o => { o.position.add(P(ce, cn)); g.add(o); } }; ring(grp, r, y, m, gaps); }
+function enclosures(g, bright, labels) { const sm = lineM(g, CY, .85 * bright), sf = fillM(g, CY, .035 * bright), wm = lineM(g, GOLD, .7 * bright);
+  /* Enclosure D: the two central pillars, 5.5 m, side by side (placed from the scan); a ring of 3-4 m pillars round them, the
+     bench between them low and the wall behind stepping up; Pillar 43, the Vulture Stone, in the ring at the north-west */
+  const D = [11.2, -42.5];
+  for (const [e, n] of [[11.5, -39.6], [11.7, -45.4]]) tpillar(g, { e, n, h: 5.5, face: 90, br: 1.4, th: .5, lm: sm, fm: sf });
+  for (let i = 0; i < 12; i++) { const az = 299 + i * 30, [s, c] = dirOf(az); tpillar(g, { e: D[0] + s * 8.6, n: D[1] + c * 8.6, h: i === 0 ? 3.4 : 3.2 + (i % 3) * .25, face: az, lm: sm, fm: sf }); }
+  for (const [r, y] of [[9.0, .9], [9.0, 0], [9.6, 2.4], [10.1, 3.4]]) ringWall(g, D[0], D[1], r, y, wm);
+  /* Enclosure C: the largest, its walls in rings; the central pair (Pillar 35 restored, at the south), an inner ring with Pillar 27 */
+  const C = [-6.8, -48.6];
+  for (const [e, n] of [[-6.6, -50.1], [-7.0, -47.1]]) tpillar(g, { e, n, h: 5.0, face: 90, br: 1.3, th: .5, lm: sm, fm: sf });
+  for (let i = 0; i < 10; i++) { const az = 288 + i * 36, [s, c] = dirOf(az); tpillar(g, { e: C[0] + s * 4.8, n: C[1] + c * 4.8, h: 3.0, face: az, lm: sm, fm: sf }); }
+  for (const [r, y] of [[5.4, .8], [8.2, 2.6], [11.6, 2.8], [14.8, 2.4]]) ringWall(g, C[0], C[1], r, y, wm, r > 8 ? [[150, 172]] : []);
+  if (labels) { label(g, 'ENCLOSURE D', P(D[0], D[1], 8.5), { sub: 'central pillars 5.5 m, about 8 to 10 tonnes each' });
+    label(g, 'PILLAR 43 · THE VULTURE STONE', P(3.7, -38.3, 5.2), { c: '#ffd070', size: .75 }); label(g, 'PILLAR 18', P(11.7, -45.4, 7), { c: '#ffd070', size: .75 });
+    label(g, 'ENCLOSURE C · RINGS OF WALLS', P(C[0], C[1] - 4, 7.5), { sub: 'the largest; its central pillars smashed in prehistory' });
+    label(g, 'ROOFED, OR OPEN TO THE SKY?', P(2, -44, 11), { c: '#b8c8ff', size: .8, sub: 'debated: open enclosures, or roofed buildings' });
+    label(g, 'ENCLOSURES A AND B STOOD NEARBY', P(-2, -28, 4), { c: '#7fe6ff', size: .7, sub: 'not drawn here' }); } }
+function quarry(g) { const [e, n] = [-210, -150]; block(g, { e, n, y: .05, w: 7, t: 1.6, h: .5, face: 110, c: GOLD });
+  label(g, 'THE UNFINISHED PILLAR · ABOUT 7 M', P(e, n, 4), { c: '#ffd070', size: .8, sub: 'left in the quarry on the western plateau' }); }
+function buildGobekli() {
+  { const g = age('g9500'); enclosures(g, 1, true); quarry(g); }
+  { const g = age('g8500'); enclosures(g, .45, false); quarry(g);
+    const fm = fillM(g, GOLD, .12), fl = lineM(g, GOLD, .6);
+    for (const [ce, cn, r, h] of [[11.2, -42.5, 10.1, 5.2], [-6.8, -48.6, 14.8, 4.8]]) { const cy = new THREE.CylinderGeometry(r, r, h, 48, 1, true); cy.translate(0, h / 2, 0); const m = new THREE.Mesh(cy, fm); m.position.copy(P(ce, cn)); g.add(m);
+      const top = new THREE.CircleGeometry(r, 48); top.rotateX(-Math.PI / 2); top.translate(0, h, 0); const t = new THREE.Mesh(top, fm); t.position.copy(P(ce, cn)); g.add(t); ringWall(g, ce, cn, r, h, fl); }
+    /* the later layer: smaller rectangular buildings, smaller pillars (8800-8000 BC); schematic */
+    const bm = lineM(g, new THREE.Color(0x9fe8b0), .9), bf = fillM(g, new THREE.Color(0x9fe8b0), .05); let k = 0;
+    for (const [e, n] of [[-1, -31], [5, -31], [11, -30], [-2, -24.5], [4.5, -24], [10.5, -23.5]]) { k++;
+      for (const [dx, dn, w, t] of [[0, 2.2, 5.2, .5], [0, -2.2, 5.2, .5], [2.4, 0, .5, 4.4], [-2.4, 0, .5, 4.4]]) block(g, { e: e + dx, n: n + dn, w, t, h: 1.6, lm: bm, fm: bf });
+      if (k % 2) tpillar(g, { e, n, h: 1.6, face: 90, br: .6, th: .25, lm: bm, fm: bf }); }
+    label(g, 'FILLED IN', P(2, -46, 8), { c: '#ffd070', sub: 'on purpose (the first excavators) or by slides from the slope (newer studies)' });
+    label(g, 'THE LATER LAYER · SMALL RECTANGULAR BUILDINGS', P(5, -27, 4.5), { c: '#9fe8b0', size: .8, sub: 'smaller pillars; 8800–8000 BC; drawn schematic' }); }
+  { const g = age('g8000'); enclosures(g, .2, false); quarry(g);
+    const pts = []; for (let i = 0; i <= 12; i++) { const t = i / 12, r = 150 * t; pts.push(new THREE.Vector2(r, 15 * (1 - t * t))); }
+    const lg = new THREE.LatheGeometry(pts, 32); const m = new THREE.LineSegments(new THREE.WireframeGeometry(lg), lineM(g, GOLD, .22)); m.position.copy(P(12, 6)); g.add(m);
+    label(g, 'ABANDONED ABOUT 8000 BC · THE MOUND', P(12, 6, 19), { c: '#ffd070', sub: 'about 300 m across and 15 m high, all of it made by people' }); }
+  age('gtoday');
+}
+
+/* the programs: each site's ages, where its middle stands in the room, the age it starts at, and which age the overlay lays over today */
+const PROGS = {
+  stonehenge: { name: 'STONEHENGE · THROUGH TIME', place: 'Stonehenge', ages: ['m8000', 'n3000', 's2500', 'today'], centre: [0, 0], start: 's2500', today: 'today', over: 's2500', build: () => buildStonehenge() },
+  gobekli: { name: 'GÖBEKLI TEPE · THE FIRST MONUMENTS', place: 'Göbekli Tepe', ages: ['g9500', 'g8500', 'g8000', 'gtoday'], centre: [2, -46], start: 'g9500', today: 'gtoday', over: 'g9500', build: () => buildGobekli() } };
+const FOUND = {}, TODAYG = {};
 const ERA = {
   m8000: { k: '1', t: '8000 BC', s: 'ABOUT 10,000 YEARS AGO',
     p: ['No monument yet. About 250 m north-west of where the stones will stand, hunter-gatherers raised huge pine posts, about 0.75 m thick, three of them in an east–west line. The wood rotted where it stood; radiocarbon dates put them between 8500 and 7650 BC.',
@@ -228,23 +278,42 @@ const ERA = {
     src: [['English Heritage: the stones of Stonehenge', 'https://www.english-heritage.org.uk/visit/places/stonehenge/things-to-do/stone-circle/stones-of-stonehenge/'], ['English Heritage: Description of Stonehenge', 'https://www.english-heritage.org.uk/visit/places/stonehenge/history-and-stories/history/description/'], ['Stones of Stonehenge: the Heel Stone', 'https://www.stonesofstonehenge.org.uk/2015/02/the-heelstone-stone-96.html'], ['Britannica: Stonehenge', 'https://www.britannica.com/topic/Stonehenge'], ['Stonehenge (Wikipedia)', 'https://en.wikipedia.org/wiki/Stonehenge']] },
   today: { k: '4', t: 'TODAY', s: 'YOUR SCAN, SET TRUE',
     p: ['What survives: the scan from your survey, turned and scaled to the ground. Press O to lay the 2500 BC outlines over it: every outline with no stone in it is a stone fallen, broken or taken away.'],
-    src: [['Scan: "Stonehenge England - VR" by Graphic solutions (Sketchfab, CC BY 4.0)', 'https://sketchfab.com/3d-models/stonehenge-england-vr-7e7febabef2045a68755cc39c8c7c91f']] } };
+    src: [['Scan: "Stonehenge England - VR" by Graphic solutions (Sketchfab, CC BY 4.0)', 'https://sketchfab.com/3d-models/stonehenge-england-vr-7e7febabef2045a68755cc39c8c7c91f']] },
+  g9500: { t: '9500 BC', s: 'THE ENCLOSURES RAISED',
+    p: ['Hunter-gatherers, before farming, raised great round enclosures on the hilltop: T-shaped limestone pillars, 3 to 4 m high, set in the walls with benches between them, all facing a central pair up to 5.5 m high. The earliest were built between about 9500 and 9000 BC.',
+      'The central pair of Enclosure D weigh about 8 to 10 tonnes each. Each enclosure has its own animals: foxes in B, boars in C, birds in D.',
+      'Open to the sky, or roofed? The first excavator saw open enclosures; newer studies think they may have been partly sunk and roofed. Shown open.',
+      'C and D are set out from your scan; the rest of their rings and walls are drawn from the published descriptions. Enclosures A and B are not drawn.'],
+    src: [['DAI Göbekli Tepe Research Project (Tepe Telegrams)', 'https://www.dainst.blog/the-tepe-telegrams/the-research-project/'], ['Tepe Telegrams: making and moving the monoliths', 'https://www.dainst.blog/the-tepe-telegrams/page/11/'], ['Haklay & Gopher (2020): geometry and planning at Göbekli Tepe', 'https://www.cambridge.org/core/product/2CBAF416E33AFE6496B73710A2F42FF9/core-reader'], ['Göbekli Tepe (Wikipedia)', 'https://en.wikipedia.org/wiki/G%C3%B6bekli_Tepe']] },
+  g8500: { t: '8500 BC', s: 'FILLED IN, BUILT OVER',
+    p: ['At the end of their lives the great enclosures were filled in. The first excavators read it as a deliberate burial; newer studies of the layers found slides of earth from the slope, and enclosures sometimes repaired and changed afterwards.',
+      'Above them came a later layer: smaller buildings with rectangular plans, and fewer, smaller pillars, dated to about 8800 to 8000 BC (drawn schematic, not to their real places).'],
+    src: [['Tepe Telegrams: the layers', 'https://www.dainst.blog/the-tepe-telegrams/?p=1357'], ['Tepe Telegrams: how old is it?', 'https://dainst.blog/the-tepe-telegrams/2016/06/22/how-old-ist-it-dating-gobekli-tepe/'], ['Göbekli Tepe (Wikipedia)', 'https://en.wikipedia.org/wiki/G%C3%B6bekli_Tepe']] },
+  g8000: { t: '8000 BC', s: 'ABANDONED',
+    p: ['Göbekli Tepe was abandoned around 8000 BC, the time when farming was finally established. What was left is the mound: about 300 m across and 15 m high, made entirely by people.',
+      'Out on the western plateau an unfinished T-pillar about 7 m long still lies in the quarry, where it was being cut.'],
+    src: [['Tepe Telegrams: dating Göbekli Tepe', 'https://www.dainst.blog/the-tepe-telegrams/2016/06/'], ['Tepe Telegrams: the mound', 'https://www.dainst.blog/the-tepe-telegrams/?p=55'], ['Göbekli Tepe (Wikipedia)', 'https://en.wikipedia.org/wiki/G%C3%B6bekli_Tepe']] },
+  gtoday: { t: 'TODAY', s: 'YOUR SCAN',
+    p: ['The excavation as it is: the scan from your survey. Press O to lay the 9500 BC outlines over it. The dig began in 1995 and goes on.'],
+    src: [['Scan: "Gobekli Tepe" by rmark (Sketchfab, CC BY 4.0)', 'https://sketchfab.com/3d-models/gobekli-tepe-5a4d25c355ff48d59ab76c36812b9cf3']] } };
 
 /* ==== today: the scan, placed exactly as the ground mission places it (models.json: span, heading, offset), the ground at the circle's middle at 0 */
-async function loadToday() {
-  const mj = await getJSON('models.json'), list = Array.isArray(mj) ? mj : mj.models || [], e = list.find(m => m.site === SITE && m.file);
-  if (!e) return; const g = AGES.today, loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder); loader.setCrossOrigin('anonymous');
+async function loadToday(site) { const PR = PROGS[site];
+  const mj = await getJSON('models.json'), list = Array.isArray(mj) ? mj : mj.models || [], e = list.find(m => m.site === site && m.file);
+  const sj = await getJSON('sites.json'), st = (sj.sites || []).find(x => x.id === site);
+  if (!e || !st) return; const g = AGES[PR.today], loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder); loader.setCrossOrigin('anonymous');
   const gl = await new Promise((ok, no) => loader.load(e.file, ok, null, () => loader.load(LIVE + e.file, ok, null, no)));
   const s = gl.scene, box = new THREE.Box3().setFromObject(s, true), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
   const k = e.span / Math.max(size.x, size.z), inner = new THREE.Group(), grp = new THREE.Group(); s.position.set(-c.x, -box.min.y, -c.z); inner.add(s); inner.scale.setScalar(k); inner.rotation.y = (e.heading || 0) * D2R;
-  const [oe, on] = e.offset || [0, 0]; grp.position.set(oe, 0, -on); grp.add(inner); g.add(grp); TODAY.grp = grp;
-  s.traverse(o => { if (!o.isMesh) return; const m = o.material; m.vertexColors = false; m.emissive = new THREE.Color(0x0d4a5c); m.emissiveIntensity = .9; m.roughness = 1; mat(g, m, .9); m.depthWrite = true; });
-  grp.updateMatrixWorld(true); const rc = new THREE.Raycaster(new THREE.Vector3(0, 400, -22), new THREE.Vector3(0, -1, 0)), hit = rc.intersectObject(grp, true)[0]; if (hit) grp.position.y -= hit.point.y;
+  const [oe, on] = e.offset || [0, 0], la = e.lat + on / 110574, lo = e.lon + oe / (111320 * Math.cos(e.lat * D2R));
+  grp.position.set((lo - st.lon) * 111320 * Math.cos(st.lat * D2R), 0, -(la - st.lat) * 110574); grp.add(inner); g.add(grp); TODAYG[site] = grp;
+  s.traverse(o => { if (!o.isMesh) return; if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); let m = o.material; if (!m.isMeshStandardMaterial && !m.isMeshPhongMaterial && !m.isMeshLambertMaterial) { const n = new THREE.MeshStandardMaterial({ map: m.map, color: m.color, vertexColors: !!(o.geometry.attributes.color) }); o.material = n; m = n; } if (!o.geometry.attributes.color) m.vertexColors = false; m.emissive = new THREE.Color(0x0d4a5c); m.emissiveIntensity = .9; m.roughness = 1; mat(g, m, .9); m.depthWrite = true; });
+  scene.updateMatrixWorld(true); const rc = new THREE.Raycaster(new THREE.Vector3(site === 'stonehenge' ? 0 : 0, 400, site === 'stonehenge' ? -22 : 0), new THREE.Vector3(0, -1, 0)), hit = rc.intersectObject(grp, true)[0]; if (hit) grp.position.y -= hit.point.y;
   console.log('[moon-racer] the halo-deck: today\'s scan placed, ' + e.id); }
 
 /* ==== your survey: every find made at this site (moonracer.log), pinned where you made it; readings marked */
-async function pins() { let L = []; try { L = JSON.parse(localStorage.getItem('moonracer.log') || '[]').filter(t => t.site === SITE); } catch (e) {}
-  const mission = await getJSON('grounds/' + SITE + '.json').catch(() => null); const g = AGES.today; if (!mission) return 0;
+async function pins(site) { let L = []; try { L = JSON.parse(localStorage.getItem('moonracer.log') || '[]').filter(t => t.site === site); } catch (e) {}
+  const mission = await getJSON('grounds/' + site + '.json').catch(() => null); const g = AGES[PROGS[site].today]; if (!mission) return 0;
   const missed = new Set(), readings = new Map(); let any = false;
   for (const t of L) { any = true; for (const r of t.readings || []) readings.set(r.id, r); }
   const doneIds = new Set(); for (const o of mission.objectives) { if (!o.at) continue; if (L.some(t => !(t.missed || []).includes(o.title))) doneIds.add(o.id); }
@@ -255,24 +324,23 @@ async function pins() { let L = []; try { L = JSON.parse(localStorage.getItem('m
   return any ? doneIds.size : 0; }
 
 /* ==== the dial, the card, fading between ages */
-let cur = 'today', overlay = false;
+let cur = 's2500', overlay = false;
 const dial = document.getElementById('dial'), card = document.getElementById('card');
-function drawDial() { dial.style.display = PROG.on ? 'flex' : 'none'; dial.innerHTML = AGE_ORDER.map(id => '<button data-a="' + id + '" class="' + (id === cur ? 'on' : '') + '">' + ERA[id].t + '</button>').join('') + '<span class="sep"></span><button data-o="1" class="' + (overlay ? 'on' : '') + '">OVERLAY</button><button data-t="1">' + (CAM.mode === 'walk' ? 'TABLETOP' : 'WALK') + '</button><span class="sep"></span><button data-x="1">END PROGRAM</button>';
+function drawDial() { dial.style.display = PROG.on ? 'flex' : 'none'; dial.innerHTML = PROGS[PROG.site].ages.map(id => '<button data-a="' + id + '" class="' + (id === cur ? 'on' : '') + '">' + ERA[id].t + '</button>').join('') + '<span class="sep"></span><button data-o="1" class="' + (overlay ? 'on' : '') + '">OVERLAY</button><button data-t="1">' + (CAM.mode === 'walk' ? 'TABLETOP' : 'WALK') + '</button><span class="sep"></span><button data-x="1">END PROGRAM</button>';
   dial.querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.a) setAge(b.dataset.a); else if (b.dataset.o) { overlay = !overlay; drawDial(); } else if (b.dataset.x) endProgram(); else toggleCam(); }); }
-let found = 0;
 function drawCard() { const E = ERA[cur]; card.innerHTML = '<button class="hide" id="hideCard">–</button><h1>' + E.t + '</h1><h2>' + E.s + '</h2>' + E.p.map(p => '<p>' + esc(p) + '</p>').join('') +
-  (cur === 'today' ? '<p class="k">' + (found ? 'Your finds here: ' + found + ', pinned where you made them (◈ a reading).' : 'No survey of yours here yet: land at ' + SITE.toUpperCase() + ' and your finds will be pinned where you make them.') + '</p>' : '') +
+  (cur === PROGS[PROG.site].today ? '<p class="k">' + (FOUND[PROG.site] ? 'Your finds here: ' + FOUND[PROG.site] + ', pinned where you made them (◈ a reading).' : 'No survey of yours here yet: land at ' + PROGS[PROG.site].place + ' and your finds will be pinned where you make them.') + '</p>' : '') +
   '<h3>HOW WE KNOW</h3><div class="src">' + E.src.map(([t, u]) => '<a href="' + u + '" target="_blank" rel="noopener">' + esc(t) + '</a>').join('') + '</div>';
   document.getElementById('hideCard').onclick = () => { card.style.display = 'none'; }; }
 function setAge(id) { cur = id; drawDial(); drawCard(); card.style.display = PROG.on ? 'block' : 'none'; }
-function stepAges(dt) { for (const id of AGE_ORDER) { const g = AGES[id]; if (!g) continue; const want = PROG.on && (id === cur || (overlay && cur === 'today' && id === 's2500')) ? 1 : 0;
+function stepAges(dt) { const PR = PROGS[PROG.site]; for (const id in AGES) { const g = AGES[id], ov = overlay && cur === PR.today && id === PR.over && PR.ages.includes(id); const want = PROG.on && PR.ages.includes(id) && (id === cur || ov) ? 1 : 0;
   g.userData.a += (want - g.userData.a) * Math.min(1, dt * 2.4); if (Math.abs(want - g.userData.a) < .003) g.userData.a = want; g.visible = g.userData.a > .01;
-  for (const m of g.userData.mats) m.opacity = m.userData.base * g.userData.a * (overlay && cur === 'today' && id === 's2500' ? .8 : 1); } }
+  for (const m of g.userData.mats) m.opacity = m.userData.base * g.userData.a * (ov ? .8 : 1); } }
 
 /* ==== the camera: walk at eye height, or the tabletop view (orbit) */
 const CAM = { mode: 'walk', x: 0, z: RHALF - 3, yaw: 0, eye: 1.7, pitch: -.02, oa: 230 * D2R, oe: .62, or: 190 };
 const K = {}; addEventListener('keydown', e => { K[e.code] = true; if (e.code === 'KeyT' && PROG.on) toggleCam(); if (e.code === 'KeyO' && PROG.on) { overlay = !overlay; drawDial(); }
-  const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code); if (i >= 0 && PROG.on) setAge(AGE_ORDER[i]); if (e.code === 'Escape') { if (document.getElementById('prog').style.display === 'flex' || document.getElementById('lift').style.display === 'flex') closeMenus(); else if (PROG.on) endProgram(); }
+  const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code); if (i >= 0 && PROG.on) setAge(PROGS[PROG.site].ages[i]); if (e.code === 'Escape') { if (document.getElementById('prog').style.display === 'flex' || document.getElementById('lift').style.display === 'flex') closeMenus(); else if (PROG.on) endProgram(); }
   if (e.code === 'KeyE') use(); if (e.code === 'KeyX' && PROG.on) endProgram(); });
 addEventListener('keyup', e => { K[e.code] = false; });
 function toggleCam() { if (!PROG.on) return; CAM.mode = CAM.mode === 'walk' ? 'table' : 'walk'; drawDial(); }
@@ -287,11 +355,11 @@ function stepCam(dt) {
     CAM.x += (-Math.sin(CAM.yaw) * f + Math.cos(CAM.yaw) * s) * sp; CAM.z += (-Math.cos(CAM.yaw) * f - Math.sin(CAM.yaw) * s) * sp;
     const r = Math.hypot(CAM.x, CAM.z); if (r > 600) { CAM.x *= 600 / r; CAM.z *= 600 / r; }
     if (!PROG.on || PROG.k < .5) { CAM.x = Math.max(-RHALF + .6, Math.min(RHALF - .6, CAM.x)); CAM.z = Math.max(-RHALF + .6, Math.min(RHALF - .6, CAM.z)); if (Math.hypot(CAM.x - PANEL.position.x, CAM.z - PANEL.position.z) < .75) { const a = Math.atan2(CAM.z - PANEL.position.z, CAM.x - PANEL.position.x); CAM.x = PANEL.position.x + Math.cos(a) * .75; CAM.z = PANEL.position.z + Math.sin(a) * .75; } }
-    if (TODAY.grp && AGES.today.userData.a > .5) { if (!(fN0++ % 6)) { _rc.set(_v.set(CAM.x, 300, CAM.z), DOWN); const h = _rc.intersectObject(TODAY.grp, true)[0]; CAM.eye = (h ? h.point.y : 0) + 1.7; } } else CAM.eye = 1.7;
+    const TG = TODAYG[PROG.site]; if (TG && PROG.on && AGES[PROGS[PROG.site].today].userData.a > .5) { if (!(fN0++ % 6)) { _rc.set(_v.set(CAM.x, 300, CAM.z), DOWN); const h = _rc.intersectObject(TG, true)[0]; CAM.eye = (h ? h.point.y : 0) + 1.7; } } else CAM.eye = 1.7;
     camera.position.set(CAM.x, CAM.eye, CAM.z); camera.rotation.set(CAM.pitch, CAM.yaw, 0, 'YXZ'); }
   else { camera.position.set(Math.sin(CAM.oa) * Math.cos(CAM.oe) * CAM.or, Math.sin(CAM.oe) * CAM.or + 2, Math.cos(CAM.oa) * Math.cos(CAM.oe) * CAM.or); camera.lookAt(0, 2, 0); }
   for (const s of LABELS) { const d = camera.position.distanceTo(s.getWorldPosition(_v)), k = s.userData.k * Math.max(6, d) * (CAM.mode === 'table' ? .7 : 1); s.scale.set(s.userData.w * k, s.userData.h * k, 1); s.material.visible = d < 420; } }
-const _v = new THREE.Vector3(), _rc = new THREE.Raycaster(), DOWN = new THREE.Vector3(0, -1, 0), TODAY = { grp: null }; let fN0 = 0;
+const _v = new THREE.Vector3(), _rc = new THREE.Raycaster(), DOWN = new THREE.Vector3(0, -1, 0); let fN0 = 0;
 function size() { renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', size); size();
 function go(u) { document.body.style.transition = 'opacity .8s'; document.body.style.opacity = 0; setTimeout(() => { location.href = u; }, 800); }
@@ -306,12 +374,13 @@ document.getElementById('back').onclick = openLift;
 /* the programs: one per site surveyed well enough; Stonehenge first */
 function openPrograms() { const P_ = document.getElementById('prog');
   P_.innerHTML = '<div class="in"><h1>THE HALO-DECK · PROGRAMS</h1><h2>YOUR SURVEYS, REBUILT AT TRUE SIZE · AGE BY AGE</h2>' +
-    '<div class="pg"><b>STONEHENGE · THROUGH TIME</b><span>' + (found ? 'With your survey: ' + found + ' finds pinned where you made them.' : 'From the published plans; land at Stonehenge and your finds join it.') + '</span>' + AGE_ORDER.map(a => '<button class="run" data-a="' + a + '">' + ERA[a].t + '</button>').join('') + '</div>' +
-    '<div class="pg off"><b>GIZA</b><span>Not yet built: survey it and the program follows.</span></div><div class="pg off"><b>GÖBEKLI TEPE</b><span>Not yet built: survey it and the program follows.</span></div>' +
+    Object.entries(PROGS).map(([id, PR]) => '<div class="pg"><b>' + PR.name + '</b><span>' + (FOUND[id] ? 'With your survey: ' + FOUND[id] + ' finds pinned where you made them.' : 'From the published plans; land at ' + PR.place + ' and your finds join it.') + '</span>' + PR.ages.map(a => '<button class="run" data-s="' + id + '" data-a="' + a + '">' + ERA[a].t + '</button>').join('') + '</div>').join('') +
+    '<div class="pg off"><b>GIZA</b><span>Not yet built: survey it and the program follows.</span></div>' +
     '<div class="x"><button id="progX">CLOSE</button></div></div>'; P_.style.display = 'flex';
-  P_.querySelectorAll('button[data-a]').forEach(b => b.onclick = () => { closeMenus(); runProgram(b.dataset.a); }); document.getElementById('progX').onclick = closeMenus; }
-function runProgram(a) { PROG.on = true; CAM.mode = 'walk'; setAge(a); drawDial(); hint(); console.log('[moon-racer] the halo-deck: program running, ' + a); }
-function endProgram() { PROG.on = false; CAM.mode = 'walk'; drawDial(); card.style.display = 'none'; hint();
+  P_.querySelectorAll('button[data-a]').forEach(b => b.onclick = () => { closeMenus(); runProgram(b.dataset.a, b.dataset.s); }); document.getElementById('progX').onclick = closeMenus; }
+function runProgram(a, site) { if (site) PROG.site = site; if (!PROGS[PROG.site].ages.includes(a)) a = PROGS[PROG.site].start; PROG.on = true; CAM.mode = 'walk'; overlay = false; setAge(a); drawDial(); hint();
+  document.getElementById('where').textContent = 'THE HALO-DECK · ' + PROGS[PROG.site].name; console.log('[moon-racer] the halo-deck: program running, ' + PROG.site + ' ' + a); }
+function endProgram() { PROG.on = false; CAM.mode = 'walk'; drawDial(); card.style.display = 'none'; hint(); document.getElementById('where').textContent = 'THE HALO-DECK';
   if (Math.abs(CAM.x) > RHALF - .6 || Math.abs(CAM.z) > RHALF - .6) { const f = document.getElementById('load'); CAM.x = 0; CAM.z = RHALF - 3; CAM.yaw = 0; CAM.pitch = 0; }
   console.log('[moon-racer] the halo-deck: program ended'); }
 const promptEl = document.getElementById('prompt'); let near = null;
@@ -327,12 +396,13 @@ function hint() { document.getElementById('help').innerHTML = PROG.on ? 'DRAG TO
 /* ==== go */
 (async () => {
   document.getElementById('where').textContent = 'THE HALO-DECK';
-  buildStonehenge(); try { await loadToday(); } catch (e) { console.log('[moon-racer] the halo-deck: no scan (' + e.message + ')'); }
-  try { found = await pins(); } catch (e) { found = 0; }
-  const a = Q.get('age'); setAge(AGE_ORDER.includes(a) ? a : 's2500'); drawDial(); hint();
-  if (Q.has('run')) setTimeout(() => { runProgram(AGE_ORDER.includes(a) ? a : 's2500'); if (Q.get('cam') === 'table') toggleCam(); }, 1600);
+  for (const [id, PR] of Object.entries(PROGS)) { PG = new THREE.Group(); PG.position.set(-PR.centre[0], 0, PR.centre[1]); scene.add(PG); PR.g = PG; PR.build(); }
+  PG = null; PROG.site = PROGS[SITE] ? SITE : 'stonehenge';
+  await Promise.all(Object.keys(PROGS).map(async id => { try { await loadToday(id); } catch (e) { console.log('[moon-racer] the halo-deck: no scan for ' + id + ' (' + e.message + ')'); } try { FOUND[id] = await pins(id); } catch (e) { FOUND[id] = 0; } }));
+  const a = Q.get('age'); setAge(PROGS[PROG.site].ages.includes(a) ? a : PROGS[PROG.site].start); drawDial(); hint();
+  if (Q.has('run')) setTimeout(() => { runProgram(PROGS[PROG.site].ages.includes(a) ? a : PROGS[PROG.site].start); if (Q.get('cam') === 'table') toggleCam(); }, 1600);
   const ld = document.getElementById('load'); ld.style.opacity = 0; setTimeout(() => ld.remove(), 1300);
-  console.log('[moon-racer] the halo-deck: ' + SITE + ' resolved');
+  console.log('[moon-racer] the halo-deck: programs resolved, ' + Object.keys(PROGS).join(', '));
 })();
 let last = performance.now(), fr = 0, fT = 0, fN = 0;
 function loop(t) { const dt = Math.min(.1, (t - last) / 1000); last = t; stepCam(dt); stepRoom(dt); stepAges(dt); composer.render();

@@ -754,7 +754,7 @@ const DEB = { on: false, i: 0, lines: [], cam: null, look: null, camNow: new THR
 const debEl = document.getElementById('deb');
 const OFFICE_EYE = [new THREE.Vector3(2.5, 1.62, 2.95), new THREE.Vector3(2.5, 1.45, 7.2)], CASE_EYE = [new THREE.Vector3(4.15, 2.0, 1.5), new THREE.Vector3(4.15, .62, 2.78)];
 const lower = t => t.charAt(0).toLowerCase() + t.slice(1), words = n => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen'][n] || String(n);
-const HALO_SITES = ['stonehenge'];   /* (3 Dec) sites with a halo-deck program (halodeck.html) */
+const HALO_SITES = ['stonehenge', 'gobekli'];   /* (3 Dec) sites with a halo-deck program (halodeck.html) */
 function debriefLines(L) { const out = [], F = findings(), FS = F && F.site === L.site ? F : null, n = keysHeld(), mm = Math.floor((L.clock || 0) / 60);
   out.push({ k: 'salute', t: 'Welcome back aboard. Stand easy. ' + L.name + ': let’s hear it.' });
   out.push({ t: L.done === L.of ? 'All ' + words(L.of) + ' of ' + words(L.of) + ', in ' + (mm ? mm + ' minute' + (mm === 1 ? '' : 's') : 'under a minute') + '. Every find on the list. That’s a clean sweep.'
