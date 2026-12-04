@@ -2609,25 +2609,71 @@ let SV_TRI = null, SV_CROSS = null, SV_TRIS = [];
    one another, which is why a surveyor climbs for a station. Here the ground and the monuments themselves break the
    sight lines, so where you plant is a reading of the site. The network's strength is the ceiling on everything
    gathered afterwards: it never blocks the work, it only softens it. */
-function svTripod() {
-  const g = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: 0xcfd6dd, roughness: .4, metalness: .7 }), dark = new THREE.MeshStandardMaterial({ color: 0x2b3644, roughness: .5, metalness: .5 });
-  for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2, L = new THREE.Mesh(new THREE.CylinderGeometry(.018, .012, 1.62, 6), steel), foot = new THREE.Vector3(Math.sin(a) * .62, 0, Math.cos(a) * .62), top = new THREE.Vector3(Math.sin(a) * .06, SV_INST - .1, Math.cos(a) * .06);
-    L.position.copy(foot).lerp(top, .5); L.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), top.clone().sub(foot).normalize()); g.add(L); }
-  const head = new THREE.Mesh(new THREE.CylinderGeometry(.09, .11, .08, 12), dark); head.position.y = SV_INST - .08; g.add(head);
-  /* the instrument: an alidade on the head, a barrel through it, a cyan eye at the back */
-  const inst = new THREE.Group(); inst.position.y = SV_INST - .04;
-  const yoke = new THREE.Mesh(new THREE.BoxGeometry(.05, .17, .05), steel); yoke.position.set(-.075, .085, 0); inst.add(yoke);
-  const yoke2 = yoke.clone(); yoke2.position.x = .075; inst.add(yoke2);
-  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(.028, .032, .30, 10), dark); barrel.rotation.z = Math.PI / 2; barrel.position.y = .15; inst.add(barrel);
-  const eye = new THREE.Mesh(new THREE.CircleGeometry(.026, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(.4, 1.5, 2), toneMapped: false }));
-  eye.position.set(0, .15, -.152); eye.rotation.y = Math.PI; inst.add(eye);
-  const tilt = new THREE.Group(); tilt.add(barrel, eye); inst.add(tilt); inst.userData.tilt = tilt;
-  g.add(inst); g.userData.inst = inst;
+function svTripod(M) {
+  /* a working field tripod and theodolite, to the sizes of the real things: a 160 mm flat head on double-banded legs
+     about 50 mm across with cast hinges, sliding lower sections under clamp knobs, and replaceable steel shoe points
+     with a spur to tread them in (Dutch Hill / SitePro heavy-duty pattern, 1050 mm closed to 1740 mm extended). On it
+     a theodolite about 216 mm tall: tribrach with three footscrews and a circular bubble, horizontal circle housing,
+     two standards carrying a 45 mm objective in a 150 mm sleeve, sunshade, vertical circle, and a focusing eyepiece. */
+  const g = new THREE.Group(), HEAD = SV_INST - .252, RF = .72, up = new THREE.Vector3(0, 1, 0);
+  const put = (geo, mat, pos, quat) => { const m = new THREE.Mesh(geo, mat); m.position.copy(pos); if (quat) m.quaternion.copy(quat); g.add(m); return m; };
+  for (let i = 0; i < 3; i++) {
+    const a = i / 3 * Math.PI * 2, foot = new THREE.Vector3(Math.sin(a) * RF, .02, Math.cos(a) * RF), top = new THREE.Vector3(Math.sin(a) * .062, HEAD - .03, Math.cos(a) * .062);
+    const d = top.clone().sub(foot), L = d.length(), q = new THREE.Quaternion().setFromUnitVectors(up, d.clone().normalize());
+    const perp = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a)), at = t => foot.clone().lerp(top, t);
+    for (const sgn of [-1, 1]) { const m = put(M.stave, M.wood, at(.66).addScaledVector(perp, sgn * .021), q); m.scale.y = L * .68 / 1.0; }   /* the two staves of the band */
+    const low = put(M.lower, M.wood, at(.19), q); low.scale.y = L * .40 / 1.0;                                    /* the sliding lower section */
+    put(M.clamp, M.cast, at(.36), q);                                                                              /* the clamp knob over the slide */
+    put(M.hinge, M.cast, at(.985), q);                                                                             /* the cast hinge at the head */
+    put(M.shoe, M.cast, at(.045), q);                                                                              /* the cast shoe */
+    put(M.point, M.steel, at(-.012), q);                                                                           /* the replaceable steel point */
+    put(M.spur, M.cast, at(.075).addScaledVector(perp, .055), q);                                                  /* the spur you tread on */
+  }
+  put(M.head, M.cast, new THREE.Vector3(0, HEAD, 0));                   /* the 160 mm flat head */
+  put(M.rim, M.cast, new THREE.Vector3(0, HEAD + .011, 0));
+  put(M.screw, M.brass, new THREE.Vector3(0, HEAD - .035, 0));          /* the centre screw hanging under it */
+  const inst = new THREE.Group(); inst.position.y = HEAD + .02; g.add(inst); g.userData.inst = inst;
+  const add = (geo, mat, x, y, z, rx, rz) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (rx) m.rotation.x = rx; if (rz) m.rotation.z = rz; inst.add(m); return m; };
+  add(M.tribrach, M.body, 0, .020, 0);
+  for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2 + .5; add(M.fscrew, M.steel, Math.sin(a) * .055, .012, Math.cos(a) * .055); add(M.fknob, M.cast, Math.sin(a) * .055, -.002, Math.cos(a) * .055); }
+  add(M.bub, M.body, .058, .042, .031); add(M.bubGlass, M.glassG, .058, .0515, .031).rotation.x = -Math.PI / 2;
+  add(M.housing, M.body, 0, .080, 0);                                   /* the horizontal circle housing */
+  add(M.collar, M.cast, 0, .117, 0);
+  for (const sgn of [-1, 1]) add(M.standard, M.body, sgn * .070, .184, 0);
+  add(M.vcircle, M.cast, -.094, .238, 0, 0, Math.PI / 2);               /* the vertical circle on the left standard */
+  add(M.handle, M.cast, 0, .292, 0);
+  const tilt = new THREE.Group(); tilt.position.y = .238; inst.add(tilt); inst.userData.tilt = tilt;
+  const t = (geo, mat, z, r) => { const m = new THREE.Mesh(geo, mat); m.position.z = z; m.rotation.x = Math.PI / 2; tilt.add(m); return m; };
+  t(M.barrel, M.body, .010);                                            /* the sleeve */
+  t(M.bezel, M.cast, .1025);                                            /* the objective bezel */
+  t(M.hood, M.body, .135);                                              /* the sunshade */
+  t(M.objGlass, M.glassD, .106);                                        /* the objective, drawn wider than a real 45 mm so it reads across a field */
+  t(M.focus, M.cast, -.0835);                                           /* the focusing ring */
+  t(M.eyetube, M.body, -.1205);
+  t(M.eyeGlass, M.glassC, -.1485);
   g.visible = false; scene.add(g); return g;
 }
 function svBuild() {
   const dark = new THREE.MeshStandardMaterial({ color: 0x2b3644, roughness: .5, metalness: .5 }), steel = new THREE.MeshStandardMaterial({ color: 0xcfd6dd, roughness: .4, metalness: .7 });
-  SV_TRIS = [svTripod(), svTripod(), svTripod()]; SV_TRI = SV_TRIS[0];
+  const CY = (a, b, c, d) => new THREE.CylinderGeometry(a, b, c, d), BX = (a, b, c) => new THREE.BoxGeometry(a, b, c);
+  const M = {
+    wood: new THREE.MeshStandardMaterial({ color: 0xa9a194, roughness: .82, metalness: .05 }),
+    cast: new THREE.MeshStandardMaterial({ color: 0x3a4350, roughness: .62, metalness: .45 }),
+    body: new THREE.MeshStandardMaterial({ color: 0xd9dde0, roughness: .48, metalness: .3 }),
+    brass: new THREE.MeshStandardMaterial({ color: 0xb08a34, roughness: .38, metalness: .8 }),
+    steel, glassD: new THREE.MeshStandardMaterial({ color: 0x14202c, roughness: .12, metalness: .9 }),
+    glassC: new THREE.MeshBasicMaterial({ color: new THREE.Color(.4, 1.5, 2), toneMapped: false }),
+    glassG: new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.5, .8), toneMapped: false }),
+    stave: BX(.019, 1, .044), lower: BX(.030, 1, .030), clamp: CY(.030, .030, .034, 10), hinge: BX(.055, .070, .058),
+    shoe: BX(.052, .085, .052), point: CY(.004, .017, .070, 6), spur: BX(.085, .013, .030),
+    head: CY(.080, .080, .017, 22), rim: CY(.082, .080, .008, 22), screw: CY(.011, .011, .075, 8),
+    tribrach: CY(.062, .080, .040, 14), fscrew: CY(.007, .007, .032, 6), fknob: CY(.017, .017, .012, 10),
+    bub: CY(.019, .019, .011, 10), bubGlass: CY(.015, .015, .003, 10),
+    housing: CY(.060, .066, .080, 16), collar: CY(.068, .068, .013, 16), standard: BX(.036, .135, .060), vcircle: CY(.044, .044, .012, 16), handle: BX(.126, .015, .026),
+    barrel: CY(.034, .034, .165, 14), bezel: CY(.046, .043, .020, 16), hood: CY(.044, .044, .045, 16),
+    objGlass: CY(.032, .032, .003, 16), focus: CY(.042, .042, .022, 14), eyetube: CY(.026, .026, .052, 12), eyeGlass: CY(.019, .019, .003, 12) };
+  M.body2 = M.body;
+  SV_TRIS = [svTripod(M), svTripod(M), svTripod(M)]; SV_TRI = SV_TRIS[0];
   const dr = new THREE.Group(), mot = new THREE.Mesh(new THREE.BoxGeometry(.14, .2, .14), dark), bit = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .9, 8), steel), grip = new THREE.Mesh(new THREE.CylinderGeometry(.015, .015, .44, 6), steel);
   mot.position.y = .95; bit.position.y = .45; grip.rotation.z = Math.PI / 2; grip.position.y = .98; dr.add(mot, bit, grip); dr.visible = false; scene.add(dr); SV.drill = dr;
   const cm = new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.6, 2), toneMapped: false, transparent: true, opacity: .9, depthTest: false });
