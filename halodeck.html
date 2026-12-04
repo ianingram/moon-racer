@@ -293,10 +293,46 @@ function buildGiza() {
   age('ztoday');
 }
 
+/* ==== BAALBEK. Places: metres from the site's lat/lon, taken as the Temple of Jupiter (east, north). The temple, its podium
+   and the Trilithon at their published sizes; the courts, the Temple of Bacchus, the Temple of Venus and the quarry placed
+   schematic (the quarry about 900 m off, its bearing approximate); not surveyed. */
+function colonnade(g, ce, cn, y, nx, nz, sx, sz, h, d, m, f, keep) {   /* columns round a rectangle nx by nz, spacing sx, sz */
+  const out = []; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { if (i && j && i < nx - 1 && j < nz - 1) continue; out.push([ce + (i - (nx - 1) / 2) * sx, cn + (j - (nz - 1) / 2) * sz, j]); }
+  for (const [e, n, j] of out) { if (keep && !keep(e, n, j)) continue; block(g, { e, n, y, w: d, h, cyl: true, lm: m, fm: f }); } }
+function jupiter(g, phase, bright) { const W = new THREE.Color(0xf4ecd8), sm = lineM(g, W, .42 * bright), sf = fillM(g, W, .03 * bright), gm = lineM(g, GOLD, bright), gf = fillM(g, GOLD, .06 * bright);
+  /* the podium, 88 by 48 m, 7 m above the court; the three blocks of the Trilithon in its west wall, each about 19 m long, 4 m high, 3.6 m thick */
+  block(g, { e: 0, n: 0, y: 0, w: 88, t: 48, h: phase === 0 ? 8 : 13, face: 90, lm: sm, fm: sf });
+  for (const dn of [-19.5, 0, 19.5]) block(g, { e: -45.8, n: dn, y: 4, w: 19, t: 3.6, h: 4, face: 0, lm: gm, fm: gf });
+  if (phase >= 1) { const keep = phase === 3 ? (e, n, j) => j === 0 && e > -9 && e < 17 : null;   /* today: six columns on the south side */
+    colonnade(g, 0, 0, 13, 19, 10, 4.6, 4.9, 19.9, 2.2, sm, sf, keep);
+    if (phase < 3) { block(g, { e: 0, n: 0, y: 32.9, w: 88, t: 48, h: 3, face: 90, lm: sm, fm: sf }); const r = new THREE.ConeGeometry(1, 1, 3); }
+    else block(g, { e: 5, n: -22, y: 32.9, w: 26, t: 3, h: 3, face: 90, lm: sm, fm: sf }); } }
+function bacchus(g, bright) { const W = new THREE.Color(0xf4ecd8), sm = lineM(g, W, .42 * bright), sf = fillM(g, W, .03 * bright);
+  block(g, { e: 30, n: -78, y: 0, w: 66, t: 35, h: 5, face: 90, lm: sm, fm: sf }); colonnade(g, 30, -78, 5, 15, 8, 4.4, 4.4, 17.6, 1.6, sm, sf);
+  block(g, { e: 30, n: -78, y: 22.6, w: 66, t: 35, h: 2.5, face: 90, lm: sm, fm: sf }); }
+function courts(g, bright) { const gm = lineM(g, GOLD, .7 * bright), gf = fillM(g, GOLD, .03 * bright);
+  block(g, { e: 110, n: 0, y: 0, w: 120, t: 110, h: .3, face: 90, lm: gm, fm: gf }); block(g, { e: 192, n: 0, y: 0, w: 45, t: 60, h: .3, face: 90, lm: gm, fm: gf });
+  block(g, { e: 222, n: 0, y: 0, w: 12, t: 50, h: 14, face: 90, lm: gm, fm: gf }); block(g, { e: 175, n: -150, w: 10, h: 9, cyl: true, lm: gm, fm: gf }); }
+function quarryBB(g, all) { const [e, n] = [-450, -780], gm = lineM(g, GOLD, .9), gf = fillM(g, GOLD, .06);
+  block(g, { e, n, y: -2, w: 20.5, t: 4, h: 4.5, face: 20, lm: gm, fm: gf }); if (all) { block(g, { e: e - 6, n: n + 8, y: -6, w: 19.6, t: 6, h: 5.5, face: 20, lm: gm, fm: gf }); block(g, { e: e + 30, n: n - 10, y: -3, w: 20, t: 4.5, h: 4.5, face: 20, lm: gm, fm: gf }); }
+  label(g, 'THE QUARRY', P(e, n, 12), { c: '#ffd070', sub: all ? 'the Stone of the Pregnant Woman (about 1,000 t), the Stone of the South (1,242 t), and below them the largest of all (about 1,650 t)' : 'blocks for the podium being cut' }); }
+function buildBaalbek() {
+  { const g = age('b16'); jupiter(g, 0, 1); quarryBB(g, false);
+    label(g, 'THE PODIUM RISING · THE TRILITHON', P(-46, 0, 20), { c: '#ffd070', sub: 'three blocks, each about 19 m long and about 800 tonnes' }); }
+  { const g = age('b60'); jupiter(g, 1, 1); quarryBB(g, true); courts(g, .35);
+    label(g, 'THE TEMPLE OF JUPITER', P(0, 0, 44), { c: '#fff2c8', sub: '54 columns, 19.9 m tall: the largest in the classical world' }); }
+  { const g = age('b250'); jupiter(g, 1, 1); bacchus(g, 1); courts(g, 1); quarryBB(g, true);
+    label(g, 'THE TEMPLE OF JUPITER', P(0, 0, 44), { c: '#fff2c8', size: .8 }); label(g, 'THE TEMPLE OF BACCHUS', P(30, -78, 32), { c: '#fff2c8', size: .8, sub: '66 by 35 m' });
+    label(g, 'THE GREAT COURT', P(110, 0, 12), { c: '#ffd070', size: .8 }); label(g, 'THE HEXAGONAL COURT · THE PROPYLAEA', P(205, 0, 20), { c: '#ffd070', size: .7 }); label(g, 'THE TEMPLE OF VENUS', P(175, -150, 14), { c: '#ffd070', size: .7 }); }
+  { const g = age('btoday'); jupiter(g, 3, 1); bacchus(g, .9); courts(g, .5); quarryBB(g, true);
+    label(g, 'SIX COLUMNS STILL STANDING', P(5, -22, 40), { c: '#fff2c8', sub: 'the last three of nine fell in the earthquake of 1759' }); label(g, 'THE TEMPLE OF BACCHUS · ALMOST WHOLE', P(30, -78, 30), { c: '#fff2c8', size: .7 }); }
+}
+
 /* the programs: each site's ages, where its middle stands in the room, the age it starts at, and which age the overlay lays over today */
 const PROGS = {
   stonehenge: { name: 'STONEHENGE · THROUGH TIME', place: 'Stonehenge', ages: ['m8000', 'n3000', 's2500', 'today'], centre: [0, 0], start: 's2500', today: 'today', over: 's2500', build: () => buildStonehenge() },
   giza: { name: 'GIZA · THE PYRAMIDS AS BUILT', place: 'Giza', ages: ['z3000', 'z2560', 'z2500', 'ztoday'], centre: [190, -200], start: 'z2500', today: 'ztoday', over: 'z2500', fog: .0009, table: 1100, build: () => buildGiza() },
+  baalbek: { name: 'BAALBEK · THE SANCTUARY OF JUPITER', place: 'Baalbek', ages: ['b16', 'b60', 'b250', 'btoday'], centre: [80, 0], start: 'b250', today: 'btoday', over: 'b250', fog: .0012, table: 750, build: () => buildBaalbek() },
   gobekli: { name: 'GÖBEKLI TEPE · THE FIRST MONUMENTS', place: 'Göbekli Tepe', ages: ['g9500', 'g8500', 'g8000', 'gtoday'], centre: [2, -46], start: 'g9500', today: 'gtoday', over: 'g9500', build: () => buildGobekli() } };
 const FOUND = {}, TODAYG = {};
 const ERA = {
@@ -334,6 +370,22 @@ const ERA = {
   ztoday: { t: 'TODAY', s: 'YOUR SCANS',
     p: ['The pyramids as they stand: the casing almost all gone (the Great Pyramid is now about 138 m high), only a patch of it left near the top of Khafre’s. Press O to lay the cased pyramids of 2500 BC over them.'],
     src: [['Britannica: Pyramids of Giza', 'https://www.britannica.com/topic/Pyramids-of-Giza'], ['Scans: models.json credits (Sketchfab, CC BY)', 'https://ianingram.github.io/moon-racer/models.json']] },
+  b16: { t: '16 BC', s: 'A ROMAN COLONY · THE PODIUM RISING',
+    p: ['Baalbek became a Roman colony, Colonia Julia Augusta Felix, around 16 BC, and work on the temple probably began soon after. Its podium went up on some of the largest stones ever used in building: the Trilithon, three blocks in the west wall, each about 19 m long, 4 m high and 3.6 m thick, about 800 tonnes.',
+      'Out in the quarry, about 900 m away, blocks for it were being cut.'],
+    src: [['Temple of Jupiter, Baalbek (Wikipedia)', 'https://en.wikipedia.org/wiki/Temple_of_Jupiter_(Baalbek)'], ['Ancient History Sites: Temples of Baalbek', 'https://www.ancient-history-sites.com/?p=258400']] },
+  b60: { t: 'AD 60', s: 'THE TEMPLE OF JUPITER FINISHED',
+    p: ['The great temple was finished under the emperor Nero (AD 54–68): 88 by 48 m, ringed by 54 Corinthian columns, ten across each end and nineteen down each side, each 19.9 m tall, the largest columns in the classical world.',
+      'In the quarry, three blocks never left: the Stone of the Pregnant Woman (about 1,000 tonnes, left because one edge was poor stone), the Stone of the South (about 1,242 tonnes), and beneath them a block found in 2014 by the German Archaeological Institute, about 1,650 tonnes, the largest stone ever quarried.'],
+    src: [['Google Arts & Culture: the sanctuary of Jupiter', 'https://artsandculture.google.com/asset/sanctuary-of-jupiter-heliopolitanus-in-baalbek/fwGEqd9MfByGMA'], ['Livius: the Temple of Jupiter', 'https://livius.org/articles/place/heliopolis-baalbek/baalbek-photos/baalbek-temple-of-jupiter-shrine'], ['Baalbek Stones (Wikipedia)', 'https://en.wikipedia.org/wiki/Baalbek_Stones'], ['HeritageDaily: the largest ancient stone block (2014)', 'https://www.heritagedaily.com/2014/12/research-team-discover-the-worlds-largest-ancient-stone-block-in-baalbek/105790']] },
+  b250: { t: 'AD 250', s: 'THE WHOLE SANCTUARY',
+    p: ['The building went on for some three centuries. By the 3rd century the sanctuary ran about 270 m: the propylaea, a hexagonal court, the Great Court, and the Temple of Jupiter at its west end; beside it the Temple of Bacchus (66 by 35 m, almost as big), and the small round Temple of Venus nearby.',
+      'The courts, Bacchus and Venus are placed schematic, not surveyed.'],
+    src: [['Roman Empire Times: the Temple of Jupiter', 'https://romanempiretimes.com/the-largest-temple-of-the-roman-world-the-temple-of-jupiter-in-baalbek-2'], ['Temple of Bacchus (Wikipedia)', 'https://en.wikipedia.org/wiki/Temple_of_Bacchus'], ['Google Arts & Culture: the sanctuary of Jupiter', 'https://artsandculture.google.com/asset/sanctuary-of-jupiter-heliopolitanus-in-baalbek/fwGEqd9MfByGMA']] },
+  btoday: { t: 'TODAY', s: 'WHAT STANDS',
+    p: ['Of Jupiter’s 54 columns, six still stand on the south side with their entablature; nine stood until the earthquake of 1759. The Temple of Bacchus survives almost whole. The Trilithon is still in the podium, and the great blocks still lie in the quarry.',
+      'No scan of Baalbek yet: this is drawn from the published descriptions. Land there and your survey joins it.'],
+    src: [['Livius: the Temple of Jupiter', 'https://livius.org/articles/place/heliopolis-baalbek/baalbek-photos/baalbek-temple-of-jupiter-shrine'], ['Ancient History Sites: Temples of Baalbek', 'https://www.ancient-history-sites.com/?p=258400']] },
   g9500: { t: '9500 BC', s: 'THE ENCLOSURES RAISED',
     p: ['Hunter-gatherers, before farming, raised great round enclosures on the hilltop: T-shaped limestone pillars, 3 to 4 m high, set in the walls with benches between them, all facing a central pair up to 5.5 m high. The earliest were built between about 9500 and 9000 BC.',
       'The central pair of Enclosure D weigh about 8 to 10 tonnes each. Each enclosure has its own animals: foxes in B, boars in C, birds in D.',
