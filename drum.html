@@ -3369,11 +3369,18 @@ function stepGuide(dt) { const F = GUIDE.F;
   if (GUIDE.st === 'wait') { figurePose(F, FIGURE_POSE.stand(T, false)); const d = Math.hypot(S.x - F.g.position.x, S.z - F.g.position.z);
     if (d < 5.5 && Math.abs(S.y - D4) < 1.5 && !GUIDE.said) { GUIDE.said = true; const txt = '“Captain’s finished with you? Good. The crew are lining up at the Spiral on deck 3. Race you down! Follow me: the stair circles down to the start gate.”';
       if (MRT) MRT.card(0, { k: 'THE GUIDE · DECK 4', title: 'RACE YOU DOWN', text: txt + '<br><span style="color:#8fa0b0">At the gate, E starts the race. The cockpit and the suite are off the circuit.</span>', noLeave: true, buttons: [{ label: '▸ FOLLOW HER', go: true, fn: () => MRT.hide() }] }); else call('THE GUIDE: RACE YOU DOWN');
-      GUIDE.st = 'go'; GUIDE.t = 0; GUIDE.start = F.g.position.clone(); const bt = riderStair(-356); beacons([[bt.x, bt.y, bt.z]]); } return; }
-  if (GUIDE.st === 'go') { GUIDE.t += dt; const s = GUIDE.t * 2.4, p0 = F.g.position.clone(); let tgt;
-    const top = riderStair(-358), lead = Math.hypot(top.x - GUIDE.start.x, top.z - GUIDE.start.z);
-    if (s < lead) tgt = GUIDE.start.clone().lerp(top, s / lead); else { const th0 = -358 + (s - lead) / (2 * Math.PI * 14.4 * 1.25 / 360); tgt = th0 >= -1 ? riderStair(-1) : riderStair(th0); if (th0 >= -1) { GUIDE.st = 'gate'; F.g.visible = false; GUIDE.R.G.visible = true; } }
-    const dx = tgt.x - p0.x, dz = tgt.z - p0.z; F.g.position.copy(tgt); if (Math.hypot(dx, dz) > 1e-3) F.g.rotation.y = Math.atan2(dx, dz); figurePose(F, FIGURE_POSE.walk(GUIDE.t * 7.5, 1, 0, false)); } }
+      /* (4 Dec) she rides it. She waits at the door on foot with her helmet off, so you meet her face to face; the
+         moment she says it she steps onto the board at her heel and goes down the stair on it like everybody else. */
+      GUIDE.st = 'go'; GUIDE.t = 0; GUIDE.start = F.g.position.clone(); GUIDE.start.y += HOVER;
+      F.g.visible = false; GUIDE.R.G.visible = true; GUIDE.R.G.position.copy(GUIDE.start);
+      const bt = riderStair(-356); beacons([[bt.x, bt.y, bt.z]]); } return; }
+  if (GUIDE.st === 'go') { GUIDE.t += dt; const G = GUIDE.R.G, s = GUIDE.t * GUIDE.R.v, p0 = G.position.clone(); let tgt;
+    /* at her own 8 m/s the stair takes about fifteen seconds, not the fifty it took at a walk — which is what
+       "race you down" ought to mean. stepGuide runs after raceStep, so poseRider has already set her board pose
+       and we only move the group. The rider group's heading is atan2(-dx, -dz), the opposite of a bare figure's. */
+    const top = riderStair(-358, HOVER), lead = Math.hypot(top.x - GUIDE.start.x, top.z - GUIDE.start.z);
+    if (s < lead) tgt = GUIDE.start.clone().lerp(top, s / lead); else { const th0 = -358 + (s - lead) / (2 * Math.PI * 14.4 * 1.25 / 360); tgt = th0 >= -1 ? riderStair(-1, HOVER) : riderStair(th0, HOVER); if (th0 >= -1) GUIDE.st = 'gate'; }
+    const dx = tgt.x - p0.x, dz = tgt.z - p0.z; G.position.copy(tgt); if (Math.hypot(dx, dz) > 1e-3) G.rotation.y = Math.atan2(-dx, -dz); } }
 const riderStair = (th0, dy = 0) => { const p = P(14.4, SP.a0 + th0 + 360, DR.d3 + (D4 - DR.d3) * (-th0) / 360 + dy); p.z *= ST; return p; };
 /* ---- the race: E at the gate, three, two, one, go; places at the finish */
 const atGate = () => !S.room && !S.air && !RACE.on && Math.abs(S.y - (S.foot ? 0 : HOVER) - DR.d3) < 1.2 && (() => { const L = spLap(S.x, S.z / ST, S.y - (S.foot ? 0 : HOVER)); return (L && L.k === 0 && L.th < 14) || false; })();
