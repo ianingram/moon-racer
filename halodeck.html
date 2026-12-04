@@ -361,12 +361,50 @@ function buildAksum() {
     label(g, 'THE OBELISK, BACK SINCE 2008', P(AKS.s2[0], AKS.s2[1], 27), { size: .8, sub: 're-erected on its own foundation' }); label(g, 'KING EZANA’S STELE', P(AKS.s3[0], AKS.s3[1], 24), { size: .8 }); label(g, 'THE GREAT STELE', P(AKS.s1[0], AKS.s1[1], 6), { c: '#ffd070', size: .7 }); }
 }
 
+/* ==== GREAT ZIMBABWE. Places: metres from the site's lat/lon, here taken as the Great Enclosure (east, north). The Great
+   Enclosure at its published size (about 252 m round, 88.5 m long, walls up to 11 m); the Hill Complex, the Valley
+   Enclosures, the Conical Tower's place and the houses schematic, their distances approximate. */
+function ellWall(g, ce, cn, a, b, rot, hOf, m, step = 4, gaps = []) { const top = [], base = [];
+  for (let d = 0; d <= 360; d += step) { if (gaps.some(([x, y]) => d > x && d < y)) { if (top.length > 1) { g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(top), m)); g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(base), m)); } top.length = 0; base.length = 0; continue; }
+    const t = d * D2R, x = Math.sin(t) * a, y = Math.cos(t) * b, r = rot * D2R, e = ce + x * Math.cos(r) + y * Math.sin(r), n = cn - x * Math.sin(r) + y * Math.cos(r), h = hOf(d);
+    top.push(P(e, n, h)); base.push(P(e, n, 0)); if (d % (step * 2) === 0) g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([P(e, n, 0), P(e, n, h)]), m)); }
+  if (top.length > 1) { g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(top), m)); g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(base), m)); } }
+function hut(g, e, n, m, f) { const c = new THREE.CylinderGeometry(3, 3, 2.4, 10, 1, true); c.translate(0, 1.2, 0); const r = new THREE.ConeGeometry(3.6, 2.6, 10); r.translate(0, 3.7, 0);
+  for (const geo of [c, r]) { const o = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), m); o.position.copy(P(e, n)); g.add(o); const s = new THREE.Mesh(geo, f); s.position.copy(P(e, n)); g.add(s); } }
+const GZW = { hill: [-150, 550], valley: [-60, 260] };
+function zimHill(g, bright, walled) { const gm = lineM(g, new THREE.Color(0x9fb6c8), .25 * bright);
+  const pts = []; for (let i = 0; i <= 10; i++) { const t = i / 10; pts.push(new THREE.Vector2(130 * t, 79 * (1 - t * t * (3 - 2 * t)))); }
+  const lg = new THREE.LatheGeometry(pts, 20); const m = new THREE.LineSegments(new THREE.WireframeGeometry(lg), gm); m.position.copy(P(...GZW.hill)); g.add(m);
+  if (walled) { const wm = lineM(g, GOLD, bright); ellWall({ add: o => { o.position.y += 79; g.add(o); } }, GZW.hill[0], GZW.hill[1], 45, 22, 15, d => 4 + 2 * Math.sin(d * D2R * 3), wm, 6); } }
+function buildZimbabwe() {
+  { const g = age('w1100'); zimHill(g, 1, false); const hm = lineM(g, new THREE.Color(0xd8b88a), .7), hf = fillM(g, new THREE.Color(0xd8b88a), .04);
+    for (const [de, dn] of [[-10, 0], [12, 8], [0, 18], [-18, 14], [20, -6]]) hut({ add: o => { o.position.y += 79; g.add(o); } }, GZW.hill[0] + de, GZW.hill[1] + dn, hm, hf);
+    label(g, 'THE HILL · HOMES ON THE SUMMIT', P(GZW.hill[0], GZW.hill[1], 100), { c: '#ffd070', sub: 'settled from the 11th century; mud-walled houses' }); }
+  { const g = age('w1250'); zimHill(g, 1, true); const hm = lineM(g, new THREE.Color(0xd8b88a), .6), hf = fillM(g, new THREE.Color(0xd8b88a), .03);
+    for (let i = 0; i < 18; i++) hut(g, GZW.valley[0] - 90 + (i % 6) * 32, GZW.valley[1] - 60 + Math.floor(i / 6) * 40, hm, hf);
+    label(g, 'THE HILL COMPLEX WALLED', P(GZW.hill[0], GZW.hill[1], 100), { c: '#ffd070', sub: 'dry-stone granite walls, mid-13th century' }); label(g, 'THE VALLEY · LIVED IN', P(GZW.valley[0], GZW.valley[1], 10), { c: '#d8b88a', size: .8 }); }
+  const great = (g, bright) => { const wm = lineM(g, GOLD, bright), cy = lineM(g, CY, bright);
+    ellWall(g, 0, 0, 44.25, 36, 20, d => 6 + 5 * Math.max(0, Math.cos((d - 135) * D2R)), wm, 4, [[352, 360], [0, 4]]);
+    ellWall(g, 0, 0, 38, 30, 20, d => d > 20 && d < 120 ? 8 : 0, wm, 4, [[121, 360], [0, 19]]);
+    for (const [e, n, a, b] of [[-14, -6, 12, 9], [6, -14, 9, 7]]) ellWall(g, e, n, a, b, 0, () => 3, cy, 10);
+    block(g, { e: 22, n: 8, w: 5.5, h: 10, cyl: true, c: GOLD }); };
+  { const g = age('w1400'); zimHill(g, 1, true); great(g, 1); const hm = lineM(g, new THREE.Color(0xd8b88a), .55), hf = fillM(g, new THREE.Color(0xd8b88a), .03), vm = lineM(g, GOLD, .7);
+    for (const [e, n, a, b] of [[-90, 230, 22, 16], [-40, 280, 16, 12], [10, 240, 18, 13], [-60, 330, 14, 10]]) ellWall(g, e, n, a, b, 30, () => 4, vm, 8);
+    for (let i = 0; i < 30; i++) hut(g, -170 + (i % 10) * 34, 120 + Math.floor(i / 10) * 70 + (i % 3) * 9, hm, hf);
+    label(g, 'THE GREAT ENCLOSURE', P(0, 0, 16), { c: '#ffd070', sub: 'about 252 m round, walls up to 11 m, laid without mortar' }); label(g, 'THE CONICAL TOWER', P(22, 8, 13), { c: '#ffd070', size: .7, sub: 'its purpose unknown' });
+    label(g, 'THE PARALLEL PASSAGE', P(28, 20, 10), { c: '#7fe6ff', size: .7 }); label(g, 'THE VALLEY ENCLOSURES', P(-50, 260, 10), { c: '#ffd070', size: .8 }); label(g, 'THE HILL COMPLEX', P(GZW.hill[0], GZW.hill[1], 100), { c: '#ffd070', size: .8 }); }
+  { const g = age('wtoday'); zimHill(g, .8, true); great(g, .8); const vm = lineM(g, GOLD, .45);
+    for (const [e, n, a, b] of [[-90, 230, 22, 16], [-40, 280, 16, 12], [10, 240, 18, 13], [-60, 330, 14, 10]]) ellWall(g, e, n, a, b, 30, () => 2.2, vm, 8);
+    label(g, 'THE WALLS STILL STAND', P(0, 0, 16), { c: '#ffd070', sub: 'the houses of mud and thatch are gone' }); }
+}
+
 /* the programs: each site's ages, where its middle stands in the room, the age it starts at, and which age the overlay lays over today */
 const PROGS = {
   stonehenge: { name: 'STONEHENGE · THROUGH TIME', place: 'Stonehenge', ages: ['m8000', 'n3000', 's2500', 'today'], centre: [0, 0], start: 's2500', today: 'today', over: 's2500', build: () => buildStonehenge() },
   giza: { name: 'GIZA · THE PYRAMIDS AS BUILT', place: 'Giza', ages: ['z3000', 'z2560', 'z2500', 'ztoday'], centre: [190, -200], start: 'z2500', today: 'ztoday', over: 'z2500', fog: .0009, table: 1100, build: () => buildGiza() },
   baalbek: { name: 'BAALBEK · THE SANCTUARY OF JUPITER', place: 'Baalbek', ages: ['b16', 'b60', 'b250', 'btoday'], centre: [80, 0], start: 'b250', today: 'btoday', over: 'b250', fog: .0012, table: 750, build: () => buildBaalbek() },
   aksum: { name: 'AKSUM · THE GIANT STELAE', place: 'Aksum', ages: ['k200', 'k330', 'k1937', 'ktoday'], centre: [-22, -38], start: 'k330', today: 'ktoday', over: 'k330', fog: .002, table: 260, build: () => buildAksum() },
+  zimbabwe: { name: 'GREAT ZIMBABWE · THE STONE CITY', place: 'Great Zimbabwe', ages: ['w1100', 'w1250', 'w1400', 'wtoday'], centre: [0, 0], start: 'w1400', today: 'wtoday', over: 'w1400', fog: .0009, table: 480, oa: 0.35, build: () => buildZimbabwe() },
   gobekli: { name: 'GÖBEKLI TEPE · THE FIRST MONUMENTS', place: 'Göbekli Tepe', ages: ['g9500', 'g8500', 'g8000', 'gtoday'], centre: [2, -46], start: 'g9500', today: 'gtoday', over: 'g9500', build: () => buildGobekli() } };
 const FOUND = {}, TODAYG = {};
 const ERA = {
@@ -437,6 +475,22 @@ const ERA = {
     p: ['The Obelisk came back to Ethiopia in April 2005, flown in three pieces, and was re-erected on its original foundation in 2008, a joint UNESCO, Italian and Ethiopian project. Ezana’s Stele was strengthened at the same time; the Great Stele still lies broken.',
       'No scan of Aksum yet: drawn from the published descriptions. Land there and your survey joins it.'],
     src: [['Archaeology: the Aksum Obelisk re-erected', 'https://archive.archaeology.org/0905/abstracts/aksum.html'], ['UNESCO: Aksum Obelisk Reinstallation Project', 'https://whc.unesco.org/document/100813'], ['King Ezana’s Stele (Wikipedia)', 'https://en.wikipedia.org/wiki/King_Ezana%27s_Stele']] },
+  w1100: { t: 'AD 1100', s: 'HOMES ON THE HILL',
+    p: ['Ancestors of the Shona settled here from around AD 1000. The Hill Complex, on the steepest hill, is the oldest part of the site; its slopes were terraced for houses of dhaka, mud, among the granite boulders.',
+      'Zimbabwe means “houses of stone” in Shona; the stone was still to come.'],
+    src: [['National Geographic Education: Great Zimbabwe', 'https://education.nationalgeographic.org/resource/great-zimbabwe/'], ['The Met: Great Zimbabwe', 'https://www.metmuseum.org/essays/great-zimbabwe'], ['Great Zimbabwe (Wikipedia)', 'https://en.wikipedia.org/wiki/Great_Zimbabwe']] },
+  w1250: { t: 'AD 1250', s: 'THE HILL WALLED',
+    p: ['Sometime in the mid-13th century the Hill Complex was surrounded by dry-stone walls of granite, split into even slabs with fire and cold water and laid without mortar, taking in the boulders. By now Great Zimbabwe was the capital of a kingdom, and the valley below was lived in too.'],
+    src: [['World History Encyclopedia: Great Zimbabwe', 'https://www.worldhistory.org/Great_Zimbabwe/'], ['Great Zimbabwe (Wikipedia)', 'https://en.wikipedia.org/wiki/Great_Zimbabwe']] },
+  w1400: { t: 'AD 1400', s: 'THE STONE CITY AT ITS HEIGHT',
+    p: ['The Great Enclosure, one of the last things built and the largest ancient structure south of the Sahara: an outer wall about 252 m round and up to 11 m high, its best-laid stonework, with an inner wall forming a parallel passage, smaller enclosures, and the Conical Tower, whose purpose is not known.',
+      'The city spread over about 720 hectares and may have held up to 18,000 people, rich on the gold and ivory trade with the Indian Ocean coast.',
+      'The Great Enclosure is at its published size; the hill, the Valley Enclosures, the tower’s place and the houses are schematic.'],
+    src: [['The Met: Great Zimbabwe', 'https://www.metmuseum.org/essays/great-zimbabwe'], ['EBSCO: Great Zimbabwe urbanism and architecture', 'https://www.ebsco.com/research-starters/anthropology/great-zimbabwe-urbanism-and-architecture'], ['Great Zimbabwe (Wikipedia)', 'https://en.wikipedia.org/wiki/Great_Zimbabwe']] },
+  wtoday: { t: 'TODAY', s: 'THE WALLS STILL STAND',
+    p: ['The city was left in the 15th century, perhaps as its gold ran out or the land was worn out, and the Shona moved north. The great walls still stand; the houses of mud and thatch are gone.',
+      'No scan of Great Zimbabwe yet: drawn from the published descriptions. Land there and your survey joins it.'],
+    src: [['World History Encyclopedia: Great Zimbabwe', 'https://www.worldhistory.org/Great_Zimbabwe/'], ['National Geographic Education: Great Zimbabwe', 'https://education.nationalgeographic.org/resource/great-zimbabwe/']] },
   g9500: { t: '9500 BC', s: 'THE ENCLOSURES RAISED',
     p: ['Hunter-gatherers, before farming, raised great round enclosures on the hilltop: T-shaped limestone pillars, 3 to 4 m high, set in the walls with benches between them, all facing a central pair up to 5.5 m high. The earliest were built between about 9500 and 9000 BC.',
       'The central pair of Enclosure D weigh about 8 to 10 tonnes each. Each enclosure has its own animals: foxes in B, boars in C, birds in D.',
@@ -537,7 +591,7 @@ function openPrograms() { const P_ = document.getElementById('prog');
 
     '<div class="x"><button id="progX">CLOSE</button></div></div>'; P_.style.display = 'flex';
   P_.querySelectorAll('button[data-a]').forEach(b => b.onclick = () => { closeMenus(); runProgram(b.dataset.a, b.dataset.s); }); document.getElementById('progX').onclick = closeMenus; }
-function runProgram(a, site) { if (site) PROG.site = site; scene.fog.density = PROGS[PROG.site].fog || .0028; CAM.or = PROGS[PROG.site].table || 190; if (!PROGS[PROG.site].ages.includes(a)) a = PROGS[PROG.site].start; PROG.on = true; CAM.mode = 'walk'; overlay = false; setAge(a); drawDial(); hint();
+function runProgram(a, site) { if (site) PROG.site = site; scene.fog.density = PROGS[PROG.site].fog || .0028; CAM.or = PROGS[PROG.site].table || 190; if (PROGS[PROG.site].oa != null) CAM.oa = PROGS[PROG.site].oa; if (!PROGS[PROG.site].ages.includes(a)) a = PROGS[PROG.site].start; PROG.on = true; CAM.mode = 'walk'; overlay = false; setAge(a); drawDial(); hint();
   document.getElementById('where').textContent = 'THE HALO-DECK · ' + PROGS[PROG.site].name; console.log('[moon-racer] the halo-deck: program running, ' + PROG.site + ' ' + a); }
 function endProgram() { PROG.on = false; scene.fog.density = .0028; CAM.mode = 'walk'; drawDial(); card.style.display = 'none'; hint(); document.getElementById('where').textContent = 'THE HALO-DECK';
   if (Math.abs(CAM.x) > RHALF - .6 || Math.abs(CAM.z) > RHALF - .6) { const f = document.getElementById('load'); CAM.x = 0; CAM.z = RHALF - 3; CAM.yaw = 0; CAM.pitch = 0; }
