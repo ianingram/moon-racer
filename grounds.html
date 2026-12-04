@@ -144,7 +144,7 @@ scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnviron
 const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.05, 420000);
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.45, 0.5, 0.92));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.45, 0.5, 1.25)   /* (4 Dec) was .92: bloom runs before tone mapping, so it saw raw linear values and the sunlit suit cleared the old threshold and haloed the figure. 1.25 keeps what is meant to glow and drops what is merely lit. The indoor rooms are each tuned separately and are left alone. */);
 composer.addPass(new OutputPass());
 let glowOn = (() => { try { return localStorage.getItem('moonracer.glow') !== 'off'; } catch (e) { return true; } })();
 
@@ -1712,11 +1712,17 @@ function buildFigure(o = {}) {
     for (let i = 0; i < N; i++) { const a = pt(i, 0), b = pt(i + 1, 0), c = pt(i, 1), d = pt(i + 1, 1); P.push(...a, ...c, ...b, ...b, ...c, ...d); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return new THREE.Mesh(g, mat); };
   const Y0 = FIG.hip, ySp = Y0 + FIG.spine, yCh = ySp + FIG.chest, ySh = yCh + FIG.shY, yNk = yCh + FIG.neck;
   /* the trunk: seat, hips, waist, ribs, chest, shoulders, neck — dark panels down the sides */
-  { let T = [[Y0 - .135, 0, 0, .06, .07, F.hips], [Y0 - .095, 0, -.004, .158, .114, F.hips, null, 0, 1.15], [Y0 - .04, 0, -.006, .2, .126, F.hips, null, 0, 1.2], [Y0 + .03, 0, -.004, .192, .122, F.hips, null, 0, 1.15], [Y0 + .1, 0, 0, .166, .11, F.hips, F.spine, .3], [Y0 + .16, 0, .002, .137, .098, F.hips, F.spine, .7],
-        [ySp + .1, 0, .004, .133, .098, F.spine, F.chest, .4], [yCh + .06, 0, .008, .146, .108, F.spine, F.chest, .85], [yCh + .17, 0, .014, .158, .122, F.chest], [yCh + .27, 0, .012, .17, .124, F.chest], [yCh + .325, 0, .006, .262, .104, F.chest], [yCh + .365, 0, .002, .268, .096, F.chest], [yCh + .392, 0, 0, .236, .086, F.chest],
-        [yCh + .41, 0, 0, .15, .078, F.chest], [yCh + .425, 0, 0, .085, .07, F.chest], [yNk - .02, 0, -.004, .062, .064, F.chest, F.neck, .5], [yNk + .04, 0, -.012, .056, .06, F.neck], [yNk + .1, 0, -.02, .054, .058, F.neck, F.head, .5]];
-    if (W) T = T.map((r, k) => { const q = r.slice(), f = (a, b2) => { q[3] *= a; q[4] *= b2 ?? a; }; if (k >= 1 && k <= 3) f(1.0, 1.02); else if (k === 4) f(.9, .95); else if (k === 5 || k === 6) f(.84, .9); else if (k === 7) f(.86, .94); else if (k === 8 || k === 9) { f(.87, 1.04); q[2] += .016; } else if (k >= 10 && k <= 13) f(.865, .95); else if (k >= 14) f(.86); return q; });
-    tube(T, (th, v, cx, sz, k) => k >= 14 ? cSkin : Math.abs(cx) > .86 && v > .12 && v < .72 ? cDark : cSuit, false, false, .66); }
+  /* (4 Dec) the shoulders and the hips reshaped. They were the two places the body read wrong: the shoulder went from
+     .17 to .262 across in 55 mm, a vertical wall that cut a hard square shelf, and it was flat front to back (rz .104)
+     so there was no deltoid on it; the hip reached .2, almost the width of the chest, with the seat flared 1.2 and the
+     crotch .06 right under it, which made the pelvis read as a slab. Now the trapezius slopes out over four rings from
+     the ribs to the shoulder point and keeps its depth, so the deltoid is round; the hip peaks at .176 with the seat
+     flared 1.16, and a ring at Y0-.112 carries the groin up into it instead of jumping. */
+  { let T = [[Y0 - .135, 0, 0, .072, .076, F.hips], [Y0 - .112, 0, -.002, .126, .1, F.hips, null, 0, 1.06], [Y0 - .075, 0, -.005, .162, .118, F.hips, null, 0, 1.14], [Y0 - .025, 0, -.006, .176, .124, F.hips, null, 0, 1.16], [Y0 + .035, 0, -.004, .17, .119, F.hips, null, 0, 1.1], [Y0 + .1, 0, 0, .152, .109, F.hips, F.spine, .3], [Y0 + .16, 0, .002, .134, .098, F.hips, F.spine, .7],
+        [ySp + .1, 0, .004, .133, .098, F.spine, F.chest, .4], [yCh + .06, 0, .008, .146, .108, F.spine, F.chest, .85], [yCh + .17, 0, .014, .158, .122, F.chest], [yCh + .255, 0, .012, .172, .126, F.chest], [yCh + .3, 0, .01, .196, .124, F.chest], [yCh + .335, 0, .007, .228, .12, F.chest], [yCh + .368, 0, .004, .248, .113, F.chest], [yCh + .395, 0, .001, .234, .101, F.chest],
+        [yCh + .416, 0, 0, .176, .088, F.chest], [yCh + .432, 0, 0, .098, .074, F.chest], [yNk - .02, 0, -.004, .062, .064, F.chest, F.neck, .5], [yNk + .04, 0, -.012, .056, .06, F.neck], [yNk + .1, 0, -.02, .054, .058, F.neck, F.head, .5]];
+    if (W) T = T.map((r, k) => { const q = r.slice(), f = (a, b2) => { q[3] *= a; q[4] *= b2 ?? a; }; if (k >= 1 && k <= 4) f(1.0, 1.02); else if (k === 5) f(.9, .95); else if (k === 6 || k === 7) f(.84, .9); else if (k === 8) f(.86, .94); else if (k === 9 || k === 10) { f(.87, 1.04); q[2] += .016; } else if (k >= 11 && k <= 15) f(.865, .95); else if (k >= 16) f(.86); return q; });
+    tube(T, (th, v, cx, sz, k) => k >= 16 ? cSkin : Math.abs(cx) > .86 && v > .12 && v < .72 ? cDark : cSuit, false, false, .66); }
   /* the legs: the seat behind the hip, the thigh full in front and drawn in to the knee, the kneecap, the calf behind the
      shin; the trouser bloused over a rider's boot that comes up the shin (band 14 on is the boot) */
   const kitV = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, metalness: .05, roughness: .8 });
