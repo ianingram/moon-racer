@@ -20,7 +20,7 @@ canvas{display:block}
 #dial .sep{width:1px;height:26px;background:rgba(127,230,255,.25);margin:0 4px}
 #card{position:fixed;right:14px;top:58px;z-index:5;width:min(340px,calc(100vw - 28px));max-height:calc(100vh - 150px);overflow:auto;background:rgba(4,10,16,.78);border:1px solid rgba(127,230,255,.3);padding:12px 14px;box-sizing:border-box}
 #card h1{margin:0;font-size:22px;color:var(--brass);letter-spacing:.14em}#card h2{margin:2px 0 10px;font-size:10px;letter-spacing:.22em;color:#8fb8c8;font-weight:400}
-#card p{font-size:11.5px;line-height:1.6;color:#cfe0ea;margin:0 0 8px}#card h3{font-size:10px;letter-spacing:.22em;color:var(--cy);margin:12px 0 4px;font-weight:600}
+#card p{font-size:11.5px;line-height:1.6;color:#cfe0ea;margin:0 0 8px}#card img.rec{width:100%;display:block;border:1px solid rgba(127,230,255,.25);margin:0 0 4px}#card .recnote{font-size:9.5px;letter-spacing:.05em;color:#8fa6b4;margin:0 0 10px;line-height:1.5}#card h3{font-size:10px;letter-spacing:.22em;color:var(--cy);margin:12px 0 4px;font-weight:600}
 #card .src a{color:#8fb8c8;font-size:10px;display:block;line-height:1.5}#card .k{font-size:10px;color:#6f8a98;letter-spacing:.06em}
 #card .hide{float:right;background:none;border:0;color:#8fb8c8;cursor:pointer;font:11px ui-monospace,Menlo,monospace}
 #help{position:fixed;left:14px;top:62px;z-index:5;font-size:10px;letter-spacing:.12em;color:#7fa3b3;line-height:1.7;background:rgba(4,10,16,.55);padding:6px 10px;border:1px solid rgba(127,230,255,.18)}
@@ -617,7 +617,7 @@ const ERA = {
       'Just inside the bank, a ring of 56 pits, the Aubrey Holes. Did they hold timber posts or bluestones? The debate is open; they are drawn here as posts, in outline.',
       'For five centuries it was a cremation cemetery: men, women and children.'],
     src: [['English Heritage: The first monument', 'https://www.english-heritage.org.uk/visit/places/stonehenge/history/building/'], ['English Heritage: History of Stonehenge', 'https://www.english-heritage.org.uk/visit/places/stonehenge/history-and-stories/history/'], ['English Heritage: Description of Stonehenge', 'https://www.english-heritage.org.uk/visit/places/stonehenge/history-and-stories/history/description/'], ['Stonehenge (Wikipedia)', 'https://en.wikipedia.org/wiki/Stonehenge']] },
-  s2500: { k: '3', t: '2500 BC', s: 'THE STONES RAISED',
+  s2500: { art: 'sites/stonehenge/as-it-stood.jpg', k: '3', t: '2500 BC', s: 'THE STONES RAISED',
     p: ['An outer circle of 30 sarsens, each about 4 m tall, capped by an unbroken ring of lintels 30 m across, if it was ever completed (shown complete). Inside, a horseshoe of five trilithons, the tallest over 7.3 m, open to the north-east.',
       'Bluestones from Wales between them, moved into their final settings by about 2200 BC. Four Station Stones; the Heel Stone; the Slaughter Stone standing at the entrance, with companions now gone. Then the Avenue, out to the river Avon.',
       'The orange line is the midsummer sunrise as it was then, about a degree left of today\'s.',
@@ -635,7 +635,7 @@ const ERA = {
     p: ['Khufu’s pyramid, finished about 2560 BC after some 27 years of building: 146.6 m high, its core of yellowish limestone cased in finer, light-coloured stone, smooth and white from top to bottom.',
       'Beside it, the small pyramids of the royal family; on its east side the mortuary temple, and a causeway down to a valley temple at the edge of the floodplain (the route here is approximate: the temple now lies under the village of Nazlet el-Samman).'],
     src: [['Britannica: Pyramids of Giza', 'https://www.britannica.com/topic/Pyramids-of-Giza'], ['Great Pyramid of Giza (Wikipedia)', 'https://en.wikipedia.org/wiki/Great_Pyramid_of_Giza'], ['World History Encyclopedia: Giza timeline', 'https://www.worldhistory.org/timeline/giza/'], ['Giza pyramid complex (Wikipedia)', 'https://en.wikipedia.org/wiki/Giza_pyramid_complex']] },
-  z2500: { t: '2500 BC', s: 'THREE PYRAMIDS AND THE SPHINX',
+  z2500: { art: 'sites/giza/as-it-stood.jpg', t: '2500 BC', s: 'THREE PYRAMIDS AND THE SPHINX',
     p: ['Khafre’s pyramid (about 2530 BC, 143.5 m, on ground about 10 m higher) and Menkaure’s (about 2510 BC, 65.5 m) join Khufu’s, and the Great Sphinx (about 2500 BC) lies by Khafre’s valley temple.',
       'All were cased in white limestone; the lowest course of Khafre’s and the first sixteen courses of Menkaure’s were red granite (the red lines). Each pyramid has its mortuary temple and a walled causeway to a valley temple.',
       'Temples, causeways and the small pyramids are drawn schematic; the three pyramids and the Sphinx stand at their true places and sizes.'],
@@ -651,7 +651,7 @@ const ERA = {
     p: ['The great temple was finished under the emperor Nero (AD 54–68): 88 by 48 m, ringed by 54 Corinthian columns, ten across each end and nineteen down each side, each 19.9 m tall, the largest columns in the classical world.',
       'In the quarry, three blocks never left: the Stone of the Pregnant Woman (about 1,000 tonnes, left because one edge was poor stone), the Stone of the South (about 1,242 tonnes), and beneath them a block found in 2014 by the German Archaeological Institute, about 1,650 tonnes, the largest stone ever quarried.'],
     src: [['Google Arts & Culture: the sanctuary of Jupiter', 'https://artsandculture.google.com/asset/sanctuary-of-jupiter-heliopolitanus-in-baalbek/fwGEqd9MfByGMA'], ['Livius: the Temple of Jupiter', 'https://livius.org/articles/place/heliopolis-baalbek/baalbek-photos/baalbek-temple-of-jupiter-shrine'], ['Baalbek Stones (Wikipedia)', 'https://en.wikipedia.org/wiki/Baalbek_Stones'], ['HeritageDaily: the largest ancient stone block (2014)', 'https://www.heritagedaily.com/2014/12/research-team-discover-the-worlds-largest-ancient-stone-block-in-baalbek/105790']] },
-  b250: { t: 'AD 250', s: 'THE WHOLE SANCTUARY',
+  b250: { art: 'sites/baalbek/as-it-stood.jpg', t: 'AD 250', s: 'THE WHOLE SANCTUARY',
     p: ['The building went on for some three centuries. By the 3rd century the sanctuary ran about 270 m: the propylaea, a hexagonal court, the Great Court, and the Temple of Jupiter at its west end; beside it the Temple of Bacchus (66 by 35 m, almost as big), and the small round Temple of Venus nearby.',
       'The courts, Bacchus and Venus are placed schematic, not surveyed.'],
     src: [['Roman Empire Times: the Temple of Jupiter', 'https://romanempiretimes.com/the-largest-temple-of-the-roman-world-the-temple-of-jupiter-in-baalbek-2'], ['Temple of Bacchus (Wikipedia)', 'https://en.wikipedia.org/wiki/Temple_of_Bacchus'], ['Google Arts & Culture: the sanctuary of Jupiter', 'https://artsandculture.google.com/asset/sanctuary-of-jupiter-heliopolitanus-in-baalbek/fwGEqd9MfByGMA']] },
@@ -663,7 +663,7 @@ const ERA = {
     p: ['Aksum was a wealthy African trading empire from the first through the eighth centuries, trading out of the port of Adulis. East of the town, a ceremonial approach led to the royal necropolis beside the Mai Hejja stream.',
       'Rough stelae stand over graves; the third-century tomb of Nefas Mawcha is roofed with one huge slab. The giant carved stelae are still to come.'],
     src: [['The Met: monumental architecture and stelae of the Aksumite Empire', 'https://www.metmuseum.org/essays/monumental-architecture-and-stelae-of-the-aksumite-empire']] },
-  k330: { t: 'AD 330', s: 'THE GIANT STELAE',
+  k330: { art: 'sites/aksum/as-it-stood.jpg', t: 'AD 330', s: 'THE GIANT STELAE',
     p: ['Single stones carved as many-storeyed towers, with a false door at the foot. Stelae 1 to 3 were set up as an ensemble: King Ezana’s Stele, 21 m; the Obelisk of Aksum, 24 m and 160 tonnes; and the Great Stele, 33 m and about 520 tonnes, the largest single stone people have ever tried to raise. It probably collapsed, perhaps right after it was raised; it is drawn here as if it had stood.',
       'King Ezana became a Christian around 330, making Aksum one of the earliest Christian states.',
       'Ezana’s Stele and the Obelisk are placed from their coordinates; the Great Stele, the tomb and the small stelae schematic.'],
@@ -683,7 +683,7 @@ const ERA = {
   w1250: { t: 'AD 1250', s: 'THE HILL WALLED',
     p: ['Sometime in the mid-13th century the Hill Complex was surrounded by dry-stone walls of granite, split into even slabs with fire and cold water and laid without mortar, taking in the boulders. By now Great Zimbabwe was the capital of a kingdom, and the valley below was lived in too.'],
     src: [['World History Encyclopedia: Great Zimbabwe', 'https://www.worldhistory.org/Great_Zimbabwe/'], ['Great Zimbabwe (Wikipedia)', 'https://en.wikipedia.org/wiki/Great_Zimbabwe']] },
-  w1400: { t: 'AD 1400', s: 'THE STONE CITY AT ITS HEIGHT',
+  w1400: { art: 'sites/zimbabwe/as-it-stood.jpg', t: 'AD 1400', s: 'THE STONE CITY AT ITS HEIGHT',
     p: ['The Great Enclosure, one of the last things built and the largest ancient structure south of the Sahara: an outer wall about 252 m round and up to 11 m high, its best-laid stonework, with an inner wall forming a parallel passage, smaller enclosures, and the Conical Tower, whose purpose is not known.',
       'The city spread over about 720 hectares and may have held up to 18,000 people, rich on the gold and ivory trade with the Indian Ocean coast.',
       'The Great Enclosure is at its published size; the hill, the Valley Enclosures, the tower’s place and the houses are schematic.'],
@@ -696,7 +696,7 @@ const ERA = {
     p: ['Ying Zheng became king of the state of Qin in 246 BC, at thirteen. Work on his tomb at Mount Li began when he came to the throne, the historian Sima Qian wrote a century later.',
       'The ground lies at the northern foot of Mount Li. Nothing stands yet: the dotted lines show where the mound, the inner wall and the army will be.'],
     src: [['National Museums Liverpool: the First Emperor in numbers', 'https://liverpoolmuseums.org.uk/stories/chinas-first-emperor-and-terracotta-warriors-numbers'], ['Mausoleum of Qin Shi Huang (Wikipedia)', 'https://en.wikipedia.org/wiki/Mausoleum_of_Qin_Shi_Huang'], ['UNESCO World Heritage List 441', 'https://whc.unesco.org/en/list/441']] },
-  x210: { t: '210 BC', s: 'THE FIRST EMPEROR BURIED',
+  x210: { art: 'sites/xian/as-it-stood.jpg', t: '210 BC', s: 'THE FIRST EMPEROR BURIED',
     p: ['He unified China in 221 BC and died in 210 BC. The old records say 700,000 people worked on the tomb; work stopped in 208 BC, when they were sent to put down a rebellion.',
       'The tomb lies under a mound of rammed earth inside two walls, set out like his capital, Xianyang. How high was the mound? The Han records say 50 zhang, about 115 m; 76 m is the figure most often given; 51.3 m survives. It is drawn at 76 m.',
       'About 1.5 km to the east, in pits about 5 m deep, stands the army: Pit 1, 230 m by 62 m, with more than 6,000 soldiers in corridors, three rows of 68 in the vanguard, all facing east; Pit 2, 124 m by 98 m, with more than 1,300 figures; Pit 3, the command post, with 68. The pits were roofed with timber and buried; the roofs are left off here. Walk down in.',
@@ -711,7 +711,7 @@ const ERA = {
       'The tomb itself has never been opened: those against digging point to that lost paint, and say the means to keep what lies inside do not exist yet. Press L for the survey layer: what geophysics found under the mound without digging.',
       'No scan of Xi’an yet: drawn from the published descriptions. Land there and your survey joins it.'],
     src: [['Live Science: Terracotta Warriors', 'https://www.livescience.com/25510-terracotta-warriors.html'], ['TravelChinaGuide: Pit 1', 'https://www.travelchinaguide.com/cityguides/xian/terracotta.htm'], ['Terracotta Army (Wikipedia)', 'https://en.wikipedia.org/wiki/Terracotta_Army'], ['UNESCO World Heritage List 441', 'https://whc.unesco.org/en/list/441']] },
-  g9500: { t: '9500 BC', s: 'THE ENCLOSURES RAISED',
+  g9500: { art: 'sites/gobekli/as-it-stood.jpg', t: '9500 BC', s: 'THE ENCLOSURES RAISED',
     p: ['Hunter-gatherers, before farming, raised great round enclosures on the hilltop: T-shaped limestone pillars, 3 to 4 m high, set in the walls with benches between them, all facing a central pair up to 5.5 m high. The earliest were built between about 9500 and 9000 BC.',
       'The central pair of Enclosure D weigh about 8 to 10 tonnes each. Each enclosure has its own animals: foxes in B, boars in C, birds in D.',
       'Open to the sky, or roofed? The first excavator saw open enclosures; newer studies think they may have been partly sunk and roofed. Shown open.',
@@ -788,7 +788,9 @@ let cur = 's2500', overlay = false;
 const dial = document.getElementById('dial'), card = document.getElementById('card');
 function drawDial() { dial.style.display = PROG.on ? 'flex' : 'none'; dial.innerHTML = PROGS[PROG.site].ages.map(id => '<button data-a="' + id + '" class="' + (id === cur ? 'on' : '') + '">' + ERA[id].t + '</button>').join('') + '<span class="sep"></span><button data-o="1" class="' + (overlay ? 'on' : '') + '">OVERLAY</button><button data-l="1" class="' + (SURVEY.on ? 'on' : '') + '">SURVEY</button>' + (PROGS[PROG.site].solid ? '<button data-v="1" class="' + (SOLID.on ? 'on' : '') + '">SOLID</button>' : '') + '<button data-t="1">' + (CAM.mode === 'walk' ? 'TABLETOP' : 'WALK') + '</button><span class="sep"></span><button data-x="1">END PROGRAM</button>';
   dial.querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.a) setAge(b.dataset.a); else if (b.dataset.o) { overlay = !overlay; drawDial(); } else if (b.dataset.l) setSurvey(!SURVEY.on); else if (b.dataset.v) setSolid(!SOLID.on); else if (b.dataset.x) endProgram(); else toggleCam(); }); }
-function drawCard() { const E = ERA[cur]; card.innerHTML = '<button class="hide" id="hideCard">–</button><h1>' + E.t + '</h1><h2>' + E.s + '</h2>' + E.p.map(p => '<p>' + esc(p) + '</p>').join('') +
+function drawCard() { const E = ERA[cur]; card.innerHTML = '<button class="hide" id="hideCard">–</button><h1>' + E.t + '</h1><h2>' + E.s + '</h2>' +
+  (E.art ? '<img class="rec" alt="" src="' + E.art + '" onerror="this.onerror=null;this.src=\'' + LIVE + E.art + '\'"><p class="recnote">A painted reconstruction, not a photograph: drawn to the measurements on this card, and wrong wherever we are wrong. Painted for Moon Racer with Gemini, 4 Dec 2026.</p>' : '') +
+  E.p.map(p => '<p>' + esc(p) + '</p>').join('') +
   (cur === PROGS[PROG.site].today ? '<p class="k">' + (FOUND[PROG.site] ? 'Your finds here: ' + FOUND[PROG.site] + ', pinned where you made them (◈ a reading).' : 'No survey of yours here yet: land at ' + PROGS[PROG.site].place + ' and your finds will be pinned where you make them.') + '</p>' : '') +
   '<h3>HOW WE KNOW</h3><div class="src">' + E.src.map(([t, u]) => '<a href="' + u + '" target="_blank" rel="noopener">' + esc(t) + '</a>').join('') + '</div>';
   document.getElementById('hideCard').onclick = () => { card.style.display = 'none'; }; }
