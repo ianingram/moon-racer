@@ -328,11 +328,45 @@ function buildBaalbek() {
     label(g, 'SIX COLUMNS STILL STANDING', P(5, -22, 40), { c: '#fff2c8', sub: 'the last three of nine fell in the earthquake of 1759' }); label(g, 'THE TEMPLE OF BACCHUS · ALMOST WHOLE', P(30, -78, 30), { c: '#fff2c8', size: .7 }); }
 }
 
+/* ==== AKSUM. Places: metres from the site's lat/lon (east, north). King Ezana's Stele and the Obelisk of Aksum from their
+   published coordinates; the Great Stele, the tombs and the smaller stelae placed schematic. Each stela is drawn as what it is,
+   a single stone carved as a many-storeyed tower, tapering, its storeys marked. */
+function stela(g, { e, n, h, b, t, top = .68, storeys, c = CY, bright = 1, fallen = 0, pieces = 1, face = 0 }) {
+  const m = lineM(g, c, bright), f = fillM(g, c, .05 * bright), grp = new THREE.Group(); grp.position.copy(P(e, n)); grp.rotation.y = -face * D2R; g.add(grp);
+  const geo = new THREE.BoxGeometry(b, h, t); const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { if (p.getY(i) > 0) { p.setX(i, p.getX(i) * top); p.setZ(i, p.getZ(i) * top); } } geo.translate(0, h / 2, 0); geo.computeVertexNormals();
+  const body = new THREE.Group(); body.add(new THREE.Mesh(geo, f)); body.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), m));
+  const pts = []; for (let k = 1; k <= storeys; k++) { const y = k * h / (storeys + 1), s = 1 - (1 - top) * y / h, hb = b / 2 * s + .02, ht = t / 2 * s + .02; pts.push(new THREE.Vector3(-hb, y, ht), new THREE.Vector3(hb, y, ht), new THREE.Vector3(hb, y, -ht), new THREE.Vector3(-hb, y, -ht)); }
+  for (let k = 0; k < pts.length; k += 4) body.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts.slice(k, k + 4)), m));
+  { const dg = new THREE.PlaneGeometry(b * .35, h * .07); dg.translate(0, h * .05, t / 2 + .03); body.add(new THREE.LineSegments(new THREE.EdgesGeometry(dg), m)); }   /* the false door at the foot */
+  if (fallen) { body.rotation.x = Math.PI / 2 - .04; body.position.y = t / 2; if (pieces > 1) body.children.forEach(ch => {}); }
+  grp.add(body); return grp; }
+function smallStelae(g, bright) { const m = lineM(g, new THREE.Color(0x9fb6c8), .5 * bright), f = fillM(g, new THREE.Color(0x9fb6c8), .03 * bright); let r = 11; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 70; i++) { const e = -110 + rnd() * 200, n = -15 + rnd() * 70; if (Math.hypot(e + 24, n + 13) < 14 || Math.hypot(e - 6, n + 13) < 10 || Math.hypot(e + 52, n + 16) < 20) continue; const h = 1.5 + rnd() * 5; block(g, { e, n, w: .5 + rnd() * .6, t: .35, h, face: rnd() * 30, lm: m, fm: f }); } }
+const AKS = { s3: [-24, -13], s2: [6, -13], s1: [-58, -18], nm: [-58, -21] };
+function buildAksum() {
+  { const g = age('k200'); smallStelae(g, 1); block(g, { e: AKS.nm[0], n: AKS.nm[1], w: 17, t: 7, h: .8, face: 0, c: GOLD });
+    label(g, 'THE NECROPOLIS BY THE MAI HEJJA', P(-30, 20, 9), { c: '#9fd0e8', sub: 'rough stelae over the graves; the giants are yet to come' }); label(g, 'NEFAS MAWCHA · A 3RD-CENTURY TOMB', P(AKS.nm[0], AKS.nm[1], 4), { c: '#ffd070', size: .7, sub: 'its huge slab roof' }); }
+  { const g = age('k330'); smallStelae(g, .7);
+    stela(g, { e: AKS.s3[0], n: AKS.s3[1], h: 21, b: 2.65, t: 1.18, storeys: 8 }); stela(g, { e: AKS.s2[0], n: AKS.s2[1], h: 24, b: 2.3, t: 1.3, storeys: 10 });
+    stela(g, { e: AKS.s1[0], n: AKS.s1[1], h: 33, b: 2.9, t: 1.8, storeys: 12, c: new THREE.Color(0xffd070), bright: .55 });
+    label(g, 'KING EZANA’S STELE · 21 M', P(AKS.s3[0], AKS.s3[1], 24), { size: .8 }); label(g, 'THE OBELISK OF AKSUM · 24 M', P(AKS.s2[0], AKS.s2[1], 27), { size: .8 });
+    label(g, 'THE GREAT STELE · 33 M, ABOUT 520 T', P(AKS.s1[0], AKS.s1[1], 36), { c: '#ffd070', size: .8, sub: 'the largest ever tried: it probably fell as it was raised (shown as if it had stood)' }); }
+  { const g = age('k1937'); smallStelae(g, .6);
+    stela(g, { e: AKS.s3[0], n: AKS.s3[1], h: 21, b: 2.65, t: 1.18, storeys: 8 }); stela(g, { e: AKS.s1[0], n: AKS.s1[1], h: 33, b: 2.9, t: 1.8, storeys: 12, fallen: 1, face: 200, c: GOLD, bright: .7 });
+    label(g, 'ONLY EZANA’S STELE STANDING', P(AKS.s3[0], AKS.s3[1], 24), { size: .8, sub: 'the one royal stela never broken' }); label(g, 'THE GREAT STELE · LYING BROKEN', P(AKS.s1[0], AKS.s1[1], 6), { c: '#ffd070', size: .7 });
+    label(g, 'THE OBELISK · TAKEN TO ROME, 1937', P(AKS.s2[0], AKS.s2[1], 5), { c: '#ff9a7a', size: .8, sub: 'a looted war trophy; returned in 2005' }); }
+  { const g = age('ktoday'); smallStelae(g, .6);
+    stela(g, { e: AKS.s3[0], n: AKS.s3[1], h: 21, b: 2.65, t: 1.18, storeys: 8 }); stela(g, { e: AKS.s2[0], n: AKS.s2[1], h: 24, b: 2.3, t: 1.3, storeys: 10 });
+    stela(g, { e: AKS.s1[0], n: AKS.s1[1], h: 33, b: 2.9, t: 1.8, storeys: 12, fallen: 1, face: 200, c: GOLD, bright: .7 });
+    label(g, 'THE OBELISK, BACK SINCE 2008', P(AKS.s2[0], AKS.s2[1], 27), { size: .8, sub: 're-erected on its own foundation' }); label(g, 'KING EZANA’S STELE', P(AKS.s3[0], AKS.s3[1], 24), { size: .8 }); label(g, 'THE GREAT STELE', P(AKS.s1[0], AKS.s1[1], 6), { c: '#ffd070', size: .7 }); }
+}
+
 /* the programs: each site's ages, where its middle stands in the room, the age it starts at, and which age the overlay lays over today */
 const PROGS = {
   stonehenge: { name: 'STONEHENGE · THROUGH TIME', place: 'Stonehenge', ages: ['m8000', 'n3000', 's2500', 'today'], centre: [0, 0], start: 's2500', today: 'today', over: 's2500', build: () => buildStonehenge() },
   giza: { name: 'GIZA · THE PYRAMIDS AS BUILT', place: 'Giza', ages: ['z3000', 'z2560', 'z2500', 'ztoday'], centre: [190, -200], start: 'z2500', today: 'ztoday', over: 'z2500', fog: .0009, table: 1100, build: () => buildGiza() },
   baalbek: { name: 'BAALBEK · THE SANCTUARY OF JUPITER', place: 'Baalbek', ages: ['b16', 'b60', 'b250', 'btoday'], centre: [80, 0], start: 'b250', today: 'btoday', over: 'b250', fog: .0012, table: 750, build: () => buildBaalbek() },
+  aksum: { name: 'AKSUM · THE GIANT STELAE', place: 'Aksum', ages: ['k200', 'k330', 'k1937', 'ktoday'], centre: [-22, -38], start: 'k330', today: 'ktoday', over: 'k330', fog: .002, table: 260, build: () => buildAksum() },
   gobekli: { name: 'GÖBEKLI TEPE · THE FIRST MONUMENTS', place: 'Göbekli Tepe', ages: ['g9500', 'g8500', 'g8000', 'gtoday'], centre: [2, -46], start: 'g9500', today: 'gtoday', over: 'g9500', build: () => buildGobekli() } };
 const FOUND = {}, TODAYG = {};
 const ERA = {
@@ -386,6 +420,23 @@ const ERA = {
     p: ['Of Jupiter’s 54 columns, six still stand on the south side with their entablature; nine stood until the earthquake of 1759. The Temple of Bacchus survives almost whole. The Trilithon is still in the podium, and the great blocks still lie in the quarry.',
       'No scan of Baalbek yet: this is drawn from the published descriptions. Land there and your survey joins it.'],
     src: [['Livius: the Temple of Jupiter', 'https://livius.org/articles/place/heliopolis-baalbek/baalbek-photos/baalbek-temple-of-jupiter-shrine'], ['Ancient History Sites: Temples of Baalbek', 'https://www.ancient-history-sites.com/?p=258400']] },
+  k200: { t: 'AD 200', s: 'THE CAPITAL OF A TRADING EMPIRE',
+    p: ['Aksum was a wealthy African trading empire from the first through the eighth centuries, trading out of the port of Adulis. East of the town, a ceremonial approach led to the royal necropolis beside the Mai Hejja stream.',
+      'Rough stelae stand over graves; the third-century tomb of Nefas Mawcha is roofed with one huge slab. The giant carved stelae are still to come.'],
+    src: [['The Met: monumental architecture and stelae of the Aksumite Empire', 'https://www.metmuseum.org/essays/monumental-architecture-and-stelae-of-the-aksumite-empire']] },
+  k330: { t: 'AD 330', s: 'THE GIANT STELAE',
+    p: ['Single stones carved as many-storeyed towers, with a false door at the foot. Stelae 1 to 3 were set up as an ensemble: King Ezana’s Stele, 21 m; the Obelisk of Aksum, 24 m and 160 tonnes; and the Great Stele, 33 m and about 520 tonnes, the largest single stone people have ever tried to raise. It probably collapsed, perhaps right after it was raised; it is drawn here as if it had stood.',
+      'King Ezana became a Christian around 330, making Aksum one of the earliest Christian states.',
+      'Ezana’s Stele and the Obelisk are placed from their coordinates; the Great Stele, the tomb and the small stelae schematic.'],
+    src: [['The Met: the Aksumite Empire', 'https://www.metmuseum.org/essays/monumental-architecture-and-stelae-of-the-aksumite-empire'], ['King Ezana’s Stele (Wikipedia)', 'https://en.wikipedia.org/wiki/King_Ezana%27s_Stele'], ['Obelisk of Axum (Wikipedia)', 'https://en.wikipedia.org/wiki/Obelisk_of_Axum'], ['Madain Project: Northern Stelae Park', 'https://madainproject.com/northern_stelae_park']] },
+  k1937: { t: '1937', s: 'ONE STILL STANDING · ONE TAKEN',
+    p: ['By the 19th century only King Ezana’s Stele still stood, the one royal stela never broken. The Great Stele lay broken where it fell.',
+      'In 1937 the Obelisk of Aksum, lying in pieces, was taken to Italy as war spoil by Mussolini’s forces and set up in Rome.'],
+    src: [['Obelisk of Axum (Wikipedia)', 'https://en.wikipedia.org/wiki/Obelisk_of_Axum'], ['UNESCO: Aksum Obelisk Reinstallation Project', 'https://whc.unesco.org/document/102654']] },
+  ktoday: { t: 'TODAY', s: 'THE OBELISK HOME',
+    p: ['The Obelisk came back to Ethiopia in April 2005, flown in three pieces, and was re-erected on its original foundation in 2008, a joint UNESCO, Italian and Ethiopian project. Ezana’s Stele was strengthened at the same time; the Great Stele still lies broken.',
+      'No scan of Aksum yet: drawn from the published descriptions. Land there and your survey joins it.'],
+    src: [['Archaeology: the Aksum Obelisk re-erected', 'https://archive.archaeology.org/0905/abstracts/aksum.html'], ['UNESCO: Aksum Obelisk Reinstallation Project', 'https://whc.unesco.org/document/100813'], ['King Ezana’s Stele (Wikipedia)', 'https://en.wikipedia.org/wiki/King_Ezana%27s_Stele']] },
   g9500: { t: '9500 BC', s: 'THE ENCLOSURES RAISED',
     p: ['Hunter-gatherers, before farming, raised great round enclosures on the hilltop: T-shaped limestone pillars, 3 to 4 m high, set in the walls with benches between them, all facing a central pair up to 5.5 m high. The earliest were built between about 9500 and 9000 BC.',
       'The central pair of Enclosure D weigh about 8 to 10 tonnes each. Each enclosure has its own animals: foxes in B, boars in C, birds in D.',
