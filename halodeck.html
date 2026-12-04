@@ -59,12 +59,15 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 /* ==== the room */
 const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setPixelRatio(Math.min(2, devicePixelRatio));
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace; document.body.appendChild(renderer.domElement);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const setExposure = k => { renderer.toneMappingExposure = 1 + .25 * k; };
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x020407); scene.fog = new THREE.FogExp2(0x020407, .0028);
 const camera = new THREE.PerspectiveCamera(60, 1, .1, 8000);
 const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera));
-composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .55, .5, .25)); composer.addPass(new OutputPass());
+const BLOOM = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .55, .5, .25); composer.addPass(BLOOM); composer.addPass(new OutputPass());
 scene.add(new THREE.HemisphereLight(0x9fdcff, 0x0a1218, 1.2)); { const d = new THREE.DirectionalLight(0xcff4ff, 1.2); d.position.set(-60, 120, 80); scene.add(d); }
 const CY = new THREE.Color(0x7fe6ff), GOLD = new THREE.Color(0xd4af50), SUN = new THREE.Color(0xffa04c);
+const canvasTex = (w, h, draw, srgb = true) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 const P = (e, n, y = 0) => new THREE.Vector3(e, y, -n);             /* (east, north) in metres from the middle of the circle */
 const dirOf = az => [Math.sin(az * D2R), Math.cos(az * D2R)];
 
@@ -127,9 +130,75 @@ const PANEL = new THREE.Group(); PANEL.position.set(3.2, 0, RHALF - 1.4); ROOM.a
   const sc = new THREE.Mesh(new THREE.PlaneGeometry(.82, .52), new THREE.MeshBasicMaterial({ map: tx, toneMapped: false })); sc.position.set(0, 1.16, .02); sc.rotation.x = -.55; sc.rotation.order = 'YXZ'; sc.rotation.y = Math.PI; PANEL.add(sc); }
 PANEL.rotation.y = 0;
 
+/* ==== SOLID (4 Dec 2026): a program can run as the place itself rather than as light on a grid — real stone under a real sun,
+   on the laser-scanned ground, with the painted sky overhead. The hologram is still how a program arrives and leaves: the room
+   dissolves, the outlines draw themselves, and then the place fills in. Press V, or the SOLID button on the dial.
+   What is solid is the rendering, not the knowledge: the stones stand where the published survey puts them (the laser scan
+   confirms the circle's middle to within 3 m but cannot resolve the stones one by one), and every shape is our reconstruction. */
+const SOLID = { on: false, k: 0, ready: false };
+const SKY = { dome: null, sun: null, hemi: null, az: 225, el: 42 };
+function buildSolidSky() { if (SKY.dome) return;
+  const u = { pano: { value: null }, panoOn: { value: 0 }, rot: { value: 0 }, top: { value: .5 }, hz: { value: .08 }, zen: { value: new THREE.Color(0x4f86c6) }, hor: { value: new THREE.Color(0xc8d6e2) } };
+  SKY.u = u;
+  SKY.dome = new THREE.Mesh(new THREE.SphereGeometry(3600, 48, 24), new THREE.ShaderMaterial({ uniforms: u, side: THREE.BackSide, depthWrite: false, fog: false, transparent: true,
+    vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform sampler2D pano; uniform float panoOn, rot, top, hz; uniform vec3 zen, hor; varying vec3 vD; uniform float k;
+      void main(){ vec3 d = normalize(vD); float el = asin(clamp(d.y, -1.0, 1.0));
+        vec3 c = el > 0.0 ? mix(hor, zen, pow(clamp(el / 1.4, 0.0, 1.0), 0.55)) : hor * 0.82;
+        if (panoOn > 0.001) { float u2 = fract(atan(d.x, -d.z) / 6.2831853 + rot), v = hz + el / top * (1.0 - hz);
+          vec3 p = texture2D(pano, vec2(u2, clamp(v, hz + 0.004, 0.996))).rgb;
+          p = mix(p, zen, smoothstep(0.93, 1.0, v)); p = mix(p, hor, smoothstep(hz + 0.01, hz - 0.03, v)); c = mix(c, p, panoOn); }
+        gl_FragColor = vec4(c, k); }` }));
+  SKY.u.k = { value: 0 }; SKY.dome.material.uniforms.k = SKY.u.k; SKY.dome.renderOrder = -3; SKY.dome.frustumCulled = false; SKY.dome.visible = false; scene.add(SKY.dome);
+  SKY.hemi = new THREE.HemisphereLight(0xcfe0f2, 0x8e8468, 0); scene.add(SKY.hemi);
+  SKY.sun = new THREE.DirectionalLight(0xfff0d8, 0); SKY.sun.castShadow = true;
+  const c = SKY.sun.shadow.camera; c.left = -120; c.right = 120; c.top = 120; c.bottom = -120; c.near = 10; c.far = 700;
+  c.updateProjectionMatrix();
+  SKY.sun.shadow.mapSize.set(2048, 2048); SKY.sun.shadow.bias = -.0015; SKY.sun.shadow.normalBias = .08;
+  const a = SKY.az * D2R, e = SKY.el * D2R, R = 300; SKY.off = new THREE.Vector3(Math.sin(a) * Math.cos(e) * R, Math.sin(e) * R, -Math.cos(a) * Math.cos(e) * R); SKY.sun.position.copy(SKY.off);
+  scene.add(SKY.sun); scene.add(SKY.sun.target); }
+function loadSolidSky(site) { const f = 'sites/' + site + '/sky.jpg', L = new THREE.TextureLoader(); L.setCrossOrigin('anonymous');
+  const ok = t => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; SKY.u.pano.value = t; SKY.u.panoOn.value = 1;
+    SKY.u.top.value = t.image.height * .9 * 2 * Math.PI / t.image.width; SKY.u.rot.value = 1 / 6 - SKY.az / 360; console.log('[moon-racer] the halo-deck: painted sky loaded for ' + site); };
+  L.load(f, ok, null, () => L.load(LIVE + f, ok, null, () => {})); }
+/* a sarsen: a block of real stone, tapered, its faces knocked about, weathered grey with lichen */
+const SRND = s => { let r = (s | 0) || 1; return () => (r = (r * 16807) % 2147483647) / 2147483647; };
+let STONE_MAT = null, GRASS_MAT = null;
+function stoneMat() { return STONE_MAT || (STONE_MAT = new THREE.MeshStandardMaterial({ roughness: .96, metalness: 0, color: 0xffffff,
+  map: canvasTex(512, 512, (x, w, h) => { const d = x.createImageData(w, h), q = d.data, rn = SRND(7);
+    for (let i = 0; i < w * h; i++) { const X = i % w, Y = (i / w) | 0; let v = 0, f = 1, A = .5;
+      for (let o = 0; o < 5; o++) { v += A * (Math.sin(X * .0075 * f + Math.sin(Y * .006 * f) * 2.4) * Math.sin(Y * .0068 * f + 1.7) * .5 + .5); A *= .55; f *= 2.1; }
+      const g = 150 + v * 62 - 44 + rn() * 9; const li = Math.max(0, Math.sin(X * .0055 + Math.sin(Y * .004) * 3) * Math.sin(Y * .005 + 2) - .5) * 2.2;
+      const L = Math.min(.55, li); q[i * 4] = Math.min(255, g * 1.05 * (1 - L * .08) + L * 18); q[i * 4 + 1] = Math.min(255, g * (1 - L * .02) + L * 26); q[i * 4 + 2] = Math.min(255, g * .9 * (1 - L * .18) + L * 10); q[i * 4 + 3] = 255; }
+    x.putImageData(d, 0, 0); }) })); }
+function stoneGeo(w, t, h, cyl, seed) {
+  const geo = cyl ? new THREE.CylinderGeometry(w / 2, w / 2 * 1.06, h, 12, 6) : new THREE.BoxGeometry(w, h, t, 3, 6, 3);
+  geo.translate(0, h / 2, 0); const p = geo.attributes.position, v = new THREE.Vector3(), rnd = SRND(seed), A = [];
+  for (let i = 0; i < 8; i++) A.push(rnd() * 6.283);
+  const wob = (x, y, z) => Math.sin(x * 1.6 + A[0]) * Math.sin(y * 0.9 + A[1]) * .52 + Math.sin(z * 2.2 + A[2]) * Math.sin(y * 1.7 + A[3]) * .34 + Math.sin(x * 3.9 + A[4]) * Math.sin(z * 3.1 + A[5]) * .16;
+  const d = Math.min(w, t || w) * .17;
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const ty = Math.min(1, v.y / h), tap = 1 - ty * .16;
+    v.x *= tap; v.z *= tap; v.x += wob(v.x, v.y, v.z) * d; v.z += wob(v.z + 3, v.y, v.x) * d * .85;
+    v.y += wob(v.z, v.x + 5, v.y) * h * .018; if (ty > .97) v.y += (rnd() - .5) * h * .05;
+    p.setXYZ(i, v.x, Math.max(0, v.y), v.z); }
+  geo.computeVertexNormals(); return geo; }
+let SEED = 1;
+function solidStone(g, { e, n, y, w, t, h, face, lean, cyl, tint }) { const sg = g.userData.sg; if (!sg) return;
+  const m = new THREE.Mesh(stoneGeo(w, t, h, cyl, SEED++), stoneMat()); m.castShadow = true; m.receiveShadow = true;
+  if (tint) { m.material = m.material.clone(); m.material.color.set(tint); }
+  const grp = new THREE.Group(); grp.position.copy(P(e, n, y)); grp.rotation.order = 'YXZ'; grp.rotation.y = -face * D2R; grp.rotation.x = -lean * D2R;
+  grp.add(m); sg.add(grp); return grp; }
+function grassMat() { return GRASS_MAT || (GRASS_MAT = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0,
+  map: Object.assign(canvasTex(512, 512, (x, w, h) => { const d = x.createImageData(w, h), q = d.data, rn = SRND(19);
+    for (let i = 0; i < w * h; i++) { const X = i % w, Y = (i / w) | 0; let v = 0, f = 1, A = .5;
+      for (let o = 0; o < 4; o++) { v += A * (Math.sin(X * .03 * f + Math.sin(Y * .024 * f) * 2) * Math.sin(Y * .027 * f) * .5 + .5); A *= .6; f *= 2.3; }
+      const k = .72 + v * .5 + rn() * .18; q[i * 4] = 86 * k; q[i * 4 + 1] = 112 * k; q[i * 4 + 2] = 58 * k; q[i * 4 + 3] = 255; }
+    x.putImageData(d, 0, 0); }), { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }) })); }
+
 /* ==== the ages: each a group whose materials fade together */
 const AGES = {}; let PG = null;
-function age(id) { const g = new THREE.Group(); g.userData.mats = []; g.userData.a = 0; g.visible = false; (PG || scene).add(g); AGES[id] = g; return g; }
+function age(id, solid) { const g = new THREE.Group(); g.userData.mats = []; g.userData.a = 0; g.visible = false; (PG || scene).add(g); AGES[id] = g;
+  if (solid) { const sg = new THREE.Group(); sg.visible = false; g.add(sg); g.userData.sg = sg; } return g; }
 function mat(g, m, base) { m.userData.base = base ?? (m.opacity ?? 1); m.transparent = true; m.opacity = 0; g.userData.mats.push(m); return m; }
 const lineM = (g, c, o = 1) => mat(g, new THREE.LineBasicMaterial({ color: c.clone().multiplyScalar(1.6), toneMapped: false, fog: true }), o);
 const fillM = (g, c, o = .1) => mat(g, new THREE.MeshBasicMaterial({ color: c.clone().multiplyScalar(.55), depthWrite: false, side: THREE.DoubleSide }), o * 1.4);
@@ -137,7 +206,8 @@ const fillM = (g, c, o = .1) => mat(g, new THREE.MeshBasicMaterial({ color: c.cl
 function block(g, { e, n, y = 0, w, t, h, face = 0, c = CY, lean = 0, cyl = false, lm, fm }) {
   const geo = cyl ? new THREE.CylinderGeometry(w / 2, w / 2 * 1.05, h, 10, 1) : new THREE.BoxGeometry(w, h, t); geo.translate(0, h / 2, 0);
   const grp = new THREE.Group(); grp.position.copy(P(e, n, y)); grp.rotation.order = 'YXZ'; grp.rotation.y = -face * D2R; grp.rotation.x = -lean * D2R;
-  grp.add(new THREE.Mesh(geo, fm || fillM(g, c))); grp.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 20), lm || lineM(g, c))); g.add(grp); return grp; }
+  grp.add(new THREE.Mesh(geo, fm || fillM(g, c))); grp.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 20), lm || lineM(g, c))); g.add(grp);
+  if (g.userData.sg) solidStone(g, { e, n, y, w, t, h, face, lean, cyl, tint: arguments[1].tint }); return grp; }
 /* a ring line on the ground (or raised), with gaps: gaps = [[from°, to°], ...] as bearings */
 function ring(g, r, y, m, gaps = [], seg = 240) { const pts = [];
   const open = az => gaps.some(([a, b]) => { const x = ((az - a) % 360 + 360) % 360, L = ((b - a) % 360 + 360) % 360; return x <= L; });
@@ -159,7 +229,7 @@ function label(g, text, v, { c = '#7fe6ff', size = 1, sub = '' } = {}) {
 const AX = 50;
 function buildStonehenge() {
   /* ---- 8000 BC: no monument. Pine posts about 0.75 m thick, three in an east-west line, about 250 m north-west of the stones */
-  { const g = age('m8000'); const [s, c] = dirOf(315), e0 = s * 250, n0 = c * 250;
+  { const g = age('m8000', 1); const [s, c] = dirOf(315), e0 = s * 250, n0 = c * 250;
     for (const de of [-12, 0, 12]) block(g, { e: e0 + de, n: n0 + (de === 12 ? 1.5 : 0), w: .75, h: 9, cyl: true, c: GOLD });
     label(g, 'PINE POSTS · 8500–7650 BC', P(e0, n0, 12), { c: '#ffd070', sub: '0.75 m thick · height unknown' });
     const tm = lineM(g, new THREE.Color(0x3fae6a), .55), tf = fillM(g, new THREE.Color(0x2f8a50), .06); let r = 7;
@@ -181,26 +251,28 @@ function buildStonehenge() {
       ring({ add: o => { o.position.copy(P(e, n, .05)); g.add(o); } }, .5, 0, hm, [], 12);
       if (posts) block(g, { e, n, w: .4, h: 2.2, cyl: true, c: GOLD, lm: pl, fm: pf }); } };
   /* ---- 3000 BC: the first monument */
-  { const g = age('n3000'); earth(g, 1); aubrey(g, true);
+  { const g = age('n3000', 1); earth(g, 1); aubrey(g, true);
     label(g, 'DITCH AND BANKS', P(-40, 40, 6), { c: '#ffd070', sub: 'about 110 m across; dug with antler picks' });
     label(g, 'AUBREY HOLES · 56', P(30, -36, 5), { c: '#ffd070', sub: 'timber posts or bluestones? debated' });
     label(g, 'MAIN ENTRANCE', P(...dirOf(AX).map(v => v * 58), 4), { size: .8 }); label(g, 'SOUTH ENTRANCE', P(...dirOf(178).map(v => v * 58), 4), { size: .8 }); }
   /* ---- 2500 BC: the stones raised */
-  { const g = age('s2500'); earth(g, .45); aubrey(g, false);
+  { const g = age('s2500', 1); earth(g, .45); aubrey(g, false);
     const sm = lineM(g, CY, .85), sf = fillM(g, CY, .035);
     for (let i = 0; i < 30; i++) { const az = AX + 6 + i * 12, [s, c] = dirOf(az); block(g, { e: s * 15.6, n: c * 15.6, w: 2.1, t: 1.1, h: 4.0, face: az + 90, lm: sm, fm: sf }); }
     { const pts = [], pts2 = []; for (let i = 0; i <= 120; i++) { const az = i * 3, [s, c] = dirOf(az); pts.push(P(s * 15.6, c * 15.6, 4.0)); pts2.push(P(s * 15.6, c * 15.6, 4.8)); }
       for (const p of [pts, pts2]) g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(p), sm));
       for (let i = 0; i < 30; i++) { const [s, c] = dirOf(AX + i * 12); g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([P(s * 15.6, c * 15.6, 4.0), P(s * 15.6, c * 15.6, 4.8)]), sm)); }
-      const lg = new THREE.CylinderGeometry(16.15, 16.15, .8, 120, 1, true); lg.translate(0, 4.4, 0); g.add(new THREE.Mesh(lg, sf)); }
+      const lg = new THREE.CylinderGeometry(16.15, 16.15, .8, 120, 1, true); lg.translate(0, 4.4, 0); g.add(new THREE.Mesh(lg, sf));
+      for (let i = 0; i < 30; i++) { const a0 = AX + 6 + i * 12, a1 = a0 + 12, [s0, c0] = dirOf(a0), [s1, c1] = dirOf(a1), mx = (s0 + s1) / 2 * 15.88, mn = (c0 + c1) / 2 * 15.88, az = (a0 + a1) / 2;
+        solidStone(g, { e: mx, n: mn, y: 4.0, w: 3.3, t: 1.0, h: .85, face: az, lean: 0 }); } }   /* the lintel ring, each stone curved to its bay (drawn straight) */
     /* the horseshoe of five trilithons, open to the north-east; the tallest on the axis at the back */
     for (const [da, r, h] of [[0, 7.6, 7.3], [-50, 8.2, 6.5], [50, 8.2, 6.5], [-97, 8.6, 6.0], [97, 8.6, 6.0]]) { const az = AX + 180 + da, [s, c] = dirOf(az), e = s * r, n = c * r, tx = Math.cos(az * D2R), tn = -Math.sin(az * D2R);
       for (const o of [-1.25, 1.25]) block(g, { e: e + tx * o, n: n + tn * o, w: 2.2, t: 1.2, h, face: az + 90, lm: sm, fm: sf });
       block(g, { e, n, y: h, w: 4.9, t: 1.1, h: 1.0, face: az + 90, lm: sm, fm: sf }); }
     /* bluestones: a circle and an inner horseshoe (their final settings, about 2400-2200 BC) */
     const bm = lineM(g, new THREE.Color(0x8fb0ff), .9), bf = fillM(g, new THREE.Color(0x8fb0ff), .07);
-    for (let i = 0; i < 60; i++) { const az = AX + 3 + i * 6, [s, c] = dirOf(az); block(g, { e: s * 11.6, n: c * 11.6, w: .9, t: .55, h: 2.0, face: az + 90, lm: bm, fm: bf }); }
-    for (let i = 0; i < 19; i++) { const da = -105 + i * (210 / 18), az = AX + 180 + da, r = 5.4 + Math.abs(da) / 105 * 1.2, [s, c] = dirOf(az); block(g, { e: s * r, n: c * r, w: .7, t: .5, h: 2.2, face: az + 90, lm: bm, fm: bf }); }
+    for (let i = 0; i < 60; i++) { const az = AX + 3 + i * 6, [s, c] = dirOf(az); block(g, { e: s * 11.6, n: c * 11.6, w: .9, t: .55, h: 2.0, face: az + 90, lm: bm, fm: bf, tint: 0x8d9bb0 }); }
+    for (let i = 0; i < 19; i++) { const da = -105 + i * (210 / 18), az = AX + 180 + da, r = 5.4 + Math.abs(da) / 105 * 1.2, [s, c] = dirOf(az); block(g, { e: s * r, n: c * r, w: .7, t: .5, h: 2.2, face: az + 90, lm: bm, fm: bf, tint: 0x8d9bb0 }); }
     { const [s, c] = dirOf(AX + 180); block(g, { e: s * 3.2, n: c * 3.2, w: 4.9, t: 1.0, h: .5, face: AX + 90, c: new THREE.Color(0x9fe8b0) }); }
     /* the outliers, placed from the scan: the Heel Stone, the four Station Stones, the Slaughter Stone standing at the entrance */
     block(g, { e: 59.3, n: 49.8, w: 2.4, t: 2.0, h: 4.9, face: 140, c: GOLD });
@@ -218,7 +290,7 @@ function buildStonehenge() {
     label(g, 'HEEL STONE', P(59.3, 49.8, 7.5), { c: '#ffd070', size: .8 }); label(g, 'SLAUGHTER STONE', P(35.4, 27.9, 7), { c: '#ffd070', size: .7, sub: 'standing then; its companions now gone' });
     label(g, 'THE AVENUE · TO THE RIVER AVON', P(...dirOf(AX).map(v => v * 200), 4), { c: '#ffd070', size: .8 }); }
   /* ---- today: the scan from your mission, as the mission sets it */
-  age('today');
+  age('today', 1);
 }
 /* ==== GÖBEKLI TEPE. Places: metres from the site's lat/lon (east, north), as in the ground mission. Enclosures C and D set out
    from your scan (their centres, Pillar 18, the Vulture Stone, Pillars 27 and 35); the rest of each ring, the walls and the
@@ -345,6 +417,17 @@ function buildSurveys() {
     lab('ITS BRICK WALL · 460 BY 390 M', P(0, 195, -20), { c: '#ff9a7a', size: .7, sub: 'depth put between 20 and 50 m; drawn at 30 m (which way the long side runs is assumed)' });
     lab('MERCURY IN THE SOIL', P(160, -120, 60), { c: '#9fdcff', size: .7, sub: 'one sample 1,440 parts per billion near the mound: it fits Sima Qian’s account, though some blame local industry' }); }
 }
+function setSolid(v) { if (!PROGS[PROG.site].solid) { if (v) say('No solid build for ' + PROGS[PROG.site].place + ' yet.'); return; }
+  SOLID.on = v; if (v) { buildSolidSky(); if (!SOLID.ready) { SOLID.ready = true; loadSolidSky(PROG.site); } }
+  drawDial(); hint(); }
+function stepSolid(dt) { const want = PROG.on && SOLID.on && PROGS[PROG.site].solid ? 1 : 0;
+  SOLID.k += (want - SOLID.k) * Math.min(1, dt * 1.6); if (Math.abs(want - SOLID.k) < .004) SOLID.k = want;
+  for (const id in AGES) { const sg = AGES[id].userData.sg; if (sg) sg.visible = SOLID.k > .02 && AGES[id].visible; }
+  if (!SKY.dome) return;
+  SKY.dome.visible = SOLID.k > .02; SKY.u.k.value = SOLID.k; BLOOM.strength = .55 - .42 * SOLID.k; setExposure(SOLID.k); SKY.hemi.intensity = .62 * SOLID.k; SKY.sun.intensity = 3.1 * SOLID.k;
+  scene.fog.density = (PROGS[PROG.site].fog || .0028) * (1 - SOLID.k) + .00028 * SOLID.k;
+  scene.background.setRGB(.008 * (1 - SOLID.k), .016 * (1 - SOLID.k), .027 * (1 - SOLID.k));
+  if (SOLID.k > .02) { SKY.sun.target.position.set(CAM.x, 0, CAM.z); SKY.sun.position.set(CAM.x + SKY.off.x, SKY.off.y, CAM.z + SKY.off.z); } }
 function setSurvey(v) { SURVEY.on = v; drawDial(); if (v && !SURVEY.g[PROG.site]) say('No survey layer for ' + PROGS[PROG.site].place + ' yet: see the survey room.'); }
 function say(t) { const p = document.getElementById('prompt'); p.textContent = t; p.style.display = 'block'; say.u = performance.now() + 2800; }
 function stepSurvey(dt, T) { const want = PROG.on && SURVEY.on ? 1 : 0; SURVEY.a += (want - SURVEY.a) * Math.min(1, dt * 2.4);
@@ -516,7 +599,7 @@ function buildXian() { const TC = new THREE.Color(0xe8905c), W = new THREE.Color
 
 /* the programs: each site's ages, where its middle stands in the room, the age it starts at, and which age the overlay lays over today */
 const PROGS = {
-  stonehenge: { name: 'STONEHENGE · THROUGH TIME', place: 'Stonehenge', ages: ['m8000', 'n3000', 's2500', 'today'], centre: [0, 0], start: 's2500', today: 'today', over: 's2500', lidarHole: 70, build: () => buildStonehenge() },
+  stonehenge: { name: 'STONEHENGE · THROUGH TIME', place: 'Stonehenge', ages: ['m8000', 'n3000', 's2500', 'today'], centre: [0, 0], start: 's2500', today: 'today', over: 's2500', lidarHole: 0, solid: true, build: () => buildStonehenge() },
   giza: { name: 'GIZA · THE PYRAMIDS AS BUILT', place: 'Giza', ages: ['z3000', 'z2560', 'z2500', 'ztoday'], centre: [190, -200], start: 'z2500', today: 'ztoday', over: 'z2500', fog: .0009, table: 1100, build: () => buildGiza() },
   baalbek: { name: 'BAALBEK · THE SANCTUARY OF JUPITER', place: 'Baalbek', ages: ['b16', 'b60', 'b250', 'btoday'], centre: [80, 0], start: 'b250', today: 'btoday', over: 'b250', fog: .0012, table: 750, build: () => buildBaalbek() },
   aksum: { name: 'AKSUM · THE GIANT STELAE', place: 'Aksum', ages: ['k200', 'k330', 'k1937', 'ktoday'], centre: [-22, -38], start: 'k330', today: 'ktoday', over: 'k330', fog: .002, table: 260, build: () => buildAksum() },
@@ -538,7 +621,8 @@ const ERA = {
     p: ['An outer circle of 30 sarsens, each about 4 m tall, capped by an unbroken ring of lintels 30 m across, if it was ever completed (shown complete). Inside, a horseshoe of five trilithons, the tallest over 7.3 m, open to the north-east.',
       'Bluestones from Wales between them, moved into their final settings by about 2200 BC. Four Station Stones; the Heel Stone; the Slaughter Stone standing at the entrance, with companions now gone. Then the Avenue, out to the river Avon.',
       'The orange line is the midsummer sunrise as it was then, about a degree left of today\'s.',
-      'The layout is drawn from published plans, not surveyed stone by stone. The Heel Stone, Station Stones and Slaughter Stone are placed from your scan.'],
+      'Press V for the solid view: the stones in stone, on the laser-scanned ground, under the painted sky. The hologram is how the program arrives; the solid view is our reconstruction of the place.',
+      'The layout is drawn from published plans, not surveyed stone by stone (the laser scan fixes the circle\u2019s middle to within 3 m but cannot resolve the stones one by one). The Heel Stone, Station Stones and Slaughter Stone are placed from your scan. Every stone\u2019s shape is invented to the published sizes; no two real sarsens are alike.'],
     src: [['English Heritage: the stones of Stonehenge', 'https://www.english-heritage.org.uk/visit/places/stonehenge/things-to-do/stone-circle/stones-of-stonehenge/'], ['English Heritage: Description of Stonehenge', 'https://www.english-heritage.org.uk/visit/places/stonehenge/history-and-stories/history/description/'], ['Stones of Stonehenge: the Heel Stone', 'https://www.stonesofstonehenge.org.uk/2015/02/the-heelstone-stone-96.html'], ['Britannica: Stonehenge', 'https://www.britannica.com/topic/Stonehenge'], ['Stonehenge (Wikipedia)', 'https://en.wikipedia.org/wiki/Stonehenge']] },
   today: { k: '4', t: 'TODAY', s: 'YOUR SCAN, SET TRUE',
     p: ['What survives: the scan from your survey, turned and scaled to the ground. Round it, out to 600 m, the ground itself is a laser scan from the air: look for the round barrows, and the banks of the Avenue running north-east. Press O to lay the 2500 BC outlines over it: every outline with no stone in it is a stone fallen, broken or taken away.'],
@@ -656,7 +740,7 @@ async function loadModel(site, PR, e, st, many) { const g = AGES[PR.today], load
   const k = e.span / Math.max(size.x, size.z), inner = new THREE.Group(), grp = new THREE.Group(); s.position.set(-c.x, -box.min.y, -c.z); inner.add(s); inner.scale.setScalar(k); inner.rotation.y = (e.heading || 0) * D2R;
   const [oe, on] = e.offset || [0, 0], la = e.lat + on / 110574, lo = e.lon + oe / (111320 * Math.cos(e.lat * D2R));
   grp.position.set((lo - st.lon) * 111320 * Math.cos(st.lat * D2R), 0, -(la - st.lat) * 110574); grp.add(inner); if (!TODAYG[site]) { TODAYG[site] = new THREE.Group(); g.add(TODAYG[site]); } TODAYG[site].add(grp);   /* the scans of a site together, for the eye's height */
-  s.traverse(o => { if (!o.isMesh) return; if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); let m = o.material; if (!m.isMeshStandardMaterial && !m.isMeshPhongMaterial && !m.isMeshLambertMaterial) { const n = new THREE.MeshStandardMaterial({ map: m.map, color: m.color, vertexColors: !!(o.geometry.attributes.color) }); o.material = n; m = n; } if (!o.geometry.attributes.color) m.vertexColors = false; m.emissive = new THREE.Color(0x0d4a5c); m.emissiveIntensity = .9; m.roughness = 1; mat(g, m, .9); m.depthWrite = true; });
+  s.traverse(o => { if (!o.isMesh) return; if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); let m = o.material; if (!m.isMeshStandardMaterial && !m.isMeshPhongMaterial && !m.isMeshLambertMaterial) { const n = new THREE.MeshStandardMaterial({ map: m.map, color: m.color, vertexColors: !!(o.geometry.attributes.color) }); o.material = n; m = n; } if (!o.geometry.attributes.color) m.vertexColors = false; m.emissive = new THREE.Color(0x0d4a5c); m.emissiveIntensity = .9; m.roughness = 1; mat(g, m, .9); m.depthWrite = true; m.userData.keep = 1; o.castShadow = true; o.receiveShadow = true; });
   scene.updateMatrixWorld(true); if (many) { console.log('[moon-racer] the halo-deck: today\'s scan placed, ' + e.id); return; } const rc = new THREE.Raycaster(new THREE.Vector3(site === 'stonehenge' ? 0 : 0, 400, site === 'stonehenge' ? -22 : 0), new THREE.Vector3(0, -1, 0)), hit = rc.intersectObject(grp, true)[0]; if (hit) grp.position.y -= hit.point.y;
   console.log('[moon-racer] the halo-deck: today\'s scan placed, ' + e.id); }
 
@@ -665,18 +749,25 @@ async function loadModel(site, PR, e, st, many) { const g = AGES[PR.today], load
    3D scan brings its own ground. Stonehenge: the Environment Agency's 1 m LIDAR composite (Open Government Licence). */
 const LIDAR = {};
 async function loadLidar(site) { const PR = PROGS[site], ms = await getJSON('grounds/' + site + '.json'), L = ms && ms.lidar; if (!L) return;
+  const SOLIDAGES = PR.ages.filter(a => AGES[a] && AGES[a].userData.sg);
   let blob = null; for (const u of [L.file, LIVE + L.file]) { try { const r = await fetch(u); if (r.ok) { blob = await r.blob(); break; } } catch (e) {} } if (!blob) return;
   let img; try { img = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); } catch (e) { img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(blob); }); }
   const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0);
   const d = x.getImageData(0, 0, c.width, c.height).data, w = c.width, h = c.height, a = new Float32Array(w * h); for (let i = 0; i < a.length; i++) a[i] = (d[i * 4] * 256 + d[i * 4 + 1]) / 100;
   const x0 = ms.region.x[0], z0 = -ms.region.n[1], at = (X, Z) => { const fx = Math.max(0, Math.min(w - 1.001, (X - x0) / L.cell)), fz = Math.max(0, Math.min(h - 1.001, (Z - z0) / L.cell)), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j;
-    return (a[j * w + i] * (1 - u) + a[j * w + i + 1] * u) * (1 - v) + (a[(j + 1) * w + i] * (1 - u) + a[(j + 1) * w + i + 1] * u) * v; }, h0 = at(0, 0), R = 600, st = 3, n = 2 * R / st + 1, pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3), ix = [];
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const X = -R + i * st, Z = -R + j * st, k = (j * n + i) * 3; pos[k] = X; pos[k + 1] = at(X, Z) - h0; pos[k + 2] = Z;
-    const sh = Math.max(.06, Math.min(1, .42 + ((at(X - 2, Z) - at(X + 2, Z)) + (at(X, Z - 2) - at(X, Z + 2))) * .55)); col[k] = .04 * sh; col[k + 1] = .26 * sh; col[k + 2] = .32 * sh; }   /* lit from the north-west, as a lidar picture is, the slopes drawn strong */
-  for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const X = -R + (i + .5) * st, Z = -R + (j + .5) * st, r = Math.hypot(X, Z); if (r < (PR.lidarHole || 0) || r > R) continue; const k = j * n + i; ix.push(k, k + n, k + 1, k + 1, k + n, k + n + 1); }
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setIndex(ix);
+    return (a[j * w + i] * (1 - u) + a[j * w + i + 1] * u) * (1 - v) + (a[(j + 1) * w + i] * (1 - u) + a[(j + 1) * w + i + 1] * u) * v; }, h0 = at(0, 0);
+  /* two rings: every 2 m where the earthwork and the barrows are, every 8 m out to 1,200 m */
+  const build = (R, st, r0) => { const n = Math.round(2 * R / st) + 1, pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2), ix = [];
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const X = -R + i * st, Z = -R + j * st, k = (j * n + i) * 3; pos[k] = X; pos[k + 1] = at(X, Z) - h0; pos[k + 2] = Z; uv[(j * n + i) * 2] = X / 12; uv[(j * n + i) * 2 + 1] = Z / 12;
+      const d = Math.max(2, st / 2), sh = Math.max(.06, Math.min(1, .42 + ((at(X - d, Z) - at(X + d, Z)) + (at(X, Z - d) - at(X, Z + d))) * (st > 4 ? .55 : 1.5))); col[k] = .04 * sh; col[k + 1] = .26 * sh; col[k + 2] = .32 * sh; }
+    for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const X = -R + (i + .5) * st, Z = -R + (j + .5) * st, r = Math.max(Math.abs(X), Math.abs(Z)); if (r < r0 || r > R) continue; const k = j * n + i; ix.push(k, k + n, k + 1, k + 1, k + n, k + n + 1); }
+    const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g2.setAttribute('color', new THREE.BufferAttribute(col, 3)); g2.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g2.setIndex(ix); g2.computeVertexNormals(); return g2; };
+  const geo = build(160, 2, 0), geoFar = build(1200, 8, 160), R = 1200;
   const g = AGES[PR.today], m = mat(g, new THREE.MeshBasicMaterial({ vertexColors: true }), .9); m.depthWrite = true;
-  const mesh = new THREE.Mesh(geo, m); mesh.position.y = -.05; g.add(mesh); LIDAR[site] = { at: (X, Z) => at(X, Z) - h0, R };
+  for (const a of SOLIDAGES) if (a !== PR.today && AGES[a].userData.sg) for (const q of [geo, geoFar]) { const gm2 = new THREE.Mesh(q, grassMat()); gm2.position.y = -.07; gm2.receiveShadow = true; AGES[a].userData.sg.add(gm2); }
+  for (const q of [geo, geoFar]) { const mesh = new THREE.Mesh(q, m); mesh.position.y = -.05; g.add(mesh); }
+  LIDAR[site] = { at: (X, Z) => at(X, Z) - h0, R };
+  if (g.userData.sg) for (const q of [geo, geoFar]) { const gm = new THREE.Mesh(q, grassMat()); gm.position.y = -.07; gm.receiveShadow = true; g.userData.sg.add(gm); }   /* the same scanned ground, in grass, for the solid view */
   label(g, 'THE GROUND · A LASER SCAN', P(-330, -330, 12), { c: '#7fe6ff', size: .8, sub: '1 m airborne lidar · © Environment Agency, Open Government Licence' });
   console.log('[moon-racer] the halo-deck: laser-scanned ground laid, ' + site); }
 
@@ -695,8 +786,8 @@ async function pins(site) { let L = []; try { L = JSON.parse(localStorage.getIte
 /* ==== the dial, the card, fading between ages */
 let cur = 's2500', overlay = false;
 const dial = document.getElementById('dial'), card = document.getElementById('card');
-function drawDial() { dial.style.display = PROG.on ? 'flex' : 'none'; dial.innerHTML = PROGS[PROG.site].ages.map(id => '<button data-a="' + id + '" class="' + (id === cur ? 'on' : '') + '">' + ERA[id].t + '</button>').join('') + '<span class="sep"></span><button data-o="1" class="' + (overlay ? 'on' : '') + '">OVERLAY</button><button data-l="1" class="' + (SURVEY.on ? 'on' : '') + '">SURVEY</button><button data-t="1">' + (CAM.mode === 'walk' ? 'TABLETOP' : 'WALK') + '</button><span class="sep"></span><button data-x="1">END PROGRAM</button>';
-  dial.querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.a) setAge(b.dataset.a); else if (b.dataset.o) { overlay = !overlay; drawDial(); } else if (b.dataset.l) setSurvey(!SURVEY.on); else if (b.dataset.x) endProgram(); else toggleCam(); }); }
+function drawDial() { dial.style.display = PROG.on ? 'flex' : 'none'; dial.innerHTML = PROGS[PROG.site].ages.map(id => '<button data-a="' + id + '" class="' + (id === cur ? 'on' : '') + '">' + ERA[id].t + '</button>').join('') + '<span class="sep"></span><button data-o="1" class="' + (overlay ? 'on' : '') + '">OVERLAY</button><button data-l="1" class="' + (SURVEY.on ? 'on' : '') + '">SURVEY</button>' + (PROGS[PROG.site].solid ? '<button data-v="1" class="' + (SOLID.on ? 'on' : '') + '">SOLID</button>' : '') + '<button data-t="1">' + (CAM.mode === 'walk' ? 'TABLETOP' : 'WALK') + '</button><span class="sep"></span><button data-x="1">END PROGRAM</button>';
+  dial.querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.a) setAge(b.dataset.a); else if (b.dataset.o) { overlay = !overlay; drawDial(); } else if (b.dataset.l) setSurvey(!SURVEY.on); else if (b.dataset.v) setSolid(!SOLID.on); else if (b.dataset.x) endProgram(); else toggleCam(); }); }
 function drawCard() { const E = ERA[cur]; card.innerHTML = '<button class="hide" id="hideCard">–</button><h1>' + E.t + '</h1><h2>' + E.s + '</h2>' + E.p.map(p => '<p>' + esc(p) + '</p>').join('') +
   (cur === PROGS[PROG.site].today ? '<p class="k">' + (FOUND[PROG.site] ? 'Your finds here: ' + FOUND[PROG.site] + ', pinned where you made them (◈ a reading).' : 'No survey of yours here yet: land at ' + PROGS[PROG.site].place + ' and your finds will be pinned where you make them.') + '</p>' : '') +
   '<h3>HOW WE KNOW</h3><div class="src">' + E.src.map(([t, u]) => '<a href="' + u + '" target="_blank" rel="noopener">' + esc(t) + '</a>').join('') + '</div>';
@@ -704,11 +795,12 @@ function drawCard() { const E = ERA[cur]; card.innerHTML = '<button class="hide"
 function setAge(id) { cur = id; drawDial(); drawCard(); card.style.display = PROG.on ? 'block' : 'none'; }
 function stepAges(dt) { const PR = PROGS[PROG.site]; for (const id in AGES) { const g = AGES[id], ov = overlay && cur === PR.today && id === PR.over && PR.ages.includes(id); const want = PROG.on && PR.ages.includes(id) && (id === cur || ov) ? 1 : 0;
   g.userData.a += (want - g.userData.a) * Math.min(1, dt * 2.4); if (Math.abs(want - g.userData.a) < .003) g.userData.a = want; g.visible = g.userData.a > .01;
-  for (const m of g.userData.mats) m.opacity = m.userData.base * g.userData.a * (ov ? .8 : 1); } }
+  const dim = m => m.isSpriteMaterial || m.userData.keep ? 1 : 1 - SOLID.k * (m.isLineBasicMaterial ? .93 : 1);
+    for (const m of g.userData.mats) { m.opacity = m.userData.base * g.userData.a * (ov ? .8 : 1) * dim(m); if (m.userData.keep && m.emissive) m.emissiveIntensity = .9 * (1 - SOLID.k); } } }
 
 /* ==== the camera: walk at eye height, or the tabletop view (orbit) */
 const CAM = { mode: 'walk', x: 0, z: RHALF - 3, yaw: 0, eye: 1.7, pitch: -.02, oa: 230 * D2R, oe: .62, or: 190 };
-const K = {}; addEventListener('keydown', e => { K[e.code] = true; if (e.code === 'KeyT' && PROG.on) toggleCam(); if (e.code === 'KeyO' && PROG.on) { overlay = !overlay; drawDial(); } if (e.code === 'KeyL' && PROG.on) setSurvey(!SURVEY.on);
+const K = {}; addEventListener('keydown', e => { K[e.code] = true; if (e.code === 'KeyT' && PROG.on) toggleCam(); if (e.code === 'KeyO' && PROG.on) { overlay = !overlay; drawDial(); } if (e.code === 'KeyL' && PROG.on) setSurvey(!SURVEY.on); if (e.code === 'KeyV' && PROG.on) setSolid(!SOLID.on);
   const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code); if (i >= 0 && PROG.on) setAge(PROGS[PROG.site].ages[i]); if (e.code === 'Escape') { if (document.getElementById('prog').style.display === 'flex' || document.getElementById('lift').style.display === 'flex') closeMenus(); else if (PROG.on) endProgram(); }
   if (e.code === 'KeyE') use(); if (e.code === 'KeyX' && PROG.on) endProgram(); });
 addEventListener('keyup', e => { K[e.code] = false; });
@@ -756,28 +848,28 @@ const promptEl = document.getElementById('prompt'); let near = null;
 function use() { if (document.getElementById('prog').style.display === 'flex' || document.getElementById('lift').style.display === 'flex') return; if (near === 'panel') openPrograms(); else if (near === 'door') openLift(); else if (near === 'survey') { if (PROG.on) endProgram(); else go('survey.html?from=halo&site=' + PROG.site); } }
 function stepRoom(dt) { PROG.k += ((PROG.on ? 1 : 0) - PROG.k) * Math.min(1, dt * (PROG.on ? .55 : 1.6)); if (Math.abs((PROG.on ? 1 : 0) - PROG.k) < .002) PROG.k = PROG.on ? 1 : 0;
   roomU.k.value = PROG.k; ROOM.visible = PROG.k < .995; PANEL.visible = PROG.k < .6;
-  DECK.userData.floor.uniforms.a.value = PROG.k; for (const [m, b] of DECK.userData.mats) m.opacity = b * PROG.k; DECK.visible = PROG.k > .01;
+  DECK.userData.floor.uniforms.a.value = PROG.k * (1 - SOLID.k); for (const [m, b] of DECK.userData.mats) m.opacity = b * PROG.k * (1 - SOLID.k); DECK.visible = PROG.k > .01 && SOLID.k < .99;
   const fo = 1 - .65 * PROG.k; DOOR.userData.fm.opacity = fo; DOOR.userData.lm.opacity = 1 - .9 * PROG.k; DOOR.userData.sign.opacity = fo; SDOOR.userData.fm.opacity = fo; SDOOR.userData.lm.opacity = 1 - .9 * PROG.k; SDOOR.userData.sign.opacity = fo;
   near = null; if (CAM.mode === 'walk') { if (!PROG.on && Math.hypot(CAM.x - PANEL.position.x, CAM.z - PANEL.position.z) < 2.2) near = 'panel'; else if (Math.abs(CAM.x) < 1.8 && CAM.z > RHALF - 2.4 && Math.abs(CAM.z) < RHALF + 1) near = 'door'; else if (Math.abs(CAM.z) < 1.8 && CAM.x > RHALF - 2.4 && CAM.x < RHALF + 1) near = 'survey'; }
   const t = near === 'panel' ? 'E · THE PROGRAMS' : near === 'door' ? (PROG.on ? 'E · END PROGRAM' : 'E · THE LIFT') : near === 'survey' ? (PROG.on ? 'E · END PROGRAM' : 'E · THE SURVEY ROOM') : ''; if (performance.now() > (say.u || 0) && promptEl.textContent !== t) { promptEl.textContent = t; promptEl.style.display = t ? 'block' : 'none'; } }
-function hint() { document.getElementById('help').innerHTML = PROG.on ? 'DRAG TO LOOK · W A S D TO WALK · SHIFT RUN<br>T TABLETOP / WALK · 1–4 THE AGES · O OVERLAY · L SURVEY · X END' : 'DRAG TO LOOK · W A S D TO WALK<br>E AT THE PANEL: THE PROGRAMS · E AT A DOOR: THE LIFT, THE SURVEY ROOM'; }
+function hint() { document.getElementById('help').innerHTML = PROG.on ? 'DRAG TO LOOK · W A S D TO WALK · SHIFT RUN<br>T TABLETOP / WALK · 1–4 THE AGES · O OVERLAY · L SURVEY · V SOLID · X END' : 'DRAG TO LOOK · W A S D TO WALK<br>E AT THE PANEL: THE PROGRAMS · E AT A DOOR: THE LIFT, THE SURVEY ROOM'; }
 
 /* ==== go */
 (async () => {
   document.getElementById('where').textContent = 'THE HALO-DECK';
   for (const [id, PR] of Object.entries(PROGS)) { PG = new THREE.Group(); PG.position.set(-PR.centre[0], 0, PR.centre[1]); scene.add(PG); PR.g = PG; PR.build(); }
-  PG = null; buildSurveys(); PROG.site = PROGS[SITE] ? SITE : 'stonehenge'; if (Q.get('layer')) SURVEY.on = true;
+  PG = null; buildSurveys(); PROG.site = PROGS[SITE] ? SITE : 'stonehenge'; if (Q.get('layer')) SURVEY.on = true; if (Q.get('solid')) SOLID.want = true;
   if (Q.get('from') === 'survey') { CAM.x = RHALF - 3; CAM.z = 0; CAM.yaw = Math.PI / 2; }
   await Promise.all(Object.keys(PROGS).map(async id => { try { await loadToday(id); await loadLidar(id); } catch (e) { console.log('[moon-racer] the halo-deck: no scan for ' + id + ' (' + e.message + ')'); } try { FOUND[id] = await pins(id); } catch (e) { FOUND[id] = 0; } }));
   const a = Q.get('age'); setAge(PROGS[PROG.site].ages.includes(a) ? a : PROGS[PROG.site].start); drawDial(); hint();
-  if (Q.has('run')) setTimeout(() => { runProgram(PROGS[PROG.site].ages.includes(a) ? a : PROGS[PROG.site].start); if (Q.get('cam') === 'table') toggleCam(); }, 1600);
+  if (Q.has('run')) setTimeout(() => { runProgram(PROGS[PROG.site].ages.includes(a) ? a : PROGS[PROG.site].start); if (SOLID.want) setSolid(true); if (Q.get('cam') === 'table') toggleCam(); }, 1600);
   const ld = document.getElementById('load'); ld.style.opacity = 0; setTimeout(() => ld.remove(), 1300);
   console.log('[moon-racer] the halo-deck: programs resolved, ' + Object.keys(PROGS).join(', '));
 })();
 let last = performance.now(), fr = 0, fT = 0, fN = 0, TT = 0;
-function loop(t) { const dt = Math.min(.1, (t - last) / 1000); last = t; TT += dt; stepCam(dt); stepRoom(dt); stepAges(dt); stepSurvey(dt, TT); composer.render();
+function loop(t) { const dt = Math.min(.1, (t - last) / 1000); last = t; TT += dt; stepCam(dt); stepRoom(dt); stepAges(dt); stepSurvey(dt, TT); stepSolid(dt); composer.render();
   fr++; fT += dt; if (fT > 4 && fN < 5) { console.log('[moon-racer] halo-deck ' + (fr / fT).toFixed(1) + ' fps'); fr = 0; fT = 0; fN++; } requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
-window.__hd = { SURVEY, setSurvey, PROG, runProgram, endProgram, openPrograms, openLift, use, AGES, setAge, CAM, toggleCam, scene, camera, get overlay() { return overlay; }, set overlay(v) { overlay = v; drawDial(); } };
+window.__hd = { SOLID, setSolid, SKY, SURVEY, setSurvey, PROG, runProgram, endProgram, openPrograms, openLift, use, AGES, setAge, CAM, toggleCam, scene, camera, get overlay() { return overlay; }, set overlay(v) { overlay = v; drawDial(); } };
 </script>
 </body></html>
