@@ -60,7 +60,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setPixelRatio(Math.min(2, devicePixelRatio));
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace; document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x020407); scene.fog = new THREE.FogExp2(0x020407, .0028);
-const camera = new THREE.PerspectiveCamera(60, 1, .1, 4000);
+const camera = new THREE.PerspectiveCamera(60, 1, .1, 8000);
 const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera));
 composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .55, .5, .25)); composer.addPass(new OutputPass());
 scene.add(new THREE.HemisphereLight(0x9fdcff, 0x0a1218, 1.2)); { const d = new THREE.DirectionalLight(0xcff4ff, 1.2); d.position.set(-60, 120, 80); scene.add(d); }
@@ -337,6 +337,13 @@ function buildSurveys() {
     const sw = new THREE.Mesh(new THREE.BoxGeometry(4, .6, 2), sFill(g, new THREE.Color(0xffd070), .9)); g.add(sw); SURVEY.sweep = sw;
     const sl = label(g, 'THE HIDDEN LANDSCAPES SURVEY', P(0, -S + 40, 14), { c: '#7fe6ff', size: .9, sub: '12 km² round Stonehenge, 2010–14 · magnetometer lanes; this is the middle of it' });
     sl.material.depthTest = false; sl.material.transparent = true; sl.material.userData.base = 1; sl.material.opacity = 0; g.userData.mats.push(sl.material); }
+  { const g = surveyLayer('xian'), RED = new THREE.Color(0xff7a5a), D = -30, wm = sLine(g, RED, .8);
+    const loop = y => g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([P(-230, -195, y), P(230, -195, y), P(230, 195, y), P(-230, 195, y), P(-230, -195, y)]), wm)); loop(D); loop(D + 4);
+    sBox(g, P(-40, 0, D), P(40, 0, D), 50, 15, RED, 1, .3);
+    const lab = (t, v, o) => { const s = label(g, t, v, o); s.material.depthTest = false; s.material.fog = false; s.material.userData.base = 1; s.material.opacity = 0; g.userData.mats.push(s.material); };
+    lab('THE UNDERGROUND PALACE', P(0, 0, 8), { c: '#ff9a7a', sub: 'found by geophysics, never dug: a chamber 80 m by 50 m and about 15 m high' });
+    lab('ITS BRICK WALL · 460 BY 390 M', P(0, 195, -20), { c: '#ff9a7a', size: .7, sub: 'depth put between 20 and 50 m; drawn at 30 m (which way the long side runs is assumed)' });
+    lab('MERCURY IN THE SOIL', P(160, -120, 60), { c: '#9fdcff', size: .7, sub: 'one sample 1,440 parts per billion near the mound: it fits Sima Qian’s account, though some blame local industry' }); }
 }
 function setSurvey(v) { SURVEY.on = v; drawDial(); if (v && !SURVEY.g[PROG.site]) say('No survey layer for ' + PROGS[PROG.site].place + ' yet: see the survey room.'); }
 function say(t) { const p = document.getElementById('prompt'); p.textContent = t; p.style.display = 'block'; say.u = performance.now() + 2800; }
@@ -449,6 +456,64 @@ function buildZimbabwe() {
     label(g, 'THE WALLS STILL STAND', P(0, 0, 16), { c: '#ffd070', sub: 'the houses of mud and thatch are gone' }); }
 }
 
+/* ==== XI'AN: THE FIRST EMPEROR (4 Dec 2026). Places: metres from the site's lat/lon, the tomb mound (east, north). The Terracotta
+   Army's pits from their published coordinates (about 1.76 km east, 0.37 km north of the mound) and published sizes (Pit 1
+   230 by 62 m, about 5 m deep; Pit 2 124 by 98 m); the mound's base from its published areas, its height as the sources give
+   it (they disagree: see the cards); the inner wall 580 by 1,355 m; the outer drawn from its 6.3 km circumference. Where the
+   walls sit round the mound, the shape of the mound's steps, Pit 3's size and the smaller pits' places are schematic. */
+const XN = { p1: [1645, 1875, 339, 401], p2: [1751, 1875, 421, 519], p3: [1700, 1730, 426, 451], inner: [-310, 270, -330, 1025], outer: [-614, 574, -634, 1329], depth: 5 };
+function frust(g, e, n, b0, b1, y0, h, lm_, fm_) { const geo = new THREE.CylinderGeometry(b1 / Math.SQRT2, b0 / Math.SQRT2, h, 4, 1); geo.rotateY(Math.PI / 4); geo.translate(0, y0 + h / 2, 0);
+  const m = new THREE.Mesh(geo, fm_); m.position.copy(P(e, n)); g.add(m); const l = new THREE.LineSegments(new THREE.EdgesGeometry(geo), lm_); l.position.copy(m.position); g.add(l); }
+function rectLine(g, [e0, e1, n0, n1], y, m) { g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([P(e0, n0, y), P(e1, n0, y), P(e1, n1, y), P(e0, n1, y), P(e0, n0, y)]), m)); }
+function wallBox(g, r, h, m) { rectLine(g, r, 0, m); rectLine(g, r, h, m); const [e0, e1, n0, n1] = r, pts = [];
+  for (let e = e0; e <= e1 + 1; e += (e1 - e0) / 12) for (const n of [n0, n1]) pts.push(P(e, n, 0), P(e, n, h)); for (let n = n0; n <= n1 + 1; n += (n1 - n0) / 24) for (const e of [e0, e1]) pts.push(P(e, n, 0), P(e, n, h));
+  g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), m)); }
+/* the ranks: every soldier a standing stroke with shoulders, all in one geometry; corridors run east-west, the army faces east */
+function ranks(g, [e0, e1, n0, n1], y, { corridors = 9, abreast = 4, step = 1.3, west = 10, east = 12, c, o = .4, van = 0 }) { const pts = [], H = 1.85, man = (e, n) => { pts.push(P(e, n, y), P(e, n, y + H), P(e, n - .25, y + 1.5), P(e, n + .25, y + 1.5)); };
+  const w = (n1 - n0), cw = w / (corridors + 1);
+  for (let i = 0; i < corridors; i++) { const cn = n0 + cw * (i + 1); for (let e = e0 + west; e <= e1 - east; e += step) for (let a = 0; a < abreast; a++) man(e, cn + (a - (abreast - 1) / 2) * .7); }
+  for (let r = 0; r < van; r++) for (let k = 0; k < 68; k++) man(e1 - 9 + r * 1.5, n0 + 3 + k * (w - 6) / 67);
+  g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), lineM(g, c, o))); return pts.length / 4; }
+function pit(g, r, m, floorM, corridors = 0) { rectLine(g, r, 0, m); rectLine(g, r, -XN.depth, floorM); const [e0, e1, n0, n1] = r, pts = [];
+  for (const [e, n] of [[e0, n0], [e1, n0], [e1, n1], [e0, n1]]) pts.push(P(e, n, 0), P(e, n, -XN.depth));
+  for (let i = 0; i <= corridors; i++) { const n = n0 + (n1 - n0) / (corridors + 1) * (i + .5); pts.push(P(e0 + 6, n, -1.6), P(e1 - 6, n, -1.6)); }   /* the rammed-earth partitions between the corridors */
+  g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), floorM)); }
+function xianGround(x, z) { if (cur !== 'x210' && cur !== 'xtoday') return 0; const e = x + PROGS.xian.centre[0], n = PROGS.xian.centre[1] - z; let d = -1;   /* down the ramp into the pits */
+  for (const [e0, e1, n0, n1] of [XN.p1, XN.p2]) d = Math.max(d, Math.min(e - e0, e1 - e, n - n0, n1 - n)); return d <= 0 ? 0 : -XN.depth * Math.min(1, d / 8); }
+function buildXian() { const TC = new THREE.Color(0xe8905c), W = new THREE.Color(0xfff0d0);
+  { const g = age('x246'); const dm = lineM(g, CY, .3); rectLine(g, [-250, 250, -250, 250], .3, dm); rectLine(g, XN.inner, .3, lineM(g, CY, .14)); rectLine(g, XN.p1, .3, dm);
+    label(g, 'OPEN GROUND AT THE FOOT OF MOUNT LI', P(0, 0, 30), { c: '#7fe6ff', sub: 'where the mound will stand, dotted; the mountain lies to the south' });
+    label(g, 'WHERE THE ARMY WILL STAND', P(1760, 370, 14), { c: '#7fe6ff', size: .8, sub: 'about 1.5 km east of the tomb' }); }
+  { const g = age('x210'); const wm = lineM(g, GOLD, .7), mm = lineM(g, W, 1), mf = fillM(g, W, .1);
+    frust(g, 0, 0, 500, 400, 0, 30, mm, mf); frust(g, 0, 0, 380, 290, 30, 26, mm, mf); frust(g, 0, 0, 270, 190, 56, 20, mm, mf);
+    wallBox(g, XN.inner, 9, wm); wallBox(g, XN.outer, 9, lineM(g, GOLD, .45));
+    block(g, { e: -285, n: 0, w: 8, t: 8, h: 1.2, c: GOLD }); block(g, { e: 340, n: -120, w: 14, t: 10, h: 1.2, c: GOLD });
+    const pm = lineM(g, GOLD, .9), fm = lineM(g, TC, .35); pit(g, XN.p1, pm, fm, 9); pit(g, XN.p2, pm, fm, 0); pit(g, XN.p3, pm, fm, 0);
+    const n1 = ranks(g, XN.p1, -XN.depth, { c: new THREE.Color(0xffb070), van: 3 }), n2 = ranks(g, XN.p2, -XN.depth, { corridors: 6, abreast: 3, step: 1.9, west: 8, east: 8, c: new THREE.Color(0xffb070), o: .4 });
+    ranks(g, XN.p3, -XN.depth, { corridors: 2, abreast: 2, step: 1.4, west: 3, east: 3, c: new THREE.Color(0xffe08a) }); console.log('[moon-racer] the halo-deck: Xi\'an, ' + n1 + ' figures in Pit 1, ' + n2 + ' in Pit 2');
+    label(g, 'THE TOMB MOUND', P(0, 0, 96), { c: '#fff2c8', sub: 'rammed earth over the tomb · drawn 76 m high; the old records say 115 m' });
+    label(g, 'THE INNER WALL · 580 BY 1,355 M', P(-20, 1025, 24), { c: '#ffd070', size: .8 }); label(g, 'THE OUTER WALL · 6.3 KM ROUND', P(-20, 1329, 24), { c: '#ffd070', size: .8, sub: 'both 8 to 10 m high' });
+    label(g, 'THE BRONZE CHARIOTS', P(-285, 0, 12), { c: '#ffd070', size: .6, sub: 'a pit west of the mound (place approximate)' }); label(g, 'THE STONE ARMOUR PIT', P(340, -120, 12), { c: '#ffd070', size: .6, sub: 'about 200 m south-east of the mound (place approximate)' });
+    label(g, 'PIT 1 · THE MAIN ARMY', P(1760, 370, 12), { c: '#ffb070', sub: 'more than 6,000 figures in corridors, facing east · the roofs left off' });
+    label(g, 'THE VANGUARD', P(1869, 370, 4), { c: '#ffb070', size: .5, sub: 'three rows of 68' });
+    label(g, 'PIT 2 · CHARIOTS, CAVALRY, ARCHERS', P(1813, 470, 12), { c: '#ffb070', size: .8, sub: 'more than 1,300 figures (their order schematic)' }); label(g, 'PIT 3 · THE COMMAND POST', P(1715, 438, 9), { c: '#ffe08a', size: .7, sub: '68 figures and one chariot' }); }
+  { const g = age('x1974'); const mm = lineM(g, W, .8), mf = fillM(g, W, .07), dm = lineM(g, CY, .3); frust(g, 0, 0, 350, 120, 0, 51.3, mm, mf);
+    rectLine(g, XN.inner, .3, lineM(g, GOLD, .18)); rectLine(g, XN.outer, .3, lineM(g, GOLD, .12)); for (const r of [XN.p1, XN.p2, XN.p3]) rectLine(g, r, .3, dm);
+    const wl = lineM(g, new THREE.Color(0xff9a7a), 1); g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([P(1868, 345, 0), P(1868, 345, 9)]), wl)); const wr = new THREE.Mesh(new THREE.TorusGeometry(1.2, .08, 6, 20), fillM(g, new THREE.Color(0xff9a7a), .9)); wr.rotation.x = Math.PI / 2; wr.position.copy(P(1868, 345, .2)); g.add(wr);
+    label(g, 'THE WELL · 29 MARCH 1974', P(1868, 345, 10), { c: '#ff9a7a', sub: 'farmers digging for water strike fired clay (place approximate)' });
+    label(g, 'THE ARMY, STILL BURIED', P(1760, 370, 6), { c: '#7fe6ff', size: .8, sub: 'under up to 5 m of soil; Pits 2 and 3 are found in 1976' });
+    label(g, 'THE MOUND · 51.3 M', P(0, 0, 66), { c: '#fff2c8', sub: 'worn down; the walls and halls long gone' }); }
+  { const g = age('xtoday'); const mm = lineM(g, W, .9), mf = fillM(g, W, .08); frust(g, 0, 0, 350, 120, 0, 51.3, mm, mf);
+    rectLine(g, XN.inner, .3, lineM(g, GOLD, .18)); rectLine(g, XN.outer, .3, lineM(g, GOLD, .12));
+    const pm = lineM(g, GOLD, .8), fm = lineM(g, TC, .3); pit(g, XN.p1, pm, fm, 9); pit(g, XN.p2, pm, fm, 0); pit(g, XN.p3, pm, fm, 0);
+    ranks(g, [XN.p1[0] + 150, XN.p1[1], XN.p1[2], XN.p1[3]], -XN.depth, { c: TC, van: 3, west: 2 }); ranks(g, XN.p3, -XN.depth, { corridors: 2, abreast: 2, step: 1.4, west: 3, east: 3, c: TC });
+    const hm = lineM(g, CY, .35), [e0, e1, n0, n1] = XN.p1; for (let e = e0 - 4; e <= e1 + 4; e += (e1 - e0 + 8) / 8) { const a = []; for (let i = 0; i <= 16; i++) { const t = i / 16; a.push(P(e, n0 - 5 + t * (n1 - n0 + 10), Math.sin(t * Math.PI) * 20)); } g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(a), hm)); }
+    label(g, 'PIT 1 · UNDER ITS HALL', P(1760, 370, 26), { c: '#7fe6ff', sub: 'opened to the public on 1 October 1979 (the hall drawn schematic)' });
+    label(g, 'THE EXCAVATED RANKS', P(1850, 370, 4), { c: '#ffb070', size: .6, sub: 'about 2,000 of an estimated 8,000 figures dug so far' });
+    label(g, 'PIT 2', P(1813, 470, 8), { c: '#ffb070', size: .7 }); label(g, 'PIT 3', P(1715, 438, 8), { c: '#ffb070', size: .7 });
+    label(g, 'THE TOMB · NEVER OPENED', P(0, 0, 66), { c: '#fff2c8', sub: 'the mound survives to 51.3 m · press L for what the survey found beneath it' }); }
+}
+
 /* the programs: each site's ages, where its middle stands in the room, the age it starts at, and which age the overlay lays over today */
 const PROGS = {
   stonehenge: { name: 'STONEHENGE · THROUGH TIME', place: 'Stonehenge', ages: ['m8000', 'n3000', 's2500', 'today'], centre: [0, 0], start: 's2500', today: 'today', over: 's2500', build: () => buildStonehenge() },
@@ -456,6 +521,7 @@ const PROGS = {
   baalbek: { name: 'BAALBEK · THE SANCTUARY OF JUPITER', place: 'Baalbek', ages: ['b16', 'b60', 'b250', 'btoday'], centre: [80, 0], start: 'b250', today: 'btoday', over: 'b250', fog: .0012, table: 750, build: () => buildBaalbek() },
   aksum: { name: 'AKSUM · THE GIANT STELAE', place: 'Aksum', ages: ['k200', 'k330', 'k1937', 'ktoday'], centre: [-22, -38], start: 'k330', today: 'ktoday', over: 'k330', fog: .002, table: 260, build: () => buildAksum() },
   zimbabwe: { name: 'GREAT ZIMBABWE · THE STONE CITY', place: 'Great Zimbabwe', ages: ['w1100', 'w1250', 'w1400', 'wtoday'], centre: [0, 0], start: 'w1400', today: 'wtoday', over: 'w1400', fog: .0009, table: 480, oa: 0.35, build: () => buildZimbabwe() },
+  xian: { name: 'XI’AN · THE FIRST EMPEROR’S ARMY', place: 'Xi’an', ages: ['x246', 'x210', 'x1974', 'xtoday'], centre: [1890, 361], start: 'x210', today: 'xtoday', over: 'x210', fog: .00025, table: 1500, oa: 2.2, yaw: Math.PI / 2, far: 6000, walk: 2700, ground: (x, z) => xianGround(x, z), build: () => buildXian() },
   gobekli: { name: 'GÖBEKLI TEPE · THE FIRST MONUMENTS', place: 'Göbekli Tepe', ages: ['g9500', 'g8500', 'g8000', 'gtoday'], centre: [2, -46], start: 'g9500', today: 'gtoday', over: 'g9500', build: () => buildGobekli() } };
 const FOUND = {}, TODAYG = {};
 const ERA = {
@@ -542,6 +608,25 @@ const ERA = {
     p: ['The city was left in the 15th century, perhaps as its gold ran out or the land was worn out, and the Shona moved north. The great walls still stand; the houses of mud and thatch are gone.',
       'No scan of Great Zimbabwe yet: drawn from the published descriptions. Land there and your survey joins it.'],
     src: [['World History Encyclopedia: Great Zimbabwe', 'https://www.worldhistory.org/Great_Zimbabwe/'], ['National Geographic Education: Great Zimbabwe', 'https://education.nationalgeographic.org/resource/great-zimbabwe/']] },
+  x246: { t: '246 BC', s: 'THE BOY KING BEGINS HIS TOMB',
+    p: ['Ying Zheng became king of the state of Qin in 246 BC, at thirteen. Work on his tomb at Mount Li began when he came to the throne, the historian Sima Qian wrote a century later.',
+      'The ground lies at the northern foot of Mount Li. Nothing stands yet: the dotted lines show where the mound, the inner wall and the army will be.'],
+    src: [['National Museums Liverpool: the First Emperor in numbers', 'https://liverpoolmuseums.org.uk/stories/chinas-first-emperor-and-terracotta-warriors-numbers'], ['Mausoleum of Qin Shi Huang (Wikipedia)', 'https://en.wikipedia.org/wiki/Mausoleum_of_Qin_Shi_Huang'], ['UNESCO World Heritage List 441', 'https://whc.unesco.org/en/list/441']] },
+  x210: { t: '210 BC', s: 'THE FIRST EMPEROR BURIED',
+    p: ['He unified China in 221 BC and died in 210 BC. The old records say 700,000 people worked on the tomb; work stopped in 208 BC, when they were sent to put down a rebellion.',
+      'The tomb lies under a mound of rammed earth inside two walls, set out like his capital, Xianyang. How high was the mound? The Han records say 50 zhang, about 115 m; 76 m is the figure most often given; 51.3 m survives. It is drawn at 76 m.',
+      'About 1.5 km to the east, in pits about 5 m deep, stands the army: Pit 1, 230 m by 62 m, with more than 6,000 soldiers in corridors, three rows of 68 in the vanguard, all facing east; Pit 2, 124 m by 98 m, with more than 1,300 figures; Pit 3, the command post, with 68. The pits were roofed with timber and buried; the roofs are left off here. Walk down in.',
+      'The figures were painted in bright colours. Each soldier here is one stroke of light; their numbers and the corridors are to the published counts, each man’s place is not.'],
+    src: [['Mausoleum of Qin Shi Huang (Wikipedia)', 'https://en.wikipedia.org/wiki/Mausoleum_of_Qin_Shi_Huang'], ['Terracotta Army (Wikipedia)', 'https://en.wikipedia.org/wiki/Terracotta_Army'], ['World History Encyclopedia: Terracotta Army', 'https://www.worldhistory.org/Terracotta_Army/'], ['TravelChinaGuide: the three pits in numbers', 'https://travelchinaguide.com/attraction/shaanxi/xian/how-many-terracotta-warriors-are-there.htm'], ['Britannica: Qin tomb', 'https://britannica.com/place/Qin-tomb']] },
+  x1974: { t: '1974', s: 'THE WELL',
+    p: ['For two thousand years the mound was known and the army was not: no record mentions it. On 29 March 1974 farmers digging a well about 1.5 km east of the mound struck fired clay.',
+      'Up to 5 m of soil lay over the pits. The archaeologists found figures broken, roof timbers burnt and weapons missing, taken as signs of the looting the histories blame on the rebel Xiang Yu. Pit 2 was found in May 1976 and Pit 3 that July.'],
+    src: [['Terracotta Army (Wikipedia)', 'https://en.wikipedia.org/wiki/Terracotta_Army'], ['Mausoleum of Qin Shi Huang (Wikipedia)', 'https://en.wikipedia.org/wiki/Mausoleum_of_Qin_Shi_Huang'], ['Smarthistory: the Terracotta Warriors', 'https://smarthistory.org/the-terracotta-warriors']] },
+  xtoday: { t: 'TODAY', s: 'THE ARMY UNCOVERED · THE TOMB CLOSED',
+    p: ['Pit 1 stands under a great hall, open to the public since 1 October 1979. Of an estimated 8,000 figures, about 2,000 have been excavated. Their paint flakes within minutes of meeting the dry air.',
+      'The tomb itself has never been opened: those against digging point to that lost paint, and say the means to keep what lies inside do not exist yet. Press L for the survey layer: what geophysics found under the mound without digging.',
+      'No scan of Xi’an yet: drawn from the published descriptions. Land there and your survey joins it.'],
+    src: [['Live Science: Terracotta Warriors', 'https://www.livescience.com/25510-terracotta-warriors.html'], ['TravelChinaGuide: Pit 1', 'https://www.travelchinaguide.com/cityguides/xian/terracotta.htm'], ['Terracotta Army (Wikipedia)', 'https://en.wikipedia.org/wiki/Terracotta_Army'], ['UNESCO World Heritage List 441', 'https://whc.unesco.org/en/list/441']] },
   g9500: { t: '9500 BC', s: 'THE ENCLOSURES RAISED',
     p: ['Hunter-gatherers, before farming, raised great round enclosures on the hilltop: T-shaped limestone pillars, 3 to 4 m high, set in the walls with benches between them, all facing a central pair up to 5.5 m high. The earliest were built between about 9500 and 9000 BC.',
       'The central pair of Enclosure D weigh about 8 to 10 tonnes each. Each enclosure has its own animals: foxes in B, boars in C, birds in D.',
@@ -612,17 +697,17 @@ let drag = null; renderer.domElement.addEventListener('pointerdown', e => { drag
 addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
   if (CAM.mode === 'walk') { CAM.yaw = drag.yaw - dx * .005; CAM.pitch = Math.max(-1.2, Math.min(1.2, drag.pitch - dy * .004)); } else { CAM.oa = drag.oa - dx * .006; CAM.oe = Math.max(.08, Math.min(1.45, drag.oe + dy * .004)); } });
 addEventListener('pointerup', () => { drag = null; });
-renderer.domElement.addEventListener('wheel', e => { if (CAM.mode === 'table') CAM.or = Math.max(40, Math.min(2000, CAM.or * (1 + Math.sign(e.deltaY) * .1))); }, { passive: true });
+renderer.domElement.addEventListener('wheel', e => { if (CAM.mode === 'table') CAM.or = Math.max(40, Math.min(4000, CAM.or * (1 + Math.sign(e.deltaY) * .1))); }, { passive: true });
 function stepCam(dt) {
   if (CAM.mode === 'walk') { const sp = (K.ShiftLeft || K.ShiftRight ? 18 : 5.5) * dt, f = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0), s = (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0);
     if (K.ArrowLeft) CAM.yaw += dt * 1.6; if (K.ArrowRight) CAM.yaw -= dt * 1.6;
     CAM.x += (-Math.sin(CAM.yaw) * f + Math.cos(CAM.yaw) * s) * sp; CAM.z += (-Math.cos(CAM.yaw) * f - Math.sin(CAM.yaw) * s) * sp;
-    const r = Math.hypot(CAM.x, CAM.z); if (r > 600) { CAM.x *= 600 / r; CAM.z *= 600 / r; }
+    const r = Math.hypot(CAM.x, CAM.z), R_ = PROGS[PROG.site].walk || 600; if (r > R_) { CAM.x *= R_ / r; CAM.z *= R_ / r; }
     if (!PROG.on || PROG.k < .5) { CAM.x = Math.max(-RHALF + .6, Math.min(RHALF - .6, CAM.x)); CAM.z = Math.max(-RHALF + .6, Math.min(RHALF - .6, CAM.z)); if (Math.hypot(CAM.x - PANEL.position.x, CAM.z - PANEL.position.z) < .75) { const a = Math.atan2(CAM.z - PANEL.position.z, CAM.x - PANEL.position.x); CAM.x = PANEL.position.x + Math.cos(a) * .75; CAM.z = PANEL.position.z + Math.sin(a) * .75; } }
-    const TG = TODAYG[PROG.site]; if (TG && PROG.on && AGES[PROGS[PROG.site].today].userData.a > .5) { if (!(fN0++ % 6)) { _rc.set(_v.set(CAM.x, 300, CAM.z), DOWN); const h = _rc.intersectObject(TG, true)[0]; CAM.eye = (h ? h.point.y : 0) + 1.7; } } else CAM.eye = 1.7;
+    const TG = TODAYG[PROG.site]; if (TG && PROG.on && AGES[PROGS[PROG.site].today].userData.a > .5) { if (!(fN0++ % 6)) { _rc.set(_v.set(CAM.x, 300, CAM.z), DOWN); const h = _rc.intersectObject(TG, true)[0]; CAM.eye = (h ? h.point.y : 0) + 1.7; } } else CAM.eye = 1.7 + (PROG.on && PROG.k > .5 && PROGS[PROG.site].ground ? PROGS[PROG.site].ground(CAM.x, CAM.z) : 0);
     camera.position.set(CAM.x, CAM.eye, CAM.z); camera.rotation.set(CAM.pitch, CAM.yaw, 0, 'YXZ'); }
   else { camera.position.set(Math.sin(CAM.oa) * Math.cos(CAM.oe) * CAM.or, Math.sin(CAM.oe) * CAM.or + 2, Math.cos(CAM.oa) * Math.cos(CAM.oe) * CAM.or); camera.lookAt(0, 2, 0); }
-  for (const s of LABELS) { const d = camera.position.distanceTo(s.getWorldPosition(_v)), k = s.userData.k * Math.max(6, d) * (CAM.mode === 'table' ? .7 : 1); s.scale.set(s.userData.w * k, s.userData.h * k, 1); s.material.visible = d < (PROGS[PROG.site].table ? 1800 : 420); } }
+  for (const s of LABELS) { const d = camera.position.distanceTo(s.getWorldPosition(_v)), k = s.userData.k * Math.max(6, d) * (CAM.mode === 'table' ? .7 : 1); s.scale.set(s.userData.w * k, s.userData.h * k, 1); s.material.visible = d < (PROGS[PROG.site].far || (PROGS[PROG.site].table ? 1800 : 420)); } }
 const _v = new THREE.Vector3(), _rc = new THREE.Raycaster(), DOWN = new THREE.Vector3(0, -1, 0); let fN0 = 0;
 function size() { renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', size); size();
@@ -642,7 +727,7 @@ function openPrograms() { const P_ = document.getElementById('prog');
 
     '<div class="x"><button id="progX">CLOSE</button></div></div>'; P_.style.display = 'flex';
   P_.querySelectorAll('button[data-a]').forEach(b => b.onclick = () => { closeMenus(); runProgram(b.dataset.a, b.dataset.s); }); document.getElementById('progX').onclick = closeMenus; }
-function runProgram(a, site) { if (site) PROG.site = site; scene.fog.density = PROGS[PROG.site].fog || .0028; CAM.or = PROGS[PROG.site].table || 190; if (PROGS[PROG.site].oa != null) CAM.oa = PROGS[PROG.site].oa; if (!PROGS[PROG.site].ages.includes(a)) a = PROGS[PROG.site].start; PROG.on = true; CAM.mode = 'walk'; overlay = false; setAge(a); drawDial(); hint();
+function runProgram(a, site) { if (site) PROG.site = site; scene.fog.density = PROGS[PROG.site].fog || .0028; CAM.or = PROGS[PROG.site].table || 190; if (PROGS[PROG.site].oa != null) CAM.oa = PROGS[PROG.site].oa; if (PROGS[PROG.site].yaw != null) { CAM.yaw = PROGS[PROG.site].yaw; CAM.x = 0; CAM.z = 0; } if (!PROGS[PROG.site].ages.includes(a)) a = PROGS[PROG.site].start; PROG.on = true; CAM.mode = 'walk'; overlay = false; setAge(a); drawDial(); hint();
   document.getElementById('where').textContent = 'THE HALO-DECK · ' + PROGS[PROG.site].name; console.log('[moon-racer] the halo-deck: program running, ' + PROG.site + ' ' + a); }
 function endProgram() { PROG.on = false; scene.fog.density = .0028; CAM.mode = 'walk'; drawDial(); card.style.display = 'none'; hint(); document.getElementById('where').textContent = 'THE HALO-DECK';
   if (Math.abs(CAM.x) > RHALF - .6 || Math.abs(CAM.z) > RHALF - .6) { const f = document.getElementById('load'); CAM.x = 0; CAM.z = RHALF - 3; CAM.yaw = 0; CAM.pitch = 0; }
