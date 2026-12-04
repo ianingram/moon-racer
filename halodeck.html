@@ -107,6 +107,16 @@ const DOOR = new THREE.Group(); DOOR.position.set(0, 0, RHALF - .02); scene.add(
   DOOR.userData.fm = fm; DOOR.userData.lm = lm;
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 48; const x = cv.getContext('2d'); x.fillStyle = '#d4af50'; x.font = '600 26px ui-monospace,Menlo,monospace'; x.textAlign = 'center'; x.fillText('THE LIFT', 128, 32);
   const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.6, .3), new THREE.MeshBasicMaterial({ map: tx, transparent: true, toneMapped: false })); sg.position.set(0, 3.35, -.06); sg.rotation.y = Math.PI; DOOR.add(sg); DOOR.userData.sign = sg.material; }
+/* (3 Dec) the survey room's door, in the east wall: through it, the room of the instruments (survey.html) */
+const SDOOR = new THREE.Group(); SDOOR.position.set(RHALF - .02, 0, 0); SDOOR.rotation.y = Math.PI / 2; scene.add(SDOOR);
+{ const fm = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xa0f0ff).multiplyScalar(.85), toneMapped: false, transparent: true });
+  for (const x of [-1.25, 1.25]) { const b = new THREE.Mesh(new THREE.BoxGeometry(.12, 3.0, .12), fm); b.position.set(x, 1.5, 0); SDOOR.add(b); }
+  const t = new THREE.Mesh(new THREE.BoxGeometry(2.62, .12, .12), fm); t.position.set(0, 3.0, 0); SDOOR.add(t);
+  const lm = new THREE.MeshStandardMaterial({ color: 0x0c1214, roughness: .6, metalness: .4, transparent: true });
+  for (const x of [-.6, .6]) { const l = new THREE.Mesh(new THREE.BoxGeometry(1.18, 2.92, .06), lm); l.position.set(x, 1.46, -.05); SDOOR.add(l); }
+  const cv = document.createElement('canvas'); cv.width = 320; cv.height = 48; const x = cv.getContext('2d'); x.fillStyle = '#7fe6ff'; x.font = '600 24px ui-monospace,Menlo,monospace'; x.textAlign = 'center'; x.fillText('THE SURVEY ROOM', 160, 32);
+  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; const sg = new THREE.Mesh(new THREE.PlaneGeometry(2, .3), new THREE.MeshBasicMaterial({ map: tx, transparent: true, toneMapped: false })); sg.position.set(0, 3.35, -.06); sg.rotation.y = Math.PI; SDOOR.add(sg);
+  SDOOR.userData = { fm, lm, sign: sg.material }; }
 /* the program panel, beside the door */
 const PANEL = new THREE.Group(); PANEL.position.set(3.2, 0, RHALF - 1.4); ROOM.add(PANEL);
 { const body = new THREE.Mesh(new THREE.BoxGeometry(.9, 1.05, .45), new THREE.MeshStandardMaterial({ color: 0x1a1710, roughness: .5, metalness: .6 })); body.position.y = .525; PANEL.add(body);
@@ -292,6 +302,47 @@ function buildGiza() {
     label(g, 'MENKAURE · 65.5 M', P(-563, -737, 80), { c: '#fff2c8', size: .8, sub: 'its first sixteen courses in red granite' }); label(g, 'THE GREAT SPHINX', P(348, -430, 30), { c: '#ffd070', size: .8, sub: 'by Khafre’s valley temple' }); }
   age('ztoday');
 }
+
+/* ==== (3 Dec) SURVEY LAYERS: what the instruments of the survey room found, laid into a program (key L). Drawn through
+   everything (no depth test), so a void shows inside the stone. Giza: the muon results (Nature 2017; Nature Communications
+   2023), the Big Void at its published length above the Grand Gallery, its exact place and slope approximate; the North Face
+   Corridor at its published size behind the chevrons. Stonehenge: the middle of the Hidden Landscapes survey (12 km² in all). */
+const SURVEY = { on: false, a: 0, g: {} };
+function surveyLayer(site) { const g = new THREE.Group(); g.userData.mats = []; g.visible = false; PROGS[site].g.add(g); SURVEY.g[site] = g; return g; }
+const sMat = (g, m, o) => { m.depthTest = false; m.fog = false; m.transparent = true; m.userData.base = o; m.opacity = 0; g.userData.mats.push(m); return m; };
+const sLine = (g, c, o = 1) => sMat(g, new THREE.LineBasicMaterial({ color: c.clone().multiplyScalar(1.7), toneMapped: false }), o);
+const sFill = (g, c, o = .2) => sMat(g, new THREE.MeshBasicMaterial({ color: c, toneMapped: false, depthWrite: false, side: THREE.DoubleSide }), o);
+function sBox(g, a, b, w, h, c, lo = 1, fo = .18) {   /* a box from point a to point b (centres of its floor), w wide, h high */
+  const d = b.clone().sub(a), L = d.length(), geo = new THREE.BoxGeometry(w, h, L); geo.translate(0, h / 2, 0);
+  const grp = new THREE.Group(); grp.position.copy(a).add(b).multiplyScalar(.5); grp.lookAt(grp.position.clone().add(d)); 
+  const m = new THREE.Mesh(geo, sFill(g, c, fo)); m.renderOrder = 6; grp.add(m); const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo), sLine(g, c, lo)); e.renderOrder = 7; grp.add(e); g.add(grp); return grp; }
+function buildSurveys() {
+  { const g = surveyLayer('giza'), RED = new THREE.Color(0xff7a5a), GE = 7.27;
+    const ga = P(GE, 41.32, 21.66), gb = P(GE, 0, 42.0); sBox(g, ga, gb, 2.1, 8.6, CY, .9, .12);
+    const up = new THREE.Vector3(0, 15, 0), mid = ga.clone().lerp(gb, .5), dir = gb.clone().sub(ga).normalize();
+    sBox(g, mid.clone().add(up).addScaledVector(dir, -16), mid.clone().add(up).addScaledVector(dir, 16), 2.1, 8, RED, 1, .25);
+    const fz = 115.17 - .7856 * 21;   /* the north face at the corridor's height */
+    sBox(g, P(GE, fz - .5, 21), P(GE, fz - 9.5, 21), 2, 2, RED, 1, .3);
+    const det = P(0, 0, 21.7), dm = sLine(g, new THREE.Color(0x9fdcff), .5);
+    for (let i = 0; i < 9; i++) { const t = mid.clone().add(up).addScaledVector(dir, (i - 4) * 4).add(new THREE.Vector3(0, 4, 0)); const far = det.clone().add(t.clone().sub(det).multiplyScalar(2.2)); const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([det, far]), dm); l.renderOrder = 6; g.add(l); }
+    const dt = new THREE.Mesh(new THREE.BoxGeometry(1.4, .4, 1.4), sFill(g, new THREE.Color(0x9fdcff), .8)); dt.position.copy(det); dt.renderOrder = 7; g.add(dt);
+    const LG = []; const lab = (t, v, o) => { const s = label(g, t, v, o); s.material.depthTest = false; s.material.transparent = true; s.material.userData.base = 1; s.material.opacity = 0; g.userData.mats.push(s.material); };
+    lab('THE BIG VOID (2017)', mid.clone().add(up).add(new THREE.Vector3(0, 14, 0)), { c: '#ff9a7a', size: .8, sub: 'at least 30 m long, above the Grand Gallery · place and slope approximate' });
+    lab('THE NORTH FACE CORRIDOR (2023)', P(GE, fz - 5, 27), { c: '#ff9a7a', size: .7, sub: 'about 9 m long, 2 m by 2 m' });
+    lab('THE GRAND GALLERY', ga.clone().lerp(gb, .25).add(new THREE.Vector3(0, -3, 0)), { c: '#7fe6ff', size: .6, sub: '46.7 m long, 8.6 m high' });
+    lab('MUON DETECTORS · QUEEN’S CHAMBER', det.clone().add(new THREE.Vector3(0, -4, 0)), { c: '#9fdcff', size: .55 }); }
+  { const g = surveyLayer('stonehenge'), C = new THREE.Color(0x7fe6ff), m = sLine(g, C, .07), mb = sLine(g, C, .28), S = 560;
+    for (let x = -S; x <= S; x += 20) { g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([P(x, -S, .2), P(x, S, .2)]), x % 100 ? m : mb)); }
+    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([P(-S, -S, .2), P(S, -S, .2), P(S, S, .2), P(-S, S, .2), P(-S, -S, .2)]), mb));
+    const sw = new THREE.Mesh(new THREE.BoxGeometry(4, .6, 2), sFill(g, new THREE.Color(0xffd070), .9)); g.add(sw); SURVEY.sweep = sw;
+    const sl = label(g, 'THE HIDDEN LANDSCAPES SURVEY', P(0, -S + 40, 14), { c: '#7fe6ff', size: .9, sub: '12 km² round Stonehenge, 2010–14 · magnetometer lanes; this is the middle of it' });
+    sl.material.depthTest = false; sl.material.transparent = true; sl.material.userData.base = 1; sl.material.opacity = 0; g.userData.mats.push(sl.material); }
+}
+function setSurvey(v) { SURVEY.on = v; drawDial(); if (v && !SURVEY.g[PROG.site]) say('No survey layer for ' + PROGS[PROG.site].place + ' yet: see the survey room.'); }
+function say(t) { const p = document.getElementById('prompt'); p.textContent = t; p.style.display = 'block'; say.u = performance.now() + 2800; }
+function stepSurvey(dt, T) { const want = PROG.on && SURVEY.on ? 1 : 0; SURVEY.a += (want - SURVEY.a) * Math.min(1, dt * 2.4);
+  for (const [site, g] of Object.entries(SURVEY.g)) { const a = site === PROG.site ? SURVEY.a : 0; g.visible = a > .01; for (const m of g.userData.mats) m.opacity = m.userData.base * a; }
+  if (SURVEY.sweep && SURVEY.g.stonehenge.visible) { const t = T * .05, lane = Math.floor(t) % 56, f = t % 1; SURVEY.sweep.position.copy(P(-550 + lane * 20, (lane % 2 ? 1 - f : f) * 1100 - 550, .6)); } }
 
 /* ==== BAALBEK. Places: metres from the site's lat/lon, taken as the Temple of Jupiter (east, north). The temple, its podium
    and the Trilithon at their published sizes; the courts, the Temple of Bacchus, the Temple of Venus and the quarry placed
@@ -539,8 +590,8 @@ async function pins(site) { let L = []; try { L = JSON.parse(localStorage.getIte
 /* ==== the dial, the card, fading between ages */
 let cur = 's2500', overlay = false;
 const dial = document.getElementById('dial'), card = document.getElementById('card');
-function drawDial() { dial.style.display = PROG.on ? 'flex' : 'none'; dial.innerHTML = PROGS[PROG.site].ages.map(id => '<button data-a="' + id + '" class="' + (id === cur ? 'on' : '') + '">' + ERA[id].t + '</button>').join('') + '<span class="sep"></span><button data-o="1" class="' + (overlay ? 'on' : '') + '">OVERLAY</button><button data-t="1">' + (CAM.mode === 'walk' ? 'TABLETOP' : 'WALK') + '</button><span class="sep"></span><button data-x="1">END PROGRAM</button>';
-  dial.querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.a) setAge(b.dataset.a); else if (b.dataset.o) { overlay = !overlay; drawDial(); } else if (b.dataset.x) endProgram(); else toggleCam(); }); }
+function drawDial() { dial.style.display = PROG.on ? 'flex' : 'none'; dial.innerHTML = PROGS[PROG.site].ages.map(id => '<button data-a="' + id + '" class="' + (id === cur ? 'on' : '') + '">' + ERA[id].t + '</button>').join('') + '<span class="sep"></span><button data-o="1" class="' + (overlay ? 'on' : '') + '">OVERLAY</button><button data-l="1" class="' + (SURVEY.on ? 'on' : '') + '">SURVEY</button><button data-t="1">' + (CAM.mode === 'walk' ? 'TABLETOP' : 'WALK') + '</button><span class="sep"></span><button data-x="1">END PROGRAM</button>';
+  dial.querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.a) setAge(b.dataset.a); else if (b.dataset.o) { overlay = !overlay; drawDial(); } else if (b.dataset.l) setSurvey(!SURVEY.on); else if (b.dataset.x) endProgram(); else toggleCam(); }); }
 function drawCard() { const E = ERA[cur]; card.innerHTML = '<button class="hide" id="hideCard">–</button><h1>' + E.t + '</h1><h2>' + E.s + '</h2>' + E.p.map(p => '<p>' + esc(p) + '</p>').join('') +
   (cur === PROGS[PROG.site].today ? '<p class="k">' + (FOUND[PROG.site] ? 'Your finds here: ' + FOUND[PROG.site] + ', pinned where you made them (◈ a reading).' : 'No survey of yours here yet: land at ' + PROGS[PROG.site].place + ' and your finds will be pinned where you make them.') + '</p>' : '') +
   '<h3>HOW WE KNOW</h3><div class="src">' + E.src.map(([t, u]) => '<a href="' + u + '" target="_blank" rel="noopener">' + esc(t) + '</a>').join('') + '</div>';
@@ -552,7 +603,7 @@ function stepAges(dt) { const PR = PROGS[PROG.site]; for (const id in AGES) { co
 
 /* ==== the camera: walk at eye height, or the tabletop view (orbit) */
 const CAM = { mode: 'walk', x: 0, z: RHALF - 3, yaw: 0, eye: 1.7, pitch: -.02, oa: 230 * D2R, oe: .62, or: 190 };
-const K = {}; addEventListener('keydown', e => { K[e.code] = true; if (e.code === 'KeyT' && PROG.on) toggleCam(); if (e.code === 'KeyO' && PROG.on) { overlay = !overlay; drawDial(); }
+const K = {}; addEventListener('keydown', e => { K[e.code] = true; if (e.code === 'KeyT' && PROG.on) toggleCam(); if (e.code === 'KeyO' && PROG.on) { overlay = !overlay; drawDial(); } if (e.code === 'KeyL' && PROG.on) setSurvey(!SURVEY.on);
   const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code); if (i >= 0 && PROG.on) setAge(PROGS[PROG.site].ages[i]); if (e.code === 'Escape') { if (document.getElementById('prog').style.display === 'flex' || document.getElementById('lift').style.display === 'flex') closeMenus(); else if (PROG.on) endProgram(); }
   if (e.code === 'KeyE') use(); if (e.code === 'KeyX' && PROG.on) endProgram(); });
 addEventListener('keyup', e => { K[e.code] = false; });
@@ -576,7 +627,7 @@ const _v = new THREE.Vector3(), _rc = new THREE.Raycaster(), DOWN = new THREE.Ve
 function size() { renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', size); size();
 function go(u) { document.body.style.transition = 'opacity .8s'; document.body.style.opacity = 0; setTimeout(() => { location.href = u; }, 800); }
-const LIFTGO = [['THE SKY DECK · THE OFFICERS’ MESS', 'skydeck.html'], ['DECK 4 · THE LANDING · COCKPIT · SUITE', 'drum.html?at=deck4'], ['CAPTAIN INGRAM’S SUITE', 'quarters.html'], ['THE COCKPIT', 'cockpit.html'],
+const LIFTGO = [['THE SKY DECK · THE OFFICERS’ MESS', 'skydeck.html'], ['THE SURVEY ROOM', 'survey.html'], ['DECK 4 · THE LANDING · COCKPIT · SUITE', 'drum.html?at=deck4'], ['CAPTAIN INGRAM’S SUITE', 'quarters.html'], ['THE COCKPIT', 'cockpit.html'],
   ['DECK 3 · BRIEFING · OBSERVATION', 'drum.html?at=deck3'], ['THE RING DECK · THE ROOMS', 'drum.html?at=deck2'], ['THE DROP DECK · THE FOOD COURT · THE FLEET', 'drum.html?at=deck1']];
 try { if (localStorage.getItem('moonracer.cabin')) LIFTGO.splice(2, 0, ['YOUR CABIN · 4-08 · CREW COUNTRY', 'cabin.html']); } catch (e) {}
 function openLift() { if (PROG.on) { endProgram(); return; } const L = document.getElementById('lift');
@@ -597,30 +648,31 @@ function endProgram() { PROG.on = false; scene.fog.density = .0028; CAM.mode = '
   if (Math.abs(CAM.x) > RHALF - .6 || Math.abs(CAM.z) > RHALF - .6) { const f = document.getElementById('load'); CAM.x = 0; CAM.z = RHALF - 3; CAM.yaw = 0; CAM.pitch = 0; }
   console.log('[moon-racer] the halo-deck: program ended'); }
 const promptEl = document.getElementById('prompt'); let near = null;
-function use() { if (document.getElementById('prog').style.display === 'flex' || document.getElementById('lift').style.display === 'flex') return; if (near === 'panel') openPrograms(); else if (near === 'door') openLift(); }
+function use() { if (document.getElementById('prog').style.display === 'flex' || document.getElementById('lift').style.display === 'flex') return; if (near === 'panel') openPrograms(); else if (near === 'door') openLift(); else if (near === 'survey') { if (PROG.on) endProgram(); else go('survey.html?from=halo&site=' + PROG.site); } }
 function stepRoom(dt) { PROG.k += ((PROG.on ? 1 : 0) - PROG.k) * Math.min(1, dt * (PROG.on ? .55 : 1.6)); if (Math.abs((PROG.on ? 1 : 0) - PROG.k) < .002) PROG.k = PROG.on ? 1 : 0;
   roomU.k.value = PROG.k; ROOM.visible = PROG.k < .995; PANEL.visible = PROG.k < .6;
   DECK.userData.floor.uniforms.a.value = PROG.k; for (const [m, b] of DECK.userData.mats) m.opacity = b * PROG.k; DECK.visible = PROG.k > .01;
-  const fo = 1 - .65 * PROG.k; DOOR.userData.fm.opacity = fo; DOOR.userData.lm.opacity = 1 - .9 * PROG.k; DOOR.userData.sign.opacity = fo;
-  near = null; if (CAM.mode === 'walk') { if (!PROG.on && Math.hypot(CAM.x - PANEL.position.x, CAM.z - PANEL.position.z) < 2.2) near = 'panel'; else if (Math.abs(CAM.x) < 1.8 && CAM.z > RHALF - 2.4 && Math.abs(CAM.z) < RHALF + 1) near = 'door'; }
-  const t = near === 'panel' ? 'E · THE PROGRAMS' : near === 'door' ? (PROG.on ? 'E · END PROGRAM' : 'E · THE LIFT') : ''; if (promptEl.textContent !== t) { promptEl.textContent = t; promptEl.style.display = t ? 'block' : 'none'; } }
-function hint() { document.getElementById('help').innerHTML = PROG.on ? 'DRAG TO LOOK · W A S D TO WALK · SHIFT RUN<br>T TABLETOP / WALK · 1–4 THE AGES · O OVERLAY · X END' : 'DRAG TO LOOK · W A S D TO WALK<br>E AT THE PANEL: THE PROGRAMS · E AT THE DOOR: THE LIFT'; }
+  const fo = 1 - .65 * PROG.k; DOOR.userData.fm.opacity = fo; DOOR.userData.lm.opacity = 1 - .9 * PROG.k; DOOR.userData.sign.opacity = fo; SDOOR.userData.fm.opacity = fo; SDOOR.userData.lm.opacity = 1 - .9 * PROG.k; SDOOR.userData.sign.opacity = fo;
+  near = null; if (CAM.mode === 'walk') { if (!PROG.on && Math.hypot(CAM.x - PANEL.position.x, CAM.z - PANEL.position.z) < 2.2) near = 'panel'; else if (Math.abs(CAM.x) < 1.8 && CAM.z > RHALF - 2.4 && Math.abs(CAM.z) < RHALF + 1) near = 'door'; else if (Math.abs(CAM.z) < 1.8 && CAM.x > RHALF - 2.4 && CAM.x < RHALF + 1) near = 'survey'; }
+  const t = near === 'panel' ? 'E · THE PROGRAMS' : near === 'door' ? (PROG.on ? 'E · END PROGRAM' : 'E · THE LIFT') : near === 'survey' ? (PROG.on ? 'E · END PROGRAM' : 'E · THE SURVEY ROOM') : ''; if (performance.now() > (say.u || 0) && promptEl.textContent !== t) { promptEl.textContent = t; promptEl.style.display = t ? 'block' : 'none'; } }
+function hint() { document.getElementById('help').innerHTML = PROG.on ? 'DRAG TO LOOK · W A S D TO WALK · SHIFT RUN<br>T TABLETOP / WALK · 1–4 THE AGES · O OVERLAY · L SURVEY · X END' : 'DRAG TO LOOK · W A S D TO WALK<br>E AT THE PANEL: THE PROGRAMS · E AT A DOOR: THE LIFT, THE SURVEY ROOM'; }
 
 /* ==== go */
 (async () => {
   document.getElementById('where').textContent = 'THE HALO-DECK';
   for (const [id, PR] of Object.entries(PROGS)) { PG = new THREE.Group(); PG.position.set(-PR.centre[0], 0, PR.centre[1]); scene.add(PG); PR.g = PG; PR.build(); }
-  PG = null; PROG.site = PROGS[SITE] ? SITE : 'stonehenge';
+  PG = null; buildSurveys(); PROG.site = PROGS[SITE] ? SITE : 'stonehenge'; if (Q.get('layer')) SURVEY.on = true;
+  if (Q.get('from') === 'survey') { CAM.x = RHALF - 3; CAM.z = 0; CAM.yaw = Math.PI / 2; }
   await Promise.all(Object.keys(PROGS).map(async id => { try { await loadToday(id); } catch (e) { console.log('[moon-racer] the halo-deck: no scan for ' + id + ' (' + e.message + ')'); } try { FOUND[id] = await pins(id); } catch (e) { FOUND[id] = 0; } }));
   const a = Q.get('age'); setAge(PROGS[PROG.site].ages.includes(a) ? a : PROGS[PROG.site].start); drawDial(); hint();
   if (Q.has('run')) setTimeout(() => { runProgram(PROGS[PROG.site].ages.includes(a) ? a : PROGS[PROG.site].start); if (Q.get('cam') === 'table') toggleCam(); }, 1600);
   const ld = document.getElementById('load'); ld.style.opacity = 0; setTimeout(() => ld.remove(), 1300);
   console.log('[moon-racer] the halo-deck: programs resolved, ' + Object.keys(PROGS).join(', '));
 })();
-let last = performance.now(), fr = 0, fT = 0, fN = 0;
-function loop(t) { const dt = Math.min(.1, (t - last) / 1000); last = t; stepCam(dt); stepRoom(dt); stepAges(dt); composer.render();
+let last = performance.now(), fr = 0, fT = 0, fN = 0, TT = 0;
+function loop(t) { const dt = Math.min(.1, (t - last) / 1000); last = t; TT += dt; stepCam(dt); stepRoom(dt); stepAges(dt); stepSurvey(dt, TT); composer.render();
   fr++; fT += dt; if (fT > 4 && fN < 5) { console.log('[moon-racer] halo-deck ' + (fr / fT).toFixed(1) + ' fps'); fr = 0; fT = 0; fN++; } requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
-window.__hd = { PROG, runProgram, endProgram, openPrograms, openLift, use, AGES, setAge, CAM, toggleCam, scene, camera, get overlay() { return overlay; }, set overlay(v) { overlay = v; drawDial(); } };
+window.__hd = { SURVEY, setSurvey, PROG, runProgram, endProgram, openPrograms, openLift, use, AGES, setAge, CAM, toggleCam, scene, camera, get overlay() { return overlay; }, set overlay(v) { overlay = v; drawDial(); } };
 </script>
 </body></html>

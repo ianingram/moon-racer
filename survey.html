@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Moon Racer · The Survey Room</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- THE SURVEY ROOM (3 Dec 2026). How we see the Earth from a distance. A round room joined to the halo-deck (and its own stop
+     on the lift): a great globe in the middle, its layers switched (the Blue Marble, the Earth at night, the height of the
+     land), every site of the tour marked; eight stations round the wall, one for each way of looking (satellites, LiDAR,
+     radar from space, ground radar, sonar, muons, composites, balloons and kites), each with a working model of how it
+     sees, a card of real results, sourced, and where there is one, a way into the halo-deck with the results laid in. -->
+<style>
+:root{--cy:#7fe6ff;--brass:#d4af50}
+html,body{margin:0;height:100%;background:#020407;color:#e8f6ff;font-family:ui-monospace,Menlo,monospace;overflow:hidden}
+canvas{display:block}
+#top{position:fixed;left:14px;top:12px;z-index:5;background:rgba(4,10,16,.6);border:1px solid rgba(127,230,255,.3);padding:7px 12px}
+#top a{color:var(--brass);text-decoration:none;letter-spacing:.32em;font-size:13px}#top div{font-size:9.5px;letter-spacing:.24em;color:#8fb8c8;margin-top:3px}
+#help{position:fixed;left:14px;top:62px;z-index:5;font-size:10px;letter-spacing:.12em;color:#7fa3b3;line-height:1.7;background:rgba(4,10,16,.55);padding:6px 10px;border:1px solid rgba(127,230,255,.18)}
+#back{position:fixed;right:14px;top:12px;z-index:5;background:rgba(4,10,16,.6);border:1px solid rgba(212,175,80,.5);color:#f2efe6;font:10.5px ui-monospace,Menlo,monospace;letter-spacing:.2em;padding:8px 12px;cursor:pointer}
+#layers{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:5;display:flex;gap:6px;align-items:center;background:rgba(4,10,16,.7);border:1px solid rgba(127,230,255,.3);padding:8px 10px}
+#layers button{background:none;border:1px solid rgba(127,230,255,.35);color:#cfefff;font:11px ui-monospace,Menlo,monospace;letter-spacing:.12em;padding:8px 10px;cursor:pointer;white-space:nowrap}#layers button.on{border-color:var(--brass);color:#ffd070;background:rgba(212,175,80,.12)}
+#layers .sep{width:1px;height:26px;background:rgba(127,230,255,.25);margin:0 4px}#layers select{background:#06101a;color:#cfefff;border:1px solid rgba(127,230,255,.35);font:11px ui-monospace,Menlo,monospace;padding:7px}
+#prompt{position:fixed;left:50%;top:58%;transform:translateX(-50%);z-index:6;display:none;font-size:11px;letter-spacing:.24em;color:#ffd070;background:rgba(6,8,10,.7);border:1px solid rgba(212,175,80,.5);padding:7px 12px}
+#card,#lift{position:fixed;inset:0;z-index:9;display:none;align-items:center;justify-content:center;background:rgba(2,3,5,.62)}
+#card .in,#lift .in{background:rgba(6,10,16,.97);border:1px solid rgba(127,230,255,.5);padding:18px 22px;width:min(640px,calc(100vw - 30px));max-height:calc(100vh - 40px);overflow:auto;box-sizing:border-box}
+#card h1,#lift h1{margin:0 0 3px;font-size:17px;letter-spacing:.28em;color:var(--cy)}#card h2,#lift h2{margin:0 0 12px;font-size:10px;letter-spacing:.2em;color:#9fb3c2;font-weight:400}
+#card h3{font-size:10px;letter-spacing:.22em;color:var(--brass);margin:14px 0 5px}#card p{font-size:12px;line-height:1.62;color:#d6e4ec;margin:0 0 8px}
+#card .src a{color:#8fb8c8;font-size:10.5px;display:block;line-height:1.55}
+#card button,#lift button{background:none;border:1px solid rgba(212,175,80,.5);color:#f2efe6;font:11px ui-monospace,Menlo,monospace;letter-spacing:.14em;padding:8px 12px;cursor:pointer;margin:4px 6px 0 0}#card button.go{background:#d4af50;color:#0b0e12;border:0}
+#lift button{display:block;width:100%;text-align:left}
+#lines{position:fixed;inset:0;z-index:3;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(127,230,255,.03) 0 1px,transparent 1px 3px)}
+#load{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:#020407;color:var(--cy);letter-spacing:.4em;font-size:12px;transition:opacity 1.2s}
+#credit{position:fixed;right:14px;bottom:16px;z-index:5;font-size:9px;color:#6f8a98;letter-spacing:.06em;max-width:300px;text-align:right}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body>
+<div id="top"><a href="index.html">MOON RACER</a><div>THE SURVEY ROOM · HOW WE SEE THE EARTH</div></div>
+<button id="back">⇲ THE LIFT</button>
+<div id="help">DRAG TO LOOK · W A S D TO WALK<br>E AT A STATION: ITS CARD · E AT THE DOOR: THE HALO-DECK</div>
+<div id="layers"></div><div id="prompt"></div><div id="card"></div><div id="lift"></div>
+<div id="credit">Globe: NASA Blue Marble; NASA Earth at Night; NASA land elevation (images via the three-globe project, MIT).</div>
+<div id="lines"></div><div id="load">THE SURVEY ROOM</div>
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+const LIVE = 'https://ianingram.github.io/moon-racer/', D2R = Math.PI / 180;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const getJSON = async f => { try { const r = await fetch(f, { cache: 'no-cache' }); if (r.ok) return await r.json(); } catch (e) {} const r = await fetch(LIVE + f); return r.json(); };
+const tex = (f, srgb = true) => new Promise(ok => { const L = new THREE.TextureLoader(); L.setCrossOrigin('anonymous'); const done = t => { if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; ok(t); };
+  L.load(f, done, null, () => L.load(LIVE + f, done, null, () => ok(null))); });
+
+const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace; document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x020407); scene.fog = new THREE.FogExp2(0x020407, .02);
+const camera = new THREE.PerspectiveCamera(62, 1, .05, 400);
+const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera)); composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .5, .5, .3)); composer.addPass(new OutputPass());
+scene.add(new THREE.HemisphereLight(0x9fdcff, 0x0a1218, .9)); { const d = new THREE.DirectionalLight(0xfff4e0, 1.6); d.position.set(-6, 10, 5); scene.add(d); }
+const CY = new THREE.Color(0x7fe6ff), GOLD = new THREE.Color(0xd4af50);
+const lm = (c, o = 1) => new THREE.LineBasicMaterial({ color: c.clone().multiplyScalar(1.6), toneMapped: false, transparent: true, opacity: o });
+const edges = (geo, m) => new THREE.LineSegments(new THREE.EdgesGeometry(geo, 20), m);
+
+/* ==== the room: round, 14 m across the floor's radius, under a cyan grid; the door to the halo-deck in the west wall, the lift in the east */
+const R = 14, RH = 7;
+{ const g = new THREE.CylinderGeometry(R, R, RH, 96, 1, true); g.translate(0, RH / 2, 0);
+  const m = new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { c: { value: CY } },
+    vertexShader: 'varying vec3 w; void main(){ vec4 p = modelMatrix * vec4(position,1.); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
+    fragmentShader: 'uniform vec3 c; varying vec3 w; float ln(float v, float t){ float f = abs(fract(v + .5) - .5); return 1. - smoothstep(0., t, f); } void main(){ float a = atan(w.x, w.z) * 14.0 / 3.14159; float g = max(ln(a, .03), ln(w.y, .02)); gl_FragColor = vec4(vec3(.01,.015,.02) + c * g * .2, 1.); }' });
+  scene.add(new THREE.Mesh(g, m));
+  const fl = new THREE.CircleGeometry(R, 96); fl.rotateX(-Math.PI / 2);
+  scene.add(new THREE.Mesh(fl, new THREE.ShaderMaterial({ uniforms: { c: { value: CY } }, vertexShader: 'varying vec3 w; void main(){ vec4 p = modelMatrix * vec4(position,1.); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
+    fragmentShader: 'uniform vec3 c; varying vec3 w; void main(){ float r = length(w.xz); float g = smoothstep(.9, .97, abs(fract(r) - .5) * 2.) * step(GR, r); float s = 1. - smoothstep(0., .03, abs(fract(atan(w.x, w.z) * 16. / 3.14159 + .5) - .5)); gl_FragColor = vec4(vec3(.012,.018,.024) + c * max(g * .22, s * .07 * step(3.2, r)), 1.); }'.replace('GR', '2.0') })));
+  const ce = new THREE.CircleGeometry(R, 96); ce.rotateX(Math.PI / 2); ce.translate(0, RH, 0); scene.add(new THREE.Mesh(ce, new THREE.MeshBasicMaterial({ color: 0x03070b }))); }
+const door = (x, label, col) => { const g = new THREE.Group(); g.position.set(x, 0, 0); g.rotation.y = x < 0 ? Math.PI / 2 : -Math.PI / 2; scene.add(g);
+  const fm = new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(1.1), toneMapped: false });
+  for (const s of [-1.2, 1.2]) { const b = new THREE.Mesh(new THREE.BoxGeometry(.1, 2.9, .1), fm); b.position.set(s, 1.45, 0); g.add(b); } const t = new THREE.Mesh(new THREE.BoxGeometry(2.5, .1, .1), fm); t.position.y = 2.9; g.add(t);
+  const cv = document.createElement('canvas'); cv.width = 320; cv.height = 48; const c = cv.getContext('2d'); c.fillStyle = '#' + col.getHexString(); c.font = '600 24px ui-monospace,Menlo,monospace'; c.textAlign = 'center'; c.fillText(label, 160, 32);
+  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; const sg = new THREE.Mesh(new THREE.PlaneGeometry(2, .3), new THREE.MeshBasicMaterial({ map: tx, transparent: true, toneMapped: false })); sg.position.set(0, 3.25, .02); g.add(sg); };
+door(-R + .05, 'THE HALO-DECK', GOLD); door(R - .05, 'THE LIFT', GOLD);
+
+/* ==== the globe: 2.4 m across, on a ring, turning; its layers switched */
+const GL = { r: 1.2, y: 2.3, tex: {}, layer: 'day', spin: .05, want: null };
+const globe = new THREE.Mesh(new THREE.SphereGeometry(GL.r, 96, 64), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .85, metalness: 0, emissive: 0xffffff, emissiveIntensity: 0 }));
+const GLG = new THREE.Group(); GLG.position.set(0, GL.y, 0); GLG.rotation.z = 23.4 * D2R * 0; scene.add(GLG); GLG.add(globe);
+{ const ring = new THREE.Mesh(new THREE.TorusGeometry(GL.r + .25, .025, 8, 96), new THREE.MeshBasicMaterial({ color: GOLD.clone().multiplyScalar(1.3), toneMapped: false })); ring.rotation.x = Math.PI / 2; ring.position.set(0, GL.y, 0); scene.add(ring);
+  const ped = new THREE.Mesh(new THREE.CylinderGeometry(.35, .6, GL.y - GL.r - .1, 24), new THREE.MeshStandardMaterial({ color: 0x14181d, metalness: .7, roughness: .4 })); ped.position.y = (GL.y - GL.r - .1) / 2; scene.add(ped);
+  const halo = new THREE.Mesh(new THREE.SphereGeometry(GL.r * 1.04, 48, 32), new THREE.MeshBasicMaterial({ color: CY, transparent: true, opacity: .07, side: THREE.BackSide, toneMapped: false })); halo.position.set(0, GL.y, 0); scene.add(halo); }
+const ll2v = (lat, lon, r = GL.r) => { const p = lat * D2R, l = lon * D2R; return new THREE.Vector3(Math.cos(p) * Math.cos(l), Math.sin(p), -Math.cos(p) * Math.sin(l)).multiplyScalar(r); };   /* matches three's sphere UVs: longitude 0 on +x */
+function setLayer(k) { GL.layer = k; const m = globe.material, T = GL.tex;
+  if (k === 'day') { m.map = T.day; m.emissiveMap = T.day; m.emissive.set(0xffffff); m.emissiveIntensity = .5; m.color.set(0xffffff); }   /* lit from within a little, so it reads from every side of the room */
+  else if (k === 'night') { m.map = T.night; m.emissiveMap = T.night; m.emissive.set(0xffffff); m.emissiveIntensity = 1.6; m.color.set(0x111111); }
+  else if (k === 'height') { m.map = T.height; m.emissiveMap = T.height; m.emissive.set(0x9fefff); m.emissiveIntensity = 1.1; m.color.set(0x333333); }   /* the higher the land, the brighter */
+  m.needsUpdate = true; drawLayers(); }
+/* the sites of the tour, from the atlas */
+let SITES = [];
+function markSites() { for (const s of SITES) { if (s.lat == null) continue; const v = ll2v(s.lat, s.lon, GL.r * 1.005);
+  const d = new THREE.Mesh(new THREE.SphereGeometry(.018, 10, 8), new THREE.MeshBasicMaterial({ color: GOLD.clone().multiplyScalar(2), toneMapped: false })); d.position.copy(v); globe.add(d);
+  const st = new THREE.Line(new THREE.BufferGeometry().setFromPoints([v, v.clone().multiplyScalar(1.08)]), lm(GOLD, .8)); globe.add(st); } }
+function turnTo(id) { const s = SITES.find(x => x.id === id); if (!s) return; GL.want = { lat: s.lat, lon: s.lon }; GL.site = id; }
+
+/* ==== the stations: eight round the wall, each a console, a working model above it, and a card */
+const ST = [
+ { id: 'sat', name: 'SATELLITES', sub: 'VISIBLE LIGHT, INFRARED, THE EARTH AT NIGHT',
+   p: ['Satellites look down in visible light and in infrared, wavelengths the eye cannot see, which show plants, water and heat. The ground under every site in this game is a satellite picture: the Sentinel-2 cloudless mosaic by EOX, from 2016.',
+     'At night the VIIRS instrument’s Day/Night Band, flying since 2011, picks up the faint light of towns and roads: NASA’s Black Marble. It is used to watch cities grow and to see where the power has gone out after a disaster. Switch the globe to NIGHT to see the Earth at night.'],
+   src: [['NASA Earthdata: Black Marble', 'https://www.earthdata.nasa.gov/data/projects/black-marble'], ['NASA Earthdata: nighttime lights', 'https://www.earthdata.nasa.gov/topics/human-dimensions/nighttime-lights'], ['EOX: Sentinel-2 cloudless', 'https://s2maps.eu/']] },
+ { id: 'lidar', name: 'LiDAR', sub: 'LASER PULSES THROUGH THE TREES',
+   p: ['An aircraft fires laser pulses at the ground and times their return. Some slip through gaps in the leaves and come back from the earth itself, so the forest can be stripped away in the computer and the ground beneath it mapped in 3D.',
+     'In 2016 the PACUNAM LiDAR Initiative flew about 2,100 square kilometres of the Maya Biosphere Reserve in Guatemala. Published in 2018, it showed more than 60,000 Maya houses, palaces, raised highways and fortifications under the jungle.'],
+   src: [['National Geographic: laser scans reveal a Maya megalopolis', 'https://www.nationalgeographic.com/history/article/maya-laser-lidar-guatemala-pacunam'], ['TechCrunch: how aerial lidar lit up a Maya megalopolis', 'https://techcrunch.com/2018/09/27/how-aerial-lidar-illuminated-a-mayan-megalopolis/'], ['Eos: LiDAR uncovers thousands of Maya structures', 'https://eos.org/articles/lidar-uncovers-thousands-of-new-maya-structures']] },
+ { id: 'radar', name: 'RADAR FROM SPACE', sub: 'THE SHAPE OF THE LAND, THROUGH CLOUD',
+   p: ['Radar sends its own microwaves and listens for the echo, so it sees through cloud and darkness. In February 2000 the Shuttle Radar Topography Mission flew on Endeavour for 11 days with one antenna in the payload bay and another at the end of a 60 m mast; from the two it measured the height of nearly 80% of the Earth’s land.',
+     'Switch the globe to HEIGHT to see the land by its height.'],
+   src: [['NASA JPL: the Shuttle Radar Topography Mission', 'https://www.jpl.nasa.gov/missions/shuttle-radar-topography-mission-srtm/'], ['NASA Earthdata: SRTM', 'https://www.earthdata.nasa.gov/sensors/srtm'], ['NASA: the 60 m mast (NTRS)', 'https://ntrs.nasa.gov/citations/20130009037']] },
+ { id: 'ground', name: 'GROUND RADAR', sub: 'MAGNETOMETRY, GROUND-PENETRATING RADAR: UNDER THE SOIL',
+   p: ['On the ground, carts and quad bikes drag instruments over the fields. A magnetometer feels tiny changes in the Earth’s magnetic field over old ditches and pits; ground-penetrating radar beams radio waves down and listens for the layers.',
+     'Over four years the Stonehenge Hidden Landscapes Project surveyed 12 square kilometres round Stonehenge, down to about 3 m, and found 17 previously unknown monuments of its age, and dozens of burial mounds. Magnetometers towed behind quad bikes at 20 mph or more did much of the work.'],
+   src: [['University of Birmingham: new digital map of Stonehenge (2014)', 'https://www.birmingham.ac.uk/news-archive/2014/new-digital-map-reveals-stunning-hidden-archaeology-of-stonehenge'], ['Gizmodo / The Conversation: how technology revealed what lies beneath', 'https://gizmodo.com/how-technology-not-shovels-revealed-what-lies-beneath-1634891574'], ['SBS: 12 km², 3 m deep', 'https://www.sbs.com.au/news/article/new-monuments-found-at-stonehenge/gw9lza9bp']],
+   go: ['halodeck.html?site=stonehenge&run=1&age=today&layer=1', 'OPEN STONEHENGE IN THE HALO-DECK'] },
+ { id: 'sonar', name: 'SONAR', sub: 'MAPPING THE SEA FLOOR WITH SOUND',
+   p: ['Light does not go far in the sea; sound does. A survey ship’s multibeam sonar sends a fan of pings down and times the echoes from the sea floor, mapping a strip as it sails.',
+     'When the Nippon Foundation-GEBCO Seabed 2030 project began in 2017, only about 6% of the sea floor had been mapped to modern standards. By its latest count it is 28.7%; the aim is all of it by 2030. It is often said we know the surface of Mars better than our own sea floor.'],
+   src: [['IHO: Seabed 2030 reaches 28.7%', 'https://iho.int/en/global-seabed-mapping-reaches-new-milestone-as-five-million-square-kilometres-added-in-a-year'], ['NOAA Ocean Exploration: Seabed 2030', 'https://oceanexplorer.noaa.gov/news/seabed-2030/'], ['World Economic Forum: multibeam sonar and the 2030 map', 'https://www.weforum.org/stories/2021/07/scientists-seafloor-map-2030-data/'], ['Eos: the Mars comparison', 'https://eos.org/articles/new-seafloor-map-only-25-done-with-6-years-to-go']] },
+ { id: 'muon', name: 'MUONS', sub: 'COSMIC RAYS THAT SEE INSIDE STONE',
+   p: ['Muons rain down from cosmic rays all the time and pass through rock, a few at a time stopped by it. Detectors set below or beside a pyramid count them: where more arrive than the stone should allow, there is empty space above.',
+     'In 2017 the ScanPyramids team found a large void in the Great Pyramid above the Grand Gallery, at least 30 m long with a cross-section like the Gallery’s, seen by three different kinds of muon detector. In March 2023 they described a corridor about 9 m long and 2 m by 2 m behind the chevrons on the north face, just above the entrance.'],
+   src: [['Nature (2017): a big void in Khufu’s pyramid', 'https://doi.org/10.1038/nature24647'], ['CEA: the ScanPyramids Big Void (2017)', 'https://cea.fr/drf/english/Pages/News/Scientific-results/2017/ScanPyramids-collaboration-discovery-of-an-internal-structure-within-the-Pyramid-of-Cheops.aspx'], ['Nature Communications (2023): the North Face Corridor', 'https://doi.org/10.1038/s41467-023-36351-0'], ['National Geographic: the North Face Corridor', 'https://www.nationalgeographic.com/science/article/giza-pyramid-void-muon-radiography-cosmic-rays']],
+   go: ['halodeck.html?site=giza&run=1&age=today&layer=1', 'OPEN GIZA IN THE HALO-DECK'] },
+ { id: 'comp', name: 'COMPOSITES', sub: 'LAYERS LAID TOGETHER',
+   p: ['No one method sees everything. Laid together, they tell more: a satellite picture draped over radar heights; LiDAR ground under the photograph; magnetometry over the excavation plan. The Stonehenge survey laid earth resistance, magnetometry, ground-penetrating radar and electromagnetic readings together into one map.',
+     'The halo-deck is a composite too: your scan of today, the excavators’ plans of the past, and the survey layers, all in one place. Press L there to lay a survey in.'],
+   src: [['The Conversation: the techniques of the Stonehenge survey', 'https://theconversation.com/how-technology-not-spades-revealed-what-lies-beneath-stonehenge-31618']] },
+ { id: 'balloon', name: 'BALLOONS AND KITES', sub: 'THE FIRST LOOKS FROM ABOVE',
+   p: ['In 1858 the photographer Nadar rose 80 m in a tethered balloon over Petit-Bicêtre, outside Paris, and took the first aerial photograph; it has been lost. The oldest that survives is James Wallace Black’s Boston, from a balloon in 1860. In May 1888 Arthur Batut photographed a track and a brook at Labruguière with a camera hung on a kite.',
+     'In September 1906 Lieutenant Philip Sharpe of the Royal Engineers’ Balloon Section took three photographs of Stonehenge from a tethered hydrogen balloon during an army exercise: among the first aerial photographs of an archaeological site. (Ostia, in Italy, had been photographed from the air in 1899.)'],
+   src: [['Guinness World Records: first aerial photograph (Nadar; Black)', 'https://www.guinnessworldrecords.com/world-records/450154-first-aerial-photograph'], ['Guinness World Records: first aerial photograph by kite (Batut)', 'https://www.guinnessworldrecords.com/world-records/760731-first-aerial-photograph-by-kite'], ['Luminous-Lint: Stonehenge from a war balloon, 1906', 'https://luminous-lint.com/phoenix.php/images/single/9065412479364935606526825/std/'], ['English Heritage: Sharpe’s 1906 photograph', 'https://www.english-heritage.org.uk/visit/places/stonehenge/history-and-stories/first-world-war-aerodrome/']],
+   go: ['halodeck.html?site=stonehenge&run=1&age=today', 'STONEHENGE IN THE HALO-DECK'] } ];
+const STR = 11.2, ANIM = [];
+ST.forEach((s, i) => { const a = (i + .5) / ST.length * Math.PI * 2, x = Math.sin(a) * STR, z = Math.cos(a) * STR;
+  if (Math.abs(Math.cos(a)) < .2 && Math.abs(Math.sin(a)) > .9) {}   /* keep clear of the doors: they sit at the angles between stations */
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.lookAt(0, 0, 0); scene.add(g); s.g = g; s.x = x; s.z = z;
+  const con = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.0, .6), new THREE.MeshStandardMaterial({ color: 0x10161c, metalness: .6, roughness: .45 })); con.position.y = .5; g.add(con);
+  const cv = document.createElement('canvas'); cv.width = 384; cv.height = 128; const c = cv.getContext('2d'); c.fillStyle = '#05090e'; c.fillRect(0, 0, 384, 128); c.strokeStyle = '#7fe6ff'; c.strokeRect(4, 4, 376, 120);
+  c.fillStyle = '#7fe6ff'; c.font = '600 30px ui-monospace,Menlo,monospace'; c.fillText(s.name, 18, 50); c.fillStyle = '#9fb3c2'; c.font = '14px ui-monospace,Menlo,monospace'; c.fillText(s.sub.slice(0, 40), 18, 84); c.fillText(s.sub.slice(40, 80), 18, 104);
+  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; const sc = new THREE.Mesh(new THREE.PlaneGeometry(1.3, .43), new THREE.MeshBasicMaterial({ map: tx, toneMapped: false })); sc.position.set(0, 1.06, .2); sc.rotation.x = -.6; g.add(sc);
+  const M = new THREE.Group(); M.position.set(0, 2.1, 0); g.add(M); buildModel(s.id, M); });
+/* the working models: each shows how its method sees, in moving light */
+function buildModel(id, M) { const c = lm(CY, .9), gd = lm(GOLD, .9), add = (geo, m) => { const e = edges(geo, m); M.add(e); return e; };
+  const ground = (w = 1.4) => { const pts = []; for (let i = 0; i <= 24; i++) { const x = -w / 2 + i / 24 * w; pts.push(new THREE.Vector3(x, -.55 + Math.sin(i * .9) * .04, 0)); } M.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), gd)); };
+  if (id === 'sat') { const e = add(new THREE.SphereGeometry(.35, 12, 8), lm(CY, .6)); const s = new THREE.Group(); s.add(edges(new THREE.BoxGeometry(.08, .08, .12), gd)); s.add(edges(new THREE.BoxGeometry(.32, .01, .07), gd)); M.add(s);
+    const beam = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), lm(new THREE.Color(0xffd070), .8)); M.add(beam);
+    ANIM.push(t => { const a = t * .7; s.position.set(Math.cos(a) * .6, .1 * Math.sin(a * 2), Math.sin(a) * .6); beam.geometry.setFromPoints([s.position, s.position.clone().setLength(.35)]); e.rotation.y = t * .1; }); }
+  if (id === 'lidar') { ground(); const pl = edges(new THREE.BoxGeometry(.3, .05, .08), gd); M.add(pl); for (let i = 0; i < 6; i++) { const tr = edges(new THREE.ConeGeometry(.08, .3, 5), lm(new THREE.Color(0x5fd08a), .7)); tr.position.set(-.55 + i * .22, -.38, 0); M.add(tr); }
+    const ps = []; for (let i = 0; i < 6; i++) { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), lm(new THREE.Color(0xff6a6a), .9)); M.add(l); ps.push(l); }
+    ANIM.push(t => { const x = ((t * .25) % 1.6) - .8; pl.position.set(x, .45, 0); ps.forEach((l, i) => { const f = ((t * 3 + i / 6) % 1); l.geometry.setFromPoints([pl.position, new THREE.Vector3(x + (i - 2.5) * .06, .45 - f * 1.0, 0)]); }); }); }
+  if (id === 'radar') { ground(); const sh = edges(new THREE.BoxGeometry(.3, .07, .1), gd); sh.position.y = .5; M.add(sh); const mast = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, .5, 0), new THREE.Vector3(.4, .5, 0)]), gd); M.add(mast);
+    const w = []; for (let i = 0; i < 4; i++) { const r = new THREE.Mesh(new THREE.RingGeometry(.1, .11, 24, 1, Math.PI * 1.15, Math.PI * .7), new THREE.MeshBasicMaterial({ color: CY, transparent: true, toneMapped: false, side: THREE.DoubleSide })); r.position.y = .5; M.add(r); w.push(r); }
+    ANIM.push(t => w.forEach((r, i) => { const f = (t * .5 + i / 4) % 1; r.scale.setScalar(1 + f * 9); r.material.opacity = 1 - f; })); }
+  if (id === 'ground') { const L = [-.15, -.3, -.45]; for (const y of L) M.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-.7, y, 0), new THREE.Vector3(.7, y, 0)]), lm(new THREE.Color(0x8a7a5a), .6)));
+    const pit = edges(new THREE.TorusGeometry(.12, .02, 4, 16), gd); pit.position.set(.2, -.36, 0); M.add(pit); const cart = edges(new THREE.BoxGeometry(.22, .1, .1), gd); M.add(cart); M.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-.7, 0, 0), new THREE.Vector3(.7, 0, 0)]), gd));
+    const w = []; for (let i = 0; i < 4; i++) { const r = new THREE.Mesh(new THREE.RingGeometry(.1, .112, 24, 1, Math.PI, Math.PI), new THREE.MeshBasicMaterial({ color: CY, transparent: true, toneMapped: false, side: THREE.DoubleSide })); M.add(r); w.push(r); }
+    ANIM.push(t => { const x = ((t * .18) % 1.4) - .7; cart.position.set(x, .06, 0); w.forEach((r, i) => { const f = (t * .8 + i / 4) % 1; r.position.set(x, 0, 0); r.scale.setScalar(1 + f * 4); r.material.opacity = (1 - f) * (Math.abs(x - .2) < .25 ? 1 : .5); }); pit.material.opacity = Math.abs(x - .2) < .2 ? 1 : .25; }); }
+  if (id === 'sonar') { const pts = []; for (let i = 0; i <= 30; i++) { const x = -.7 + i / 30 * 1.4; pts.push(new THREE.Vector3(x, -.5 + Math.sin(i * .5) * .08 + (i > 15 && i < 21 ? .18 : 0), 0)); } M.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), gd));
+    M.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-.7, .35, 0), new THREE.Vector3(.7, .35, 0)]), lm(CY, .5))); const ship = edges(new THREE.BoxGeometry(.25, .08, .08), gd); M.add(ship);
+    const fan = new THREE.Mesh(new THREE.CircleGeometry(.85, 24, Math.PI * 1.32, Math.PI * .36), new THREE.MeshBasicMaterial({ color: CY, transparent: true, opacity: .15, toneMapped: false, side: THREE.DoubleSide })); M.add(fan);
+    ANIM.push(t => { const x = ((t * .15) % 1.4) - .7; ship.position.set(x, .39, 0); fan.position.set(x, .35, 0); fan.material.opacity = .08 + .12 * ((t * 2) % 1); }); }
+  if (id === 'muon') { const py = edges(new THREE.ConeGeometry(.6, .7, 4), gd); py.rotation.y = Math.PI / 4; py.position.y = -.2; M.add(py); const v = edges(new THREE.BoxGeometry(.22, .04, .04), lm(new THREE.Color(0xff8a70), 1)); v.position.set(.02, -.02, 0); v.rotation.z = .45; M.add(v);
+    const det = edges(new THREE.BoxGeometry(.12, .03, .12), lm(CY, 1)); det.position.set(0, -.45, 0); M.add(det); const ms = []; for (let i = 0; i < 10; i++) { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), lm(CY, .8)); M.add(l); ms.push(l); }
+    ANIM.push(t => ms.forEach((l, i) => { const f = (t * .9 + i * .137) % 1, a = (i - 4.5) * .07; const top = new THREE.Vector3(Math.sin(a) * 1.1, .7, 0), end = new THREE.Vector3(0, -.45, 0); l.geometry.setFromPoints([top.clone().lerp(end, Math.max(0, f - .2)), top.clone().lerp(end, f)]); })); }
+  if (id === 'comp') { const ls = []; for (let i = 0; i < 3; i++) { const p = new THREE.Mesh(new THREE.PlaneGeometry(.9, .6), new THREE.MeshBasicMaterial({ color: [0x7fe6ff, 0xd4af50, 0xff8a70][i], transparent: true, opacity: .18, toneMapped: false, side: THREE.DoubleSide })); p.rotation.x = -Math.PI / 2.4; M.add(p); M.add(edges(p.geometry, lm(p.material.color, .8))); ls.push(p); }
+    ANIM.push(t => { const s = (Math.sin(t * .8) + 1) / 2; ls.forEach((p, i) => { p.position.y = (i - 1) * .3 * s; M.children.filter(o => o.isLineSegments && o.geometry === p.geometry).forEach(o => { o.position.copy(p.position); o.rotation.copy(p.rotation); }); }); }); }
+  if (id === 'balloon') { ground(); const b = new THREE.Group(); b.add(edges(new THREE.SphereGeometry(.22, 12, 8), gd)); const bk = edges(new THREE.BoxGeometry(.1, .08, .1), gd); bk.position.y = -.36; b.add(bk); b.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, -.2, 0), new THREE.Vector3(0, -.32, 0)]), gd)); M.add(b);
+    const k = edges(new THREE.ConeGeometry(.08, .16, 4), lm(new THREE.Color(0xff8a70), 1)); M.add(k); const st = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), lm(new THREE.Color(0xff8a70), .7)); M.add(st);
+    ANIM.push(t => { b.position.set(-.3, .1 + Math.sin(t * .6) * .08, 0); k.position.set(.45 + Math.sin(t * 1.3) * .05, .35 + Math.sin(t * .9) * .05, 0); k.rotation.z = Math.sin(t * 1.3) * .3; st.geometry.setFromPoints([k.position, new THREE.Vector3(.2, -.55, 0)]); }); } }
+
+/* ==== cards, the layer bar, the lift */
+const card = document.getElementById('card');
+function openCard(s) { card.innerHTML = '<div class="in"><h1>' + esc(s.name) + '</h1><h2>' + esc(s.sub) + '</h2>' + s.p.map(p => '<p>' + esc(p) + '</p>').join('') +
+  '<h3>HOW WE KNOW</h3><div class="src">' + s.src.map(([t, u]) => '<a href="' + u + '" target="_blank" rel="noopener">' + esc(t) + '</a>').join('') + '</div>' +
+  '<div>' + (s.go ? '<button class="go" id="cGo">' + s.go[1] + ' ▸</button>' : '') + '<button id="cX">CLOSE</button></div></div>'; card.style.display = 'flex';
+  document.getElementById('cX').onclick = () => card.style.display = 'none'; if (s.go) document.getElementById('cGo').onclick = () => go(s.go[0]); }
+const layersEl = document.getElementById('layers');
+function drawLayers() { layersEl.innerHTML = [['day', 'BLUE MARBLE'], ['night', 'NIGHT'], ['height', 'HEIGHT']].map(([k, t]) => '<button data-l="' + k + '" class="' + (GL.layer === k ? 'on' : '') + '">' + t + '</button>').join('') +
+  '<span class="sep"></span><select id="turn"><option value="">TURN THE GLOBE TO…</option>' + SITES.filter(s => s.lat != null).map(s => '<option value="' + s.id + '">' + esc(s.name) + '</option>').join('') + '</select>';
+  layersEl.querySelectorAll('button').forEach(b => b.onclick = () => setLayer(b.dataset.l)); document.getElementById('turn').onchange = e => turnTo(e.target.value); }
+function go(u) { document.body.style.transition = 'opacity .8s'; document.body.style.opacity = 0; setTimeout(() => { location.href = u; }, 800); }
+const LIFTGO = [['THE SKY DECK · THE OFFICERS’ MESS', 'skydeck.html'], ['THE HALO-DECK', 'halodeck.html'], ['DECK 4 · THE LANDING · COCKPIT · SUITE', 'drum.html?at=deck4'], ['CAPTAIN INGRAM’S SUITE', 'quarters.html'], ['THE COCKPIT', 'cockpit.html'],
+  ['DECK 3 · BRIEFING · OBSERVATION', 'drum.html?at=deck3'], ['THE RING DECK · THE ROOMS', 'drum.html?at=deck2'], ['THE DROP DECK · THE FOOD COURT · THE FLEET', 'drum.html?at=deck1']];
+try { if (localStorage.getItem('moonracer.cabin')) LIFTGO.splice(3, 0, ['YOUR CABIN · 4-08 · CREW COUNTRY', 'cabin.html']); } catch (e) {}
+function openLift() { const L = document.getElementById('lift'); L.innerHTML = '<div class="in"><h1>THE LIFT</h1><h2>THE SURVEY ROOM · WHERE TO?</h2>' + LIFTGO.map(([t, u]) => '<button data-u="' + u + '">' + t + '</button>').join('') + '<button id="lx">STAY</button></div>'; L.style.display = 'flex';
+  L.querySelectorAll('button[data-u]').forEach(b => b.onclick = () => go(b.dataset.u)); document.getElementById('lx').onclick = () => L.style.display = 'none'; }
+document.getElementById('back').onclick = openLift;
+
+/* ==== walking */
+const FROM = new URLSearchParams(location.search).get('from');
+const CAM = FROM === 'halo' ? { x: -R + 2.5, z: 0, yaw: -Math.PI / 2, pitch: .05 } : { x: R - 2.5, z: 0, yaw: Math.PI / 2, pitch: .05 };   /* in by the halo-deck's door (west) or the lift (east) */
+const K = {}; addEventListener('keydown', e => { K[e.code] = true; if (e.code === 'KeyE') use(); if (e.code === 'Escape') { card.style.display = 'none'; document.getElementById('lift').style.display = 'none'; } });
+addEventListener('keyup', e => { K[e.code] = false; });
+let drag = null; renderer.domElement.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, yaw: CAM.yaw, pitch: CAM.pitch }; });
+addEventListener('pointermove', e => { if (!drag) return; CAM.yaw = drag.yaw - (e.clientX - drag.x) * .005; CAM.pitch = Math.max(-1.2, Math.min(1.2, drag.pitch - (e.clientY - drag.y) * .004)); });
+addEventListener('pointerup', () => { drag = null; });
+let near = null; const promptEl = document.getElementById('prompt');
+function use() { if (card.style.display === 'flex' || document.getElementById('lift').style.display === 'flex') return; if (!near) return; if (near === 'halo') go('halodeck.html?from=survey' + (GL.site ? '&site=' + GL.site : '')); else if (near === 'lift') openLift(); else openCard(near); }
+function stepCam(dt) { const sp = (K.ShiftLeft || K.ShiftRight ? 9 : 3.6) * dt, f = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0), s = (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0);
+  if (K.ArrowLeft) CAM.yaw += dt * 1.6; if (K.ArrowRight) CAM.yaw -= dt * 1.6;
+  CAM.x += (-Math.sin(CAM.yaw) * f + Math.cos(CAM.yaw) * s) * sp; CAM.z += (-Math.cos(CAM.yaw) * f - Math.sin(CAM.yaw) * s) * sp;
+  const r = Math.hypot(CAM.x, CAM.z); if (r > R - .7) { CAM.x *= (R - .7) / r; CAM.z *= (R - .7) / r; } if (r < GL.r + .7) { const k = (GL.r + .7) / Math.max(r, .01); CAM.x *= k; CAM.z *= k; }
+  for (const s of ST) { const d = Math.hypot(CAM.x - s.x, CAM.z - s.z); if (d < 1.1) { CAM.x = s.x + (CAM.x - s.x) * 1.1 / d; CAM.z = s.z + (CAM.z - s.z) * 1.1 / d; } }
+  camera.position.set(CAM.x, 1.7, CAM.z); camera.rotation.set(CAM.pitch, CAM.yaw, 0, 'YXZ');
+  near = null; for (const s of ST) if (Math.hypot(CAM.x - s.x, CAM.z - s.z) < 2.6) near = s; if (CAM.x < -R + 2.6 && Math.abs(CAM.z) < 1.8) near = 'halo'; if (CAM.x > R - 2.6 && Math.abs(CAM.z) < 1.8) near = 'lift';
+  const t = !near ? '' : near === 'halo' ? 'E · THE HALO-DECK' : near === 'lift' ? 'E · THE LIFT' : 'E · ' + near.name; if (promptEl.textContent !== t) { promptEl.textContent = t; promptEl.style.display = t ? 'block' : 'none'; } }
+const ease = (a, b, k) => { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * k; };
+function stepGlobe(dt) { const k = Math.min(1, dt * 2);
+  if (GL.want) { GLG.rotation.y = ease(GLG.rotation.y, Math.atan2(camera.position.x, camera.position.z), k);   /* the chosen site turned to face you, wherever you stand */
+    globe.rotation.y = ease(globe.rotation.y, -(GL.want.lon * D2R + Math.PI / 2), k); globe.rotation.x += (GL.want.lat * D2R - globe.rotation.x) * k; }
+  else { globe.rotation.y += GL.spin * dt; globe.rotation.x += (0 - globe.rotation.x) * k; } }
+function size() { renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+addEventListener('resize', size); size();
+(async () => {
+  const [day, night, height] = await Promise.all([tex('earth-bluemarble.jpg'), tex('survey/earth-night.jpg'), tex('survey/earth-elevation.png')]); GL.tex = { day, night, height };
+  try { SITES = (await getJSON('sites.json')).sites || []; } catch (e) {} markSites(); setLayer('day');
+  const q = new URLSearchParams(location.search); if (q.get('site')) turnTo(q.get('site'));
+  const ld = document.getElementById('load'); ld.style.opacity = 0; setTimeout(() => ld.remove(), 1300); console.log('[moon-racer] the survey room: ready, ' + SITES.length + ' sites on the globe'); })();
+let last = performance.now(), T = 0, fr = 0, fT = 0, fN = 0;
+function loop(t) { const dt = Math.min(.1, (t - last) / 1000); last = t; T += dt; stepCam(dt); stepGlobe(dt); ANIM.forEach(f => f(T)); composer.render();
+  fr++; fT += dt; if (fT > 4 && fN < 4) { console.log('[moon-racer] survey room ' + (fr / fT).toFixed(1) + ' fps'); fr = 0; fT = 0; fN++; } requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+window.__sr = { ST, openCard, setLayer, turnTo, CAM, GL, globe, use };
+</script>
+</body></html>
