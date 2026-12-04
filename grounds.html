@@ -2577,9 +2577,11 @@ function stepFoot(dt) { figureHelmet(BOARD.rider, SV.helm); const thr = (K.f ? 1
   RIDERG.position.set(BD.x, BD.y, BD.z); RIDERG.rotation.set(0, -BD.yaw + Math.PI, 0); figurePose(BOARD.rider, amp < .03 ? FIGURE_POSE.stand(T.clock) : FIGURE_POSE.walk(BD.ph, amp, turn));
   let p = null; if (PYR.foot && Math.hypot(BD.x - PYR.foot.x, BD.z - PYR.foot.z) < 26) p = { say: 'E — climb to the entrance, 17 m up the north face', go: goIn }; setPrompt(p); }
 /* ==== THE SURVEY KIT (1 Dec 2026). Reconnaissance at the site, with the board as the instrument.
-   T plants the tripod where you stand and docks the board on its head; level it with the arrows until the bubble sits
-   in the ring; then the board is a theodolite: its nose throws an LED cross wherever you aim (arrows or drag, SHIFT
-   for fine) and SPACE reads the elevation and bearing. Two stations in line with the apex and the baseline between
+   T plants a head on legs where you stand and level it with the arrows until the bubble sits in the ring; then the
+   instrument is live: it throws an LED cross wherever you aim (arrows or drag, SHIFT for fine) and SPACE reads the
+   elevation and bearing. T again leaves it standing and frees you; SHIFT+T lifts it; standing at one already planted
+   picks it up again to re-level. (4 Dec: the board used to dock on the head and be the instrument itself. Each of the
+   three now carries their own, so the board stays free and three can stand at once — see THE CONTROL NETWORK below.) Two stations in line with the apex and the baseline between
    them give the height: with Δ the far station's ground over the near one's (levelled), the rise over the near eye is
    tanβ·(b·tanα + Δ)/(tanβ − tanα) — the textbook b·tanα·tanβ/(tanβ − tanα) when Δ = 0 — plus 1.5 m and the near station to the base.
    L lays a seismic and resistivity line ahead of you (24 geophones, 10 m apart) and the board thumps it; K cores the
@@ -2597,14 +2599,35 @@ function svTop() { if (SV.top) return SV.top; const m = G.mission.pyramid && G.m
   let best = null; const v = new THREE.Vector3(); m.grp.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); o.localToWorld(v); if (!best || v.y > best.y) best = v.clone(); } });
   return SV.top = best; }
 /* the tripod: three legs and a head, the board docked on it */
-let SV_TRI = null, SV_CROSS = null;
-function svBuild() {
+let SV_TRI = null, SV_CROSS = null, SV_TRIS = [];
+/* ==== THE CONTROL NETWORK (4 Dec 2026). The instrument is no longer the board: each of the three carries a head on
+   legs, plants it, levels it and walks away, and the board stays free to ride. Three planted heads make a triangle,
+   and the triangle is the frame everything else is measured in. Two things decide how good that frame is, and both
+   are the real ones: the shape of the figure — an equilateral triangle is the strongest, and surveying practice keeps
+   every angle between 30 and 120 degrees, because outside that band an error in a measured angle throws the computed
+   side lengths badly (a well-conditioned figure, Bannister & Raymond, Surveying) — and whether the stations can see
+   one another, which is why a surveyor climbs for a station. Here the ground and the monuments themselves break the
+   sight lines, so where you plant is a reading of the site. The network's strength is the ceiling on everything
+   gathered afterwards: it never blocks the work, it only softens it. */
+function svTripod() {
   const g = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: 0xcfd6dd, roughness: .4, metalness: .7 }), dark = new THREE.MeshStandardMaterial({ color: 0x2b3644, roughness: .5, metalness: .5 });
   for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2, L = new THREE.Mesh(new THREE.CylinderGeometry(.018, .012, 1.62, 6), steel), foot = new THREE.Vector3(Math.sin(a) * .62, 0, Math.cos(a) * .62), top = new THREE.Vector3(Math.sin(a) * .06, SV_INST - .1, Math.cos(a) * .06);
     L.position.copy(foot).lerp(top, .5); L.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), top.clone().sub(foot).normalize()); g.add(L); }
   const head = new THREE.Mesh(new THREE.CylinderGeometry(.09, .11, .08, 12), dark); head.position.y = SV_INST - .08; g.add(head);
-  const fork = new THREE.Mesh(new THREE.BoxGeometry(.05, .16, .05), steel); fork.position.y = SV_INST - .02; g.add(fork);
-  g.visible = false; scene.add(g); SV_TRI = g;
+  /* the instrument: an alidade on the head, a barrel through it, a cyan eye at the back */
+  const inst = new THREE.Group(); inst.position.y = SV_INST - .04;
+  const yoke = new THREE.Mesh(new THREE.BoxGeometry(.05, .17, .05), steel); yoke.position.set(-.075, .085, 0); inst.add(yoke);
+  const yoke2 = yoke.clone(); yoke2.position.x = .075; inst.add(yoke2);
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(.028, .032, .30, 10), dark); barrel.rotation.z = Math.PI / 2; barrel.position.y = .15; inst.add(barrel);
+  const eye = new THREE.Mesh(new THREE.CircleGeometry(.026, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(.4, 1.5, 2), toneMapped: false }));
+  eye.position.set(0, .15, -.152); eye.rotation.y = Math.PI; inst.add(eye);
+  const tilt = new THREE.Group(); tilt.add(barrel, eye); inst.add(tilt); inst.userData.tilt = tilt;
+  g.add(inst); g.userData.inst = inst;
+  g.visible = false; scene.add(g); return g;
+}
+function svBuild() {
+  const dark = new THREE.MeshStandardMaterial({ color: 0x2b3644, roughness: .5, metalness: .5 }), steel = new THREE.MeshStandardMaterial({ color: 0xcfd6dd, roughness: .4, metalness: .7 });
+  SV_TRIS = [svTripod(), svTripod(), svTripod()]; SV_TRI = SV_TRIS[0];
   const dr = new THREE.Group(), mot = new THREE.Mesh(new THREE.BoxGeometry(.14, .2, .14), dark), bit = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .9, 8), steel), grip = new THREE.Mesh(new THREE.CylinderGeometry(.015, .015, .44, 6), steel);
   mot.position.y = .95; bit.position.y = .45; grip.rotation.z = Math.PI / 2; grip.position.y = .98; dr.add(mot, bit, grip); dr.visible = false; scene.add(dr); SV.drill = dr;
   const cm = new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.6, 2), toneMapped: false, transparent: true, opacity: .9, depthTest: false });
@@ -2617,16 +2640,54 @@ function svBuild() {
   scr.position.z = .008; tab.add(body, scr); F.chest.add(tab); tab.position.set(0, .1, .16); tab.rotation.x = -.35; SV.tabMesh = tab;
 }
 function svStation() { const n = SV.st.length; return 'ABCDEFGHJK'[n % 10]; }
+function svAt(x, z) { for (const s of SV.st) if (Math.hypot(s.x - x, s.z - z) < 2.6) return s; return null; }
 function svPlant() {
   if (SV.mode) return svPack(); if (SV.busy) return;
-  if (T.state !== 'foot') { talk('', 'The tripod goes up on foot: step off the board first (B).', 4); return; }
-  const d = Math.hypot(BRD.x - BD.x, BRD.z - BD.z); if (d > 4) { talk('', 'The board docks on the tripod: call it first (C).', 4); return; }
-  const fx = Math.sin(BD.yaw), fz = -Math.cos(BD.yaw), x = BD.x + fx * 1.1, z = BD.z + fz * 1.1, gy = groundY(x, z);
-  const s = { id: svStation(), x, z, gy }; SV.st.push(s); SV.cur = s; SV.mode = 'level'; SV.ok = 0; SV.bub = [(Math.random() - .5) * 1.6, (Math.random() - .5) * 1.6];
-  SV.az = BD.yaw; SV.el = 0; BRD.mode = 'tripod'; SV_TRI.position.set(x, gy, z); SV_TRI.visible = true; BD.v = 0; thump();
+  if (T.state !== 'foot') { talk('', 'The head goes up on foot: step off the board first (B).', 4); return; }
+  const fx = Math.sin(BD.yaw), fz = -Math.cos(BD.yaw), x = BD.x + fx * 1.1, z = BD.z + fz * 1.1;
+  const back = svAt(x, z);   /* standing at one already planted: occupy it again rather than crowd it */
+  if (back) { SV.cur = back; SV.mode = 'level'; SV.ok = 0; SV.best = 9; SV.bub = [(Math.random() - .5) * .9, (Math.random() - .5) * .9]; SV.az = BD.yaw; SV.el = 0; thump();
+    talk('', 'Back at station ' + back.id + '. Re-level it: arrows until the bubble sits in the ring.', 5); svUI(); return; }
+  const gy = groundY(x, z), s = { id: svStation(), x, z, gy, lvl: 0, tri: null };
+  SV.st.push(s); if (SV.st.length > SV_TRIS.length) { const old = SV.st.shift(); if (old.tri) old.tri.visible = false; }
+  const free = SV_TRIS.find(g => !SV.st.some(q => q.tri === g)) || SV_TRIS[0];
+  s.tri = free; free.position.set(x, gy, z); free.visible = true;
+  SV.cur = s; SV.mode = 'level'; SV.ok = 0; SV.best = 9; SV.bub = [(Math.random() - .5) * 1.6, (Math.random() - .5) * 1.6];
+  SV.az = BD.yaw; SV.el = 0; BD.v = 0; thump();
   talk('', 'Station ' + s.id + '. Level the head: arrows until the bubble sits in the ring.', 5); svUI();
 }
-function svPack() { if (!SV.mode) return; SV.mode = null; SV_TRI.visible = false; SV_CROSS.visible = false; BRD.mode = 'heel'; camera.fov = 62; camera.updateProjectionMatrix(); svUI(); talk('', 'Tripod packed. The board is at your heel.', 3); }
+function svPack() { if (!SV.mode) return; SV.mode = null; SV_CROSS.visible = false; camera.fov = 62; camera.updateProjectionMatrix(); netCalc(); svUI();
+  talk('', 'Station ' + (SV.cur ? SV.cur.id : '') + ' left standing. ' + (NET.n < 3 ? (3 - NET.n) + ' more to close the figure.' : 'Figure ' + Math.round(NET.str * 100) + '%.'), 4); }
+function svLift() { const s = SV.cur || SV.st[SV.st.length - 1]; if (!s) return; if (SV.mode) svPack();
+  if (s.tri) s.tri.visible = false; SV.st = SV.st.filter(q => q !== s); SV.cur = null; netCalc(); svUI(); talk('', 'Station ' + s.id + ' lifted.', 3); }
+/* can two stations see each other? the ground between them, then the monuments standing on it */
+function netSee(a, b) {
+  const ay = a.gy + SV_INST, by = b.gy + SV_INST, dx = b.x - a.x, dz = b.z - a.z, D = Math.hypot(dx, dz); if (D < 1) return false;
+  const N = Math.max(12, Math.min(90, Math.round(D / 12)));
+  for (let i = 1; i < N; i++) { const t = i / N, x = a.x + dx * t, z = a.z + dz * t, ly = ay + (by - ay) * t;
+    if (groundY(x, z) > ly - .3) return false;
+    for (const q of (COV.parts || [])) { if (!q.blocks) continue;   /* only a continuous mass breaks a sight line: a ring of stones, not four outliers spread over a field */
+      const px = q.at ? q.at[0] : 0, pz = q.at ? q.at[1] : 0;
+      if (Math.hypot(x - px, z - pz) < (q.blocks === true ? (q.r || 0) : q.blocks) && ly < groundY(px, pz) + (q.h || 0) - .2) return false; } }
+  return true;
+}
+const NET = { n: 0, str: 0, fig: 0, ang: [], legs: [], lvl: 0 };
+const netQ = a => a >= 30 && a <= 120 ? .7 + .3 * (1 - Math.abs(a - 60) / 60) : a < 30 ? .7 * Math.pow(a / 30, 1.5) : .7 * Math.pow(Math.max(0, 180 - a) / 60, 1.5);
+function netCalc() {
+  const st = SV.st.slice(-3); NET.n = st.length; NET.ang = []; NET.legs = []; NET.fig = 0; NET.lvl = 0; NET.str = 0;
+  if (st.length < 3) { covUI(); return NET.str; }
+  const [A, B, C] = st, side = (p, q) => Math.hypot(p.x - q.x, p.z - q.z), a = side(B, C), b = side(C, A), c = side(A, B);
+  if (a < 8 || b < 8 || c < 8) { covUI(); return NET.str; }   /* stations on top of one another are not a figure */
+  const ang = (o, p, q) => Math.acos(clamp((p * p + q * q - o * o) / (2 * p * q), -1, 1)) / D2R;
+  NET.ang = [ang(a, b, c), ang(b, c, a), ang(c, a, b)];
+  NET.fig = Math.min(...NET.ang.map(netQ));
+  NET.legs = [netSee(A, B), netSee(B, C), netSee(C, A)];
+  NET.lvl = (A.lvl + B.lvl + C.lvl) / 3;
+  NET.str = NET.fig * NET.lvl * NET.legs.reduce((k, v) => k * (v ? 1 : .72), 1);
+  covUI(); return NET.str;
+}
+/* the frame is the ceiling on the work, never a gate: no network is 75%, a perfect one is all of it */
+const netK = () => NET.n < 3 ? .75 : .75 + .25 * NET.str;
 function svAimHit() {   /* where the cross lands: the monuments first, then the ground */
   const s = SV.cur, az = SV.az + SV.jA, el = SV.el + SV.jE, o = new THREE.Vector3(s.x, s.gy + SV_INST, s.z), d = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
   TRAY.set(o, d); TRAY.far = 6000; const objs = []; for (const k in G.models) objs.push(G.models[k].grp); if (GROUND.near) objs.push(GROUND.near); if (GROUND.fine) objs.push(GROUND.fine);
@@ -2636,12 +2697,12 @@ function stepSight(dt) {
   { const w = WX.gust * WX.sp / 8 + WX.k; SV.bub[0] += Math.sin(T.clock * 3.1) * w * dt * .25; SV.bub[1] += Math.sin(T.clock * 2.3 + 1) * w * dt * .25; }   /* gusts shake the tripod */
   { const a = wxShimmer(SV.hit ? SV.hit.d : 300) * D2R, t = T.clock; SV.jE = a * (Math.sin(t * 7.3) * .6 + Math.sin(t * 13.1 + 1) * .4); SV.jA = a * .7 * (Math.sin(t * 6.1 + 2) * .6 + Math.sin(t * 11.7) * .4); }
   if (SV.mode === 'level') { SV.bub[0] = clamp(SV.bub[0] - ax * dt * .7, -1, 1); SV.bub[1] = clamp(SV.bub[1] + ay * dt * .7, -1, 1);
-    if (Math.hypot(SV.bub[0], SV.bub[1]) < .1) { SV.ok += dt; if (SV.ok > .5) { SV.mode = 'sight'; chime(); talk('', 'Level. The cross is live: aim with the arrows (SHIFT fine) or drag, SPACE to read.', 6); svUI(); } } else SV.ok = 0; }
+    const off = Math.hypot(SV.bub[0], SV.bub[1]); if (off < .1) { SV.best = Math.min(SV.best === undefined ? 9 : SV.best, off); SV.ok += dt;
+      if (SV.ok > .5) { SV.mode = 'sight'; SV.cur.lvl = clamp(1 - (SV.best / .1) * .6, .4, 1); chime(); netCalc();
+        talk('', 'Level to ' + Math.round(SV.cur.lvl * 100) + '%. The cross is live: aim with the arrows (SHIFT fine) or drag, SPACE to read.' + (NET.n === 3 ? ' Figure closed: ' + Math.round(NET.str * 100) + '%.' : ''), 6); svUI(); } } else SV.ok = 0; }
   else { const r = (K.boost ? 1.2 : 9) * D2R; SV.az += ax * r * dt; SV.el = clamp(SV.el + ay * r * dt, -.3, SKYT.on && SKYT.tr && SKYT.tr.live ? 1.5 : 1.2); }
-  /* the board on the head, nose along the aim; the rider stood beside it */
-  BRD.x = SV.cur.x; BRD.z = SV.cur.z; BRD.y = SV.cur.gy + SV_INST + .03;
-  BOARD.g.position.set(BRD.x, BRD.y, BRD.z); BOARD.g.rotation.set(0, 0, 0); BOARD.g.rotateY(-SV.az); BOARD.g.rotateX(SV.mode === 'sight' ? SV.el : 0);
-  _vbDir.set(0, 0, -1); stepVortexBoard(BOARD.vb, { power: 0, turn: 0, fall: false, speed: 0, dir: _vbDir }, dt || .016, T.clock);
+  /* the instrument turns on its head; the board is not part of it and stays where it was left */
+  if (SV.cur.tri) { const inst = SV.cur.tri.userData.inst; inst.rotation.y = -SV.az; inst.userData.tilt.rotation.x = SV.mode === 'sight' ? -SV.el : 0; }
   const side = SV.az + Math.PI / 2; BD.x = SV.cur.x + Math.sin(side) * .75 - Math.sin(SV.az) * .35; BD.z = SV.cur.z - Math.cos(side) * .75 + Math.cos(SV.az) * .35; BD.y = groundY(BD.x, BD.z);
   RIDERG.position.set(BD.x, BD.y, BD.z); RIDERG.rotation.set(0, -SV.az + Math.PI, 0); figurePose(BOARD.rider, FIGURE_POSE.work(T.clock, 0, .5, 1.42)); figureHelmet(BOARD.rider, SV.helm);
   if (SV.mode === 'sight') { SV.aimT -= dt; if (SV.aimT <= 0) { SV.aimT = .12; svAimHit(); }
@@ -2750,6 +2811,7 @@ function covScore() {
     /* height: a frame taken from the air is worth less for a surface than one taken standing at it */
     if (p.ground !== false && eye.y - groundY(eye.x, eye.z) > 40) k *= .5;
     const brg = ((Math.atan2(eye.x - x, -(eye.z - z)) / D2R) % 360 + 360) % 360, ns = p.sectors || 4, sec = Math.floor(brg / 360 * ns) % ns;
+    k *= netK();
     if (k > .02) out.push([p, k, sec]);
   }
   return out;
@@ -2763,16 +2825,25 @@ function covPhoto() {
 }
 /* the readout: every part and how far it is surveyed */
 let covEl = null;
+function netRow() {
+  if (!NET.n) return '<div class="nt">NO CONTROL NETWORK · T PLANTS A HEAD · WORK IS CAPPED AT 75%</div>';
+  if (NET.n < 3) return '<div class="nt">FIGURE OPEN · ' + NET.n + ' OF 3 PLANTED · WORK IS CAPPED AT 75%</div>';
+  const blocked = NET.legs.filter(v => !v).length;
+  return '<div class="nt">FIGURE ' + Math.round(NET.str * 100) + '% · ANGLES ' + NET.ang.map(a => Math.round(a) + '\u00b0').join(' ') +
+    ' · LEVEL ' + Math.round(NET.lvl * 100) + '%' + (blocked ? ' · ' + blocked + ' SIGHT LINE' + (blocked > 1 ? 'S' : '') + ' BLOCKED' : ' · ALL LINES CLEAR') + '</div>';
+}
 function covUI() {
   if (!COV.parts.length) return;
+  /* the frame is shown under the parts: see netRow */
   if (!covEl) { covEl = document.createElement('div'); covEl.id = 'cov';
-    covEl.style.cssText = 'position:fixed;left:14px;bottom:92px;z-index:6;background:rgba(4,10,16,.72);border:1px solid rgba(127,230,255,.28);padding:8px 10px;font:10px ui-monospace,Menlo,monospace;letter-spacing:.08em;color:#cfe0ea;max-width:260px;display:none';
+    covEl.style.cssText = 'position:fixed;left:14px;bottom:118px;z-index:6;background:rgba(4,10,16,.72);border:1px solid rgba(127,230,255,.28);padding:8px 10px;font:10px ui-monospace,Menlo,monospace;letter-spacing:.08em;color:#cfe0ea;max-width:272px;display:none';
+    covEl.insertAdjacentHTML('beforeend', '<style>#cov .nt{margin-top:7px;padding-top:6px;border-top:1px solid rgba(127,230,255,.18);color:#8fa6b4;line-height:1.5}</style>');
     document.body.appendChild(covEl); }
   covEl.innerHTML = '<div style="color:#d4af50;letter-spacing:.2em;margin-bottom:5px">THE SURVEY · ' + covDone() + '%</div>' +
     COV.parts.map(p => { const k = covOf(p), w = Math.round(k * 100);
       return '<div style="display:flex;align-items:center;gap:6px;margin:2px 0"><span style="flex:1;color:' + (k > .85 ? '#9fe8b0' : k > .2 ? '#cfe0ea' : '#6f8a98') + '">' + p.name + '</span>' +
         '<span style="width:52px;height:5px;background:rgba(127,230,255,.14);position:relative"><span style="position:absolute;left:0;top:0;bottom:0;width:' + w + '%;background:' + (k > .85 ? '#9fe8b0' : '#7fe6ff') + '"></span></span>' +
-        '<span style="width:26px;text-align:right;color:#8fa6b4">' + w + '</span></div>'; }).join('');
+        '<span style="width:26px;text-align:right;color:#8fa6b4">' + w + '</span></div>'; }).join('') + netRow();
 }
 function covToggle() { if (!covEl) covUI(); if (!covEl) return; const on = covEl.style.display === 'none'; covEl.style.display = on ? 'block' : 'none'; if (on) covUI(); }
 
@@ -2832,7 +2903,7 @@ function svUI(quick) {
   if (SV.tab === 'scan' && SV.scans.length) { const s = SV.scans[SV.scans.length - 1]; if (!s.cv) svDrawScan(s); document.getElementById('scanHost').appendChild(s.cv); }
 }
 function svKey(code) {
-  if (code === 'KeyT') { svPlant(); return true; }
+  if (code === 'KeyT') { K.boost ? svLift() : svPlant(); return true; }   /* (4 Dec) SHIFT+T lifts a planted head */
   if (code === 'KeyI') { SV.open = !SV.open; svUI(); return true; }
   if (code === 'KeyH' && T.state === 'foot') { SV.helm = SV.helm === 'on' ? 'off' : 'on'; figureHelmet(BOARD.rider, SV.helm); talk('', SV.helm === 'on' ? 'Helmet on.' : 'Helmet in the pack.', 2); return true; }
   if (code === 'KeyF') { svPhoto(); return true; }
@@ -3082,7 +3153,7 @@ function stepHud() {
       '<br>' + (FL.auto ? 'SPACE EJECT' + (FL.by === 'you' && FL.eject == null ? ' · H TAKE HER BACK' : ' · OR STAND BY FOR THE COUNT') : FL.t > FL.limit - 30 ? 'WARNING · AUTOPILOT CLIMB AND EJECTION AT 0:00 · SPACE EJECTS NOW' : 'W/S SPEED · ←→ TURN · ↑↓ CLIMB / DIVE · H HAND OVER · SPACE EJECT'); return; }
   if (T.state === 'insert') { h.innerHTML = '<span class="big">ABOARD THE DROP SHIP</span><br>' + Math.round(DSS.v * 3.6) + ' KM/H · ' + (Math.round((DSS.pos.y - groundY(DSS.pos.x, DSS.pos.z)) * 3.281 / 100) * 100).toLocaleString('en-US') + ' FT · LT MERCER FLYING<br>ANY FLIGHT KEY (W S ← → ↑ ↓) TAKES THE CONTROLS · SPACE EJECT · V VOICE'; return; }
   const agl = BD.y - groundY(BD.x, BD.z), hd = ((BD.yaw / D2R) % 360 + 360) % 360;
-  if (T.state === 'foot' && SV.mode) { h.innerHTML = '<span class="big">' + (SV.mode === 'level' ? 'STATION ' + SV.cur.id + ' · LEVELLING' : 'STATION ' + SV.cur.id + ' · SIGHTING') + '</span><br>' + (SV.mode === 'level' ? 'ARROWS MOVE THE BUBBLE INTO THE RING' : 'ARROWS AIM THE CROSS · SHIFT FINE · DRAG TO AIM · SPACE READ (SEVERAL: THEY ARE AVERAGED)') + '<br>WIND ' + Math.round(WX.sp) + ' M/S · SHIMMER ±' + svFmt(wxShimmer(SV.hit ? SV.hit.d : 300), 2) + '°' + (WX.phase === 'done' && T.clock < WX.clearUntil ? ' · COOL AIR' : '') + '<br>I TABLET · T PACK THE TRIPOD · B RIDE · C PACK AND CALL'; return; }
+  if (T.state === 'foot' && SV.mode) { h.innerHTML = '<span class="big">' + (SV.mode === 'level' ? 'STATION ' + SV.cur.id + ' · LEVELLING' : 'STATION ' + SV.cur.id + ' · SIGHTING') + '</span><br>' + (SV.mode === 'level' ? 'ARROWS MOVE THE BUBBLE INTO THE RING' : 'ARROWS AIM THE CROSS · SHIFT FINE · DRAG TO AIM · SPACE READ (SEVERAL: THEY ARE AVERAGED)') + '<br>WIND ' + Math.round(WX.sp) + ' M/S · SHIMMER ±' + svFmt(wxShimmer(SV.hit ? SV.hit.d : 300), 2) + '°' + (WX.phase === 'done' && T.clock < WX.clearUntil ? ' · COOL AIR' : '') + '<br>I TABLET · T LEAVE IT STANDING · SHIFT+T LIFT IT · B RIDE · C COVERAGE'; return; }
   if (T.state === 'foot' && SV.busy) { h.innerHTML = '<span class="big">' + (SV.job === 'core' ? 'CORING THE BEDROCK' : 'LAYING THE LINE · ' + (SV.line ? SV.line.n : 0) + ' OF 24') + '</span><br>HOLD STILL'; return; }
   if (T.state === 'sky' || T.state === 'chute' || T.state === 'foot') { const bd = Math.round(Math.hypot(BRD.x - BD.x, BRD.z - BD.z)), bs = BRD.mode === 'heel' ? 'THE BOARD AT HEEL' : BRD.mode === 'fetch' ? 'REMOTE FETCH · ' + bd + ' M' : BRD.mode === 'fall' ? 'THE BOARD FALLING · ' + bd + ' M' : 'THE BOARD ' + bd + ' M AWAY';
     h.innerHTML = '<span class="big">' + (T.state === 'sky' ? 'FREE FALL · ' + Math.round(agl * 3.281).toLocaleString('en-US') + ' FT · ' + Math.round(-BD.vy * 3.6) + ' KM/H' : T.state === 'chute' ? 'UNDER THE CHUTE · ' + Math.round(agl * 3.281) + ' FT' : 'ON FOOT · ' + Math.round(Math.abs(BD.v) * 3.6) + ' KM/H') + '</span><br>' + bs +
@@ -3240,5 +3311,5 @@ function simulate(dt) {
   }
 }
 boot().catch(e => console.log('[moon-racer] ' + e.message));
-window.__gm = { COV, covOf, covScore, covPhoto, covUI, covToggle, covDone, skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
+window.__gm = { NET, netCalc, netSee, netK, svLift, svPack, COV, covOf, covScore, covPhoto, covUI, covToggle, covDone, skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
 </script></body></html>
