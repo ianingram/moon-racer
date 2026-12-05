@@ -2147,11 +2147,11 @@ const FRUTON = (() => {
        the ingredients stacked down the right. tea: true sends them to teaArt instead of the sunburst-and-glass, and
        keeps them away from paint() since they have no studio painting to load. Ingredients are the labels' own, the
        label's spelling of MANDARINE included. */
-    'kiwi-gt':      { tea: true, cut: 'kiwi',  shell: 0x7f9a36, ink: '#3f5418', tag: 'BOTANICAL ICED TEA', sun: ['#f3ffb8', '#b9cf62', '#5f7a24'], liq: ['#e9f6b4', '#b9cf62', '#7f9a36'], fruit: ['#7e5a2c', '#9fd23e'], name: ['#e9f6b4', '#7f9a36'], straw: '#8fa63c', pool: 0xc8e87a, col: '#b9cf62', label: 'KIWI GT',
+    'kiwi-gt':      { tea: true, cut: 'kiwi',  shell: 0xdedac8, ink: '#3f5418', tag: 'BOTANICAL ICED TEA', sun: ['#f3ffb8', '#b9cf62', '#5f7a24'], liq: ['#e9f6b4', '#b9cf62', '#7f9a36'], fruit: ['#7e5a2c', '#9fd23e'], name: ['#e9f6b4', '#7f9a36'], straw: '#8fa63c', pool: 0xc8e87a, col: '#b9cf62', label: 'KIWI GT',
                       ing: ['KIWI', 'JASMINE', 'GREEN TEA', 'BROWN SUGAR', 'HONEY'] },
-    'manor-mellon': { tea: true, cut: 'melon', shell: 0xcf8c48, ink: '#6b4418', tag: 'BOTANICAL ICED TEA', sun: ['#ffe9c4', '#f0b878', '#a8692c'], liq: ['#ffe9c4', '#f0b878', '#cf8c48'], fruit: ['#e8c88a', '#ff9f5a'], name: ['#ffe9c4', '#cf8c48'], straw: '#8fa63c', pool: 0xffd2a0, col: '#f0b878', label: 'MANOR MELLON',
+    'manor-mellon': { tea: true, cut: 'melon', shell: 0xdedac8, ink: '#6b4418', tag: 'BOTANICAL ICED TEA', sun: ['#ffe9c4', '#f0b878', '#a8692c'], liq: ['#ffe9c4', '#f0b878', '#cf8c48'], fruit: ['#e8c88a', '#ff9f5a'], name: ['#ffe9c4', '#cf8c48'], straw: '#8fa63c', pool: 0xffd2a0, col: '#f0b878', label: 'MANOR MELLON',
                       ing: ['JASMINE', 'GREEN TEA', 'CANTALOUPE', 'GROUND VANILLA', 'BROWN SUGAR', 'HONEY'] },
-    'mango-mojito': { tea: true, cut: 'mango', shell: 0xd98a28, ink: '#6e3f0a', tag: 'BOTANICAL ICED TEA', sun: ['#ffe3a0', '#f5b24e', '#b06a12'], liq: ['#ffe3a0', '#f5b24e', '#d98a28'], fruit: ['#e8574a', '#ffc24a'], name: ['#ffe3a0', '#d98a28'], straw: '#8fa63c', pool: 0xffc870, col: '#f5b24e', label: 'MANGO MOJITO',
+    'mango-mojito': { tea: true, cut: 'mango', shell: 0xdedac8, ink: '#6e3f0a', tag: 'BOTANICAL ICED TEA', sun: ['#ffe3a0', '#f5b24e', '#b06a12'], liq: ['#ffe3a0', '#f5b24e', '#d98a28'], fruit: ['#e8574a', '#ffc24a'], name: ['#ffe3a0', '#d98a28'], straw: '#8fa63c', pool: 0xffc870, col: '#f5b24e', label: 'MANGO MOJITO',
                       ing: ['GREEN TEA', 'JASMINE', 'MANGOES', 'MANDARINE', 'PEPPERMINT', 'BROWN SUGAR', 'HONEY'] } };
   const KINDS = Object.keys(K);
   /* fit text to a width */
@@ -2273,18 +2273,22 @@ const FRUTON = (() => {
       over(x, w, h, k); }); }
   /* the painting, when it is in the repo, takes the canvas glass's place under the lettering */
   function paint(t, kind) { const img = new Image(); img.crossOrigin = 'anonymous'; let tried = 0;
-    img.onload = () => { const c = t.image, x = c.getContext('2d'), w = c.width, h = c.height, s = Math.max(w / img.width, h / img.height); x.drawImage(img, (w - img.width * s) / 2, (h - img.height * s) / 2, img.width * s, img.height * s); over(x, w, h, K[kind]); t.needsUpdate = true; };
-    img.onerror = () => { if (!tried++) img.src = BASE + 'studio/fruton-' + kind + '.jpg'; }; img.src = 'studio/fruton-' + kind + '.jpg'; }
-  /* the selection column: all nine, this machine's own first */
+    const file = 'studio/fruton-' + (K[kind].tea ? 'tea' : kind) + '.jpg';   /* every tea machine's door is the three printed labels, photographed */
+    img.onload = () => { const c = t.image, x = c.getContext('2d'), w = c.width, h = c.height, s = Math.max(w / img.width, h / img.height); x.drawImage(img, (w - img.width * s) / 2, (h - img.height * s) / 2, img.width * s, img.height * s);
+      if (!K[kind].tea) over(x, w, h, K[kind]);   /* the printed label carries its own lettering: do not stamp the soda's over it */
+      t.needsUpdate = true; };
+    img.onerror = () => { if (!tried++) img.src = BASE + file; }; img.src = file; }
+  /* the selection column: the machine's own range, its own flavour first — tea or sparkling, never both */
   function column(kind) {
     return tex(256, 1024, (x, w, h) => { x.fillStyle = '#16181c'; x.fillRect(0, 0, w, h);
       x.fillStyle = '#062a12'; x.fillRect(24, 40, w - 48, 90); x.fillStyle = '#7dff9a'; x.font = 'bold 26px Menlo, monospace'; x.textAlign = 'center'; x.fillText('FRÜTON', w / 2, 78); x.font = '20px Menlo, monospace'; x.fillText('2 CR · COLD', w / 2, 110);
-      [kind, ...KINDS.filter(n => n !== kind)].forEach((n, i) => { const y = 166 + i * 64, k = K[n]; x.fillStyle = '#2a2e35'; x.beginPath(); x.roundRect(24, y, w - 48, 56, 9); x.fill();
-        x.fillStyle = k.col; x.beginPath(); x.roundRect(40, y + 9, 26, 38, 5); x.fill(); x.fillStyle = 'rgba(255,255,255,.5)'; x.fillRect(43, y + 12, 5, 32); x.fillStyle = '#d8d8d8'; x.fillRect(40, y + 9, 26, 5);
+      const fam = KINDS.filter(n => !!K[n].tea === !!K[kind].tea);
+      [kind, ...fam.filter(n => n !== kind)].forEach((n, i) => { const y = 170 + i * 96, k = K[n]; x.fillStyle = '#2a2e35'; x.beginPath(); x.roundRect(24, y, w - 48, 80, 10); x.fill();
+        x.fillStyle = k.col; x.beginPath(); x.roundRect(40, y + 12, 34, 56, 6); x.fill(); x.fillStyle = 'rgba(255,255,255,.5)'; x.fillRect(44, y + 16, 6, 48); x.fillStyle = '#d8d8d8'; x.fillRect(40, y + 12, 34, 6);
         x.fillStyle = '#f2efe6'; x.textAlign = 'left'; x.textBaseline = 'alphabetic'; const ln = k.label.split('\n');
-        if (ln.length > 1) { fit(x, ln[0], 116, 15, 'bold #px Helvetica, Arial, sans-serif'); x.fillText(ln[0], 76, y + 24); x.fillText(ln[1], 76, y + 44); }
-        else { fit(x, ln[0], 116, 18, 'bold #px Helvetica, Arial, sans-serif'); x.fillText(ln[0], 76, y + 34); }
-        x.fillStyle = '#ffd070'; x.beginPath(); x.arc(w - 36, y + 28, 7, 0, 6.3); x.fill(); });
+        if (ln.length > 1) { fit(x, ln[0], 110, 18, 'bold #px Helvetica, Arial, sans-serif'); x.fillText(ln[0], 84, y + 36); x.fillText(ln[1], 84, y + 60); }
+        else { fit(x, ln[0], 110, 22, 'bold #px Helvetica, Arial, sans-serif'); x.fillText(ln[0], 84, y + 48); }
+        x.fillStyle = '#ffd070'; x.beginPath(); x.arc(w - 40, y + 40, 9, 0, 6.3); x.fill(); });
       x.fillStyle = '#9aa0a8'; x.fillRect(w / 2 - 50, 770, 100, 70); x.fillStyle = '#16181c'; x.fillRect(w / 2 - 6, 782, 12, 46);
       x.fillStyle = '#2a2e35'; x.fillRect(30, 870, w - 60, 110); x.fillStyle = '#7fe6ff'; x.font = '18px Menlo, monospace'; x.textAlign = 'center'; x.fillText('TAP CARD', w / 2, 930); }); }
   /* the bottle: the same as in the paintings: long neck, a gentle waist, a rounded shoulder, ribs on its lower half */
@@ -2327,13 +2331,17 @@ const FRUTON = (() => {
   function machine(kind) { const k = K[kind] || K.orange, g = new THREE.Group(), W = 1.05, H = 1.95, D = .82;
     const body = new THREE.Mesh(new THREE.BoxGeometry(W, H, D), new THREE.MeshStandardMaterial({ color: k.shell, metalness: .35, roughness: .32 })); body.position.set(0, H / 2 + .06, D / 2); g.add(body);
     const plinth = new THREE.Mesh(new THREE.BoxGeometry(W - .06, .08, D - .06), black); plinth.position.set(0, .04, D / 2); g.add(plinth);
-    const a = art(kind); if (!K[kind].tea) paint(a, kind); const pic = new THREE.Mesh(new THREE.PlaneGeometry(.66, 1.32), new THREE.MeshBasicMaterial({ map: a, toneMapped: false, color: new THREE.Color(1.08, 1.08, 1.08) })); pic.position.set(-.15, 1.13, D + .012); g.add(pic);
+    const a = art(kind); paint(a, kind); const pic = new THREE.Mesh(new THREE.PlaneGeometry(.66, 1.32), new THREE.MeshBasicMaterial({ map: a, toneMapped: false, color: new THREE.Color(1.08, 1.08, 1.08) })); pic.position.set(-.15, 1.13, D + .012); g.add(pic);
     for (const [x, y, w, h] of [[-.15, 1.81, .72, .035], [-.15, .45, .72, .035], [-.505, 1.13, .035, 1.4], [.205, 1.13, .035, 1.4]]) { const f = new THREE.Mesh(new THREE.BoxGeometry(w, h, .03), chrome); f.position.set(x, y, D + .015); g.add(f); }
     const col = new THREE.Mesh(new THREE.PlaneGeometry(.24, .96), new THREE.MeshBasicMaterial({ map: column(kind), toneMapped: false, color: new THREE.Color(1, 1, 1) })); col.position.set(.355, 1.25, D + .012); g.add(col);
     const tray = new THREE.Mesh(new THREE.BoxGeometry(.62, .2, .06), black); tray.position.set(-.1, .26, D + .01); g.add(tray);
     const flap = new THREE.Mesh(new THREE.BoxGeometry(.56, .15, .02), new THREE.MeshStandardMaterial({ color: 0x2a2e35, metalness: .6, roughness: .3, transparent: true, opacity: .85 })); flap.position.set(-.1, .26, D + .045); flap.rotation.x = -.15; g.add(flap);
     const head = new THREE.Mesh(new THREE.PlaneGeometry(W - .06, .16), new THREE.MeshBasicMaterial({ toneMapped: false, map: tex(512, 80, (x, w, h) => { x.fillStyle = k.ink; x.fillRect(0, 0, w, h);
-      x.fillStyle = '#ffffff'; x.font = 'italic 900 58px "Arial Black", Helvetica, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('Früton', w / 2, h / 2 + 2); }) })); head.position.set(0, H - .04, D + .012); g.add(head);
+      if (k.tea) { x.fillStyle = PAPER; x.fillRect(0, 0, w, h); x.fillStyle = OLIVE; x.textBaseline = 'middle';
+        x.font = 'bold 46px "Helvetica Neue", Helvetica, Arial, sans-serif'; const at = tracked(x, 'FRUTON', w / 2, h / 2 - 4, 5, 'center');
+        const [ux, uw] = at[2]; x.fillRect(ux + uw * .16, h / 2 - 34, 7, 7); x.fillRect(ux + uw * .62, h / 2 - 34, 7, 7);
+        x.font = 'bold 13px Helvetica, Arial, sans-serif'; tracked(x, 'BOTANICAL ICED TEA', w / 2, h / 2 + 26, 6, 'center'); }
+      else { x.fillStyle = '#ffffff'; x.font = 'italic 900 58px "Arial Black", Helvetica, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('Früton', w / 2, h / 2 + 2); } }) })); head.position.set(0, H - .04, D + .012); g.add(head);
     const pool = new THREE.Mesh(new THREE.CircleGeometry(1.1, 32), new THREE.MeshBasicMaterial({ color: k.pool, transparent: true, opacity: .16, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
     pool.rotation.x = -Math.PI / 2; pool.scale.y = .7; pool.position.set(-.1, .02, D + .55); g.add(pool);
     g.userData.fruton = kind; g.userData.vendor = { col, D, busy: false }; MACH.push(g); return g; }
