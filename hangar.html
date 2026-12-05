@@ -1304,6 +1304,7 @@ let glowOn = true; try { glowOn = localStorage.getItem('moonracer.glow') !== 'of
 
 let at = 0, side = 'w', spin = true, moving = true, hyper = false, sweepNow = 0;
 try { const s = JSON.parse(localStorage.getItem('moonracer.hangar') || '{}'); if (s.at >= 0 && s.at < 5) at = s.at; if (SIDES[s.side]) side = s.side; } catch (e) {}
+if (RTN) { side = RTN.side; at = Math.max(0, PIECES.findIndex(([k]) => RTN.have.includes(k))); }   /* (4 Dec) you come home on the side you played, in a ship you still have — not in whatever was last on the stand */
 const bar = document.getElementById('bar'), btn = {};
 PIECES.forEach(([k, g, n], i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = g + ' ' + n; b.onclick = () => { if (run) endRun(); show(i); }; bar.appendChild(b); btn[k] = b; });
 bar.appendChild(Object.assign(document.createElement('span'), { className: 'gap' }));
