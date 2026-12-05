@@ -1967,7 +1967,14 @@ const RACK = { slots: [] };
 { const goldM = new THREE.MeshStandardMaterial({ color: 0xd4af50, metalness: .9, roughness: .3 }), frameG = [], deckG = [], edgeG = [];
   const stadium = () => { const s = new THREE.Shape(), L = VB.L / 2 - VB.W / 2, w = VB.W / 2; s.moveTo(-w, -L); s.lineTo(-w, L); s.absarc(0, L, w, Math.PI, 0, true); s.lineTo(w, -L); s.absarc(0, -L, w, 0, -Math.PI, true); return new THREE.ExtrudeGeometry(s, { depth: .035, bevelEnabled: false, curveSegments: 8 }); };
   const crew = [0x34414f, 0xc9b08a, 0x9fb89a, 0xa8b0c8, 0x8fa3b8];
-  for (let i = 0; i < 12; i++) { const a = 15 + 30 * i + 5.2, F_ = wallFrame(DR.wall - .2, a, DR.d2), g = new THREE.Group(); g.position.copy(F_.p); g.rotation.y = F_.ry; scene.add(g); if (!i) g.visible = false;   /* (2 Dec) not at the studio: your board follows you in */
+  /* (4 Dec) The rack is set by arc length, not by a fixed angle. The drum is stretched 1.5x fore and aft, so the
+     same 5.2 degrees is 1.9 m of wall at the beam and 2.7 m at the bow, and the frame overran the doorway at every
+     door. The door is painted into the wall texture 140 px wide on a 512 px tile, so it is 8.2 degrees across and
+     its edge lies 4.1 degrees off centre; the rack is 2.37 m wide, and it now stands with its centre 1.5 m of real
+     wall beyond that edge, clearing the jamb by a hand's width whichever way round the drum the door faces. */
+  const fwR = a => wallFrame(DR.wall - .2, a, DR.d2);
+  const arcOff = (a0, m) => { let d = 0, a = a0, prev = fwR(a).p; while (d < m) { a += .05; const p = fwR(a).p; d += p.distanceTo(prev); prev = p; } return a; };
+  for (let i = 0; i < 12; i++) { const a = arcOff(15 + 30 * i + 4.1, 1.5), F_ = fwR(a), g = new THREE.Group(); g.position.copy(F_.p); g.rotation.y = F_.ry; scene.add(g); if (!i) g.visible = false;   /* (2 Dec) not at the studio: your board follows you in */
     /* a gold frame: two uprights, a top bar, a floor tray with three cradles; a plate over it */
     for (const x of [-1.15, 1.15]) { const u = new THREE.Mesh(new THREE.BoxGeometry(.07, 2.3, .07), goldM); u.position.set(x, 1.15, .1); g.add(u); }
     for (const y of [.12, 1.55, 2.26]) { const b = new THREE.Mesh(new THREE.BoxGeometry(2.37, .06, .07), goldM); b.position.set(0, y, .14); g.add(b); }
