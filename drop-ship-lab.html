@@ -675,13 +675,26 @@ const CREW = [];
     bake(scM, GS, x - s * .22, 1.26, z, 0, -s * Math.PI / 2 + s * .22, 0); } }
 
 /* ==== THE PEOPLE */
-const KIT = [{ suit: 0xdfe3e8, under: 0x1b2026, trim: 0xd4af50, light: 0x7fe6ff },
-             { suit: 0x2b3a4a, under: 0x11161c, trim: 0xffd070, light: 0xffb84a },
-             { suit: 0x3b4450, under: 0x14181e, trim: 0xd4af50, light: 0x8fe6a0 }];
-const P = PRES.map((p, i) => { const F = buildFigure({ sex: i === 1 ? 'f' : 'm', ...KIT[i] });
+/* (5 Dec) buildFigure takes skin and hair and I was passing neither, so every face and every head in the room was
+   the same one. A room full of people should look like a room full of people: two kinds of dress — the presenters
+   in lab rig, the bench crew in working kit — over a spread of skin, hair and build, picked deterministically so
+   the same person is there every time you come in. */
+const SKIN = [0xf2cda6, 0xe3b088, 0xcf9468, 0xb97c4a, 0x97603a, 0x74492a, 0x55331e];
+const HAIR = [0x17110d, 0x3a2416, 0x6b4a2a, 0x9a7340, 0xc7a469, 0x8d9299, 0x6e2f1c];
+const LAB  = [{ suit: 0xe6e8ea, under: 0x1b2026, trim: 0xd4af50, light: 0x7fe6ff },
+              { suit: 0x25384a, under: 0x11161c, trim: 0xffd070, light: 0xffb84a },
+              { suit: 0x3f4a44, under: 0x14181e, trim: 0xd4af50, light: 0x8fe6a0 }];
+const WORK = [{ suit: 0x4a5560, under: 0x14181e, trim: 0x8e99a6, light: 0x7fe6ff },
+              { suit: 0x5c5146, under: 0x16130f, trim: 0xd4af50, light: 0xffb84a },
+              { suit: 0x36424e, under: 0x11161c, trim: 0x8e99a6, light: 0x8fe6a0 },
+              { suit: 0x6a6258, under: 0x17150f, trim: 0xd4af50, light: 0x7fe6ff },
+              { suit: 0x2f3b46, under: 0x10151a, trim: 0x8e99a6, light: 0xffd070 }];
+const person = (set, n, sex) => ({ sex, ...set[n % set.length], skin: SKIN[(n * 3 + 1) % SKIN.length], hair: HAIR[(n * 5 + 2) % HAIR.length] });
+const P = PRES.map((p, i) => { const F = buildFigure(person(LAB, i, i === 1 ? 'f' : 'm'));
   figureHelmet(F, 'off'); F.g.position.set(p.home[0], 0, p.home[1]); F.g.rotation.y = p.face; scene.add(F.g);
   return { ...p, F, x: p.home[0], z: p.home[1], yaw: p.face, st: 'home', ph: 0, amp: 0, tx: p.home[0], tz: p.home[1], tyaw: p.face, blend: 0 }; });
-for (const s of [-1, 1]) for (let i = 0; i < 2; i++) { const F = buildFigure({ sex: i % 2 ? 'f' : 'm', ...KIT[(i + 1) % 3] });
+let cn = 0;
+for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const F = buildFigure(person(WORK, cn, [0, 1, 1, 0, 1, 0][cn] ? 'f' : 'm')); cn++;
   figureHelmet(F, 'off'); F.g.position.set(s * (HALF + 3.1) + s * .9, 0, 3.2 + i * 5.6 + .2); F.g.rotation.y = -s * Math.PI / 2;
   scene.add(F.g); figurePose(F, FIGURE_POSE.work(0, i * 1.7, .36 / F.size, 1.06 / F.size)); CREW.push({ F, ph: i * 1.7 }); }
 
