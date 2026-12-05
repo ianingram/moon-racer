@@ -16,7 +16,8 @@
    grounds and this page: keep the copies the same). The ship's are kept for the race pages, flown as each is wired.
    FACTORY puts everything back.
    Keys: 0 the shop · 1 rig 1 · 2 rig 2 · 3 the benches · E the tuning panel · SPACE run rig 1 up · R drive rig 2 ·
-   F brake rig 2 · N sound · G glow. The door (or ⇄ HANGAR BAY) goes back to the hangar.
+   F brake rig 2 · N sound · G glow. The door (or ⇄ HANGAR BAY) goes back to the hangar; ⇄ THE DROP SHIP LAB
+   takes the walkway through to the lab (drop-ship-lab.html).
    The craft are the same code as the hangar (hangar.html): keep them the same.
    ==========================================================================
 -->
@@ -1918,10 +1919,12 @@ let fly = null; const vbtn = [];
 function view(i) { const [, p, q] = VIEWS[i]; fly = { t: 0, p0: camera.position.clone(), q0: controls.target.clone(), p1: new THREE.Vector3(...p), q1: new THREE.Vector3(...q) }; vbtn.forEach((b, j) => b.classList.toggle('on', j === i)); }
 const addBtn = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = fn; bar.appendChild(b); return b; };
 addBtn('⇄ HANGAR BAY', () => goHangar());
+addBtn('⇄ THE DROP SHIP LAB', () => goLab());   /* (4 Dec) the walkway at the lab's west end comes out here */
 VIEWS.forEach(([n], i) => vbtn.push(addBtn(i + ' ' + n, () => view(i))));
 const pbtn = addBtn('⚙ TUNING', () => togglePanel()); pbtn.classList.add('on');
 { const b = addBtn('', () => { SND.on = !SND.on; lab(); }); const lab = () => { b.textContent = SND.on ? '♪ SOUND' : '♪ OFF'; b.classList.toggle('on', SND.on); }; addEventListener('keydown', e => { if (e.key === 'n' || e.key === 'N') setTimeout(lab, 0); }); lab(); }
 function togglePanel() { const p = $('panel'); p.classList.toggle('off'); pbtn.classList.toggle('on', !p.classList.contains('off')); fit(); }
+function goLab() { document.body.style.transition = 'opacity .35s'; document.body.style.opacity = 0; setTimeout(() => { location.href = 'drop-ship-lab.html'; }, 360); }
 function goHangar() { document.body.style.transition = 'opacity .35s'; document.body.style.opacity = 0; setTimeout(() => { location.href = 'hangar.html'; }, 360); }
 function run1(on) { R1.on = on === undefined ? !R1.on : on; $('run1').textContent = R1.on ? '■ SHUT DOWN' : '▶ RUN UP'; $('run1').classList.toggle('on', R1.on);
   if (R1.on) { SND.init(); SND.klaxon(2); setTimeout(() => R1.on && SND.ignite(), 900); R1.t0 = performance.now() / 1000 + .9; say('RIG 1 · RUNNING UP · CLEAR THE STAND'); } else say('RIG 1 · SHUTTING DOWN'); }

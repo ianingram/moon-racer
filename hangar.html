@@ -1327,6 +1327,7 @@ misPanel.innerHTML = '<div style="font:11px ui-monospace,Menlo,monospace;letter-
 const misBtn = (label, sub, fn) => { const b = document.createElement('button'); b.type = 'button'; b.style.cssText = 'text-align:left;white-space:normal;line-height:1.5';
   b.innerHTML = label + '<br><span style="font-size:10px;letter-spacing:.12em;color:#9fb3c2">' + sub + '</span>'; b.onclick = () => { misPanel.style.display = 'none'; fn(); }; misPanel.appendChild(b); };
 misBtn('◉  THE BRIEFING ROOM', 'Up the stair: the map table, the manual, the instructor, the board.', () => { location.href = 'briefing.html'; });
+misBtn('△  THE DROP SHIP LAB', 'Thrust vectoring: seven exhibits down the nave, and someone to walk you through each.', () => { location.href = 'drop-ship-lab.html'; });
 misBtn('⚙  THE ENGINE SHOP', 'Through the port door: the engines on the benches, the thrust stand and the core stand. Tune her tilt, thrust and climb.', () => { location.href = 'engine-shop.html'; });
 misBtn('✈  TEST FLIGHT', 'Learn to fly her: four gates over the Cape, and land back aboard.', () => startFlight());
 misBtn('▲  THE GIZA RACE', 'Choose your route from Giza; each flown leg starts from the bay.', () => { location.href = 'start.html'; });
