@@ -1599,6 +1599,43 @@ const gateMats = GATES.map((g, i) => { const m = new THREE.MeshBasicMaterial({ c
   const r = new THREE.Mesh(new THREE.TorusGeometry(16, 0.9, 8, 56), m); r.position.copy(g); r.lookAt(GATES[i + 1] || APPROACH); course.add(r); m.userData.ring = r; return m; });
 const apprM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 2.2, 3), toneMapped: false, fog: false });
 { const r = new THREE.Mesh(new THREE.TorusGeometry(15, 0.8, 8, 56), apprM); r.position.copy(APPROACH); course.add(r); apprM.userData.ring = r; }
+/* ==== THE DRONE LANE (4 Dec 2026): a mile of strobes off her stern to land by, flown by drones that station-keep on
+   her rather than sit in the ground. Built to the shape of a real high-intensity approach lighting system (FAA
+   ALSF-2): lights on the centreline at 100 ft spacing running out from the threshold, nine rows of red side-row
+   lamps near the doors for roll guidance, a green bar across the threshold itself, and a pair of synchronised
+   flashers either side of it. The sequenced flashers are the part that does the work — a ball of light travelling
+   up the lane toward the doors twice a second, which is what the real rabbit does. A real precision system runs
+   2,400-3,000 ft; hers runs a mile, because she is under way and the run-in is longer.
+   The lane lights only once the approach has begun, with the blue ring. */
+const LANE = (() => {
+  const FT = 0.3048, STEP = 100 * FT, MILE = 1609.34, Z0 = HALL.L / 2, Y = HALL.floor + 5;
+  const N = Math.round(MILE / STEP);                                   /* 53 drones down the centreline */
+  const dot = new THREE.CanvasTexture((() => { const c = document.createElement('canvas'); c.width = c.height = 64;
+    const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.42, 'rgba(255,255,255,1)'); g.addColorStop(.58, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64); return c; })());
+  const g = new THREE.Group(); g.visible = false; scene.add(g);
+  const mk = (pts, size) => { const geo = new THREE.BufferGeometry(); const pos = new Float32Array(pts.length * 3), col = new Float32Array(pts.length * 3);
+    pts.forEach((q, i) => { pos[i * 3] = q[0]; pos[i * 3 + 1] = q[1]; pos[i * 3 + 2] = q[2]; });
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const m = new THREE.Points(geo, new THREE.PointsMaterial({ size, map: dot, vertexColors: true, transparent: true, depthWrite: false,
+      sizeAttenuation: false, toneMapped: false, fog: false })); g.add(m); return m; };   /* normal blending, not additive: a strobe has to punch against a bright sky as well as glow against the hull */
+  const centre = []; for (let i = 0; i < N; i++) centre.push([0, Y, Z0 + STEP * (i + 1)]);
+  const side = [];                                                     /* nine rows of red lamps either side, by the doors */
+  for (let i = 0; i < 9; i++) { const z = Z0 + STEP * (i + 1); for (const x of [-21, -14, 14, 21]) side.push([x, Y, z]); }
+  const reil = [[-26, Y, Z0 + 6], [26, Y, Z0 + 6]];                    /* the threshold pair, flashing together */
+  const bar = []; for (let i = -10; i <= 10; i++) bar.push([i * 2.4, Y, Z0 + 2]);   /* the green bar across the doorway */
+  const C = mk(centre, 10), S_ = mk(side, 6), R = mk(reil, 14), B = mk(bar, 6);   /* screen-space: a light holds its size down the lane, as a real one does */
+  const paint = (m, fn) => { const c = m.geometry.attributes.color, n = c.count;
+    for (let i = 0; i < n; i++) { const v = fn(i); c.array[i * 3] = v[0]; c.array[i * 3 + 1] = v[1]; c.array[i * 3 + 2] = v[2]; } c.needsUpdate = true; };
+  paint(S_, () => [1, .09, .06]); paint(B, () => [.1, 1, .25]);
+  return { g, show(on) { g.visible = !!on; },
+    step(t) { if (!g.visible) return;
+      const ph = (t * 2) % 1;                                          /* twice a second, the length of the lane */
+      paint(C, i => { const u = 1 - i / (N - 1), d = ((u - ph) % 1 + 1) % 1, k = d < .11 ? 1 - d / .11 : 0;
+        const b = Math.min(1, .34 + 1.6 * k * k); return [b, b, b * .97]; });   /* the lane always faintly there, the ball running up it */
+      const f = (t * 2) % 1 < .12 ? 1 : .1; paint(R, () => [f, f, f]); } };
+})();
 const mark = Object.assign(document.createElement('div'), { id: 'mark' });
 mark.style.cssText = 'position:fixed;z-index:4;pointer-events:none;font:600 12px ui-monospace,Menlo,monospace;letter-spacing:.12em;color:#ffd070;text-shadow:0 0 6px #000;transform:translate(-50%,-50%);display:none;white-space:nowrap';
 document.body.appendChild(mark);
@@ -1614,7 +1651,8 @@ function beginFlight(D, c) {
   btn.flight.textContent = '■ END THE FLIGHT';
 }
 function gateShow() { const F = flight; gateMats.forEach((m, i) => { m.userData.ring.visible = i >= F.gate; m.color.setRGB(...(i === F.gate ? [3, 2.3, 0.8] : [0.8, 0.6, 0.25])); });
-  apprM.userData.ring.visible = F.gate >= GATES.length && (F.phase === 'outer' || F.phase === 'approach'); }
+  const onAppr = F.gate >= GATES.length && (F.phase === 'outer' || F.phase === 'approach' || F.phase === 'final');
+  apprM.userData.ring.visible = onAppr && F.phase !== 'final'; LANE.show(onAppr); }
 function target() { const F = flight; return F.phase === 'gates' ? GATES[F.gate] : F.phase === 'outer' ? OUTER : F.phase === 'approach' ? APPROACH : new THREE.Vector3(0, HALL.floor + 3, 20); }
 function setBack(why) {                                              // put her back: at the last gate, or out on the approach
   const F = flight; F.resets++; SND.clunk();
@@ -1625,6 +1663,7 @@ function setBack(why) {                                              // put her 
   say(null, null, 'You touched ' + why + '. Back ' + (F.phase === 'gates' ? 'at the last gate' : 'out on the approach') + ': try again.');
 }
 function stepFlight(dt) {
+  LANE.step(flight ? flight.t : 0);
   const F = flight, c = turn.children[0], K = keyDown; F.t += dt;
   if (F.landing) return stepLanding(dt);
   if (K['e']) F.thr = Math.min(1, F.thr + dt * 0.45); if (K['q']) F.thr = Math.max(0, F.thr - dt * 0.45);
@@ -1695,7 +1734,7 @@ function stepLanding(dt) {                                           // she taxi
 function endFlight(landed) {
   const F = flight; if (drop && drop.flight) drop = null;
   if (F) F.V.trails.forEach(tr => { tr.mesh.visible = false; });
-  flight = null; course.visible = false; mark.style.display = 'none'; stripLights(false, 0);
+  flight = null; course.visible = false; LANE.show(false); mark.style.display = 'none'; stripLights(false, 0);
   if (doorBoard && doorBoard.userData.was !== undefined) { doorBoard.visible = doorBoard.userData.was; delete doorBoard.userData.was; }
   earthShine.visible = false; belowFog(false); openAir.visible = true; whiteout.style.opacity = '0';
   if (BAY_LIGHT) BAY_LIGHT.color.setRGB(0.6, 1.6, 2.2);
@@ -1793,7 +1832,7 @@ function firePole(parent, x, z, y0, y1, brass, bottom) {
   return g;
 }
      // ?flight=1: the briefing room's TEST FLIGHT
-window.__hangar = { show, scene, camera, runT: () => run ? run.t : -1, dropT: () => drop ? drop.t : -1, flight: () => flight, keyDown, GATES, APPROACH, controls };
+window.__hangar = { LANE, show, scene, camera, runT: () => run ? run.t : -1, dropT: () => drop ? drop.t : -1, flight: () => flight, keyDown, GATES, APPROACH, controls };
 FRUTON.clickable(camera, renderer.domElement, 90);   /* (3 Dec) a click on a Früton machine buys one */
 </script>
 <!-- ==== THE FIRE POLE (30 Nov): the quick way down between the airship's decks. One brass pole runs down through every
