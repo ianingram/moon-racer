@@ -313,7 +313,35 @@
    "span": 70,
    "tex": 2048,
    "maxTris": 90000,
-   "note": "Replaces Nick G. Gizelis' drone photogrammetry (uid d5cc54cc...), which its own page describes as the temple AND the landscape: a 300 m capture of the whole rock that would not seat, because the height map already has the hill. This one is the building alone, as it stands today. Scan the building; let the terrain be the land."
+   "note": "Replaces Nick G. Gizelis' drone photogrammetry (uid d5cc54cc...), which its own page describes as the temple AND the landscape: a 300 m capture of the whole rock that would not seat, because the height map already has the hill. This one is the building alone, as it stands today. Scan the building; let the terrain be the land.",
+   "credit": {
+    "title": "Parthenon",
+    "author": "edgaro",
+    "authorUrl": "https://sketchfab.com/edgaro",
+    "url": "https://sketchfab.com/3d-models/parthenon-abb233a40ca9452a8b9313d376ade2ab",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "simplified and recompressed for Moon Racer"
+   },
+   "file": "models/athens/parthenon.glb",
+   "kb": 886,
+   "triangles": 90000,
+   "from": 161185,
+   "bbox": [
+    [
+     -15.172,
+     -0.344,
+     -27.255
+    ],
+    [
+     11.739,
+     11.373,
+     27.593
+    ]
+   ],
+   "fetched": "2026-12-05",
+   "status": "ok",
+   "fetchedUid": "abb233a40ca9452a8b9313d376ade2ab"
   },
   {
    "id": "athens-hephaestus",

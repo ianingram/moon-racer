@@ -4,7 +4,7 @@ Models from [Sketchfab](https://sketchfab.com), used under their Creative Common
 
 ## athens
 
-- **The Parthenon on the Acropolis** — "[Parthenon - Acropolis, Athens Greece](https://sketchfab.com/3d-models/parthenon-acropolis-athens-greece-d5cc54ccd57a4bdeb3c164a96c677b59)" by [Nick G. Gizelis](https://sketchfab.com/aumakua), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); simplified and recompressed for Moon Racer. File: `models/athens/parthenon.glb`
+- **The Parthenon as it stands** — "[Parthenon](https://sketchfab.com/3d-models/parthenon-abb233a40ca9452a8b9313d376ade2ab)" by [edgaro](https://sketchfab.com/edgaro), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); simplified and recompressed for Moon Racer. File: `models/athens/parthenon.glb`
 - **Temple of Hephaestus** — "[Temple of Hephaestus | ATHENS](https://sketchfab.com/3d-models/temple-of-hephaestus-athens-c555606679524519b69e31394fd5299b)" by [Arqueomodel3D](https://sketchfab.com/juanbrualla), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); simplified and recompressed for Moon Racer. File: `models/athens/hephaestus.glb`
 ## cape
 
