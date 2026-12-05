@@ -901,62 +901,24 @@ function buildAthens() {
    grove is planted: the one tree with a source is Athena's olive in the Pandroseion, and we have no evidence for a
    wood on the summit, which was crowded with statues rather than trees. This age is never built in solid stone,
    because none of it stands to be surveyed. */
-let A_RND = 20250205;
-const aRnd = () => ((A_RND = (A_RND * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
-
-function aOldTemple(g, b) { const W = A_MARBLE(), m = lineM(g, W, .5 * b), fm = fillM(g, W, .035 * b), E = 14, N = 10, F = A_AXIS;
-  block(g, { e: E, n: N, y: 0, w: 43.15, t: 21.3, h: 1.2, face: F, lm: m, fm });                       /* the Dörpfeld foundations, 21.3 by 43.15 */
-  aPeri(g, E, N, 1.2, 12, 6, 4.04, 4.04, 8.6, 1.55, m, fm, F);                                         /* the peristasis, six by twelve on 4.04 m */
-  block(g, { e: E, n: N, y: 1.2, w: 29.6, t: 11.6, h: 7.4, face: F, lm: m, fm });                      /* pronaos, naos, opisthodomos */
-  for (const sg of [-1, 1]) aRow(g, E, N, 1.2, 2, 4.04, sg * 5.3, 8.0, 1.4, m, fm, F + 90);            /* two columns in antis at each end */
-  block(g, { e: E, n: N, y: 9.8, w: 43.15, t: 21.3, h: 1.7, face: F, lm: m, fm }); }                   /* the entablature, with its painted poros pediments */
-
-function aOlderParthenon(g, b) { const W = A_MARBLE(), m = lineM(g, W, .46 * b), fm = fillM(g, W, .03 * b);
-  const cm = lineM(g, GOLD, .7 * b), cf = fillM(g, GOLD, .05 * b), E = 43, N = -15, F = A_AXIS, DR = .92;
-  block(g, { e: E, n: N, y: -2.4, w: 70.5, t: 27.5, h: 2.4, face: F, lm: cm, fm: cf });                /* the limestone foundation that levelled the south side */
-  block(g, { e: E, n: N, y: 0, w: 66.888, t: 23.51, h: 1.45, face: F, lm: m, fm });                    /* the stylobate Hill measured: 23.51 by 66.888 */
-  for (let i = 0; i < 16; i++) for (let j = 0; j < 6; j++) { if (i && j && i < 15 && j < 5) continue;
-    const [e, n] = aRot(E, N, (i - 7.5) * 4.33, (j - 2.5) * 4.32, F), k = 1 + Math.floor(aRnd() * 5);  /* part-raised: one to five drums on each */
-    for (let d = 0; d < k; d++) block(g, { e, n, y: 1.45 + d * DR, w: 1.9 - d * .012, h: DR * .97, cyl: true, face: F, lm: m, fm }); }
-  for (let i = 0; i < 14; i++) { const [e, n] = aRot(E, N, (aRnd() - .5) * 78, (aRnd() - .5) * 34, F); /* drums still lying about the site, lifting bosses uncut */
-    block(g, { e, n, y: -2.3, w: 1.9, t: 1.9, h: .92, face: aRnd() * 180, lm: cm, fm: cf }); } }
-
-function aOlderPropylon(g, b) { const W = A_MARBLE(), m = lineM(g, W, .44 * b), fm = fillM(g, W, .03 * b), E = -108, N = 4, F = A_AXIS;
-  block(g, { e: E, n: N, y: 0, w: 14, t: 16, h: 1.0, face: F, lm: m, fm });                            /* the gateway the Periclean Propylaea later replaced */
-  for (const sg of [-1, 1]) aRow(g, E, N, 1.0, 4, 3.4, sg * 6.5, 6.4, 1.2, m, fm, F);
-  block(g, { e: E, n: N, y: 7.4, w: 14, t: 16, h: 1.6, face: F, lm: m, fm }); }
-
-function aPandroseion(g, b) { const gm = lineM(g, GOLD, .62 * b), gf = fillM(g, GOLD, .035 * b), E = -6, N = 29;
-  const LF = lineM(g, new THREE.Color(0x8fd6a0), .8 * b), LB = lineM(g, new THREE.Color(0x9a8358), .8 * b);
-  for (const [de, dn, w_, t_] of [[0, 7.5, 17, .7], [0, -7.5, 17, .7], [-8.4, 0, .7, 15.7], [8.4, 0, .7, 15.7]])
-    block(g, { e: E + de, n: N + dn, y: 0, w: w_, t: t_, h: 2.3, face: A_AXIS, lm: gm, fm: gf });      /* the walled court, its true form unknown */
-  block(g, { e: E + 4.5, n: N - 2, y: 0, w: 2.4, t: 1.6, h: 1.1, face: A_AXIS, lm: gm, fm: gf });      /* the altar of Zeus Herkeios */
-  block(g, { e: E - 2, n: N + 1, y: 0, w: .62, h: 3.1, cyl: true, lm: LB, fm: fillM(g, new THREE.Color(0x9a8358), .05 * b) });   /* Athena's olive */
-  for (const [de, dn, dy, r] of [[0, 0, 3.0, 2.5], [-1.5, .9, 3.9, 1.9], [1.4, -.8, 4.1, 1.8], [.3, 1.6, 4.8, 1.5]])
-    block(g, { e: E - 2 + de, n: N + 1 + dn, y: dy, w: r * 2, h: r * 1.15, cyl: true, lm: LF, fm: fillM(g, new THREE.Color(0x8fd6a0), .045 * b) }); }
-
-function aGreatAltar(g, b) { const gm = lineM(g, GOLD, .78 * b), gf = fillM(g, GOLD, .05 * b);
-  block(g, { e: 49, n: 11, y: 0, w: 4.2, t: 9.5, h: 1.6, face: A_AXIS, lm: gm, fm: gf }); }            /* the altar of Athena, east of her temple */
-
-function aVotives(g, b) { const W = new THREE.Color(0xcfe0ea), m = lineM(g, W, .62 * b), fm = fillM(g, W, .05 * b);
-  const gm = lineM(g, GOLD, .5 * b), gf = fillM(g, GOLD, .04 * b);
-  const clear = (e, n) => !(Math.abs(e - 14) < 25 && Math.abs(n - 10) < 14) && !(Math.abs(e - 43) < 38 && Math.abs(n + 15) < 15)
-    && !(Math.abs(e + 108) < 11 && Math.abs(n - 4) < 11) && !(Math.abs(e + 6) < 11 && Math.abs(n - 29) < 10) && !(Math.abs(e - 49) < 5 && Math.abs(n - 11) < 7);
-  let put = 0, tries = 0;
-  while (put < 90 && tries++ < 2600) { const e = -100 + aRnd() * 190, n = -50 + aRnd() * 92;
-    if (Math.hypot((e + 30) / 140, n / 68) > 1 || !clear(e, n)) continue;
-    const bronze = aRnd() < .34, h = 1.35 + aRnd() * .85, f = aRnd() * 180;
-    block(g, { e, n, y: 0, w: .95, t: .95, h: .72, face: f, lm: bronze ? gm : m, fm: bronze ? gf : fm });          /* the inscribed base */
-    block(g, { e, n, y: .72, w: bronze ? .5 : .56, t: .56, h, cyl: !bronze, face: f, lm: bronze ? gm : m, fm: bronze ? gf : fm });   /* a kore, or a bronze */
-    put++; } }
-
+/* ==== ATHENS, 480 BC — ONE REGISTER, NOT TWO COPIES (5 Dec 2026). The sanctuary used to be built by a page of
+   functions here. It now lives in grounds/athens-480.json, which this program reads and the temporal displacement in
+   grounds.html reads too, so the two cannot drift apart. That file was GENERATED from the builders that stood here:
+   if aCircuit above, or the frame, or anything else about the age changes, regenerate it rather than editing it by
+   hand. Every element carries `firm`, 0 to 1 — how far the record will carry it. Here that only dims the line a
+   little. On the ground, where you can lean on it, it decides whether the stone holds you. */
+const A480MAT = {}, A480COL = { marble: 0xf4ecd8, limestone: 0xd4af50, stone: 0xcfe0ea, leaf: 0x8fd6a0, bark: 0x9a8358 };
+function a480mat(g, tag, firm) { const k = tag + '|' + firm; if (A480MAT[k]) return A480MAT[k];
+  const c = new THREE.Color(A480COL[tag] || A480COL.marble), q = .40 + .60 * firm;
+  return A480MAT[k] = { lm: lineM(g, c, .54 * q), fm: fillM(g, c, .04 * q) }; }
 function buildAthens480() { const g = age('a480');   /* never solid: none of it stands to be surveyed */
-  aCircuit(g, .85); aOldTemple(g, 1); aOlderParthenon(g, 1); aOlderPropylon(g, .9); aPandroseion(g, 1); aGreatAltar(g, 1); aVotives(g, 1);
-  label(g, 'THE OLD TEMPLE OF ATHENA', P(14, 10, 20), { c: '#fff2c8', sub: 'the Archaios Neos · 21.3 by 43.15 m · six by twelve · built 529–520 BC' });
-  label(g, 'THE OLDER PARTHENON · UNFINISHED', P(43, -15, 10), { c: '#ffd070', sub: 'begun about 490 after Marathon · 23.51 by 66.888 m · still rising in 480' });
-  label(g, 'THE PANDROSEION', P(-6, 29, 10), { c: '#9fe8b0', size: .75, sub: "the altar of Zeus Herkeios under Athena's olive · its form unknown" });
-  label(g, 'THE OLDER PROPYLON', P(-108, 4, 14), { c: '#ffd070', size: .7, sub: 'the gateway the Propylaea replaced' });
-  label(g, 'THE DEDICATIONS', P(-55, -30, 9), { c: '#cfe0ea', size: .75, sub: 'over 70 korai and 300 inscribed bases survive from this rock — buried after the sack' }); }
+  getJSON('grounds/athens-480.json').then(d => { if (!d || !d.el) return;
+    for (const r of d.el) { const M = a480mat(g, r.mat, r.firm);
+      block(g, { e: r.e, n: r.n, y: r.y, w: r.w, t: r.t, h: r.h, face: r.f || 0, lean: r.lean || 0, cyl: !!r.cyl, lm: M.lm, fm: M.fm }); }
+    for (const L of (d.lab || [])) label(g, L.text, P(L.at[0], L.at[1], L.at[2]), { c: L.c, size: L.size, sub: L.sub });
+    stepAges(0);   /* the materials are born at full opacity: let the fade catch them up before they are seen */
+    console.log('[moon-racer] the halo-deck: Athens 480 from the register, ' + d.el.length + ' pieces');
+  }).catch(() => console.log('[moon-racer] grounds/athens-480.json did not load')); }
 
 /* ==== THE NORTH WALL (5 Dec 2026): the one thing only Athens can do. When the Athenians came back they built the
    north curtain of the Acropolis out of the sanctuary the Persians had wrecked, and they did not hide it: the

@@ -647,6 +647,108 @@ function credit() {
   document.getElementById('credit').textContent = 'Ground: Sentinel-2 cloudless by EOX (Copernicus data 2016)' + (ms.length ? ' · 3D (Sketchfab): ' + ms.map(e => '“' + e.credit.title + '” by ' + e.credit.author + ' (' + e.credit.licence + ')').join(', ') : '');
 }
 
+/* ==== TEMPORAL DISPLACEMENT (5 Dec 2026). ?age=<id> puts you on this ground in that year instead of this one.
+   The age is not built here: it is read from grounds/<site>-<id>.json, the same register the halo-deck program
+   reads, so the room and the ground can never tell two different stories about the same year.
+   THE POINT OF IT IS THE FIRMNESS. Every element in the register carries `firm`, 0 to 1: how far the record will
+   carry it. A time machine is a claim — walk around 480 BC and the game is asserting that this is how it was —
+   and everything else we have built has been careful the other way round. So the displacement is deliberately
+   imperfect, and its imperfection is the evidence:
+     firm >= .60   it resolves. Opaque stone, and it stops you: the Old Temple's measured peristasis, the stylobate
+                   Hill measured on the Older Parthenon.
+     .35 to .60    it half-resolves. Translucent, breathing, and you pass through it: Athena's olive, which is
+                   attested, standing where we are only guessing it stood.
+     below .35     it will not hold. A shiver of edges you walk straight through: the part-raised drums, whose
+                   height nobody recorded; the Pandroseion, whose form is unknown; ninety dedications whose density
+                   is recorded and whose positions are not.
+   So the rock you can lean on is exactly the rock that is attested, and the reason for every soft thing is on the
+   readout when you stand near it. Displaced, the present is not drawn: no scans, no props, no present-day solids.
+   What this slice does NOT do: the ship. You arrive by the drop you already know, with the envelope round it. A
+   craft built for displacement is its own job. */
+const AGE = { want: null, on: false, id: null, reg: null, g: null, soft: [], near: null, el: null };
+const ageW = (r) => r.cyl ? r.w / 2 : r.w / 2, ageD = (r) => r.cyl ? r.w / 2 : (r.t || r.w) / 2;
+async function ageLoad() {
+  if (!AGE.want) return;
+  let d = null;
+  try { d = await loadJSON('grounds/' + G.site.id + '-' + AGE.want + '.json'); }
+  catch (e) { console.log('[moon-racer] no register for ' + G.site.id + ' in ' + AGE.want + ': staying in the present'); AGE.want = null; return; }
+  if (!d || !d.el) { AGE.want = null; return; }
+  AGE.on = true; AGE.id = AGE.want; AGE.reg = d; ageBuild(d);
+  console.log('[moon-racer] displaced to ' + (d.title || AGE.id) + ': ' + d.el.length + ' pieces, ' + d.el.filter(r => r.firm >= .6).length + ' of them firm');
+}
+function ageBuild(d) {
+  const g = new THREE.Group(); scene.add(g); AGE.g = g;
+  const COL = { marble: 0xe9e0cb, limestone: 0xc9b48e, stone: 0xc2cad4, leaf: 0x6f9f5e, bark: 0x7b6a4e };
+  const MC = {}, band = f => f >= .6 ? 2 : f >= .35 ? 1 : 0;
+  const matOf = (tag, f) => { const bd = band(f), k = tag + bd; if (MC[k]) return MC[k];
+    const c = new THREE.Color(COL[tag] || COL.marble);
+    let m;
+    if (bd === 2) m = new THREE.MeshStandardMaterial({ color: c, roughness: .92, metalness: .02 });
+    else if (bd === 1) m = new THREE.MeshStandardMaterial({ color: c, roughness: .9, transparent: true, opacity: .44, emissive: c.clone().multiplyScalar(.18), depthWrite: false });
+    else { m = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .20, depthWrite: false }); }
+    if (bd < 2) { m.userData.base = m.opacity; m.userData.amp = bd === 1 ? .10 : .055; AGE.soft.push(m); }
+    return MC[k] = m; };
+  const EDGE = new THREE.LineBasicMaterial({ color: 0x9fb8c8, transparent: true, opacity: .42, depthWrite: false });
+  EDGE.userData.base = .42; EDGE.userData.amp = .18; AGE.soft.push(EDGE);
+  const byPart = {}; for (const r of d.el) (byPart[r.part] = byPart[r.part] || []).push(r);
+  G.solids.length = 0;                                     /* the present's obstacles are not here */
+  AGE.el = [];
+  /* BAKED, like the drop-ship lab: four hundred pieces would be four hundred draw calls on a 2014 iMac, and none of
+     them ever moves. One mesh per material, and one line object for every soft edge in the age. */
+  const pile = new Map(), edges = [], _m = new THREE.Matrix4(), _e = new THREE.Euler(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1);
+  for (const pid in byPart) {
+    const rs = byPart[pid], PT = (d.parts || {})[pid] || {}, each = pid === 'votives' || pid === 'circuit';
+    let datum = 0;
+    if (!each) { const ys = rs.map(r => groundY(r.e, -r.n)).sort((a, b) => a - b); datum = ys[ys.length >> 1]; }
+    let cx = 0, cz = 0;
+    for (const r of rs) {
+      const base = each ? groundY(r.e, -r.n) : datum, f = r.firm, bd = band(f);
+      const geo = r.cyl ? new THREE.CylinderGeometry(r.w / 2, r.w / 2 * 1.04, r.h, 10, 1) : new THREE.BoxGeometry(r.w, r.h, r.t);
+      geo.translate(0, r.h / 2, 0);
+      _e.set(-(r.lean || 0) * D2R, -(r.f || 0) * D2R, 0, 'YXZ'); _q.setFromEuler(_e);
+      _p.set(r.e, base + r.y, -r.n); _m.compose(_p, _q, _s); geo.applyMatrix4(_m);
+      const mat = matOf(r.mat, f), key = r.mat + bd;
+      if (!pile.has(key)) pile.set(key, { mat, geo: [] });
+      pile.get(key).geo.push(geo);
+      if (bd === 0) edges.push(new THREE.EdgesGeometry(geo, 24));   /* every soft piece gets its shiver of edges: they all merge into one draw */
+      if (bd === 2 && r.h >= 2.5 && r.y < 2.5) G.solids.push({ x: r.e, z: -r.n, hx: ageW(r) + .25, hz: ageD(r) + .25, h: r.y + r.h, name: PT.name || pid });
+      cx += r.e; cz += -r.n;
+    }
+    AGE.el.push({ id: pid, name: PT.name || pid.toUpperCase(), firm: PT.firm != null ? PT.firm : 1, why: PT.why || '', x: cx / rs.length, z: cz / rs.length, n: rs.length });
+  }
+  let drawn = 0;
+  for (const [key, v] of pile) { const merged = mergeGeometries(v.geo, false); if (!merged) continue;
+    merged.computeVertexNormals(); const me = new THREE.Mesh(merged, v.mat);
+    if (key.endsWith('2')) { me.castShadow = true; me.receiveShadow = true; }
+    me.frustumCulled = false; g.add(me); drawn++; for (const q of v.geo) q.dispose(); }
+  if (edges.length) { const em = mergeGeometries(edges, false); if (em) { const ls = new THREE.LineSegments(em, EDGE); ls.frustumCulled = false; g.add(ls); drawn++; } for (const q of edges) q.dispose(); }
+  console.log('[moon-racer] the age stands: ' + d.el.length + ' pieces baked into ' + drawn + ' draws, ' + G.solids.length + ' of them will stop you');
+}
+let ageEl = null;
+function ageUI() {
+  if (!AGE.on) return;
+  if (!ageEl) { ageEl = document.createElement('div'); ageEl.id = 'ageBox';
+    ageEl.style.cssText = 'position:fixed;left:14px;top:96px;z-index:6;background:rgba(4,10,16,.74);border:1px solid rgba(212,175,80,.34);padding:9px 11px;font:10px ui-monospace,Menlo,monospace;letter-spacing:.07em;color:#cfe0ea;max-width:300px;line-height:1.55';
+    document.body.appendChild(ageEl); }
+  let best = null, bd = 1e9;
+  for (const p of AGE.el) { const d = Math.hypot(BD.x - p.x, BD.z - p.z); if (d < bd) { bd = d; best = p; } }
+  const T_ = AGE.reg.title || '', yr = AGE.reg.year, tag = yr < 0 ? Math.abs(yr) + ' BC' : yr + ' AD';
+  let h = '<div style="color:#d4af50;letter-spacing:.2em;margin-bottom:4px">DISPLACED · ' + tag + '</div>'
+        + '<div style="color:#8fa6b4;margin-bottom:6px">' + esc(T_) + '</div>';
+  if (best && bd < 180) { const w = Math.round(best.firm * 100), c = best.firm >= .6 ? '#9fe8b0' : best.firm >= .35 ? '#ffd070' : '#e08a8a';
+    h += '<div style="color:' + c + '">' + esc(best.name) + ' · ' + w + '% FIRM</div>'
+       + (best.firm < 1 && best.why ? '<div style="color:#8fa6b4;margin-top:3px">' + esc(best.why) + '</div>' : ''); }
+  else h += '<div style="color:#8fa6b4">Walk up to a thing to read how far the record carries it.</div>';
+  ageEl.innerHTML = h;
+}
+function ageStep(dt) {
+  if (!AGE.on) return;
+  const t = T.clock;
+  for (const m of AGE.soft) { const q = Math.sin(t * 1.7 + (m.userData.base * 31)) * .5 + Math.sin(t * 2.9 + 1.3) * .5;
+    m.opacity = Math.max(0, m.userData.base + q * m.userData.amp); }
+  if (!(ageStep.k = (ageStep.k || 0) + dt) || ageStep.k > .25) { ageStep.k = 0; ageUI(); }
+}
+
 /* ==== the flats and the solids: where the ground is levelled, and what the board cannot ride through */
 function planGround(models) {
   const mons = {}; for (const mo of G.site.monuments || []) mons[mo.id] = mo;
@@ -3381,6 +3483,7 @@ const ENV = scene.environment;
 /* ==== load and go */
 async function boot() {
   const q = new URLSearchParams(location.search), id = q.get('site') || 'giza';
+  AGE.want = q.get('age') || null;   /* (5 Dec) displaced: the present is not drawn */
   const [sj, mj] = await Promise.all([loadJSON('sites.json'), loadJSON('models.json').catch(() => ({ models: [] }))]);
   G.site = (sj.sites || []).find(s => s.id === id) || (sj.sites || []).find(s => s.id === 'giza');
   try { G.mission = await loadJSON('grounds/' + G.site.id + '.json'); }
@@ -3393,18 +3496,20 @@ async function boot() {
   const models = (mj.models || []).filter(e => e.site === G.site.id && e.status === 'ok' && e.file);
   planGround(models); if (G.mission.pyramid) pyramidFrame();
   buildSky(); loadSky(G.site); buildGround(); buildBackground();
-  for (const e of models) placeModel(e);
+  if (!AGE.want) for (const e of models) placeModel(e);
   const sph = (G.site.monuments || []).find(m => m.id === 'sphinx'), sf = G.flats.find(f => f.monument === 'sphinx');
   if (sph) G.sphinx = buildSphinx(sph, sf ? sf.h : groundY(...toXZ(sph.lat, sph.lon)));
   ORDER = G.mission.objectives.map(o => (OBJ[o.id] = { ...o, done: false })); drawMission();
   if (G.mission.inside) buildInside();
-  buildProps();
+  if (!AGE.want) buildProps();
+  await ageLoad();
   { let pk = q.get('craft'), sd = q.get('side'); try { const h = JSON.parse(localStorage.getItem('moonracer.hangar') || '{}'); pk ||= ['king', 'queen', 'rook', 'bishop', 'knight'][h.at || 0]; sd ||= h.side; } catch (e) {}
     G.craft = ['king', 'queen', 'rook', 'bishop', 'knight'].includes(pk) ? pk : 'king'; G.side = sd === 'b' ? 'b' : 'w'; }
   buildVortex(); DS = buildCraftShip(G.craft, G.side); BOARD = buildBoard(); helmetStyle(BOARD.rider, helmetChosen()); outfitApply(BOARD.rider, outfitChosen()); svBuild(); buildWeather();
   { const [bx, bz] = EN(G.mission.dz); G.base = groundY(bx, bz); buildClouds(); buildAirship(); buildAir(); }
   DS.g.add(BOARD.g); BOARD.g.position.copy(DS.clamp); BOARD.g.rotation.set(0, 0, 0);
-  document.getElementById('where').textContent = G.mission.title;
+  document.getElementById('where').textContent = AGE.on ? G.mission.title + ' \u00b7 ' + (AGE.reg.year < 0 ? Math.abs(AGE.reg.year) + ' BC' : AGE.reg.year) : G.mission.title;
+  if (AGE.on) { document.getElementById('mission').style.display = 'none'; ageUI(); }
   const bar = document.getElementById('bar'); bar.appendChild(btn('◇ THE MISSION (O)', () => document.getElementById('mission').classList.toggle('on')));
   bar.appendChild(btn('✈ BACK ABOARD', () => { location.href = 'cockpit.html?site=' + G.site.id; }));
   startInsert(); credit();
@@ -3424,6 +3529,7 @@ function frame() {
 function simulate(dt) {
   if (!T.paused) {
     T.clock += dt; if (T.pickupAt && T.clock > T.pickupAt && T.state === 'ride') { T.pickupAt = 0; callPickup('all'); }
+    ageStep(dt);
     if (T.state === 'insert') { stepDropShip(dt); stepCamOut(dt); }
     else if (T.state === 'fall') { stepDropShip(dt); stepFall(dt); stepCamOut(dt); }
     else if (T.state === 'ride') { stepDropShip(dt); stepRide(dt); stepCamOut(dt); }
