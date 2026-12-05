@@ -1,5 +1,5 @@
 {
- "_about": "THE GROUND MISSION at Athens, for grounds.html. Places are metres from the site's lat/lon (37.97167 N, 23.72611 E, the Acropolis) as (east, north). The Parthenon at [43, -19] and the Temple of Hephaestus at [-414, 436] are not estimates: they are computed from the surveyed lat/lon of their Sketchfab models in models.json, which puts the Hephaisteion 601 m north-west of the Parthenon, across the Agora. The Propylaea, the Erechtheion, Athena Nike, the theatre and the Areopagus are placed from the published plan of the citadel and are good to a few metres, not surveyed. Figures: the Parthenon is 69.5 by 30.9 m on the stylobate and 13.72 m high, its cella 29.8 by 19.2 m, its Doric columns 1.9 m across and 10.4 m tall, 46 of them, eight on the short ends and seventeen along the sides; built 447-432 BC under Pericles on the site of a temple the Persians destroyed in 480 BC, paid for out of the Delian League treasury, with Phidias over the sculpture. The rock stands about 150 m above the city and 156 m above the sea. The Propylaea was finished in 432 BC to Mnesicles' design. Athena Nike is the smallest temple on the rock. The Temple of Hephaestus is the most complete Doric temple still standing, which is why it is the far objective and not a footnote. Sources below. The Parthenon model is a photogrammetry scan of the whole rock, about 300 m across, so its flat is wide (margin 46, blend 190): a small one leaves the hill hanging over the terrain.",
+ "_about": "THE GROUND MISSION at Athens, for grounds.html. Places are metres from the site's lat/lon (37.97167 N, 23.72611 E, the Acropolis) as (east, north). The Parthenon at [43, -19] and the Temple of Hephaestus at [-414, 436] are not estimates: they are computed from the surveyed lat/lon of their Sketchfab models in models.json, which puts the Hephaisteion 601 m north-west of the Parthenon, across the Agora. The Propylaea, the Erechtheion, Athena Nike, the theatre and the Areopagus are placed from the published plan of the citadel and are good to a few metres, not surveyed. Figures: the Parthenon is 69.5 by 30.9 m on the stylobate and 13.72 m high, its cella 29.8 by 19.2 m, its Doric columns 1.9 m across and 10.4 m tall, 46 of them, eight on the short ends and seventeen along the sides; built 447-432 BC under Pericles on the site of a temple the Persians destroyed in 480 BC, paid for out of the Delian League treasury, with Phidias over the sculpture. The rock stands about 150 m above the city and 156 m above the sea. The Propylaea was finished in 432 BC to Mnesicles' design. Athena Nike is the smallest temple on the rock. The Temple of Hephaestus is the most complete Doric temple still standing, which is why it is the far objective and not a footnote. Sources below. The Parthenon model is the building alone (69.5 m on the stylobate), not the rock: the hill is already in the close-layer height map, so a scan of the hill has nothing to seat against.",
  "site": "athens",
  "title": "ATHENS · ON THE GROUND",
  "dz": [
@@ -46,8 +46,8 @@
  "flats": [
   {
    "model": "athens-parthenon",
-   "margin": 46,
-   "blend": 190,
+   "margin": 12,
+   "blend": 55,
    "open": true
   },
   {

@@ -304,47 +304,16 @@
   {
    "id": "athens-parthenon",
    "site": "athens",
-   "uid": "d5cc54ccd57a4bdeb3c164a96c677b59",
-   "name": "The Parthenon on the Acropolis",
+   "uid": "abb233a40ca9452a8b9313d376ade2ab",
+   "name": "The Parthenon as it stands",
    "lat": 37.9715,
    "lon": 23.7266,
-   "heading": 315,
+   "heading": 0,
    "seat": "min",
-   "span": 300,
+   "span": 70,
    "tex": 2048,
    "maxTris": 90000,
-   "status": "ok",
-   "credit": {
-    "title": "Parthenon - Acropolis, Athens Greece",
-    "author": "Nick G. Gizelis",
-    "authorUrl": "https://sketchfab.com/aumakua",
-    "url": "https://sketchfab.com/3d-models/parthenon-acropolis-athens-greece-d5cc54ccd57a4bdeb3c164a96c677b59",
-    "licence": "CC BY 4.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "changes": "simplified and recompressed for Moon Racer"
-   },
-   "file": "models/athens/parthenon.glb",
-   "kb": 2020,
-   "triangles": 89999,
-   "from": 450305,
-   "bbox": [
-    [
-     -28.035,
-     -22.691,
-     -51.365
-    ],
-    [
-     9.54,
-     -13.531,
-     -8.32
-    ]
-   ],
-   "fetched": "2026-11-30",
-   "fetchedUid": "d5cc54ccd57a4bdeb3c164a96c677b59",
-   "offset": [
-    7.5,
-    -7.5
-   ]
+   "note": "Replaces Nick G. Gizelis' drone photogrammetry (uid d5cc54cc...), which its own page describes as the temple AND the landscape: a 300 m capture of the whole rock that would not seat, because the height map already has the hill. This one is the building alone, as it stands today. Scan the building; let the terrain be the land."
   },
   {
    "id": "athens-hephaestus",
