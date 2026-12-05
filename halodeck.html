@@ -635,16 +635,21 @@ const PROGS = {
   aksum: { name: 'AKSUM · THE GIANT STELAE', place: 'Aksum', ages: ['k200', 'k330', 'k1937', 'ktoday'], centre: [-22, -38], start: 'k330', today: 'ktoday', over: 'k330', fog: .002, table: 260, build: () => buildAksum() },
   zimbabwe: { name: 'GREAT ZIMBABWE · THE STONE CITY', place: 'Great Zimbabwe', ages: ['w1100', 'w1250', 'w1400', 'wtoday'], centre: [0, 0], start: 'w1400', today: 'wtoday', over: 'w1400', fog: .0009, table: 480, oa: 0.35, build: () => buildZimbabwe() },
   xian: { name: 'XI’AN · THE FIRST EMPEROR’S ARMY', place: 'Xi’an', ages: ['x246', 'x210', 'x1974', 'xtoday'], centre: [1890, 361], start: 'x210', today: 'xtoday', over: 'x210', fog: .00025, table: 1500, oa: 2.2, yaw: Math.PI / 2, far: 6000, walk: 2700, ground: (x, z) => xianGround(x, z), build: () => buildXian() },
-  athens: { mission: true, name: 'ATHENS · THE PERICLEAN ACROPOLIS', place: 'Athens', ages: ['a406', 'atoday'], centre: [-30, 0], start: 'a406', today: 'atoday', over: 'a406', fog: .0014, table: 430, solid: true, build: () => buildAthens() },
+  athens: { mission: true, name: 'ATHENS · THE ACROPOLIS THROUGH TIME', place: 'Athens', ages: ['a480', 'a406', 'atoday'], centre: [-30, 0], start: 'a406', today: 'atoday', over: 'a406', fog: .0014, table: 430, solid: true, build: () => buildAthens() },
   gobekli: { mission: true, name: 'GÖBEKLI TEPE · THE FIRST MONUMENTS', place: 'Göbekli Tepe', ages: ['g9500', 'g8500', 'g8000', 'gtoday'], centre: [2, -46], start: 'g9500', today: 'gtoday', over: 'g9500', build: () => buildGobekli() } };
 const FOUND = {}, TODAYG = {};
 const ERA = {
-  a406: { k: '1', t: '406 BC', s: 'THE HILL FINISHED',
+  a480: { k: '1', t: '480 BC', s: 'THE SANCTUARY, THE YEAR IT BURNED',
+    p: ['The rock as the Persians found it in the autumn of 480: a walled sanctuary, not four great buildings. In the middle stood the Old Temple of Athena, the Archaios Neos, put up by the Pisistratids between 529 and 520 on the foundations Dörpfeld uncovered in 1886 — 21.3 by 43.15 m, a peristasis of six by twelve on axes 4.04 m apart. On the south side, half-built, the Older Parthenon, begun about 490 after Marathon on a limestone foundation that levelled that end of the summit; Hill put its stylobate at 23.51 by 66.888 m. North of the old temple the Pandroseion, a walled court with the altar of Zeus Herkeios under Athena’s sacred olive.',
+      'And everywhere between them, the dedications. Over seventy korai survive from this rock, with more than three hundred inscribed bases, set up between about 580 and 480. We have them because of what happened next: the Persians broke them, and the Athenians buried them in pits on the hill rather than reuse them — one kore was found in a purpose-dug pit about twenty metres east of where the Parthenon now stands. Ninety stand here. That crowd is the precinct.',
+      'What is not measured: the Older Parthenon is set out six by sixteen, the usual reconstruction, and its columns stand part-raised because that is the right story — drum for drum, nobody knows how far it had got. The Pandroseion’s form is unknown and is a schematic court; the Older Propylon is a guess at the size of the gateway the Propylaea later replaced; the votive field is scattered, not placed by findspot, so the density is the claim and not the positions. The Hekatompedon is deliberately absent — it was pulled down in 490 to clear the ground for the Older Parthenon. No grove is planted: the one tree with a source is Athena’s olive, and the summit was crowded with statues rather than trees.'],
+    src: [['Old Temple of Athena (Wikipedia)', 'https://en.wikipedia.org/wiki/Old_Temple_of_Athena'], ['Older Parthenon (Wikipedia)', 'https://en.wikipedia.org/wiki/Older_Parthenon'], ['Hekatompedon (Wikipedia)', 'https://en.wikipedia.org/wiki/Hekatompedon'], ['Pandroseion (Wikipedia)', 'https://en.wikipedia.org/wiki/Pandroseion'], ['Korai of the Acropolis of Athens (Wikipedia)', 'https://en.wikipedia.org/wiki/Korai_of_the_Acropolis_of_Athens'], ['Perserschutt (Wikipedia)', 'https://en.wikipedia.org/wiki/Perserschutt']] },
+  a406: { k: '2', t: '406 BC', s: 'THE HILL FINISHED',
     p: ['The first year all four stood together. The Parthenon had been finished in 438 and its sculpture by 432; the Propylaea was left unfinished when the money went to the war in 432; the little temple of Athena Nike went up on its bastion about 424; and the Erechtheion, begun in 421, was finished in 406, two years before Athens lost the war.',
       'Everything here is at its published size: the Parthenon 69.5 by 30.9 m on the top step, forty-six outer columns 10.4 m tall, 13.72 m to the top; the Propylaea 48 m across its front, six Doric columns on the west face and six on the east; the Erechtheion 22.76 by 11.63 m with the six Caryatids on the south; the Nike temple 8.27 by 5.64 m, four Ionic columns at each end. Between the gateway and the temple, Pheidias’s bronze Athena Promachos, about nine metres.',
       'What is not measured: the buildings are set square to east and north, because we have no surveyed azimuth for the real alignment, which is a few degrees off it. The rock’s relief is not modelled — everything stands on one plane but the Nike bastion. The circuit wall’s line, the roofs, the pediment sculpture and the inner buildings beyond the Parthenon’s cella are schematic. And the marble was painted; it is left as stone here rather than guess at the colour.'],
     src: [['Parthenon (Wikipedia)', 'https://en.wikipedia.org/wiki/Parthenon'], ['Athens, Propylaia — Perseus Digital Library', 'https://www.perseus.tufts.edu/hopper/artifact?name=Athens,+Propylaia&object=Building'], ['Athens, Erechtheion — Perseus Digital Library', 'http://www.perseus.tufts.edu/hopper/artifact?name=Athens,+Erechtheion&object=Building'], ['Athens, Temple of Athena Nike — Perseus Digital Library', 'http://www.perseus.tufts.edu/hopper/artifact?name=Athens,+Temple+of+Athena+Nike&object=Building'], ['Acropolis of Athens (Wikipedia)', 'https://en.wikipedia.org/wiki/Acropolis_of_Athens']] },
-  atoday: { k: '2', t: 'TODAY', s: 'THE ROCK AS IT STANDS',
+  atoday: { k: '3', t: 'TODAY', s: 'THE ROCK AS IT STANDS',
     p: ['The scan, placed exactly as the ground mission places it. The Parthenon lost its middle to a Venetian mortar on 26 September 1687, when the Ottoman garrison was keeping gunpowder in it; what you walk round now is the two ends and what has been put back since.',
       'Turn the survey on and each part stands in stone in proportion to the frames you took of it on the ground. Unsurveyed, it stays an outline.'],
     src: [['Acropolis of Athens (Wikipedia)', 'https://en.wikipedia.org/wiki/Acropolis_of_Athens'], ['Parthenon (Wikipedia)', 'https://en.wikipedia.org/wiki/Parthenon']] },
@@ -867,9 +872,90 @@ function buildAthens() {
     label(g, 'THE ERECHTHEION', P(5, 25, 17), { c: '#fff2c8', size: .8, sub: '22.76 by 11.63 m · the six Caryatids on the south porch · finished 406 BC' });
     label(g, 'THE TEMPLE OF ATHENA NIKE', P(-125, -13, 15), { c: '#ffd070', size: .7, sub: '8.27 by 5.64 m · the smallest on the rock · about 424 BC' });
     label(g, 'THE ATHENA PROMACHOS', P(-60, 8, 19), { c: '#ffd070', size: .7, sub: "Pheidias's bronze, about 9 m · position schematic" }); }
+  buildAthens480();
   { const g = age('atoday'); aCircuit(g, .3);
     label(g, 'THE ROCK TODAY', P(-30, 0, 26), { c: '#7fe6ff', size: .8, sub: 'the scan, as the ground mission places it' }); }
 }
+
+/* ==== ATHENS, 480 BC: THE SANCTUARY THE YEAR IT BURNED (5 Dec 2026). The same frame as a406 — metres east and
+   north of 37.97167 N, 23.72611 E. This is the rock as the Persians found it in the autumn of 480, not the morning
+   after: a walled sanctuary crowded with dedications, with one finished temple in the middle of it and a second
+   half-built on the south side.
+   The Old Temple of Athena, the Archaios Neos, built by the Pisistratids between 529 and 520 on the foundations
+   Dörpfeld found in 1886 between where the Erechtheion and the Parthenon now stand: 21.3 by 43.15 m, a peristasis
+   of six by twelve, the column axes 4.04 m apart and drawn in by 0.31 m at the corners, two columns between short
+   antae at each end. The Older Parthenon, begun about 490 after Marathon on a massive limestone foundation that
+   extended and levelled the southern part of the summit, and still unfinished in 480: Hill put its stylobate at
+   23.51 by 66.888 m, smaller than the Periclean temple and slightly north of it. The Pandroseion north of the Old
+   Temple, a walled court with the altar of Zeus Herkeios under Athena's sacred olive. The Pelargikon, the Mycenaean
+   circuit, still the defence of the hill. And the dedications: over seventy korai survive from this rock, with more
+   than three hundred inscribed bases, set up between about 580 and 480 — buried in pits after the sack, which is
+   why we have them at all. Ninety are scattered here.
+   What is NOT measured. The Older Parthenon is set out six by sixteen, the usual reconstruction, not a sourced
+   count; its columns stand at the heights of a building abandoned part-raised, which is the right story but not a
+   recorded state — drum for drum we do not know how far it had got. The Pandroseion's form is unknown and is a
+   schematic court. The Older Propylon is placed where the Periclean gateway later went, at the size of a guess. The
+   votive field is scattered by a fixed pseudo-random, not by findspot: the density is the claim, not the positions.
+   The Hekatompedon is deliberately absent — it was pulled down in 490 to make room for the Older Parthenon. No
+   grove is planted: the one tree with a source is Athena's olive in the Pandroseion, and we have no evidence for a
+   wood on the summit, which was crowded with statues rather than trees. This age is never built in solid stone,
+   because none of it stands to be surveyed. */
+let A_RND = 20250205;
+const aRnd = () => ((A_RND = (A_RND * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+
+function aOldTemple(g, b) { const W = A_MARBLE(), m = lineM(g, W, .5 * b), fm = fillM(g, W, .035 * b), E = 14, N = 10, F = A_AXIS;
+  block(g, { e: E, n: N, y: 0, w: 43.15, t: 21.3, h: 1.2, face: F, lm: m, fm });                       /* the Dörpfeld foundations, 21.3 by 43.15 */
+  aPeri(g, E, N, 1.2, 12, 6, 4.04, 4.04, 8.6, 1.55, m, fm, F);                                         /* the peristasis, six by twelve on 4.04 m */
+  block(g, { e: E, n: N, y: 1.2, w: 29.6, t: 11.6, h: 7.4, face: F, lm: m, fm });                      /* pronaos, naos, opisthodomos */
+  for (const sg of [-1, 1]) aRow(g, E, N, 1.2, 2, 4.04, sg * 5.3, 8.0, 1.4, m, fm, F + 90);            /* two columns in antis at each end */
+  block(g, { e: E, n: N, y: 9.8, w: 43.15, t: 21.3, h: 1.7, face: F, lm: m, fm }); }                   /* the entablature, with its painted poros pediments */
+
+function aOlderParthenon(g, b) { const W = A_MARBLE(), m = lineM(g, W, .46 * b), fm = fillM(g, W, .03 * b);
+  const cm = lineM(g, GOLD, .7 * b), cf = fillM(g, GOLD, .05 * b), E = 43, N = -15, F = A_AXIS, DR = .92;
+  block(g, { e: E, n: N, y: -2.4, w: 70.5, t: 27.5, h: 2.4, face: F, lm: cm, fm: cf });                /* the limestone foundation that levelled the south side */
+  block(g, { e: E, n: N, y: 0, w: 66.888, t: 23.51, h: 1.45, face: F, lm: m, fm });                    /* the stylobate Hill measured: 23.51 by 66.888 */
+  for (let i = 0; i < 16; i++) for (let j = 0; j < 6; j++) { if (i && j && i < 15 && j < 5) continue;
+    const [e, n] = aRot(E, N, (i - 7.5) * 4.33, (j - 2.5) * 4.32, F), k = 1 + Math.floor(aRnd() * 5);  /* part-raised: one to five drums on each */
+    for (let d = 0; d < k; d++) block(g, { e, n, y: 1.45 + d * DR, w: 1.9 - d * .012, h: DR * .97, cyl: true, face: F, lm: m, fm }); }
+  for (let i = 0; i < 14; i++) { const [e, n] = aRot(E, N, (aRnd() - .5) * 78, (aRnd() - .5) * 34, F); /* drums still lying about the site, lifting bosses uncut */
+    block(g, { e, n, y: -2.3, w: 1.9, t: 1.9, h: .92, face: aRnd() * 180, lm: cm, fm: cf }); } }
+
+function aOlderPropylon(g, b) { const W = A_MARBLE(), m = lineM(g, W, .44 * b), fm = fillM(g, W, .03 * b), E = -108, N = 4, F = A_AXIS;
+  block(g, { e: E, n: N, y: 0, w: 14, t: 16, h: 1.0, face: F, lm: m, fm });                            /* the gateway the Periclean Propylaea later replaced */
+  for (const sg of [-1, 1]) aRow(g, E, N, 1.0, 4, 3.4, sg * 6.5, 6.4, 1.2, m, fm, F);
+  block(g, { e: E, n: N, y: 7.4, w: 14, t: 16, h: 1.6, face: F, lm: m, fm }); }
+
+function aPandroseion(g, b) { const gm = lineM(g, GOLD, .62 * b), gf = fillM(g, GOLD, .035 * b), E = -6, N = 29;
+  const LF = lineM(g, new THREE.Color(0x8fd6a0), .8 * b), LB = lineM(g, new THREE.Color(0x9a8358), .8 * b);
+  for (const [de, dn, w_, t_] of [[0, 7.5, 17, .7], [0, -7.5, 17, .7], [-8.4, 0, .7, 15.7], [8.4, 0, .7, 15.7]])
+    block(g, { e: E + de, n: N + dn, y: 0, w: w_, t: t_, h: 2.3, face: A_AXIS, lm: gm, fm: gf });      /* the walled court, its true form unknown */
+  block(g, { e: E + 4.5, n: N - 2, y: 0, w: 2.4, t: 1.6, h: 1.1, face: A_AXIS, lm: gm, fm: gf });      /* the altar of Zeus Herkeios */
+  block(g, { e: E - 2, n: N + 1, y: 0, w: .62, h: 3.1, cyl: true, lm: LB, fm: fillM(g, new THREE.Color(0x9a8358), .05 * b) });   /* Athena's olive */
+  for (const [de, dn, dy, r] of [[0, 0, 3.0, 2.5], [-1.5, .9, 3.9, 1.9], [1.4, -.8, 4.1, 1.8], [.3, 1.6, 4.8, 1.5]])
+    block(g, { e: E - 2 + de, n: N + 1 + dn, y: dy, w: r * 2, h: r * 1.15, cyl: true, lm: LF, fm: fillM(g, new THREE.Color(0x8fd6a0), .045 * b) }); }
+
+function aGreatAltar(g, b) { const gm = lineM(g, GOLD, .78 * b), gf = fillM(g, GOLD, .05 * b);
+  block(g, { e: 49, n: 11, y: 0, w: 4.2, t: 9.5, h: 1.6, face: A_AXIS, lm: gm, fm: gf }); }            /* the altar of Athena, east of her temple */
+
+function aVotives(g, b) { const W = new THREE.Color(0xcfe0ea), m = lineM(g, W, .62 * b), fm = fillM(g, W, .05 * b);
+  const gm = lineM(g, GOLD, .5 * b), gf = fillM(g, GOLD, .04 * b);
+  const clear = (e, n) => !(Math.abs(e - 14) < 25 && Math.abs(n - 10) < 14) && !(Math.abs(e - 43) < 38 && Math.abs(n + 15) < 15)
+    && !(Math.abs(e + 108) < 11 && Math.abs(n - 4) < 11) && !(Math.abs(e + 6) < 11 && Math.abs(n - 29) < 10) && !(Math.abs(e - 49) < 5 && Math.abs(n - 11) < 7);
+  let put = 0, tries = 0;
+  while (put < 90 && tries++ < 2600) { const e = -100 + aRnd() * 190, n = -50 + aRnd() * 92;
+    if (Math.hypot((e + 30) / 140, n / 68) > 1 || !clear(e, n)) continue;
+    const bronze = aRnd() < .34, h = 1.35 + aRnd() * .85, f = aRnd() * 180;
+    block(g, { e, n, y: 0, w: .95, t: .95, h: .72, face: f, lm: bronze ? gm : m, fm: bronze ? gf : fm });          /* the inscribed base */
+    block(g, { e, n, y: .72, w: bronze ? .5 : .56, t: .56, h, cyl: !bronze, face: f, lm: bronze ? gm : m, fm: bronze ? gf : fm });   /* a kore, or a bronze */
+    put++; } }
+
+function buildAthens480() { const g = age('a480');   /* never solid: none of it stands to be surveyed */
+  aCircuit(g, .85); aOldTemple(g, 1); aOlderParthenon(g, 1); aOlderPropylon(g, .9); aPandroseion(g, 1); aGreatAltar(g, 1); aVotives(g, 1);
+  label(g, 'THE OLD TEMPLE OF ATHENA', P(14, 10, 20), { c: '#fff2c8', sub: 'the Archaios Neos · 21.3 by 43.15 m · six by twelve · built 529–520 BC' });
+  label(g, 'THE OLDER PARTHENON · UNFINISHED', P(43, -15, 10), { c: '#ffd070', sub: 'begun about 490 after Marathon · 23.51 by 66.888 m · still rising in 480' });
+  label(g, 'THE PANDROSEION', P(-6, 29, 10), { c: '#9fe8b0', size: .75, sub: "the altar of Zeus Herkeios under Athena's olive · its form unknown" });
+  label(g, 'THE OLDER PROPYLON', P(-108, 4, 14), { c: '#ffd070', size: .7, sub: 'the gateway the Propylaea replaced' });
+  label(g, 'THE DEDICATIONS', P(-55, -30, 9), { c: '#cfe0ea', size: .75, sub: 'over 70 korai and 300 inscribed bases survive from this rock — buried after the sack' }); }
 
 /* ==== today: the scan, placed exactly as the ground mission places it (models.json: span, heading, offset), the ground at the circle's middle at 0 */
 async function loadToday(site) { const PR = PROGS[site];
