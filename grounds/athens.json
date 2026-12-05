@@ -1,0 +1,368 @@
+{
+ "_about": "THE GROUND MISSION at Athens, for grounds.html. Places are metres from the site's lat/lon (37.97167 N, 23.72611 E, the Acropolis) as (east, north). The Parthenon at [43, -19] and the Temple of Hephaestus at [-414, 436] are not estimates: they are computed from the surveyed lat/lon of their Sketchfab models in models.json, which puts the Hephaisteion 601 m north-west of the Parthenon, across the Agora. The Propylaea, the Erechtheion, Athena Nike, the theatre and the Areopagus are placed from the published plan of the citadel and are good to a few metres, not surveyed. Figures: the Parthenon is 69.5 by 30.9 m on the stylobate and 13.72 m high, its cella 29.8 by 19.2 m, its Doric columns 1.9 m across and 10.4 m tall, 46 of them, eight on the short ends and seventeen along the sides; built 447-432 BC under Pericles on the site of a temple the Persians destroyed in 480 BC, paid for out of the Delian League treasury, with Phidias over the sculpture. The rock stands about 150 m above the city and 156 m above the sea. The Propylaea was finished in 432 BC to Mnesicles' design. Athena Nike is the smallest temple on the rock. The Temple of Hephaestus is the most complete Doric temple still standing, which is why it is the far objective and not a footnote. Sources below. The Parthenon model is a photogrammetry scan of the whole rock, about 300 m across, so its flat is wide (margin 46, blend 190): a small one leaves the hill hanging over the terrain.",
+ "site": "athens",
+ "title": "ATHENS · ON THE GROUND",
+ "dz": [
+  120,
+  -660
+ ],
+ "approach": [
+  700,
+  -1520
+ ],
+ "rv": [
+  -380,
+  430
+ ],
+ "region": {
+  "x": [
+   -1500,
+   1300
+  ],
+  "n": [
+   -1300,
+   1500
+  ]
+ },
+ "say": {
+  "pickup": "in the Agora, below the north-west slope",
+  "edge": "That is the edge of the drop zone. Turn back toward the rock.",
+  "over": "Attica below, the rock ahead"
+ },
+ "ground": {
+  "haze": "#b9a176",
+  "field": [
+   300,
+   420,
+   1
+  ],
+  "dust": "#d8cdb4",
+  "tint": [
+   2.2,
+   2.0,
+   1.4
+  ]
+ },
+ "flats": [
+  {
+   "model": "athens-parthenon",
+   "margin": 46,
+   "blend": 190,
+   "open": true
+  },
+  {
+   "model": "athens-hephaestus",
+   "margin": 14,
+   "blend": 60,
+   "open": true
+  }
+ ],
+ "walls": [
+  "athens-parthenon",
+  "athens-hephaestus"
+ ],
+ "props": [
+  {
+   "kind": "stone",
+   "at": [
+    -110,
+    5
+   ],
+   "h": 8.4,
+   "w": 5.0,
+   "lean": 0,
+   "toward": [
+    43,
+    -19
+   ],
+   "name": "The Propylaea"
+  },
+  {
+   "kind": "stone",
+   "at": [
+    -125,
+    -13
+   ],
+   "h": 4.2,
+   "w": 2.6,
+   "lean": 0,
+   "toward": [
+    43,
+    -19
+   ],
+   "name": "The Temple of Athena Nike"
+  },
+  {
+   "kind": "stone",
+   "at": [
+    5,
+    25
+   ],
+   "h": 6.8,
+   "w": 4.2,
+   "lean": 0,
+   "toward": [
+    43,
+    -19
+   ],
+   "name": "The Erechtheion"
+  },
+  {
+   "kind": "stone",
+   "at": [
+    -250,
+    112
+   ],
+   "h": 5.5,
+   "w": 9.0,
+   "lean": 4,
+   "toward": [
+    43,
+    -19
+   ],
+   "name": "The Areopagus"
+  },
+  {
+   "kind": "tree",
+   "at": [
+    -300,
+    300
+   ],
+   "h": 5.2
+  },
+  {
+   "kind": "tree",
+   "at": [
+    -352,
+    352
+   ],
+   "h": 4.6
+  },
+  {
+   "kind": "tree",
+   "at": [
+    -392,
+    300
+   ],
+   "h": 5.8
+  },
+  {
+   "kind": "tree",
+   "at": [
+    -280,
+    392
+   ],
+   "h": 4.9
+  },
+  {
+   "kind": "tree",
+   "at": [
+    -440,
+    380
+   ],
+   "h": 5.4
+  },
+  {
+   "kind": "tree",
+   "at": [
+    -330,
+    452
+   ],
+   "h": 4.4
+  },
+  {
+   "kind": "banks",
+   "from": [
+    -300,
+    300
+   ],
+   "to": [
+    -120,
+    40
+   ],
+   "gap": 0,
+   "h": 0.3,
+   "w": 7
+  }
+ ],
+ "objectives": [
+  {
+   "id": "land",
+   "title": "Drop from 20,000 ft and land below the south slope"
+  },
+  {
+   "id": "theatre",
+   "title": "Find the Theatre of Dionysus, cut into the south slope"
+  },
+  {
+   "id": "propylaea",
+   "title": "Climb the west ramp and pass through the Propylaea"
+  },
+  {
+   "id": "nike",
+   "title": "Stand on the bastion at the Temple of Athena Nike"
+  },
+  {
+   "id": "parthenon",
+   "title": "Walk the colonnade end to end: seventeen columns down the flank"
+  },
+  {
+   "id": "cella",
+   "title": "Stand where the Athena Parthenos stood, in the cella"
+  },
+  {
+   "id": "erechtheion",
+   "title": "Find the Erechtheion, north of the Parthenon"
+  },
+  {
+   "id": "height",
+   "title": "Read the height of the rock from the north wall"
+  },
+  {
+   "id": "way",
+   "title": "Ride the Panathenaic Way down into the Agora"
+  },
+  {
+   "id": "hephaestus",
+   "title": "Reach the Temple of Hephaestus: the most complete Doric temple standing"
+  },
+  {
+   "id": "scan",
+   "title": "Survey the citadel: cover every part from the ground"
+  },
+  {
+   "id": "photos",
+   "title": "Photograph the rock from the Agora, as the city saw it (F)"
+  }
+ ],
+ "parts": [
+  {
+   "id": "parthenon",
+   "name": "THE PARTHENON",
+   "at": [
+    43,
+    -19
+   ],
+   "r": 38,
+   "h": 13.7,
+   "far": 320,
+   "sectors": 6,
+   "blocks": true
+  },
+  {
+   "id": "erechtheion",
+   "name": "THE ERECHTHEION",
+   "at": [
+    5,
+    25
+   ],
+   "r": 13,
+   "h": 11.0,
+   "far": 150,
+   "sectors": 4,
+   "blocks": true
+  },
+  {
+   "id": "propylaea",
+   "name": "THE PROPYLAEA",
+   "at": [
+    -110,
+    5
+   ],
+   "r": 20,
+   "h": 18.0,
+   "far": 190,
+   "sectors": 4,
+   "blocks": true
+  },
+  {
+   "id": "nike",
+   "name": "THE TEMPLE OF ATHENA NIKE",
+   "at": [
+    -125,
+    -13
+   ],
+   "r": 5,
+   "h": 8.0,
+   "far": 95,
+   "sectors": 4
+  },
+  {
+   "id": "rock",
+   "name": "THE ROCK",
+   "at": [
+    -30,
+    0
+   ],
+   "r": 150,
+   "h": 30.0,
+   "far": 620,
+   "ground": false,
+   "sectors": 6
+  },
+  {
+   "id": "theatre",
+   "name": "THE THEATRE OF DIONYSUS",
+   "at": [
+    35,
+    -148
+   ],
+   "r": 48,
+   "h": 8.0,
+   "far": 250,
+   "sectors": 4
+  },
+  {
+   "id": "areopagus",
+   "name": "THE AREOPAGUS",
+   "at": [
+    -250,
+    112
+   ],
+   "r": 42,
+   "h": 12.0,
+   "far": 240,
+   "sectors": 4
+  },
+  {
+   "id": "agora",
+   "name": "THE AGORA",
+   "at": [
+    -330,
+    330
+   ],
+   "r": 160,
+   "h": 2.0,
+   "far": 520,
+   "ground": false,
+   "sectors": 4
+  },
+  {
+   "id": "hephaestus",
+   "name": "THE TEMPLE OF HEPHAESTUS",
+   "at": [
+    -414,
+    436
+   ],
+   "r": 22,
+   "h": 13.7,
+   "far": 240,
+   "sectors": 6,
+   "blocks": true
+  }
+ ],
+ "sources": [
+  [
+   "Parthenon — Wikipedia",
+   "https://en.wikipedia.org/wiki/Parthenon"
+  ],
+  [
+   "Temple of Athena Nike — Wikipedia",
+   "https://en.wikipedia.org/wiki/Temple_of_Athena_Nike"
+  ],
+  [
+   "Acropolis of Athens",
+   "https://archaeologymag.com/encyclopedia/acropolis-of-athens/"
+  ]
+ ]
+}
