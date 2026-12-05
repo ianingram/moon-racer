@@ -2608,7 +2608,7 @@ function stepFoot(dt) { figureHelmet(BOARD.rider, SV.helm); const thr = (K.f ? 1
    Geosci. Instrum. Method. Data Syst. 8, 29); the plateau is Middle–Upper Eocene limestone (same). The height is graded
    against the top as it stands today, 138.5 m (the atlas); Petrie's original apex, 5776 in = 146.7 m, is shown beside
    it. What the line finds far below the water table is our story, not the record. */
-const SV = { helm: 'off', jE: 0, jA: 0, mode: null, st: [], reads: [], photos: [], samples: [], scans: [], az: 0, el: 0, bub: [0, 0], ok: 0, busy: 0, snap: false, tab: 'sums', open: false, top: null, line: null, aimT: 0, hit: null, sightings: [] };
+const SV = { helm: 'off', jE: 0, jA: 0, mode: null, st: [], reads: [], photos: [], samples: [], scans: [], az: 0, el: 0, bub: [0, 0], ok: 0, busy: 0, snap: false, tab: 'sums', open: false, top: null, line: null, aimT: 0, hit: null, sightings: [], lines: [] };
 const SV_INST = 1.5, SV_TODAY = 138.5, SV_PETRIE = 146.7;
 const svFmt = (v, n = 2) => (Math.round(v * 10 ** n) / 10 ** n).toFixed(n);
 const svClock = () => { const s = Math.floor(T.clock); return 'T+' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -2724,16 +2724,33 @@ function svPack() { if (!SV.mode) return; SV.mode = null; SV_CROSS.visible = fal
 function svLift() { const s = SV.cur || SV.st[SV.st.length - 1]; if (!s) return; if (SV.mode) svPack();
   if (s.tri) s.tri.visible = false; SV.st = SV.st.filter(q => q !== s); SV.cur = null; netCalc(); svUI(); talk('', 'Station ' + s.id + ' lifted.', 3); }
 /* can two stations see each other? the ground between them, then the monuments standing on it */
-function netSee(a, b) {
-  const ay = a.gy + SV_INST, by = b.gy + SV_INST, dx = b.x - a.x, dz = b.z - a.z, D = Math.hypot(dx, dz); if (D < 1) return false;
-  const N = Math.max(12, Math.min(90, Math.round(D / 12)));
-  for (let i = 1; i < N; i++) { const t = i / N, x = a.x + dx * t, z = a.z + dz * t, ly = ay + (by - ay) * t;
-    if (groundY(x, z) > ly - .3) return false;
-    for (const q of (COV.parts || [])) { if (!q.blocks) continue;   /* only a continuous mass breaks a sight line: a ring of stones, not four outliers spread over a field */
-      const px = q.at ? q.at[0] : 0, pz = q.at ? q.at[1] : 0;
-      if (Math.hypot(x - px, z - pz) < (q.blocks === true ? (q.r || 0) : q.blocks) && ly < groundY(px, pz) + (q.h || 0) - .2) return false; } }
-  return true;
+/* ==== THE SIGHT LINE (5 Dec 2026). One test, used twice: by the control network, to ask whether two planted heads
+   can see one another, and by the round of the horizon below, to ask the same of the site's named places. It walks the
+   line and returns what stands in the way — the ground, or a monument by name, and how far under its top the line
+   passes — because a blocked line is as much a finding as a clear one.
+   Two faults were fixed in the making of it. The monuments' masses were read as [x, z] when a part's `at` is
+   [east, north] (as covScore and every EN() in this file have it), so every mass was tested mirrored north for south:
+   a temple that should have hidden a place to the north was looked for the same distance the other way. And the
+   terrain test was far too tight. A site's height map is the cockpit's close layer — about 15 m a pixel and a metre or
+   two of noise on a slope — so the old 0.3 m clearance found a phantom step a dozen metres from the instrument and
+   called it a ridge: on the Acropolis almost every pair of stations read as blocked, and the network was quietly
+   paying .72 for each one. Now a sample within SEE_NEAR of either end is ignored (no map resolves the ground you are
+   standing on) and the ray must pass SEE_SOFT below the terrain before the ground is called a blocker. The monuments
+   are modelled rather than sampled, so they keep their tight margin. */
+const SEE_NEAR = 25, SEE_SOFT = 1.5, SEE_FIRM = 3;   /* under SEE_FIRM the terrain verdict is inside the map's own noise: reported, not claimed */
+function svLineOf(a, b) {
+  const ay = a.gy + (a.eye == null ? SV_INST : a.eye), by = b.gy + (b.eye == null ? SV_INST : b.eye);
+  const dx = b.x - a.x, dz = b.z - a.z, D = Math.hypot(dx, dz); if (D < 1) return { clear: false, D };
+  const N = Math.max(12, Math.min(140, Math.round(D / 8)));
+  for (let i = 1; i < N; i++) { const t = i / N, x = a.x + dx * t, z = a.z + dz * t, ly = ay + (by - ay) * t, d = D * t;
+    if (d > SEE_NEAR && D - d > SEE_NEAR) { const gy = groundY(x, z); if (gy > ly + SEE_SOFT) return { clear: false, by: 'THE GROUND', at: d, under: gy - ly, D }; }
+    for (const q of (COV.parts || [])) { if (!q.blocks || q === a.part || q === b.part) continue;   /* only a continuous mass breaks a sight line: a ring of stones, not four outliers spread over a field */
+      const px = q.at ? q.at[0] : 0, pz = q.at ? -q.at[1] : 0, r = q.blocks === true ? (q.r || 0) : q.blocks, top = groundY(px, pz) + (q.h || 0) - .2;
+      if (Math.hypot(a.x - px, a.z - pz) < r || Math.hypot(b.x - px, b.z - pz) < r) continue;   /* a mass you are standing against does not block the view out of it */
+      if (Math.hypot(x - px, z - pz) < r && ly < top) return { clear: false, by: (q.name || q.id || '').toUpperCase(), at: d, under: top - ly, D }; } }
+  return { clear: true, D };
 }
+const netSee = (a, b) => svLineOf(a, b).clear;
 const NET = { n: 0, str: 0, fig: 0, ang: [], legs: [], lvl: 0 };
 const netQ = a => a >= 30 && a <= 120 ? .7 + .3 * (1 - Math.abs(a - 60) / 60) : a < 30 ? .7 * Math.pow(a / 30, 1.5) : .7 * Math.pow(Math.max(0, 180 - a) / 60, 1.5);
 function netCalc() {
@@ -2788,6 +2805,43 @@ function svRead() {
   if (r.on === 'SKY' && !SV.hit) { svUI(); skySight(r); return; }   /* (3 Dec) the sky sighting */
   SV.reads.push(r); chime(); talk('', 'Station ' + r.st + ': elevation ' + svFmt(r.el, 1) + '°, bearing ' + svFmt(r.brg, 1) + '° — on ' + r.on.toLowerCase() + '.', 4);
   svSum(); svSave(); svUI();
+}
+/* ==== THE ROUND OF THE HORIZON (5 Dec 2026). R, at a levelled station: the instrument is turned on every named
+   place of the site in turn and the tablet keeps what it found. Each place is sighted twice — a staff at its foot, at
+   the instrument's own height, and its top — so the answer can be that a temple's roof stands clear while its
+   platform is hidden, which is the honest answer more often than not. On the Acropolis the Erechtheion stands in
+   front of the Parthenon from the Agora, and the Propylaea closes the Areopagus off from the theatre; both fall out
+   of the measurement rather than being written in. */
+function svRound() {
+  if (SV.mode !== 'sight') { talk('', 'Plant the head and level it first — T.', 3); return; }
+  if (!(COV.parts || []).length) { talk('', 'No named places at this site to sight.', 3); return; }
+  const s = SV.cur, from = { x: s.x, z: s.z, gy: s.gy };
+  const at = p => [p.at ? p.at[0] : 0, p.at ? -p.at[1] : 0];
+  const here = COV.parts.filter(p => { const [px, pz] = at(p); return Math.hypot(s.x - px, s.z - pz) < (p.r || 0) + 6; })[0];
+  const out = [];
+  for (const p of COV.parts) {
+    if (p === here) continue;
+    const [px, pz] = at(p), gy = groundY(px, pz);
+    const foot = svLineOf(from, { x: px, z: pz, gy, part: p });
+    const top = (p.h || 0) > 2 ? svLineOf(from, { x: px, z: pz, gy, eye: p.h, part: p }) : foot;
+    const r = { st: s.id, id: p.id, name: (p.name || p.id || '').toUpperCase(), d: Math.round(foot.D),
+      brg: Math.round(((Math.atan2(px - s.x, -(pz - s.z)) / D2R) % 360 + 360) % 360),
+      see: foot.clear ? 'full' : top.clear ? 'top' : 'none', t: svClock() };
+    if (!foot.clear && foot.by) { r.by = foot.by; r.at = Math.round(foot.at); r.under = Math.round(foot.under * 10) / 10;
+      if (foot.by === 'THE GROUND' && foot.under < SEE_FIRM) r.soft = true; }   /* the close layer is ~15 m a pixel: a verdict this fine is provisional */
+    out.push(r);
+  }
+  if (!out.length) { talk('', 'Nothing to sight but the place you are standing on.', 3); return; }
+  SV.lines = (SV.lines || []).filter(L => L.st !== s.id).concat(out);
+  SV.tab = 'lines'; SV.open = true; chime(); svSave(); svUI();
+  const hid = out.filter(L => L.see !== 'full'), shut = out.filter(L => L.see === 'none');
+  const worst = hid.filter(L => L.by && !L.soft).sort((a, b) => b.under - a.under)[0];
+  let w = 'Station ' + s.id + ', round of the horizon: ' + (out.length - hid.length) + ' of ' + out.length + ' standing clear';
+  w += hid.length ? ', ' + hid.length + ' hidden' + (shut.length ? ' (' + shut.length + ' not a stone of it)' : '') + '. ' : '. ';
+  if (worst) w += worst.name.charAt(0) + worst.name.slice(1).toLowerCase() + ' is behind ' + worst.by.toLowerCase() + ', the line passing ' + svFmt(worst.under, 1) + ' m under its top. Where you plant is a reading of the site.';
+  else if (!hid.length) w += 'Every place on the site open from here \u2014 a station worth keeping.';
+  else w += 'Nothing stands clearly in the way: those lines are finer than the height map reads, so I have marked them provisional.';
+  talk(CP, w, 9);
 }
 /* the height from the two latest apex readings at different stations */
 function svSum() {
@@ -2937,7 +2991,7 @@ function svDrawScan(s) {
   if (s.k > .3) { x.fillStyle = '#ffd070'; x.fillText('DRY · HIGH RESISTANCE · 45–70 M', W - 200, H - 6); }
 }
 /* the tablet, and what goes home */
-function svSave() { try { localStorage.setItem('moonracer.findings', JSON.stringify({ site: G.site.id, at: Date.now(), height: SV.height, reads: SV.reads, samples: SV.samples, scans: SV.scans.map(({ cv, ...s }) => s), photos: SV.photos, readings: SV.readings || [], sightings: SV.sightings || [] })); SV.synced = true; } catch (e) { SV.synced = false; } }
+function svSave() { try { localStorage.setItem('moonracer.findings', JSON.stringify({ site: G.site.id, at: Date.now(), height: SV.height, reads: SV.reads, samples: SV.samples, scans: SV.scans.map(({ cv, ...s }) => s), photos: SV.photos, readings: SV.readings || [], sightings: SV.sightings || [], lines: SV.lines || [] })); SV.synced = true; } catch (e) { SV.synced = false; } }
 function svUI(quick) {
   const R = document.getElementById('reticle'), Bb = document.getElementById('bubble');
   R.style.display = SV.mode === 'sight' ? 'block' : 'none'; Bb.style.display = SV.mode === 'level' ? 'block' : 'none';
@@ -2945,7 +2999,7 @@ function svUI(quick) {
   if (SV.mode === 'sight') document.getElementById('rRead').innerHTML = 'STATION ' + SV.cur.id + '<br>ELEV ' + svFmt(SV.el / D2R, 1) + '°<br>BRG ' + svFmt(((SV.az / D2R) % 360 + 360) % 360, 1) + '°' + (SV.hit ? '<br>' + Math.round(SV.hit.d) + ' M' : '');
   if (quick) return;
   const P = document.getElementById('tab'); P.classList.toggle('on', SV.open);
-  const tabs = [['sums', 'SUMS'], ['photos', 'PHOTOS ' + SV.photos.length], ['samples', 'SAMPLES ' + SV.samples.length], ['scan', 'SCAN']];
+  const tabs = [['sums', 'SUMS'], ['lines', 'LINES ' + (SV.lines || []).length], ['photos', 'PHOTOS ' + SV.photos.length], ['samples', 'SAMPLES ' + SV.samples.length], ['scan', 'SCAN']];
   let h = '<div class="tt">' + tabs.map(([k, l]) => '<b data-t="' + k + '" class="' + (SV.tab === k ? 'on' : '') + '">' + l + '</b>').join('') + '</div><div class="bd">';
   if (SV.tab === 'sums') { const S = SV.height;
     h += '<p class="g">GIZA · GREAT PYRAMID · HEIGHT</p>';
@@ -2958,6 +3012,14 @@ function svUI(quick) {
       '<p class="d">THE TOP TODAY: ' + SV_TODAY + ' m · PETRIE’S ORIGINAL APEX: 5776 in = ' + SV_PETRIE + ' m</p>' + (S.off > 3 ? '<p class="w">STATIONS ' + svFmt(S.off, 1) + '° OUT OF LINE WITH THE APEX</p>' : '') +
       '<p class="g">DIFFERENCE ' + svFmt(S.err, 1) + '%   ' + (S.grade ? '★ ' + S.grade : 'RE-SHOOT') + '</p>';
     else if (SV.reads.some(r => r.apex)) h += '<p class="d">One station on the apex. Pace straight back, plant again, read the apex again.</p>'; }
+  if (SV.tab === 'lines') { const L = SV.lines || [];
+    if (!L.length) h += '<p class="d">At a levelled station, R turns the instrument on every named place of the site and keeps what stands in the way. A blocked line is a finding: where you plant is a reading of the site.</p>';
+    else { const by = {}; for (const r of L) (by[r.st] = by[r.st] || []).push(r);
+      for (const id of Object.keys(by)) { h += '<p style="color:#d4af50;letter-spacing:.14em;margin:7px 0 3px">STATION ' + esc(id) + '</p>';
+        for (const r of by[id].slice().sort((a, b) => a.d - b.d)) {
+          const c = r.see === 'full' ? '#9fe8b0' : r.see === 'top' ? '#ffd070' : '#e08a8a', m = r.see === 'full' ? 'CLEAR' : r.see === 'top' ? 'TOP ONLY' : 'HIDDEN';
+          h += '<p style="margin:1px 0"><span style="color:' + c + '">' + m + '</span>' + (r.soft ? '<span style="color:#8fa6b4"> ?</span>' : '') + ' · ' + esc(r.name) + ' · ' + r.d + ' m · brg ' + r.brg + '\u00b0' +
+               (r.by ? '<br><small style="color:#8fa6b4">behind ' + esc(r.by.toLowerCase()) + ' at ' + r.at + ' m, ' + svFmt(r.under, 1) + ' m under its top' + (r.soft ? ' \u2014 provisional: finer than the height map reads' : '') + '</small>' : '') + '</p>'; } } } }
   if (SV.tab === 'photos') h += SV.photos.length ? '<div class="ph">' + SV.photos.map(p => '<figure><img src="' + p.img + '"><figcaption>' + p.n + ' · BRG ' + Math.round(p.brg) + '° · ' + p.t + '</figcaption></figure>').join('') + '</div>' : '<p class="d">F takes a photograph from where you look.</p>';
   if (SV.tab === 'samples') h += SV.samples.length ? SV.samples.map(s => '<p>' + s.id + ' · ' + s.rock + ' · core ' + s.depth.toFixed(1) + ' m · ' + esc(s.note) + ' · ' + s.t + '</p>').join('') : '<p class="d">K cores the bedrock where you stand.</p>';
   if (SV.tab === 'scan') h += SV.scans.length ? '<div id="scanHost"></div><p class="d">Seismic for the layers, resistivity for wet against dry. Water table 4–7 m (Sharafeldin et al. 2019). What lies far below is our survey’s own finding.</p>' : '<p class="d">L lays a line of geophones and electrodes ahead of you; the board thumps it.</p>';
@@ -2974,6 +3036,7 @@ function svKey(code) {
   if (code === 'KeyK') { svCore(); return true; }
   if (code === 'KeyY') { skyNightGo(); return true; }   /* (3 Dec) the real sky over the site */
   if (code === 'KeyL') { svLine(); return true; }
+  if (code === 'KeyR') { svRound(); return true; }   /* (5 Dec) the round of the horizon */
   return false;
 }
 
@@ -3140,7 +3203,7 @@ function missionResult(done) { const all = done === ORDER.length, gate = G.site.
   try { const K = JSON.parse(localStorage.getItem('moonracer.keys') || '{}') || {}; R.newKey = R.key && !K[R.site];
     if (R.key && !K[R.site]) K[R.site] = { at: R.at, clock: R.clock, of: R.of }; if (R.gate && !K._gate) K._gate = { at: R.at };
     localStorage.setItem('moonracer.keys', JSON.stringify(K)); localStorage.setItem('moonracer.last', JSON.stringify(R)); } catch (e) {}
-  try { MRLOG.add({ ...R, title: G.mission && G.mission.title, height: SV.height || null, reads: SV.reads || [], samples: SV.samples || [], scans: (SV.scans || []).map(({ cv, ...s }) => s), photos: (SV.photos || []).slice(-6), readings: SV.readings || [], sightings: SV.sightings || [], words: null }); } catch (e) {}   /* (3 Dec) the tablet, filed for the cabin's shelf */
+  try { MRLOG.add({ ...R, title: G.mission && G.mission.title, height: SV.height || null, reads: SV.reads || [], samples: SV.samples || [], scans: (SV.scans || []).map(({ cv, ...s }) => s), photos: (SV.photos || []).slice(-6), readings: SV.readings || [], sightings: SV.sightings || [], lines: SV.lines || [], words: null }); } catch (e) {}   /* (3 Dec) the tablet, filed for the cabin's shelf */
   return R; }
 function finish() {
   const done = ORDER.filter(o => o.done).length, mm = Math.floor(T.clock / 60), ss = Math.round(T.clock % 60), R = missionResult(done);
@@ -3216,7 +3279,7 @@ function stepHud() {
       '<br>' + (FL.auto ? 'SPACE EJECT' + (FL.by === 'you' && FL.eject == null ? ' · H TAKE HER BACK' : ' · OR STAND BY FOR THE COUNT') : FL.t > FL.limit - 30 ? 'WARNING · AUTOPILOT CLIMB AND EJECTION AT 0:00 · SPACE EJECTS NOW' : 'W/S SPEED · ←→ TURN · ↑↓ CLIMB / DIVE · H HAND OVER · SPACE EJECT'); return; }
   if (T.state === 'insert') { h.innerHTML = '<span class="big">ABOARD THE DROP SHIP</span><br>' + Math.round(DSS.v * 3.6) + ' KM/H · ' + (Math.round((DSS.pos.y - groundY(DSS.pos.x, DSS.pos.z)) * 3.281 / 100) * 100).toLocaleString('en-US') + ' FT · LT MERCER FLYING<br>ANY FLIGHT KEY (W S ← → ↑ ↓) TAKES THE CONTROLS · SPACE EJECT · V VOICE'; return; }
   const agl = BD.y - groundY(BD.x, BD.z), hd = ((BD.yaw / D2R) % 360 + 360) % 360;
-  if (T.state === 'foot' && SV.mode) { h.innerHTML = '<span class="big">' + (SV.mode === 'level' ? 'STATION ' + SV.cur.id + ' · LEVELLING' : 'STATION ' + SV.cur.id + ' · SIGHTING') + '</span><br>' + (SV.mode === 'level' ? 'ARROWS MOVE THE BUBBLE INTO THE RING' : 'ARROWS AIM THE CROSS · SHIFT FINE · DRAG TO AIM · SPACE READ (SEVERAL: THEY ARE AVERAGED)') + '<br>WIND ' + Math.round(WX.sp) + ' M/S · SHIMMER ±' + svFmt(wxShimmer(SV.hit ? SV.hit.d : 300), 2) + '°' + (WX.phase === 'done' && T.clock < WX.clearUntil ? ' · COOL AIR' : '') + '<br>I TABLET · T LEAVE IT STANDING · SHIFT+T LIFT IT · B RIDE · C COVERAGE'; return; }
+  if (T.state === 'foot' && SV.mode) { h.innerHTML = '<span class="big">' + (SV.mode === 'level' ? 'STATION ' + SV.cur.id + ' · LEVELLING' : 'STATION ' + SV.cur.id + ' · SIGHTING') + '</span><br>' + (SV.mode === 'level' ? 'ARROWS MOVE THE BUBBLE INTO THE RING' : 'ARROWS AIM THE CROSS · SHIFT FINE · DRAG TO AIM · SPACE READ (SEVERAL: THEY ARE AVERAGED)') + '<br>WIND ' + Math.round(WX.sp) + ' M/S · SHIMMER ±' + svFmt(wxShimmer(SV.hit ? SV.hit.d : 300), 2) + '°' + (WX.phase === 'done' && T.clock < WX.clearUntil ? ' · COOL AIR' : '') + '<br>I TABLET · R ROUND THE HORIZON · T LEAVE IT STANDING · SHIFT+T LIFT IT · B RIDE · C COVERAGE'; return; }
   if (T.state === 'foot' && SV.busy) { h.innerHTML = '<span class="big">' + (SV.job === 'core' ? 'CORING THE BEDROCK' : 'LAYING THE LINE · ' + (SV.line ? SV.line.n : 0) + ' OF 24') + '</span><br>HOLD STILL'; return; }
   if (T.state === 'sky' || T.state === 'chute' || T.state === 'foot') { const bd = Math.round(Math.hypot(BRD.x - BD.x, BRD.z - BD.z)), bs = BRD.mode === 'heel' ? 'THE BOARD AT HEEL' : BRD.mode === 'fetch' ? 'REMOTE FETCH · ' + bd + ' M' : BRD.mode === 'fall' ? 'THE BOARD FALLING · ' + bd + ' M' : 'THE BOARD ' + bd + ' M AWAY';
     h.innerHTML = '<span class="big">' + (T.state === 'sky' ? 'FREE FALL · ' + Math.round(agl * 3.281).toLocaleString('en-US') + ' FT · ' + Math.round(-BD.vy * 3.6) + ' KM/H' : T.state === 'chute' ? 'UNDER THE CHUTE · ' + Math.round(agl * 3.281) + ' FT' : 'ON FOOT · ' + Math.round(Math.abs(BD.v) * 3.6) + ' KM/H') + '</span><br>' + bs +
@@ -3374,5 +3437,5 @@ function simulate(dt) {
   }
 }
 boot().catch(e => console.log('[moon-racer] ' + e.message));
-window.__gm = { NET, netCalc, netSee, netK, svLift, svPack, COV, covOf, covScore, covPhoto, covUI, covToggle, covDone, skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
+window.__gm = { NET, netCalc, netSee, netK, svRound, svLineOf, SEE_NEAR, SEE_SOFT, svLift, svPack, COV, covOf, covScore, covPhoto, covUI, covToggle, covDone, skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
 </script></body></html>
