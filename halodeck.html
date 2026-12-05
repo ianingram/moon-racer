@@ -635,9 +635,19 @@ const PROGS = {
   aksum: { name: 'AKSUM · THE GIANT STELAE', place: 'Aksum', ages: ['k200', 'k330', 'k1937', 'ktoday'], centre: [-22, -38], start: 'k330', today: 'ktoday', over: 'k330', fog: .002, table: 260, build: () => buildAksum() },
   zimbabwe: { name: 'GREAT ZIMBABWE · THE STONE CITY', place: 'Great Zimbabwe', ages: ['w1100', 'w1250', 'w1400', 'wtoday'], centre: [0, 0], start: 'w1400', today: 'wtoday', over: 'w1400', fog: .0009, table: 480, oa: 0.35, build: () => buildZimbabwe() },
   xian: { name: 'XI’AN · THE FIRST EMPEROR’S ARMY', place: 'Xi’an', ages: ['x246', 'x210', 'x1974', 'xtoday'], centre: [1890, 361], start: 'x210', today: 'xtoday', over: 'x210', fog: .00025, table: 1500, oa: 2.2, yaw: Math.PI / 2, far: 6000, walk: 2700, ground: (x, z) => xianGround(x, z), build: () => buildXian() },
+  athens: { mission: true, name: 'ATHENS · THE PERICLEAN ACROPOLIS', place: 'Athens', ages: ['a406', 'atoday'], centre: [-30, 0], start: 'a406', today: 'atoday', over: 'a406', fog: .0014, table: 430, solid: true, build: () => buildAthens() },
   gobekli: { mission: true, name: 'GÖBEKLI TEPE · THE FIRST MONUMENTS', place: 'Göbekli Tepe', ages: ['g9500', 'g8500', 'g8000', 'gtoday'], centre: [2, -46], start: 'g9500', today: 'gtoday', over: 'g9500', build: () => buildGobekli() } };
 const FOUND = {}, TODAYG = {};
 const ERA = {
+  a406: { k: '1', t: '406 BC', s: 'THE HILL FINISHED',
+    p: ['The first year all four stood together. The Parthenon had been finished in 438 and its sculpture by 432; the Propylaea was left unfinished when the money went to the war in 432; the little temple of Athena Nike went up on its bastion about 424; and the Erechtheion, begun in 421, was finished in 406, two years before Athens lost the war.',
+      'Everything here is at its published size: the Parthenon 69.5 by 30.9 m on the top step, forty-six outer columns 10.4 m tall, 13.72 m to the top; the Propylaea 48 m across its front, six Doric columns on the west face and six on the east; the Erechtheion 22.76 by 11.63 m with the six Caryatids on the south; the Nike temple 8.27 by 5.64 m, four Ionic columns at each end. Between the gateway and the temple, Pheidias’s bronze Athena Promachos, about nine metres.',
+      'What is not measured: the buildings are set square to east and north, because we have no surveyed azimuth for the real alignment, which is a few degrees off it. The rock’s relief is not modelled — everything stands on one plane but the Nike bastion. The circuit wall’s line, the roofs, the pediment sculpture and the inner buildings beyond the Parthenon’s cella are schematic. And the marble was painted; it is left as stone here rather than guess at the colour.'],
+    src: [['Parthenon (Wikipedia)', 'https://en.wikipedia.org/wiki/Parthenon'], ['Athens, Propylaia — Perseus Digital Library', 'https://www.perseus.tufts.edu/hopper/artifact?name=Athens,+Propylaia&object=Building'], ['Athens, Erechtheion — Perseus Digital Library', 'http://www.perseus.tufts.edu/hopper/artifact?name=Athens,+Erechtheion&object=Building'], ['Athens, Temple of Athena Nike — Perseus Digital Library', 'http://www.perseus.tufts.edu/hopper/artifact?name=Athens,+Temple+of+Athena+Nike&object=Building'], ['Acropolis of Athens (Wikipedia)', 'https://en.wikipedia.org/wiki/Acropolis_of_Athens']] },
+  atoday: { k: '2', t: 'TODAY', s: 'THE ROCK AS IT STANDS',
+    p: ['The scan, placed exactly as the ground mission places it. The Parthenon lost its middle to a Venetian mortar on 26 September 1687, when the Ottoman garrison was keeping gunpowder in it; what you walk round now is the two ends and what has been put back since.',
+      'Turn the survey on and each part stands in stone in proportion to the frames you took of it on the ground. Unsurveyed, it stays an outline.'],
+    src: [['Acropolis of Athens (Wikipedia)', 'https://en.wikipedia.org/wiki/Acropolis_of_Athens'], ['Parthenon (Wikipedia)', 'https://en.wikipedia.org/wiki/Parthenon']] },
   m8000: { k: '1', t: '8000 BC', s: 'ABOUT 10,000 YEARS AGO',
     p: ['No monument yet. About 250 m north-west of where the stones will stand, hunter-gatherers raised huge pine posts, about 0.75 m thick, three of them in an east–west line. The wood rotted where it stood; radiocarbon dates put them between 8500 and 7650 BC.',
       'How tall they were, no one knows: the heights here are a guess. The trees are illustrative too.'],
@@ -758,6 +768,108 @@ const ERA = {
   gtoday: { t: 'TODAY', s: 'YOUR SCAN',
     p: ['The excavation as it is: the scan from your survey. Press O to lay the 9500 BC outlines over it. The dig began in 1995 and goes on.'],
     src: [['Scan: "Gobekli Tepe" by rmark (Sketchfab, CC BY 4.0)', 'https://sketchfab.com/3d-models/gobekli-tepe-5a4d25c355ff48d59ab76c36812b9cf3']] } };
+
+/* ==== ATHENS: THE PERICLEAN ACROPOLIS (5 Dec 2026). Places: metres east and north of the site's lat/lon
+   (37.97167 N, 23.72611 E) — the same frame grounds/athens.json uses, so a part photographed on the ground is the
+   same part here: the Parthenon at [43, -19], the Erechtheion at [5, 25], the Propylaea at [-110, 5], the Nike
+   bastion at [-125, -13].
+   The sizes are the published ones. Parthenon: stylobate 69.5 by 30.9 m, eight columns by seventeen, forty-six in
+   all, the Doric columns 10.4 m tall and 1.9 m across at the foot, 13.72 m to the top, the cella 29.8 by 19.2 m.
+   Propylaea: the central building 18 by 25 m and 48 m across the whole front, six Doric columns about 8.8 m on the
+   west face and six on the east, three more in each wing, six Ionic columns down the ramped passage. Erechtheion:
+   22.76 by 11.63 m, the outer Ionic columns 7.64 m tall and 0.817 m at the foot, the north porch 10.72 m long on a
+   3.09 m spacing, the east porch hexastyle on 2.11 m, and on the south the six Caryatids, each a little over 2.3 m.
+   Temple of Athena Nike: stylobate 8.27 by 5.64 m, the columns about 4 m, 7 m to the apex, four Ionic at the front
+   and four at the back. The Athena Promachos, Pheidias's bronze between the gateway and the temple, about 9 m.
+   406 BC is the first year all four stood together: the Parthenon from 438, the Propylaea left unfinished in 432,
+   the Nike temple about 424, the Erechtheion finished in 406.
+   What is NOT measured, and should not be read as if it were. A_AXIS: the buildings are set out square to east and
+   north. The real alignment is a few degrees off it and we have no surveyed azimuth, so it is one constant — fly the
+   rock, read the heading off the scan, and change it here in one place. The rock's relief is not modelled: every
+   building stands on one plane, as at Baalbek, until there is a surveyed level for each terrace (the close height
+   map is about 15 m a pixel and will not carry it). The Nike bastion is the one exception, because the temple
+   visibly stands on one. The inner buildings beyond the sourced cella, the roofs, the pediment sculpture and the
+   line of the circuit wall are schematic. The marble was painted; it is left as stone rather than guess at it. */
+const A_AXIS = 0, A_STEP = 1.53;   /* the long axes, degrees east of north; the three steps of the crepidoma, about .51 m each */
+const aRot = (ce, cn, u, v, f) => { const s = Math.sin(f * D2R), c = Math.cos(f * D2R); return [ce + u * c + v * s, cn - u * s + v * c]; };
+function aPeri(g, ce, cn, y, nx, nz, sx, sz, h, d, m, fm, f) {   /* columns round a rectangle, nx along the long axis */
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { if (i && j && i < nx - 1 && j < nz - 1) continue;
+    const [e, n] = aRot(ce, cn, (i - (nx - 1) / 2) * sx, (j - (nz - 1) / 2) * sz, f);
+    block(g, { e, n, y, w: d, h, cyl: true, face: f, lm: m, fm }); } }
+function aRow(g, ce, cn, y, k, sx, v, h, d, m, fm, f) {   /* a row of k columns spaced sx, set v across the axis */
+  for (let i = 0; i < k; i++) { const [e, n] = aRot(ce, cn, (i - (k - 1) / 2) * sx, v, f);
+    block(g, { e, n, y, w: d, h, cyl: true, face: f, lm: m, fm }); } }
+const A_MARBLE = () => new THREE.Color(0xf4ecd8);
+
+function aParthenon(g, b) { const W = A_MARBLE(), m = lineM(g, W, .52 * b), fm = fillM(g, W, .035 * b), E = 43, N = -19, F = A_AXIS;
+  CURPART = 'parthenon';
+  block(g, { e: E, n: N, y: 0, w: 69.5, t: 30.9, h: A_STEP, face: F, lm: m, fm });                     /* the crepidoma */
+  aPeri(g, E, N, A_STEP, 17, 8, 4.22, 4.15, 10.43, 1.9, m, fm, F);                                     /* 8 by 17: 46 columns */
+  block(g, { e: E, n: N, y: A_STEP, w: 29.8, t: 19.2, h: 9.4, face: F, lm: m, fm });                   /* the cella, 29.8 by 19.2 */
+  block(g, { e: E, n: N, y: A_STEP + 10.43, w: 69.5, t: 30.9, h: 1.86, face: F, lm: m, fm });          /* architrave, frieze, cornice: 13.72 to the top */
+  for (const sg of [-1, 1]) { const [e, n] = aRot(E, N, sg * 29, 0, F); block(g, { e, n, y: A_STEP + 12.29, w: 11, t: 30.9, h: 2.4, face: F, lm: m, fm }); }   /* the pediments, schematic */
+  CURPART = null; }
+
+function aPropylaea(g, b) { const W = A_MARBLE(), m = lineM(g, W, .52 * b), fm = fillM(g, W, .035 * b), E = -110, N = 5, F = A_AXIS;
+  CURPART = 'propylaea';
+  block(g, { e: E, n: N, y: 0, w: 25, t: 18, h: 1.1, face: F, lm: m, fm });                            /* the central building, 18 by 25 */
+  aRow(g, E, N, 1.1, 6, 3.2, -12.5, 8.81, 1.56, m, fm, F);                                             /* the six Doric columns of the west face */
+  aRow(g, E, N, 1.1, 6, 3.2, 12.5, 8.81, 1.56, m, fm, F);                                              /* and the six of the east */
+  for (const sg of [-1, 1]) aRow(g, E, N, 1.1, 3, 2.6, sg * 4.2, 7.2, 1.0, m, fm, F + 90);             /* the six Ionic down the ramp */
+  block(g, { e: E, n: N, y: 9.91, w: 25, t: 18, h: 2.1, face: F, lm: m, fm });                         /* the entablature and the coffered roof */
+  for (const sg of [-1, 1]) { const [e, n] = aRot(E, N, -9, sg * 15.5, F);                             /* the two wings: 48 m across the whole front */
+    block(g, { e, n, y: 0, w: 11, t: 13, h: 1.1, face: F, lm: m, fm });
+    aRow(g, e, n, 1.1, 3, 2.9, -5, 5.6, 1.1, m, fm, F);
+    block(g, { e, n, y: 6.7, w: 11, t: 13, h: 1.5, face: F, lm: m, fm }); }
+  CURPART = null; }
+
+function aErechtheion(g, b) { const W = A_MARBLE(), m = lineM(g, W, .52 * b), fm = fillM(g, W, .035 * b), E = 5, N = 25, F = A_AXIS;
+  CURPART = 'erechtheion';
+  block(g, { e: E, n: N, y: 0, w: 22.76, t: 11.63, h: 7.9, face: F, lm: m, fm });                      /* 22.76 by 11.63 */
+  aRow(g, E, N, 0, 6, 2.11, -5.0, 7.64, .817, m, fm, F);                                               /* the east porch, hexastyle prostyle on 2.11 m */
+  { const [e, n] = aRot(E, N, -8.2, 8.6, F);                                                            /* the north porch, 10.72 m long on 3.09 m, its floor 3 m lower */
+    block(g, { e, n, y: -3, w: 10.72, t: 7.4, h: 1.0, face: F, lm: m, fm });
+    aRow(g, e, n, -2, 4, 3.09, -3.1, 7.64, .817, m, fm, F);
+    for (const sg of [-1, 1]) { const [e2, n2] = aRot(e, n, sg * 4.6, 0, F); block(g, { e: e2, n: n2, y: -2, w: .817, h: 7.64, cyl: true, face: F, lm: m, fm }); }
+    block(g, { e, n, y: 5.64, w: 10.72, t: 7.4, h: 1.68, face: F, lm: m, fm }); }
+  { const [e, n] = aRot(E, N, 6.6, -7.2, F);                                                            /* the Caryatid porch: six maidens, each a little over 2.3 m */
+    block(g, { e, n, y: 0, w: 6.2, t: 4.6, h: 2.6, face: F, lm: m, fm });
+    aRow(g, e, n, 2.6, 4, 1.7, -1.9, 2.32, .62, m, fm, F);
+    for (const sg of [-1, 1]) { const [e2, n2] = aRot(e, n, sg * 2.55, .2, F); block(g, { e: e2, n: n2, y: 2.6, w: .62, h: 2.32, cyl: true, face: F, lm: m, fm }); }
+    block(g, { e, n, y: 4.92, w: 6.2, t: 4.6, h: .9, face: F, lm: m, fm }); }
+  CURPART = null; }
+
+function aNike(g, b) { const W = A_MARBLE(), m = lineM(g, W, .52 * b), fm = fillM(g, W, .035 * b);
+  const gm = lineM(g, GOLD, .6 * b), gf = fillM(g, GOLD, .04 * b), E = -125, N = -13, F = A_AXIS;
+  CURPART = 'nike';
+  block(g, { e: E, n: N, y: -9.4, w: 13, t: 10.5, h: 9.4, face: F, lm: gm, fm: gf });                  /* the bastion, on Mycenaean Cyclopean masonry */
+  block(g, { e: E, n: N, y: 0, w: 8.27, t: 5.64, h: .9, face: F, lm: m, fm });                         /* the stylobate, 8.27 by 5.64 */
+  for (const sg of [-1, 1]) aRow(g, E, N, .9, 4, 1.52, sg * 3.2, 4.0, .56, m, fm, F);                  /* four Ionic at each end: amphiprostyle */
+  block(g, { e: E, n: N, y: .9, w: 4.6, t: 4.3, h: 4.4, face: F, lm: m, fm });                         /* the cella */
+  block(g, { e: E, n: N, y: 4.9, w: 8.27, t: 5.64, h: 2.1, face: F, lm: m, fm });                      /* 7 m to the apex of the pediment */
+  CURPART = null; }
+
+function aPromachos(g, b) { const gm = lineM(g, GOLD, .9 * b), gf = fillM(g, GOLD, .08 * b);
+  CURPART = 'promachos';   /* not a surveyed part: schematic, so it never joins the stone build */
+  block(g, { e: -60, n: 8, y: 0, w: 3.4, t: 3.4, h: 1.6, face: A_AXIS, lm: gm, fm: gf });              /* the base */
+  block(g, { e: -60, n: 8, y: 1.6, w: 1.9, h: 9, cyl: true, lm: gm, fm: gf }); CURPART = null; }        /* about 9 m of bronze, schematic */
+
+function aCircuit(g, b) { const gm = lineM(g, GOLD, .34 * b), gf = fillM(g, GOLD, .02 * b);            /* the circuit, schematic: an ellipse on the rock's own r = 150 */
+  const CE = -30, CN = 0, A = 148, B = 76; CURPART = 'circuit';   /* not a surveyed part: its line is a guess, so it stays an outline in the stone build */
+  for (let i = 0; i < 56; i++) { const t = i / 56 * Math.PI * 2, tm = t + Math.PI / 56, e = CE + Math.cos(tm) * A, n = CN + Math.sin(tm) * B;
+    const t2 = t + Math.PI / 28, az = Math.atan2(Math.cos(t2) * A - Math.cos(t) * A, Math.sin(t2) * B - Math.sin(t) * B) / D2R;
+    block(g, { e, n, y: -3, w: Math.hypot((Math.cos(t2) - Math.cos(t)) * A, (Math.sin(t2) - Math.sin(t)) * B) + .8, t: 3.6, h: 5.2, face: az - 90, lm: gm, fm: gf }); } CURPART = null; }
+
+function buildAthens() {
+  { const g = age('a406', true); aCircuit(g, 1); aParthenon(g, 1); aPropylaea(g, 1); aErechtheion(g, 1); aNike(g, 1); aPromachos(g, 1);
+    label(g, 'THE PARTHENON', P(43, -19, 20), { c: '#fff2c8', sub: '69.5 by 30.9 m · 46 columns 10.4 m tall · 13.72 m to the top' });
+    label(g, 'THE PROPYLAEA', P(-110, 5, 24), { c: '#fff2c8', size: .8, sub: 'the gateway · 48 m across the front · left unfinished in 432 BC' });
+    label(g, 'THE ERECHTHEION', P(5, 25, 17), { c: '#fff2c8', size: .8, sub: '22.76 by 11.63 m · the six Caryatids on the south porch · finished 406 BC' });
+    label(g, 'THE TEMPLE OF ATHENA NIKE', P(-125, -13, 15), { c: '#ffd070', size: .7, sub: '8.27 by 5.64 m · the smallest on the rock · about 424 BC' });
+    label(g, 'THE ATHENA PROMACHOS', P(-60, 8, 19), { c: '#ffd070', size: .7, sub: "Pheidias's bronze, about 9 m · position schematic" }); }
+  { const g = age('atoday'); aCircuit(g, .3);
+    label(g, 'THE ROCK TODAY', P(-30, 0, 26), { c: '#7fe6ff', size: .8, sub: 'the scan, as the ground mission places it' }); }
+}
 
 /* ==== today: the scan, placed exactly as the ground mission places it (models.json: span, heading, offset), the ground at the circle's middle at 0 */
 async function loadToday(site) { const PR = PROGS[site];
