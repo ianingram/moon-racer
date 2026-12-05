@@ -611,6 +611,22 @@ const PIECES = [
   ['knight', '♞', 'KNIGHT', 'OPEN-WHEEL ROADSTER', 'The shortest and lightest: a fighter\'s bubble canopy on a narrow fuselage, the four pods out on double wishbones, a mane of gold blades on the raised neck behind the driver, and twin tails canted out over the two rear engines, as the Hornet\'s. Nose down, ready to jump.'],
 ];
 const SIDES = { w: { label: 'WHITE', hue: 0x35e6ff }, b: { label: 'BLACK', hue: 0xff8a2a } };
+/* ==== THE RECOVERY (4 Dec 2026): back aboard after a game of fleet chess on Amenti.live. game01 hands us the
+   pieces still on your back row (?from=amenti&fleet=…&won=…&side=…) and those are the craft on the apron — lose
+   your queen in the game and the Streamliner is not there to fly. The five fly identically, so whichever you take
+   can reach her; which one you take is who you are, not what you can do. She comes off the tour into the hold for
+   a recovery — 3,000 m at 73 m/s, the state SHIPSTAT already calls 'hold' — and streams the drone lane off her
+   stern. You join a mile and a half out and below, already climbing, and ride the lane in through the doors.
+   On touchdown we post back to game01, the same way cape.html does when a race is done. */
+const RTN = (() => {
+  const Q = new URLSearchParams(location.search); if (Q.get('from') !== 'amenti') return null;
+  const KEY = { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight' };
+  let raw = null; try { raw = JSON.parse(Q.get('fleet') || 'null'); } catch (e) {}
+  const have = Array.isArray(raw)
+    ? [...new Set(raw.map(f => KEY[String((f && f.p) || f || '').toLowerCase()]).filter(Boolean))] : [];
+  return { have: have.length ? have : ['king'], won: Q.get('won') || '', side: Q.get('side') === 'b' ? 'b' : 'w', done: false };
+})();
+const rtnHas = i => !RTN || RTN.have.includes(PIECES[(i % PIECES.length + PIECES.length) % PIECES.length][0]);
 const env = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 const scene = new THREE.Scene(); scene.environment = env; scene.background = new THREE.Color(0x0c0e12);
 /* ==== the sky: a painted Cape sky. In the hangar it shows only through the open doors, far off; on the run it fills
@@ -1343,19 +1359,24 @@ function drawAshore() { if (!ASH.el || ASH.el.style.display === 'none') return; 
   b.onclick = () => { ASH.el.style.display = 'none'; launchMission('ashore'); }; ASH.el.appendChild(b);
   const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.style.cssText = 'background:rgba(7,9,12,.6);color:#f2efe6;border:1px solid rgba(212,175,80,.35);font:inherit;padding:8px 10px;cursor:pointer'; x.onclick = () => { ASH.el.style.display = 'none'; }; ASH.el.appendChild(x); }
 { const b = document.createElement('button'); b.type = 'button'; b.textContent = '✈ TEST FLIGHT'; b.onclick = () => flight || (drop && drop.flight) ? endFlight(false) : startFlight(); bar.appendChild(b); btn.flight = b; }
+if (RTN) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '⬆ FLY BACK TO THE AIRSHIP';
+  b.onclick = () => flight ? endFlight(false) : beginReturn(); bar.appendChild(b); btn.rtn = b; }
 { const b = document.createElement('button'); b.type = 'button'; b.textContent = '▶ HYPERSONIC RUN'; b.onclick = () => startRun(); bar.appendChild(b); btn.run = b; }
 { const b = document.createElement('button'); b.type = 'button'; const lab = () => { b.textContent = SND.on ? '♪ SOUND' : '♪ OFF'; b.classList.toggle('on', SND.on); };
   b.onclick = () => { SND.on = !SND.on; lab(); }; addEventListener('keydown', e => { if (e.key === 'n' || e.key === 'N') setTimeout(lab, 0); }); lab(); bar.appendChild(b); }
 function show(i) {
   if (drop || flight) return;
   at = (i + PIECES.length) % PIECES.length;
+  if (RTN) { let n = 0; while (!rtnHas(at) && n++ < PIECES.length) at = (at + 1) % PIECES.length; }
   while (turn.children.length) turn.remove(turn.children[0]);
   const [k, g, n, school, about] = PIECES[at];
   turn.add(buildCraft5(k, side, SIDES[side].hue));
   document.getElementById('name').textContent = g + '  ' + n;
   document.getElementById('school').textContent = school + ' · ' + SIDES[side].label;
   document.getElementById('about').textContent = about;
-  for (const [kk] of PIECES) btn[kk].classList.toggle('on', kk === k);
+  for (const [kk] of PIECES) { btn[kk].classList.toggle('on', kk === k);
+    if (RTN) { const lost = !RTN.have.includes(kk); btn[kk].disabled = lost; btn[kk].style.opacity = lost ? '.3' : '';
+      btn[kk].title = lost ? 'taken in the game' : ''; } }
   for (const s of ['w', 'b']) btn[s].classList.toggle('on', s === side);
   try { localStorage.setItem('moonracer.hangar', JSON.stringify({ at, side })); } catch (e) {}
   drawAshore();
@@ -1641,6 +1662,19 @@ mark.style.cssText = 'position:fixed;z-index:4;pointer-events:none;font:600 12px
 document.body.appendChild(mark);
 function say(name, school, about) { if (name) document.getElementById('name').textContent = name; if (school != null) document.getElementById('school').textContent = school; if (about != null) document.getElementById('about').textContent = about; }
 function startFlight() { startRun(true); }
+function beginReturn() {
+  if (drop || flight || !turn.children[0]) return;
+  const c = turn.children[0], start = new THREE.Vector3(0, HALL.floor + 5 - 420, HALL.L / 2 + 2800);
+  flight = { t: 0, pos: start.clone(), last: start.clone(), v: 130, yaw: 0, pitch: 0.10, roll: 0, thr: .5, step: 1,
+    gate: GATES.length, phase: 'outer', inHall: false, resets: 0, off: new THREE.Vector3(0, 9, 26),
+    V: c.userData.vap || VAP.attach(c), tip: 0, rtn: true };
+  const V = flight.V; V.trails.forEach(tr => { tr.live = false; tr.mesh.visible = false; });
+  Object.assign(V, { v0: flight.v, yaw0: null, sweep: 0, M0: flight.v / MACH1, decel: 0 });
+  controls.enabled = false; spin = false; course.visible = true; gateShow();
+  say('⬆  BACK ABOARD', 'SHE IS IN THE HOLD · 3,000 M', 'Climb to her and take the lane: the drones run toward the doors twice a second. E opens the throttle, Q closes it, SPACE brakes. Slow through the stern.');
+  if (btn.rtn) btn.rtn.textContent = '■ END THE FLIGHT';
+  btn.flight.textContent = '■ END THE FLIGHT';
+}
 function beginFlight(D, c) {
   drop = null;
   flight = { t: 0, pos: D.pos.clone(), last: D.pos.clone(), v: Math.max(60, Math.abs(D.vz)), yaw: 0, pitch: -0.15, roll: 0, thr: 0.35, step: 1, gate: 0,
@@ -1656,7 +1690,7 @@ function gateShow() { const F = flight; gateMats.forEach((m, i) => { m.userData.
 function target() { const F = flight; return F.phase === 'gates' ? GATES[F.gate] : F.phase === 'outer' ? OUTER : F.phase === 'approach' ? APPROACH : new THREE.Vector3(0, HALL.floor + 3, 20); }
 function setBack(why) {                                              // put her back: at the last gate, or out on the approach
   const F = flight; F.resets++; SND.clunk();
-  const at = F.phase === 'gates' ? (F.gate ? GATES[F.gate - 1] : new THREE.Vector3(0, -160, -200)) : F.phase === 'outer' ? GATES[GATES.length - 1] : APPROACH.clone().add(new THREE.Vector3(0, 0, 220));
+  const at = F.rtn ? APPROACH.clone().add(new THREE.Vector3(0, -40, 900)) : F.phase === 'gates' ? (F.gate ? GATES[F.gate - 1] : new THREE.Vector3(0, -160, -200)) : F.phase === 'outer' ? GATES[GATES.length - 1] : APPROACH.clone().add(new THREE.Vector3(0, 0, 220));
   const to = target(); F.pos.copy(at); F.last.copy(at); F.yaw = Math.atan2(to.x - at.x, -(to.z - at.z)); F.pitch = 0; F.roll = 0; F.v = F.phase === 'gates' ? 140 : 90; F.thr = F.v / VMAX;
   F.inHall = false; if (F.phase === 'final') F.phase = 'approach'; gateShow(); F.V.trails.forEach(tr => { tr.live = false; tr.mesh.visible = false; });
   whiteout.style.transition = ''; whiteout.style.opacity = '0.85'; setTimeout(() => { whiteout.style.transition = 'opacity .8s'; whiteout.style.opacity = '0'; }, 60);
@@ -1740,8 +1774,11 @@ function endFlight(landed) {
   if (BAY_LIGHT) BAY_LIGHT.color.setRGB(0.6, 1.6, 2.2);
   turn.position.set(0, 0, 0); turn.rotation.set(0, 0, 0); controls.enabled = true; controls.target.set(0, .8, .6); spin = true;
   camera.position.set(-21, 7.5, -19); btn.flight.textContent = '✈ TEST FLIGHT'; btn.flight.classList.remove('on');
+  if (btn.rtn) btn.rtn.textContent = landed ? '✔ ABOARD' : '⬆ FLY BACK TO THE AIRSHIP';
+  if (RTN && landed && !RTN.done) { RTN.done = true;
+    try { parent.postMessage({ moonracer: 'back', result: { aboard: true, ship: PIECES[at][2], won: RTN.won } }, '*'); } catch (e) {} }
   const keep = document.getElementById('school').textContent; show(at);
-  if (landed) { document.getElementById('school').textContent = keep; document.getElementById('about').textContent = 'Test flight complete. ' + document.getElementById('about').textContent; }
+  if (landed) { document.getElementById('school').textContent = keep; document.getElementById('about').textContent = (RTN ? 'Back aboard, and she is on the stand. ' : 'Test flight complete. ') + document.getElementById('about').textContent; }
   else rise = { t: 0 };
 }
 function launchRun() {
