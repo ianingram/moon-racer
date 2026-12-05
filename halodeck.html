@@ -55,6 +55,17 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 const LIVE = 'https://ianingram.github.io/moon-racer/', D2R = Math.PI / 180;
 const Q = new URLSearchParams(location.search), SITE = Q.get('site') || 'stonehenge';
 const getJSON = async f => { try { const r = await fetch(f, { cache: 'no-cache' }); if (r.ok) return await r.json(); } catch (e) {} const r = await fetch(LIVE + f); return r.json(); };
+/* (4 Dec) A site's ground mission, fetched at most once and never thrown. Seven sites stand on the Halo-deck but
+   only the ones with a ground mission built have a grounds/<id>.json; the rest were asked for twice each, every
+   visit, and each ask 404'd twice over (here, then the live fallback). Now the first ask is remembered — answer or
+   not — and a site without one simply has no laser scan and no survey of yours to show. */
+/* mission:true on a site below says a ground mission exists for it (grounds/<id>.json, built by the ground game).
+   Set it when you build one; without it the Halo-deck does not ask for the file, and the site simply shows no
+   laser scan and no survey of yours. */
+const GROUND = {};
+const groundOf = site => GROUND[site] || (GROUND[site] = (PROGS[site] && PROGS[site].mission)
+  ? getJSON('grounds/' + site + '.json').catch(() => { console.log('[moon-racer] grounds/' + site + '.json did not load'); return null; })
+  : Promise.resolve(null));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /* ==== the room */
@@ -189,7 +200,7 @@ let SEED = 1, CURPART = null;
    fully surveyed it stands in stone. The part a stone belongs to is set by CURPART as the site is built. */
 const SURVEYED = { got: {}, groups: {}, parts: [] };
 function surveyLoad(site) { try { const all = JSON.parse(localStorage.getItem('moonracer.survey') || '{}'); SURVEYED.got = all[site] || {}; } catch (e) { SURVEYED.got = {}; }
-  getJSON('grounds/' + site + '.json').then(m => { SURVEYED.parts = (m && m.parts) || []; drawCard(); }).catch(() => {}); }
+  groundOf(site).then(m => { SURVEYED.parts = (m && m.parts) || []; drawCard(); }); }
 const surveyOf = id => { const a = SURVEYED.got[id]; if (!Array.isArray(a) || !a.length) return 0; return a.reduce((x, y) => x + y, 0) / a.length; };
 const surveyAny = () => Object.keys(SURVEYED.got).length > 0;
 function partGroup(sg, id) { const k = (sg.uuid + '|' + id); if (SURVEYED.groups[k]) return SURVEYED.groups[k];
@@ -618,13 +629,13 @@ function buildXian() { const TC = new THREE.Color(0xe8905c), W = new THREE.Color
 
 /* the programs: each site's ages, where its middle stands in the room, the age it starts at, and which age the overlay lays over today */
 const PROGS = {
-  stonehenge: { name: 'STONEHENGE · THROUGH TIME', place: 'Stonehenge', ages: ['m8000', 'n3000', 's2500', 'today'], centre: [0, 0], start: 's2500', today: 'today', over: 's2500', lidarHole: 0, solid: true, build: () => buildStonehenge() },
-  giza: { name: 'GIZA · THE PYRAMIDS AS BUILT', place: 'Giza', ages: ['z3000', 'z2560', 'z2500', 'ztoday'], centre: [190, -200], start: 'z2500', today: 'ztoday', over: 'z2500', fog: .0009, table: 1100, build: () => buildGiza() },
+  stonehenge: { mission: true, name: 'STONEHENGE · THROUGH TIME', place: 'Stonehenge', ages: ['m8000', 'n3000', 's2500', 'today'], centre: [0, 0], start: 's2500', today: 'today', over: 's2500', lidarHole: 0, solid: true, build: () => buildStonehenge() },
+  giza: { mission: true, name: 'GIZA · THE PYRAMIDS AS BUILT', place: 'Giza', ages: ['z3000', 'z2560', 'z2500', 'ztoday'], centre: [190, -200], start: 'z2500', today: 'ztoday', over: 'z2500', fog: .0009, table: 1100, build: () => buildGiza() },
   baalbek: { name: 'BAALBEK · THE SANCTUARY OF JUPITER', place: 'Baalbek', ages: ['b16', 'b60', 'b250', 'btoday'], centre: [80, 0], start: 'b250', today: 'btoday', over: 'b250', fog: .0012, table: 750, build: () => buildBaalbek() },
   aksum: { name: 'AKSUM · THE GIANT STELAE', place: 'Aksum', ages: ['k200', 'k330', 'k1937', 'ktoday'], centre: [-22, -38], start: 'k330', today: 'ktoday', over: 'k330', fog: .002, table: 260, build: () => buildAksum() },
   zimbabwe: { name: 'GREAT ZIMBABWE · THE STONE CITY', place: 'Great Zimbabwe', ages: ['w1100', 'w1250', 'w1400', 'wtoday'], centre: [0, 0], start: 'w1400', today: 'wtoday', over: 'w1400', fog: .0009, table: 480, oa: 0.35, build: () => buildZimbabwe() },
   xian: { name: 'XI’AN · THE FIRST EMPEROR’S ARMY', place: 'Xi’an', ages: ['x246', 'x210', 'x1974', 'xtoday'], centre: [1890, 361], start: 'x210', today: 'xtoday', over: 'x210', fog: .00025, table: 1500, oa: 2.2, yaw: Math.PI / 2, far: 6000, walk: 2700, ground: (x, z) => xianGround(x, z), build: () => buildXian() },
-  gobekli: { name: 'GÖBEKLI TEPE · THE FIRST MONUMENTS', place: 'Göbekli Tepe', ages: ['g9500', 'g8500', 'g8000', 'gtoday'], centre: [2, -46], start: 'g9500', today: 'gtoday', over: 'g9500', build: () => buildGobekli() } };
+  gobekli: { mission: true, name: 'GÖBEKLI TEPE · THE FIRST MONUMENTS', place: 'Göbekli Tepe', ages: ['g9500', 'g8500', 'g8000', 'gtoday'], centre: [2, -46], start: 'g9500', today: 'gtoday', over: 'g9500', build: () => buildGobekli() } };
 const FOUND = {}, TODAYG = {};
 const ERA = {
   m8000: { k: '1', t: '8000 BC', s: 'ABOUT 10,000 YEARS AGO',
@@ -767,7 +778,7 @@ async function loadModel(site, PR, e, st, many) { const g = AGES[PR.today], load
    the bare earth every 2 m, drawn here every 4 m out to 600 m, the circle's middle at 0; a hole in the middle where the
    3D scan brings its own ground. Stonehenge: the Environment Agency's 1 m LIDAR composite (Open Government Licence). */
 const LIDAR = {};
-async function loadLidar(site) { const PR = PROGS[site], ms = await getJSON('grounds/' + site + '.json'), L = ms && ms.lidar; if (!L) return;
+async function loadLidar(site) { const PR = PROGS[site], ms = await groundOf(site), L = ms && ms.lidar; if (!L) return;
   const SOLIDAGES = PR.ages.filter(a => AGES[a] && AGES[a].userData.sg);
   let blob = null; for (const u of [L.file, LIVE + L.file]) { try { const r = await fetch(u); if (r.ok) { blob = await r.blob(); break; } } catch (e) {} } if (!blob) return;
   let img; try { img = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); } catch (e) { img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(blob); }); }
@@ -792,7 +803,7 @@ async function loadLidar(site) { const PR = PROGS[site], ms = await getJSON('gro
 
 /* ==== your survey: every find made at this site (moonracer.log), pinned where you made it; readings marked */
 async function pins(site) { let L = []; try { L = JSON.parse(localStorage.getItem('moonracer.log') || '[]').filter(t => t.site === site); } catch (e) {}
-  const mission = await getJSON('grounds/' + site + '.json').catch(() => null); const g = AGES[PROGS[site].today]; if (!mission) return 0;
+  const mission = await groundOf(site); const g = AGES[PROGS[site].today]; if (!mission) return 0;
   const missed = new Set(), readings = new Map(); let any = false;
   for (const t of L) { any = true; for (const r of t.readings || []) readings.set(r.id, r); }
   const doneIds = new Set(); for (const o of mission.objectives) { if (L.some(t => !(t.missed || []).includes(o.title))) doneIds.add(o.id); }   /* every find counts; those with a place are pinned */

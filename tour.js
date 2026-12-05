@@ -13,7 +13,7 @@
   const STOPS = [
     null,
     { deck: 1, title: 'THE BAY', text: 'The drop ship rises through the open iris in the keel and settles on the bay. The iris closes under you.' },
-    { deck: 1, title: 'FEET ON THE DECK', text: 'Welcome aboard the Amenti Studios airship. The deck crew salute the moment your feet touch the deck. Helmet in your pack; your board rode up in the hold and waits by your craft (B to ride it).' },
+    { deck: 1, title: 'FEET ON THE DECK', text: 'Welcome aboard the Amenti Studios airship. The deck crew salute the moment your feet touch the deck. Helmet in your pack; your board rode up in the hold and is here with you \u2014 B steps you on and off it, C calls it over.' },
     { deck: 1, title: 'THE DROP DECK', text: 'The fleet of five stands round the bow side of the bay; the bay ring glows in the floor. Walk it, or ride your board at deck power. The lift is on the starboard side: follow the gold beacon.' },
     { deck: 1, title: 'UP', text: 'The lift runs from the drop deck to the flight deck. E calls it; choose a deck. (The fire poles are for coming down.)' },
     { deck: 2, title: 'THE RING DECK', text: 'The balcony round the well, looking down on the drop deck. Behind the doors: the eleven department rooms and the drop board studio (room 01, the cyan sign). Park your board in a rack to go in. When you are ready, back to the lift for deck 3.' },
