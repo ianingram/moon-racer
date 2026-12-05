@@ -686,7 +686,7 @@ for (const s of [-1, 1]) for (let i = 0; i < 2; i++) { const F = buildFigure({ s
   scene.add(F.g); figurePose(F, FIGURE_POSE.work(0, i * 1.7, .36 / F.size, 1.06 / F.size)); CREW.push({ F, ph: i * 1.7 }); }
 
 /* ==== YOU, on foot */
-const S = { x: 0, z: 2.0, yaw: Math.PI, v: 0, turn: 0, ph: 0, amp: 0, keys: {}, zone: '' };
+const S = { x: 0, z: 2.4, yaw: Math.PI, v: 0, turn: 0, ph: 0, amp: 0, keys: {}, zone: '' };
 const ME = buildFigure({ sex: 'm', suit: 0xe8ecef, under: 0x1b2026, trim: 0xd4af50, light: 0x7fe6ff });
 figureHelmet(ME, 'off'); scene.add(ME.g);
 const CAM = new THREE.Vector3(0, 2.0, -2.4);
@@ -769,9 +769,11 @@ addEventListener('keydown', e => { S.keys[e.code] = true;
   if (/^(Arrow| )/.test(e.key)) e.preventDefault(); });
 addEventListener('keyup', e => { S.keys[e.code] = false; });
 const leave = url => { document.getElementById('fade').style.opacity = 1; setTimeout(() => { location.href = url; }, 420); };
+const atWalkway = () => S.z < 1.3 && S.x < -1.5;      /* the walkway is off to the west end's port side */
+const atDoor    = () => S.z < 1.3 && S.x > 1.5;       /* the hangar door to starboard; the middle is just floor */
 function useKey() {
-  if (S.z < 1.5 && S.x < -1.0) { leave('engine-shop.html'); return; }
-  if (S.z < 1.5 && S.x >= -1.0) { leave('hangar.html'); return; }
+  if (atWalkway()) { leave('engine-shop.html'); return; }
+  if (atDoor()) { leave('hangar.html'); return; }
   const p = nearPlinth(); if (p) startTalk(p);
 }
 document.getElementById('bHangar').onclick = () => leave('hangar.html');
@@ -830,9 +832,9 @@ function step(dt) {
   camera.lookAt(S.x + fx * 2.6, 1.5, S.z + fz * 2.6);
   /* the zone line */
   const p = nearPlinth();
-  const z = S.z < 1.5 ? (S.x < -1.0 ? 'E · THE WALKWAY TO THE ENGINE SHOP' : 'E · THE DOOR BACK TO THE HANGAR')
+  const z = atWalkway() ? 'E · THE WALKWAY TO THE ENGINE SHOP' : atDoor() ? 'E · THE DOOR BACK TO THE HANGAR'
     : TALK.state === 'talk' ? 'Q · LEAVE HER TO IT'
-    : p ? 'E · ' + (p.i + 1) + ' · ' + p.e.n : 'THE DROP SHIP LAB · ON FOOT · SHIFT TO JOG';
+    : p ? 'E · ' + (p.i + 1) + ' · ' + p.e.n : 'THE DROP SHIP LAB · SEVEN EXHIBITS · E AT A PLINTH TO BE SHOWN ONE';
   if (z !== S.zone) { S.zone = z; elZone.textContent = z; }
 }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
