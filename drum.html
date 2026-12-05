@@ -2359,7 +2359,21 @@ const FRUTON_AT = { list: [], ranges: [] };
 const FSELTZ = FRUTON.KINDS.filter(k => !FRUTON.K[k].tea);
 { const fw = a => wallFrame(DR.wall - .15, a, DR.d2), arcAt = (a0, m) => { const s = Math.sign(m); let d = 0, a = a0, prev = fw(a).p; while (d < Math.abs(m)) { a += s * .05; const p = fw(a).p; d += p.distanceTo(prev); prev = p; } return a; };
   const nrm = a => (a + 180) % 360 - 180;
-  const put = (kind, a) => { const F_ = fw(a), g = FRUTON.machine(kind); g.position.copy(F_.p); g.rotation.y = F_.ry; scene.add(g); FRUTON_AT.list.push(g); return a; };
+  /* (4 Dec) The machines are built into the wall, not stood against it: the group is pushed RECESS metres out along
+     the inward normal so the cabinet's body sits inside the wall and only PROUD (.22 m) of fascia comes through, and
+     an alcove frame — dark reveal, gold inner lip, a strip light over the door — is set into the opening around it. */
+  const RECESS = .75, MW = 1.05, MH = 1.95, MD = .82;
+  const alcove = g => { const wz = MD - .22;   /* the wall plane in the group's own z */
+    const rev = new THREE.MeshStandardMaterial({ color: 0x1b2027, metalness: .45, roughness: .62 }),
+          lip = new THREE.MeshStandardMaterial({ color: 0xd4af50, metalness: .85, roughness: .3 });
+    const oW = MW + .11, oH = MH + .10, tH = .07;   /* the opening, a hand's width round the cabinet */
+    for (const [w, h, x, y] of [[oW * 2 + .3, .14, 0, oH + .09], [.15, oH + .2, -(oW + .07), oH / 2], [.15, oH + .2, oW + .07, oH / 2]])
+      { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, .26), rev); m.position.set(x, y, wz - .1); g.add(m); }
+    for (const [w, h, x, y] of [[oW * 2 + .06, tH, 0, oH + .02], [tH, oH, -(oW + .01), oH / 2], [tH, oH, oW + .01, oH / 2]])
+      { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, .05), lip); m.position.set(x, y, wz + .035); g.add(m); }
+    const str = new THREE.Mesh(new THREE.PlaneGeometry(MW + .1, .05), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2.0, 1.5), toneMapped: false }));
+    str.position.set(0, oH - .03, wz + .09); str.rotation.x = .9; g.add(str); };
+  const put = (kind, a) => { const F_ = fw(a), g = FRUTON.machine(kind); g.position.copy(F_.p).addScaledVector(F_.n, -RECESS); g.rotation.y = F_.ry; alcove(g); scene.add(g); FRUTON_AT.list.push(g); return a; };
   put('orange', SF.angAt(-6.35)); put('kiwi', SF.angAt(-5.05)); FRUTON_AT.ranges.push([SF.angAt(-7.4), SF.angAt(-3.4)].map(nrm));
   { const F_ = fw(SF.angAt(-4.05)), b = FRUTON.bin(); b.position.copy(F_.p).add(new THREE.Vector3(F_.n.x * .3, 0, F_.n.z * .3)); scene.add(b); }
   /* (4 Dec) the three real Frütons beside doors of their own, the pattern the mango and the blackberry already use */
@@ -3998,7 +4012,7 @@ function step(dt) {
     const sN = slotAt(thN, r1), sO = slotAt(L0.th, r0); if (sN && sN !== sO && !(L0.th < sN.th + 1.5 && thN >= L0.th)) { nx = S.x; nr = zr0; r1 = r0; S.v *= .5; thN = L0.th; } }
   if (!S.air && S.y > DR.d3 - .5 && S.y < 30) { const a1 = (angOf(nx, nr) - SP.a0 + 360) % 360; if (a1 > 10 && Math.abs(angOf(nx, nr) - 180) > 5.5 && r0 >= DR.well + .2 && r1 < DR.well + .2) slide(DR.well + .3); }   /* deck 3's rail round the well (open at the stern: the long run's bridge) */
   if (S.y > DR.d2 - 1) { if (r1 > DR.wall - .6) slide(DR.wall - .6);
-    if (S.y < DR.d3 - 1 && r1 > DR.wall - 1.15) { const af = (angOf(nx, nr) + 180) % 360 - 180; if (FRUTON_AT.ranges.some(([a0, a1]) => af > a0 && af < a1)) slide(DR.wall - 1.15); }   /* the Fruton machines */
+    if (S.y < DR.d3 - 1 && r1 > DR.wall - .42) { const af = (angOf(nx, nr) + 180) % 360 - 180; if (FRUTON_AT.ranges.some(([a0, a1]) => af > a0 && af < a1)) slide(DR.wall - .42); }   /* the Fruton machines, now built into the wall */
     const low = S.y - (DR.d2 + hv) < .75, crossIn = r0 >= DR.well + .3 && r1 < DR.well + .3, crossOut = r0 <= DR.well - .05 && r1 > DR.well - .05;
     if (low && crossIn && !railOpen(nx, nr)) slide(DR.well + .33); else if (low && crossOut && !railOpen(nx, nr) && g0 > DR.d2 - 1) slide(DR.well - .08); }
   else if (r1 > DR.rad(Math.max(0, S.y - hv)) - 1) slide(DR.rad(Math.max(0, S.y - hv)) - 1);
