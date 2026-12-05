@@ -635,7 +635,7 @@ const PROGS = {
   aksum: { name: 'AKSUM · THE GIANT STELAE', place: 'Aksum', ages: ['k200', 'k330', 'k1937', 'ktoday'], centre: [-22, -38], start: 'k330', today: 'ktoday', over: 'k330', fog: .002, table: 260, build: () => buildAksum() },
   zimbabwe: { name: 'GREAT ZIMBABWE · THE STONE CITY', place: 'Great Zimbabwe', ages: ['w1100', 'w1250', 'w1400', 'wtoday'], centre: [0, 0], start: 'w1400', today: 'wtoday', over: 'w1400', fog: .0009, table: 480, oa: 0.35, build: () => buildZimbabwe() },
   xian: { name: 'XI’AN · THE FIRST EMPEROR’S ARMY', place: 'Xi’an', ages: ['x246', 'x210', 'x1974', 'xtoday'], centre: [1890, 361], start: 'x210', today: 'xtoday', over: 'x210', fog: .00025, table: 1500, oa: 2.2, yaw: Math.PI / 2, far: 6000, walk: 2700, ground: (x, z) => xianGround(x, z), build: () => buildXian() },
-  athens: { mission: true, name: 'ATHENS · THE ACROPOLIS THROUGH TIME', place: 'Athens', ages: ['a480', 'a406', 'atoday'], centre: [-30, 0], start: 'a406', today: 'atoday', over: 'a406', fog: .0014, table: 430, solid: true, build: () => buildAthens() },
+  athens: { mission: true, name: 'ATHENS · THE ACROPOLIS THROUGH TIME', place: 'Athens', ages: ['a480', 'a406', 'atoday'], centre: [-30, 0], start: 'a406', today: 'atoday', over: 'a480', fog: .0014, table: 430, solid: true, build: () => buildAthens() },
   gobekli: { mission: true, name: 'GÖBEKLI TEPE · THE FIRST MONUMENTS', place: 'Göbekli Tepe', ages: ['g9500', 'g8500', 'g8000', 'gtoday'], centre: [2, -46], start: 'g9500', today: 'gtoday', over: 'g9500', build: () => buildGobekli() } };
 const FOUND = {}, TODAYG = {};
 const ERA = {
@@ -651,8 +651,9 @@ const ERA = {
     src: [['Parthenon (Wikipedia)', 'https://en.wikipedia.org/wiki/Parthenon'], ['Athens, Propylaia — Perseus Digital Library', 'https://www.perseus.tufts.edu/hopper/artifact?name=Athens,+Propylaia&object=Building'], ['Athens, Erechtheion — Perseus Digital Library', 'http://www.perseus.tufts.edu/hopper/artifact?name=Athens,+Erechtheion&object=Building'], ['Athens, Temple of Athena Nike — Perseus Digital Library', 'http://www.perseus.tufts.edu/hopper/artifact?name=Athens,+Temple+of+Athena+Nike&object=Building'], ['Acropolis of Athens (Wikipedia)', 'https://en.wikipedia.org/wiki/Acropolis_of_Athens']] },
   atoday: { k: '3', t: 'TODAY', s: 'THE ROCK AS IT STANDS',
     p: ['The scan, placed exactly as the ground mission places it. The Parthenon lost its middle to a Venetian mortar on 26 September 1687, when the Ottoman garrison was keeping gunpowder in it; what you walk round now is the two ends and what has been put back since.',
-      'Turn the survey on and each part stands in stone in proportion to the frames you took of it on the ground. Unsurveyed, it stays an outline.'],
-    src: [['Acropolis of Athens (Wikipedia)', 'https://en.wikipedia.org/wiki/Acropolis_of_Athens'], ['Parthenon (Wikipedia)', 'https://en.wikipedia.org/wiki/Parthenon']] },
+      'Along the north edge, the wall the Athenians built when they came back — and the reason to come to this rock rather than any other. They built the new north curtain out of the sanctuary the Persians had wrecked and they put the wreckage in the face of it, where the whole lower city could see: north of the Erechtheion the unfinished column drums of the Older Parthenon, and further west the architrave, triglyphs, metopes and geison of the Old Temple of Athena, set high and, it is argued, over the ground the temple itself had stood on. The threads run from each course to the building its stones were cut for. Press OVERLAY and 480 BC comes up behind the scan: the threads land on the temples, and the ruin and the building turn out to be the same marble.',
+      'Turn the survey on and each part stands in stone in proportion to the frames you took of it on the ground. Unsurveyed, it stays an outline. The wall\u2019s line, the count of drums and blocks and their heights in the face are illustrative; what is recorded is which stretch holds which, and that it was meant to be seen.'],
+    src: [['Acropolis of Athens (Wikipedia)', 'https://en.wikipedia.org/wiki/Acropolis_of_Athens'], ['Parthenon (Wikipedia)', 'https://en.wikipedia.org/wiki/Parthenon'], ['Hellenic Ministry of Culture: the Acropolis walls', 'http://odysseus.culture.gr/h/2/eh251.jsp?obj_id=8242'], ['Stoa.org, The Ancient City of Athens: the North Wall', 'http://www.stoa.org/athens/sites/northslope/source/p08078.html'], ['Archaeology & Arts: the north wall to be restored (2016)', 'https://www.archaeology.wiki/blog/2016/09/26/athens-acropolis-recessed-northern-wall-restored/']] },
   m8000: { k: '1', t: '8000 BC', s: 'ABOUT 10,000 YEARS AGO',
     p: ['No monument yet. About 250 m north-west of where the stones will stand, hunter-gatherers raised huge pine posts, about 0.75 m thick, three of them in an east–west line. The wood rotted where it stood; radiocarbon dates put them between 8500 and 7650 BC.',
       'How tall they were, no one knows: the heights here are a guess. The trees are illustrative too.'],
@@ -866,15 +867,15 @@ function aCircuit(g, b) { const gm = lineM(g, GOLD, .34 * b), gf = fillM(g, GOLD
     block(g, { e, n, y: -3, w: Math.hypot((Math.cos(t2) - Math.cos(t)) * A, (Math.sin(t2) - Math.sin(t)) * B) + .8, t: 3.6, h: 5.2, face: az - 90, lm: gm, fm: gf }); } CURPART = null; }
 
 function buildAthens() {
-  { const g = age('a406', true); aCircuit(g, 1); aParthenon(g, 1); aPropylaea(g, 1); aErechtheion(g, 1); aNike(g, 1); aPromachos(g, 1);
+  { const g = age('a406', true); aCircuit(g, 1); aNorthWall(g, .85, true, false); aParthenon(g, 1); aPropylaea(g, 1); aErechtheion(g, 1); aNike(g, 1); aPromachos(g, 1);
     label(g, 'THE PARTHENON', P(43, -19, 20), { c: '#fff2c8', sub: '69.5 by 30.9 m · 46 columns 10.4 m tall · 13.72 m to the top' });
     label(g, 'THE PROPYLAEA', P(-110, 5, 24), { c: '#fff2c8', size: .8, sub: 'the gateway · 48 m across the front · left unfinished in 432 BC' });
     label(g, 'THE ERECHTHEION', P(5, 25, 17), { c: '#fff2c8', size: .8, sub: '22.76 by 11.63 m · the six Caryatids on the south porch · finished 406 BC' });
     label(g, 'THE TEMPLE OF ATHENA NIKE', P(-125, -13, 15), { c: '#ffd070', size: .7, sub: '8.27 by 5.64 m · the smallest on the rock · about 424 BC' });
     label(g, 'THE ATHENA PROMACHOS', P(-60, 8, 19), { c: '#ffd070', size: .7, sub: "Pheidias's bronze, about 9 m · position schematic" }); }
   buildAthens480();
-  { const g = age('atoday'); aCircuit(g, .3);
-    label(g, 'THE ROCK TODAY', P(-30, 0, 26), { c: '#7fe6ff', size: .8, sub: 'the scan, as the ground mission places it' }); }
+  { const g = age('atoday'); aCircuit(g, .22); aNorthWall(g, 1, true, true);
+    label(g, 'THE ROCK TODAY', P(-30, 0, 26), { c: '#7fe6ff', size: .8, sub: 'the scan, as the ground mission places it · OVERLAY brings 480 BC up behind it' }); }
 }
 
 /* ==== ATHENS, 480 BC: THE SANCTUARY THE YEAR IT BURNED (5 Dec 2026). The same frame as a406 — metres east and
@@ -956,6 +957,52 @@ function buildAthens480() { const g = age('a480');   /* never solid: none of it 
   label(g, 'THE PANDROSEION', P(-6, 29, 10), { c: '#9fe8b0', size: .75, sub: "the altar of Zeus Herkeios under Athena's olive · its form unknown" });
   label(g, 'THE OLDER PROPYLON', P(-108, 4, 14), { c: '#ffd070', size: .7, sub: 'the gateway the Propylaea replaced' });
   label(g, 'THE DEDICATIONS', P(-55, -30, 9), { c: '#cfe0ea', size: .75, sub: 'over 70 korai and 300 inscribed bases survive from this rock — buried after the sack' }); }
+
+/* ==== THE NORTH WALL (5 Dec 2026): the one thing only Athens can do. When the Athenians came back they built the
+   north curtain of the Acropolis out of the sanctuary the Persians had wrecked, and they did not hide it: the
+   unfinished column drums of the Older Parthenon and the entablature of the Old Temple of Athena are set in the
+   face of it, where the whole lower city could see them. The ruin and the building are the same marble.
+   Where the two courses sit is recorded: north of the Erechtheion are the drums of the Pre-Parthenon, and further
+   to the west the cornices, triglyphs and metopes of the Old Temple (Hellenic Ministry of Culture); from the north
+   the drums read at the left of a stretch and the Old Temple's architrave, triglyph-metope frieze and geison at the
+   right (Stoa.org, The Ancient City of Athens). The entablature was set high in the wall and, it is argued, not
+   randomly but in correspondence with where the temple itself stood. The repairs approved in 2016 are on the
+   stretch north-east of the Erechtheion's north porch, and name the members of the archaic temple and the
+   pre-Parthenon as the wall's building material.
+   So the deck draws the correspondence: a thread from each course down to the building the stones were cut for. In
+   TODAY they hang in the air; turn OVERLAY on and the 480 sanctuary comes up behind the scan and the threads land
+   on the temples themselves. The wall stands in 406 too, because it was built in the 470s and the drums had been a
+   memorial for sixty years by then.
+   What is NOT measured: the wall's line here follows the same schematic ellipse as the circuit, not a survey; the
+   number of drums and entablature blocks, their courses and their heights in the face are illustrative. The two
+   stretches are placed in the order and the relation the sources give — drums east, entablature west and higher —
+   not at surveyed positions. */
+function aLine(g, a, b, m) { g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), m)); }
+const aNorthN = e => 76 * Math.sqrt(Math.max(0, 1 - ((e + 30) / 148) ** 2));   /* the north edge of the schematic circuit at a given east */
+
+function aNorthWall(g, b, marked, threads) {
+  const S = lineM(g, new THREE.Color(0xb9a98a), .5 * b), SF = fillM(g, new THREE.Color(0xb9a98a), .03 * b);
+  const DM = lineM(g, new THREE.Color(0xfff2c8), 1.0 * b), DF = fillM(g, new THREE.Color(0xfff2c8), .10 * b);
+  const EM = lineM(g, GOLD, 1.0 * b), EF = fillM(g, GOLD, .10 * b);
+  for (let e = -78; e <= 64; e += 6) { const n = aNorthN(e), n2 = aNorthN(e + 6);
+    block(g, { e: e + 3, n: (n + n2) / 2, y: -7, w: 6.4, t: 3.4, h: 11, face: 90 - Math.atan2(6, n2 - n) / D2R, lm: S, fm: SF }); }
+  if (!marked) return;
+  /* the drums of the Older Parthenon, north of the Erechtheion, laid on their sides with their faces to the city */
+  for (let i = 0; i < 11; i++) { const e = 4 + i * 2.9, n = aNorthN(e) + .6;
+    block(g, { e, n, y: 1.4 + (i % 2 ? 0 : 2.05), w: 1.9, h: 2.6, cyl: true, lean: 90, lm: DM, fm: DF }); }
+  /* the Old Temple's entablature, further west and higher in the face: architrave, the triglyph-metope frieze, geison */
+  for (let i = 0; i < 9; i++) { const e = -41 + i * 3.6, n = aNorthN(e) + .5;
+    block(g, { e, n, y: 2.3, w: 3.5, t: 1.3, h: 1.15, face: 0, lm: EM, fm: EF });
+    block(g, { e: e - .9, n, y: 3.45, w: 1.1, t: 1.2, h: 1.35, face: 0, lm: EM, fm: EF });     /* a triglyph */
+    block(g, { e: e + .9, n, y: 3.45, w: 1.7, t: 1.0, h: 1.3, face: 0, lm: EM, fm: EF });      /* and the metope beside it */
+    block(g, { e, n: n + .15, y: 4.8, w: 3.5, t: 1.6, h: .7, face: 0, lm: EM, fm: EF }); }     /* the geison over them */
+  if (!threads) return;
+  const TD = lineM(g, new THREE.Color(0xfff2c8), .55 * b), TE = lineM(g, GOLD, .5 * b);
+  for (let i = 0; i < 11; i += 2) { const e = 4 + i * 2.9; aLine(g, P(e, aNorthN(e), 2.4), P(43 + (i - 5) * 3.2, -15, 1.6), TD); }
+  for (let i = 0; i < 9; i += 2) { const e = -41 + i * 3.6; aLine(g, P(e, aNorthN(e), 4.4), P(14 + (i - 4) * 4.6, 10, 10.6), TE); }
+  label(g, 'THE DRUMS OF THE OLDER PARTHENON', P(18, aNorthN(18) + 4, 11), { c: '#fff2c8', size: .72, sub: 'unfinished, burned in 480, set in the wall where the city could see them' });
+  label(g, "THE OLD TEMPLE'S ENTABLATURE", P(-27, aNorthN(-27) + 4, 13), { c: '#ffd070', size: .72, sub: 'architrave, triglyphs and metopes, set high and — it is argued — over where the temple stood' });
+}
 
 /* ==== today: the scan, placed exactly as the ground mission places it (models.json: span, heading, offset), the ground at the circle's middle at 0 */
 async function loadToday(site) { const PR = PROGS[site];
