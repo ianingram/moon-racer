@@ -632,7 +632,36 @@ const scene = new THREE.Scene(); scene.environment = env; scene.background = new
 /* ==== the sky: a painted Cape sky. In the hangar it shows only through the open doors, far off; on the run it fills
    the window behind the chase, as before. Beside this page first, then the live site. */
 let skyTex = null, run = null, drop = null, rise = null, flight = null;   // (declared up here: the loaders and show() ask after them)
-const SKY_K = ['afternoon', 'dusk'][Math.floor(Math.random() * 2)];
+/* ==== WHICH SKY (6 Dec 2026): this was ['afternoon','dusk'][random], so the hour changed every time the
+   page was opened and two of the four paintings were never used at all. A real sky does change \u2014 but it
+   changes with the sun, not with the refresh button. Now the sun decides.
+
+   Her latitude and longitude go into the standard solar-position reduction (mean anomaly, equation of
+   centre, declination, hour angle) and the sun's elevation picks the painting. So the sky is steady while
+   you play, works through all four over a day, and agrees with the light on the water below her. The flight
+   deck writes her position to moonracer.ship, which is read here directly: SHIPSTAT is declared further
+   down the file and the sky has to load before it exists. With nothing written she is somewhere on the
+   tour, which never leaves the box between Florida and the Gulf, so its middle is good to a few minutes of
+   sun time \u2014 far closer than picking one of four at random. */
+function sunElevation(lat, lon, when) {
+  const D = Math.PI / 180, days = when.getTime() / 86400000 + 2440587.5 - 2451545;
+  const M = (357.5291 + 0.98560028 * days) * D;
+  const C = (1.9148 * Math.sin(M) + 0.02 * Math.sin(2 * M) + 0.0003 * Math.sin(3 * M)) * D;
+  const lam = M + C + Math.PI + 102.9372 * D, e = 23.4397 * D;
+  const dec = Math.asin(Math.sin(e) * Math.sin(lam));
+  const ra = Math.atan2(Math.cos(e) * Math.sin(lam), Math.cos(lam));
+  const H = (280.16 + 360.9856235 * days) * D + lon * D - ra, phi = lat * D;
+  return Math.asin(Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(H)) / D;
+}
+const SKY_K = (() => {
+  let lat = 26.5, lon = -84.5;                       /* the middle of her tour, if she has not been flown */
+  try { const s = JSON.parse(localStorage.getItem('moonracer.ship') || 'null');
+    if (s && isFinite(s.lat) && isFinite(s.lon)) { lat = s.lat; lon = s.lon; } } catch (e) {}
+  const el = sunElevation(lat, lon, new Date());
+  const k = el > 25 ? 'afternoon' : el > 10 ? 'gold' : el > -1 ? 'sunset' : 'dusk';
+  console.log('[moon-racer] sun ' + el.toFixed(1) + '\u00b0 over ' + lat.toFixed(1) + ', ' + lon.toFixed(1) + ' \u2014 sky: ' + k);
+  return k;
+})();
 (() => { const L = new THREE.TextureLoader();
   const load = (u, next) => L.load(u, t => { t.colorSpace = THREE.SRGBColorSpace; skyTex = t; doorSky(t); if (run) scene.background = t; fitSky(); console.log('[moon-racer] hangar sky: ' + u); }, undefined, next);
   load('cape-sky-' + SKY_K + '.jpg', () => load('https://ianingram.github.io/moon-racer/cape-sky-' + SKY_K + '.jpg', () => {})); })();
@@ -1252,7 +1281,7 @@ const earthShine = new THREE.DirectionalLight(0xbfd6ee, 1.6); earthShine.positio
    sampled along its bottom edge, through the same brightness the board is tinted with — and the dome is
    repainted to the same colour, so the three agree. HORIZON is one Color the shader uniforms hold by
    reference, so filling it in when the painting loads updates everything at once. */
-const HORIZON = new THREE.Color(0x9cb8d6);
+const HORIZON = new THREE.Color(0x9cb8d6), ZENITH = new THREE.Color(0x2f5f9e);
 function hazeInto(m, near, far, fadeAlpha) {
   m.onBeforeCompile = sh => {
     sh.uniforms.hzC = { value: HORIZON }; sh.uniforms.hzN = { value: near }; sh.uniforms.hzF = { value: far };
@@ -1274,7 +1303,7 @@ function hazeInto(m, near, far, fadeAlpha) {
   m.needsUpdate = true;
 }
 let paintOpenAir = null;
-const openAir = (() => { const g = new THREE.SphereGeometry(18000, 40, 20), p = g.attributes.position, a = new THREE.Color(0x2f5f9e), lo = new THREE.Color(0x8fa9bf);
+const openAir = (() => { const g = new THREE.SphereGeometry(18000, 40, 20), p = g.attributes.position, a = ZENITH, lo = new THREE.Color(0x8fa9bf);
   const at = new THREE.Float32BufferAttribute(new Float32Array(p.count * 3), 3);
   paintOpenAir = () => { for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 18000,
       c = y > 0 ? HORIZON.clone().lerp(a, Math.pow(y, 0.6)) : HORIZON.clone().lerp(lo, Math.min(1, -y * 4));
@@ -1395,15 +1424,19 @@ function doorSky(t) {
   doorBoard.material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader
     .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n  gl_FragColor.a *= smoothstep(0.0, 0.20, vMapUv.y);'); };
   doorBoard.material.needsUpdate = true;
-  HALL_FOG.color.copy(new THREE.Color(SKY_K === 'dusk' ? 0x5d6f8a : 0x9cb8d6));
+  HALL_FOG.color.copy(new THREE.Color(SKY_K === 'dusk' ? 0x5d6f8a : SKY_K === 'sunset' ? 0x7a7f94 : SKY_K === 'gold' ? 0xa6a391 : 0x9cb8d6));
   /* the horizon colour, read off the bottom edge of the very strip hanging in the doorway */
   try { const im = t.image, w = im.width, h = im.height, cv = document.createElement('canvas');
     cv.width = w; cv.height = h; const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0);
     const x0 = Math.floor(w * 0.32), x1 = Math.ceil(w * 0.68), y0 = Math.floor(h * 0.92);
-    const d = cx.getImageData(x0, y0, x1 - x0, h - y0).data;
-    let r = 0, g = 0, b = 0, n = 0; for (let k = 0; k < d.length; k += 4) { r += d[k]; g += d[k + 1]; b += d[k + 2]; n++; }
-    if (n) { HORIZON.setRGB(r / n / 255, g / n / 255, b / n / 255, THREE.SRGBColorSpace).multiply(new THREE.Color(0xb8b8b8));
-      paintOpenAir(); console.log('[moon-racer] horizon colour from the painting: #' + HORIZON.getHexString()); }
+    const band = (ya, yb) => { const d = cx.getImageData(x0, ya, x1 - x0, yb - ya).data;
+      let r = 0, g = 0, b = 0, n = 0; for (let k = 0; k < d.length; k += 4) { r += d[k]; g += d[k + 1]; b += d[k + 2]; n++; }
+      return n ? new THREE.Color().setRGB(r / n / 255, g / n / 255, b / n / 255, THREE.SRGBColorSpace).multiply(new THREE.Color(0xb8b8b8)) : null; };
+    /* the top of the painting is the zenith the open-air dome should wear, so the test flight — which
+       sees the dome and never the painting — is lit by the same hour as the view out of the doors. */
+    const zc = band(0, Math.max(1, Math.floor(h * 0.06))); if (zc) ZENITH.copy(zc);
+    const hc = band(y0, h); if (hc) { HORIZON.copy(hc);
+      paintOpenAir(); console.log('[moon-racer] from the painting — horizon #' + HORIZON.getHexString() + ', zenith #' + ZENITH.getHexString()); }
   } catch (e) { console.log('[moon-racer] horizon colour: ' + e.message + ' \u2014 keeping the default'); }
 }
 scene.fog = HALL_FOG;
