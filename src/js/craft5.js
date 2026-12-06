@@ -125,12 +125,68 @@ function intake(g, x, y, z, r, sx = 1, sy = 1) {
   const d = new THREE.Mesh(new THREE.CircleGeometry(r * 0.9, 32), cached('throat', () => new THREE.MeshBasicMaterial({ color: 0x05080a }))); d.scale.set(sx, sy, 1); d.rotation.y = Math.PI; d.position.set(x, y, z + 0.05); g.add(d);
   const n = new THREE.Mesh(new THREE.RingGeometry(r * 0.55, r * 0.9, 32), plasma(NEON, 0.55)); n.scale.set(sx, sy, 1); n.rotation.y = Math.PI; n.position.set(x, y, z + 0.08); g.add(n);
 }
-/* the other end of a turbine: the intake above looks forward, this looks aft. Same gold lip and dark
-   throat, but the throat is sunk the other way and the ring burns a little hotter. */
-function exhaust(g, x, y, z, r, sx = 1, sy = 1) {
-  const t = new THREE.Mesh(new THREE.TorusGeometry(r, r * 0.13, 12, 36), M.gold); t.scale.set(sx, sy, 1); t.position.set(x, y, z); g.add(t);
-  const d = new THREE.Mesh(new THREE.CircleGeometry(r * 0.9, 32), cached('throat', () => new THREE.MeshBasicMaterial({ color: 0x05080a }))); d.scale.set(sx, sy, 1); d.position.set(x, y, z - 0.05); g.add(d);
-  const n = new THREE.Mesh(new THREE.RingGeometry(r * 0.5, r * 0.88, 32), plasma(NEON, 0.8)); n.scale.set(sx, sy, 1); n.position.set(x, y, z - 0.08); g.add(n);
+/* ==== the pod mouths (6 Dec 2026). loft() caps both its ends, so a ring set on the end station has the
+   cap's paint sitting behind it: a gold hoop over a white disc, which is exactly what the first pass drew,
+   with its dark throat hidden behind the cap. A real nozzle stands proud of the body instead, and you see
+   down it. Both of these build outward from the pod's end station, so the cap becomes their hidden
+   backstop, and both are open barrels with something to look at at the bottom.
+
+   d is which way the mouth faces: -1 forward, +1 aft. The exhaust follows the F/A-18: a convergent shroud
+   of overlapping flaps, the gold lip on its trailing rim, and the burner deep inside. */
+const DUCT = () => cached('duct', () => new THREE.MeshStandardMaterial({ color: 0x0c0e11, metalness: .85, roughness: .5, side: THREE.DoubleSide, envMap: env }));
+const canvasMat = (key, w, h, draw, extra = {}) => cached(key, () => {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  if (extra.wrap) t.wrapS = THREE.RepeatWrapping;
+  return new THREE.MeshStandardMaterial({ map: t, metalness: .9, roughness: .42, side: THREE.DoubleSide, envMap: env });
+});
+/* the fan you see down the intake: a spinner and a ring of blades, skewed like a compressor stage */
+const fanMat = () => canvasMat('fanface', 256, 256, (x) => {
+  x.fillStyle = '#06080a'; x.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 26; i++) { x.save(); x.translate(128, 128); x.rotate(i / 26 * Math.PI * 2);
+    const g = x.createLinearGradient(20, 0, 120, 0); g.addColorStop(0, '#31363d'); g.addColorStop(1, '#0b0d10');
+    x.fillStyle = g; x.beginPath(); x.moveTo(20, -4); x.lineTo(120, -15); x.lineTo(120, 6); x.lineTo(20, 5); x.closePath(); x.fill(); x.restore(); }
+  const s = x.createRadialGradient(118, 118, 2, 128, 128, 30); s.addColorStop(0, '#4a5058'); s.addColorStop(1, '#0e1114');
+  x.fillStyle = s; x.beginPath(); x.arc(128, 128, 29, 0, 7); x.fill();
+  x.strokeStyle = 'rgba(212,175,80,.45)'; x.lineWidth = 2; x.beginPath(); x.arc(128, 128, 29, 0, 7); x.stroke();
+});
+/* the back of the burner: the flame holder's struts and the rings of the liner */
+const burnerMat = () => canvasMat('burner', 256, 256, (x) => {
+  x.fillStyle = '#05070a'; x.fillRect(0, 0, 256, 256);
+  for (const [r, c] of [[112, '#1b2026'], [88, '#141a20'], [64, '#10161c'], [40, '#0c1116']]) {
+    x.strokeStyle = c; x.lineWidth = 7; x.beginPath(); x.arc(128, 128, r, 0, 7); x.stroke(); }
+  x.strokeStyle = '#242a31'; x.lineWidth = 9;
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2;
+    x.beginPath(); x.moveTo(128 + Math.cos(a) * 26, 128 + Math.sin(a) * 26); x.lineTo(128 + Math.cos(a) * 118, 128 + Math.sin(a) * 118); x.stroke(); }
+  x.fillStyle = '#080a0d'; x.beginPath(); x.arc(128, 128, 24, 0, 7); x.fill();
+});
+/* the shroud's overlapping flaps, drawn round the circumference */
+const petalMat = () => canvasMat('petal', 512, 64, (x, w, h) => {
+  const N = 16, s = w / N;
+  for (let i = 0; i < N; i++) { const x0 = i * s;
+    const g = x.createLinearGradient(x0, 0, x0 + s, 0);
+    g.addColorStop(0, '#090a0c'); g.addColorStop(.32, '#3c4046'); g.addColorStop(.7, '#22262b'); g.addColorStop(1, '#090a0c');
+    x.fillStyle = g; x.fillRect(x0, 0, s, h);
+    x.fillStyle = 'rgba(212,175,80,.45)'; x.fillRect(x0 + s - 1.6, 0, 1.6, h); }
+}, { wrap: true });
+
+function inlet(g, x, y, z, R, d) {
+  const D = .30, zo = z + d * D;
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(R, R * .085, 10, 36), M.gold); lip.position.set(x, y, zo); g.add(lip);
+  const c = new THREE.Mesh(new THREE.CylinderGeometry(R * .96, R * .80, D, 28, 1, true), DUCT());
+  c.rotation.x = d > 0 ? Math.PI / 2 : -Math.PI / 2; c.position.set(x, y, z + d * D / 2); g.add(c);
+  const f = new THREE.Mesh(new THREE.CircleGeometry(R * .80, 32), fanMat());
+  f.position.set(x, y, z + d * .02); if (d < 0) f.rotation.y = Math.PI; g.add(f);
+}
+function jet(g, x, y, z, R, d) {
+  const D = .42, zo = z + d * D;
+  const p = new THREE.Mesh(new THREE.CylinderGeometry(R * .84, R, D, 28, 1, true), petalMat());
+  p.rotation.x = d > 0 ? Math.PI / 2 : -Math.PI / 2; p.position.set(x, y, z + d * D / 2); g.add(p);
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(R * .84, R * .075, 10, 32), M.gold); lip.position.set(x, y, zo); g.add(lip);
+  const b = new THREE.Mesh(new THREE.CircleGeometry(R * .80, 32), burnerMat());
+  b.position.set(x, y, z + d * .03); if (d < 0) b.rotation.y = Math.PI; g.add(b);
+  const n = new THREE.Mesh(new THREE.RingGeometry(R * .26, R * .72, 32), plasma(NEON, .42));
+  n.position.set(x, y, z + d * .07); if (d < 0) n.rotation.y = Math.PI; g.add(n);
 }
 const mesh = (geo, mat, g) => { const m = new THREE.Mesh(geo, mat); g.add(m); return m; };
 
@@ -342,10 +398,10 @@ function king(paint) {
     mesh(loft([[-5.5, .34, .34, .30, 2.4, .80], [-4.8, .62, .62, .5, 2.6, .82], [-3.0, .64, .64, .5, 2.6, .85], [-2.2, .34, .34, .30, 2.4, .85]], 6), paint, g).position.x = s * 1.9;
     /* the four pods read as turbine fairings, so they are now open at both ends instead of tapering shut:
        each loft stops at a station that still has width, and that flat end becomes the mouth. A gold lip
-       sits on the rim (ring radius = the end station's own half-width, so it rims the hole rather than
-       floating over it) with a dark throat just inside and the side's colour burning in the back of it. */
-    intake (g, s * 1.90, .80, -5.52, .34);   exhaust(g, s * 1.90, .85, -2.18, .34);
-    intake (g, s * 1.95, .95,  2.18, .42);   exhaust(g, s * 1.95, .90,  6.02, .44);
+       stands proud of it on a short barrel, with the loft's own end cap hidden behind the fan face or the
+       burner at the bottom. Radii are the end station's own half-width, read off sectionAt. */
+    inlet(g, s * 1.90, .80, -5.50, .34, -1);   jet(g, s * 1.90, .85, -2.20, .34, +1);
+    inlet(g, s * 1.95, .95,  2.20, .42, -1);   jet(g, s * 1.95, .90,  6.00, .44, +1);
   }
   /* the windshield's base moved forward from z -1.5 to -1.8 and down to meet the cowl there (the body's
      crown is 1.453 at that station, so the sill still tucks about .04 under it). The glass rises .61 over
