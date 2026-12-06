@@ -1861,9 +1861,54 @@ const SS_MON = [];
    two ways \u2014 ice and fire. The port wall carried nothing at all, so
    the set hangs together there with a sign over it, across from the rigs it explains. */
 { const DV = [['eng-dwg06', 'THE WALL-LESS CHAMBER'], ['eng-dwg07', 'THE CORE BURNS'], ['eng-dwg08', 'VENTING'], ['eng-dwg09', 'ICE AND FIRE']];
-  DV.forEach(([f, t], i) => { const p = WALLPIX.pic({ w: 3.3, h: 2.2, frame: 'black', src: ['studio/' + f + '.jpg', 'https://ianingram.github.io/moon-racer/studio/' + f + '.jpg'], title: t, line: 'THE WORKS \u00b7 INGRAM MANOR', glow: .45 });
-    p.position.set(-HW + .08, 4.7, -12 + i * 8); p.rotation.y = Math.PI / 2; scene.add(p); });
+  /* The pegboard rack stands 1.4 off this wall from z -7 to +3 and 5.8 high, so the middle of the wall
+     cannot be seen at all: the plates hang in the clear run aft of it, in reading order, and the cutaway
+     model below takes the clear run forward of it. */
+  DV.forEach(([f, t], i) => { const p = WALLPIX.pic({ w: 2.9, h: 1.93, frame: 'black', src: ['studio/' + f + '.jpg', 'https://ianingram.github.io/moon-racer/studio/' + f + '.jpg'], title: t, line: 'THE WORKS \u00b7 INGRAM MANOR', glow: .45 });
+    p.position.set(-HW + .08, 4.5, 5.1 + i * 3.05); p.rotation.y = Math.PI / 2; scene.add(p); });
   sign('THE DRIVE \u00b7 HOW SHE MAKES THRUST', 7.2, 1.2, '#7fe6ff', -HW + .1, 7.2, 0, Math.PI / 2, 'THE CHAMBER \u00b7 THE CORE \u00b7 THE VENTS'); }
+
+/* ==== THE CORE, CUT AWAY AND RUNNING (6 Dec 2026): the drive itself under the four drawings, open down the
+   near flank so you can see into it. Drawings 06 to 09 say it in ink; this one says it moving. The chamber
+   lies along the wall with its cut toward the room; inside, the spun mass turns and never reaches the wall,
+   the core burns along the axis, and the two vents breathe off the underside. Nothing here rotates as a
+   whole — a cutaway that turns hides its own inside half the time — so only the flow moves. */
+const CUT_Z = -11.4;
+const CUT = (() => {
+  const g = new THREE.Group(), L = 3.2, R = .60;
+  box(.10, .72, .10, M.steelL, 0, -R - .36, -1.1, g); box(.10, .72, .10, M.steelL, 0, -R - .36, 1.1, g);
+  const shell = new THREE.Mesh(new THREE.CylinderGeometry(R, R, L, 44, 1, true, Math.PI * .72, Math.PI * 1.56),
+    new THREE.MeshStandardMaterial({ color: 0x343b45, roughness: .34, metalness: .92, side: THREE.DoubleSide }));
+  shell.rotation.x = Math.PI / 2; g.add(shell);
+  for (const z of [-L / 2, L / 2]) { const t = new THREE.Mesh(new THREE.TorusGeometry(R, .034, 8, 40), M.gold); t.position.z = z; g.add(t); }
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2;            /* the swirl vanes: the only moving metal */
+    const b = box(.075, .016, .30, M.gold, 0, 0, 0, g);
+    b.position.set(Math.cos(a) * R * .70, Math.sin(a) * R * .70, -L / 2 + .22); b.rotation.z = a; b.rotation.y = .55; }
+  const curve = new THREE.CatmullRomCurve3(Array.from({ length: 141 }, (_, i) => {
+    const t = i / 140, a = t * Math.PI * 2 * 5.5;
+    return new THREE.Vector3(Math.cos(a) * R * .60, Math.sin(a) * R * .60, -L / 2 + .40 + t * (L - .74)); }));
+  const spun = new THREE.Mesh(new THREE.TubeGeometry(curve, 260, .032, 7), glowMat(0x4fd4e8, 1.0)); g.add(spun);
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(.05, .13, L - .62, 20), glowMat(0xff9a5a, 1.4));
+  core.rotation.x = Math.PI / 2; core.position.z = .10; g.add(core);
+  const exit = new THREE.Mesh(new THREE.CircleGeometry(.17, 26), glowMat(0xffd2a0, 1.9)); exit.position.z = L / 2 + .03; g.add(exit);
+  const vents = [];
+  for (const z of [-.62, .66]) {
+    const r = new THREE.Mesh(new THREE.TorusGeometry(.12, .020, 8, 22), M.gold); r.position.set(0, -R - .01, z); r.rotation.x = Math.PI / 2; g.add(r);
+    const w = new THREE.Mesh(new THREE.ConeGeometry(.095, .46, 12, 1, true), glowMat(0x9fe8ff, .7));
+    w.position.set(0, -R - .26, z); w.rotation.x = Math.PI; g.add(w); vents.push(w); }
+  g.position.set(-HW + 1.05, 2.45, CUT_Z); scene.add(g);
+  sign('THE CORE \u00b7 CUT AWAY, RUNNING', 4.6, .78, '#ff9a5a', -HW + .12, 4.25, CUT_Z, Math.PI / 2, 'STEAM IN \u00b7 THE SPIN \u00b7 THE BURN \u00b7 THE VENTS');
+  return { g, shell, spun, core, exit, vents };
+})();
+function stepCore(dt, t) {
+  CUT.spun.rotation.z += dt * 3.2;                                        /* the mass turning in the chamber */
+  const k = .66 + .34 * (.5 + .5 * Math.sin(t * .9)) * (.7 + .3 * Math.sin(t * 5.3));
+  CUT.core.material.color.setHex(0xff9a5a).multiplyScalar(.7 + 1.5 * k);
+  CUT.exit.material.color.setHex(0xffd2a0).multiplyScalar(.8 + 1.6 * k);
+  CUT.exit.scale.setScalar(.8 + .45 * k);
+  CUT.vents.forEach((w, i) => { const b = .55 + .45 * Math.abs(Math.sin(t * 1.15 + i * 2.1));
+    w.scale.set(b, .7 + .6 * b * k, b); w.material.color.setHex(0x9fe8ff).multiplyScalar(.45 + .75 * b * k); });
+}
 { const m = FRUTON.machine('cucumber-lemonade'); m.position.set(HW - .02, 0, 11.9); m.rotation.y = -Math.PI / 2; scene.add(m); const b = FRUTON.bin(); b.position.set(HW - .34, 0, 13.0); scene.add(b); }
 
 /* ==== the crew: six at work in their flight suits, helmets off — two at the benches, one at the desk, one walking
@@ -1978,6 +2023,7 @@ if (innerWidth < 1100) togglePanel();
 const clock = new THREE.Clock(); let T = 0, fpsN = 0, fpsT = 0, deskT = 0;
 console.log('[moon-racer] engine shop: ' + PIECES[HANG.at] + ' on rig 1, ' + R2.B.style + ' board on rig 2');
 function frame() { requestAnimationFrame(frame); const raw = Math.min(.25, clock.getDelta()), dt = Math.min(.05, raw); T += dt;
+  stepCore(dt, T);
   if (fly) { fly.t = Math.min(1, fly.t + raw / 1.1); const e = fly.t * fly.t * (3 - 2 * fly.t); camera.position.lerpVectors(fly.p0, fly.p1, e); controls.target.lerpVectors(fly.q0, fly.q1, e); if (fly.t >= 1) fly = null; }
   controls.update();
   /* rig 1: the throttle eases up after the klaxon, down when shut; the nozzles swing to the tilt; the cells and the

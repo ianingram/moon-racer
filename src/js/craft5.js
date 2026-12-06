@@ -260,6 +260,47 @@ const lightBar = (g, w, y, z, c = NEON) => { mesh(new THREE.BoxGeometry(w, .09, 
   const h = mesh(new THREE.PlaneGeometry(w * 1.04, .5), plasma(c, .18), g); h.position.set(0, y, z + .04); };
 const lamps = (g, x, y, z, w) => { for (const s of [-1, 1]) mesh(new THREE.BoxGeometry(w, .07, .05), glow(0xfff2d0), g).position.set(s * x, y, z); };
 const shoulder = (g, keys, f, lo = 1, hi = 1) => { for (const s of [-1, 1]) g.add(tube(smooth(keys, 4).slice(lo, -hi).map(([z, w, t, , , y]) => V(s * w * f, y + t * 0.62, z)), 0.045, M.gold)); };
+/* ==== the nacelle details (6 Dec 2026). The pods are blisters blended into the hull, not nacelles on
+   pylons: measured on sectionAt, their inboard edge lies 0.7 to 1.3 units INSIDE the body's own surface.
+   So an F/A-18 splitter plate has no gap to hold open, and what belongs on a blended surface is a fence.
+   All four of these take the pod's own keys and its x offset, so they land on the fairing's real skin. */
+const podAt = (keys, xoff, s, z, a) => { const p = at(keys, z, a); return V(s * (xoff + p.x), p.y, p.z); };
+/* the hull's upper surface at a given x across, for standing a fence on */
+function upperY(keys, x, z) { const S = sectionAt(keys, z); let best = null;
+  for (let i = 0; i <= 48; i++) { const q = onBody(S, i / 48 * Math.PI / 2, 1);
+    if (!best || Math.abs(q.x - Math.abs(x)) < Math.abs(best.x - Math.abs(x))) best = q; }
+  return best.y; }
+/* a joint right round the fairing */
+function podRing(g, keys, xoff, s, z, r = .022) {
+  const q = []; for (let i = 0; i <= 30; i++) q.push(podAt(keys, xoff, s, z, i / 30 * Math.PI * 2));
+  seam(g, q, r); }
+/* an access panel on the fairing's upper outboard flank */
+function podPanel(g, keys, xoff, s, z0, z1, a0, a1) {
+  const q = [], N = 5;
+  for (let i = 0; i <= N; i++) q.push(podAt(keys, xoff, s, z0 + (z1 - z0) * i / N, a0));
+  for (let i = 1; i <= 3; i++) q.push(podAt(keys, xoff, s, z1, a0 + (a1 - a0) * i / 3));
+  for (let i = 1; i <= N; i++) q.push(podAt(keys, xoff, s, z1 + (z0 - z1) * i / N, a1));
+  for (let i = 1; i <= 3; i++) q.push(podAt(keys, xoff, s, z0, a1 + (a0 - a1) * i / 3));
+  seam(g, q, .019); }
+/* the scorch aft of a mouth: sleeves of the fairing's own section, each shorter and darker than the last,
+   which gives a gradient without the loft needing texture coordinates it does not have */
+const SCORCH = o => cached('scorch' + o, () => new THREE.MeshBasicMaterial({ color: 0x120e0c, transparent: true, opacity: o, depthWrite: false }));
+function podScorch(g, keys, xoff, s, zEnd, dir, len) {
+  for (const [f, o] of [[1.0, .16], [.62, .20], [.30, .26]]) {
+    const z0 = zEnd - dir * len * f, k = [];
+    for (let i = 0; i <= 4; i++) { const z = z0 + (zEnd - z0) * i / 4, S = sectionAt(keys, z);
+      k.push([z, S[1] * 1.012, S[2] * 1.012, S[3] * 1.012, S[4], S[5]]); }
+    const m = mesh(loft(k, 2, 28), SCORCH(o), g); m.position.x = s * xoff; m.renderOrder = 2; } }
+/* a boundary-layer fence in the valley where the fairing meets the body */
+function podFence(g, keys, hull, xoff, s, z0, z1) {
+  const w = sectionAt(keys, (z0 + z1) / 2)[1], x = xoff - w - .06;
+  const y = upperY(hull, x, (z0 + z1) / 2);
+  const b = mesh(new THREE.BoxGeometry(.03, .17, z1 - z0), M.dark, g);
+  b.position.set(s * x, y + .07, (z0 + z1) / 2); b.rotation.z = s * .10; }
+/* the fleet's gold shoulder line, carried over a fairing instead of dying at the body */
+function podShoulder(g, keys, xoff, s, f = .96) {
+  const S = smooth(keys, 4).slice(1, -1);
+  g.add(tube(S.map(([z, w, t, , , y]) => V(s * (xoff + w * f), y + t * 0.62, z)), .038, M.gold)); }
 
 
 /* a blade fin on the centreline: its side profile as [z, y] points, extruded to a thickness with rounded edges, the
@@ -399,16 +440,26 @@ function belly(g, keys, o) {
 function king(paint) {
   const g = new THREE.Group();
   const keys = [[-6.0, 1.6, .22, .22, 3, .55], [-5.4, 2.15, .45, .42, 4, .6], [-3.6, 2.35, .68, .5, 4.2, .64], [-1.3, 1.65, .8, .5, 3.4, .68], [0.6, 1.55, .84, .5, 3.2, .7], [2.6, 2.3, .84, .5, 4.2, .74], [4.8, 2.45, .72, .46, 4.4, .78], [5.95, 2.1, .55, .4, 4, .8]];
+  const TPOD = [[2.2, .42, .44, .38, 2.4, .95], [3.0, .72, .8, .6, 2.6, .95], [4.6, .8, .82, .6, 2.6, .95], [5.8, .52, .52, .45, 2.6, .9], [6.0, .44, .44, .40, 2.4, .9]];
+  const NPOD = [[-5.5, .34, .34, .30, 2.4, .80], [-4.8, .62, .62, .5, 2.6, .82], [-3.0, .64, .64, .5, 2.6, .85], [-2.2, .34, .34, .30, 2.4, .85]];
   mesh(loft(keys), paint, g);
   for (const s of [-1, 1]) {
-    mesh(loft([[2.2, .42, .44, .38, 2.4, .95], [3.0, .72, .8, .6, 2.6, .95], [4.6, .8, .82, .6, 2.6, .95], [5.8, .52, .52, .45, 2.6, .9], [6.0, .44, .44, .40, 2.4, .9]], 6), paint, g).position.x = s * 1.95;
-    mesh(loft([[-5.5, .34, .34, .30, 2.4, .80], [-4.8, .62, .62, .5, 2.6, .82], [-3.0, .64, .64, .5, 2.6, .85], [-2.2, .34, .34, .30, 2.4, .85]], 6), paint, g).position.x = s * 1.9;
+    mesh(loft(TPOD, 6), paint, g).position.x = s * 1.95;
+    mesh(loft(NPOD, 6), paint, g).position.x = s * 1.9;
     /* the four pods read as turbine fairings, so they are now open at both ends instead of tapering shut:
        each loft stops at a station that still has width, and that flat end becomes the mouth. A gold lip
        stands proud of it on a short barrel, with the loft's own end cap hidden behind the fan face or the
        burner at the bottom. Radii are the end station's own half-width, read off sectionAt. */
     inlet(g, s * 1.90, .80, -5.50, .34, -1);   jet(g, s * 1.90, .85, -2.20, .34, +1);
     inlet(g, s * 1.95, .95,  2.20, .42, -1);   jet(g, s * 1.95, .90,  6.00, .44, +1);
+    /* the fairings, finished: joints and an access panel so they read as built, the gold shoulder carried
+       across them, a fence in the valley where each meets the body, and the scorch aft of each mouth. */
+    for (const [K, XO, Z0, Z1, ZV] of [[NPOD, 1.90, -5.5, -2.2, -2.2], [TPOD, 1.95, 2.2, 6.0, 6.0]]) {
+      podRing(g, K, XO, s, Z0 + (Z1 - Z0) * .30); podRing(g, K, XO, s, Z0 + (Z1 - Z0) * .64);
+      podPanel(g, K, XO, s, Z0 + (Z1 - Z0) * .38, Z0 + (Z1 - Z0) * .58, .34, 1.02);
+      podShoulder(g, K, XO, s);
+      podFence(g, K, keys, XO, s, Z0 + (Z1 - Z0) * .12, Z0 + (Z1 - Z0) * .74);
+      podScorch(g, K, XO, s, ZV, +1, .95); }
   }
   /* the windshield's base moved forward from z -1.5 to -1.8 and down to meet the cowl there (the body's
      crown is 1.453 at that station, so the sill still tucks about .04 under it). The glass rises .61 over
