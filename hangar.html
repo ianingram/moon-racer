@@ -50,6 +50,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, canvas: Object.assign(document.createElement('canvas'), { id: 'gl' }) });
 document.body.appendChild(renderer.domElement);
@@ -1417,6 +1418,75 @@ const stand = new THREE.Group(); scene.add(stand);
   const ll = new THREE.Mesh(new THREE.TorusGeometry(BAY_R - 0.15, .12, 6, 96), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 1.6, 2.2), toneMapped: false }));
   ll.rotation.x = Math.PI / 2; ll.position.y = HALL.floor - 16.6; stand.add(ll); BAY_LIGHT = ll.material; }
 { const r = new THREE.Mesh(new THREE.TorusGeometry(BAY_R + 0.05, .14, 8, 120), new THREE.MeshBasicMaterial({ color: 0xffd070, toneMapped: false })); r.rotation.x = Math.PI / 2; r.position.y = HALL.floor + 0.02; stand.add(r); }
+/* ==== THE FLEET ON THE DECK (6 Dec 2026): the hangar is called THE FLEET'S FIVE but only ever held one.
+   The stand is a showroom turntable \u2014 show() clears it and builds the chosen craft \u2014 so the other four
+   existed nowhere. They are parked on the deck now, two a side, noses to the doors.
+
+   They are baked rather than built. A live craft is 147 meshes (the queen 178), and four more of those would
+   be some 600 extra draw calls on a 2014 iMac. A parked craft never moves: no sweep, no control surfaces, no
+   thrust. So each is built once, every mesh's geometry baked into world space and merged per material, and
+   thrown away. craft5's materials are module-level and shared between builds, so grouping by material
+   identity already gives the fewest pieces possible, and the parked ships cost a handful of draws each
+   instead of 147. Nothing is shared with the one on the stand, which stays live and animated.
+
+   show() is the single funnel for which craft and which side, so the fleet is re-parked from there. A piece
+   taken in the game (RTN) is not parked: her bay stands empty, which is the honest thing for the board to
+   say. */
+const PARK = new THREE.Group(); hall.add(PARK);
+/* clear of the stand (radius 11.3), clear of the taxi lines down the middle, and clear of where the
+   camera stands: the showroom view sits at (-21, 7.5, -19) and the chase view at (0, 4.6, 19), so a
+   berth at either would put you inside a hull. */
+const PARK_SPOTS = [[-22, 10], [22, 10], [-22, 34], [22, 34]], PARK_MIN_TRIS = 600;
+function bakeCraft(g) {
+  g.updateMatrixWorld(true);
+  const by = new Map();
+  g.traverse(o => {
+    if (!o.isMesh || !o.geometry || Array.isArray(o.material) || !o.visible) return;
+    const geo = o.geometry.clone(); geo.applyMatrix4(o.matrixWorld);
+    const keep = o.material.vertexColors ? ['position', 'normal', 'uv', 'color'] : ['position', 'normal', 'uv'];
+    for (const a of Object.keys(geo.attributes)) if (!keep.includes(a)) geo.deleteAttribute(a);
+    if (!geo.attributes.normal) geo.computeVertexNormals();
+    if (!geo.attributes.uv) geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2));
+    if (o.material.vertexColors && !geo.attributes.color) { const n = geo.attributes.position.count;
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(n * 3).fill(1), 3)); }
+    const e = by.get(o.material.uuid) || { m: o.material, list: [] }; e.list.push(geo); by.set(o.material.uuid, e); });
+  const out = new THREE.Group();
+  for (const { m, list } of by.values()) {
+    /* mergeGeometries refuses a set where some are indexed and some are not, so level them first */
+    if (list.some(g => g.index) && list.some(g => !g.index)) for (let j = 0; j < list.length; j++) if (list[j].index) list[j] = list[j].toNonIndexed();
+    let merged = null;
+    try { merged = list.length === 1 ? list[0] : mergeGeometries(list, false); } catch (e) { merged = null; }
+    if (merged) out.add(new THREE.Mesh(merged, m));
+    else for (const geo of list) out.add(new THREE.Mesh(geo, m)); }
+  return out;
+}
+function parkFleet() {
+  while (PARK.children.length) { const c = PARK.children[0]; PARK.remove(c);
+    c.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); }          /* geometries only: the materials are shared */
+  if (drop || flight || run) return;
+  let n = 0;
+  for (const [k] of PIECES) {
+    if (k === PIECES[at][0]) continue;                                   /* this one is on the stand */
+    if (RTN && !RTN.have.includes(k)) continue;                          /* taken in the game: her bay stands empty */
+    const spot = PARK_SPOTS[n++]; if (!spot) break;
+    const live = buildCraft5(k, side, SIDES[side].hue);
+    /* a parked ship is background: her small greebles are invisible across the deck and they are most of
+       the cost. Dropping anything under PARK_MIN_TRIS takes four ships from 64 merged pieces and 267k
+       triangles to 21 and 176k. It also keeps them under a ceiling: in the software renderer I test with,
+       four ships' worth of merged buffers above ~250k triangles turns the hall black with no error at all,
+       where the same triangles in many small buffers render fine. That reads as a rasterizer limit rather
+       than anything Ian's machine would meet, but staying well under it costs nothing worth keeping. */
+    live.traverse(o => { if (!o.isMesh || !o.geometry) return;
+      const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3;
+      if (n < PARK_MIN_TRIS) o.visible = false; });
+    if (buildCraft5.sweep) buildCraft5.sweep(live, 0);
+    if (buildCraft5.thrust) buildCraft5.thrust(live, 0, 0);              /* parked: nozzles cold */
+    const baked = bakeCraft(live);
+    const bb = new THREE.Box3().setFromObject(baked);
+    baked.rotation.y = Math.PI;                                          /* nose to the doors */
+    baked.position.set(spot[0], HALL.floor - bb.min.y, spot[1]);
+    PARK.add(baked); }
+}
 const turn = new THREE.Group(); scene.add(turn);
 
 const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, .3, 20000);
@@ -1508,6 +1578,7 @@ function show(i) {
       btn[kk].title = lost ? 'taken in the game' : ''; } }
   for (const s of ['w', 'b']) btn[s].classList.toggle('on', s === side);
   try { localStorage.setItem('moonracer.hangar', JSON.stringify({ at, side })); } catch (e) {}
+  parkFleet();
   drawAshore();
 }
 show(at);
