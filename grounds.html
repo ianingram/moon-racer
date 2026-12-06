@@ -702,7 +702,7 @@ function ageBuild(d) {
     if (!each) { const ys = rs.map(r => groundY(r.e, -r.n)).sort((a, b) => a - b); datum = ys[ys.length >> 1]; }
     let cx = 0, cz = 0;
     for (const r of rs) {
-      const base = each ? groundY(r.e, -r.n) : datum, f = r.firm, bd = band(f);
+      const base = each ? groundY(r.e, -r.n) : datum, f = tFirm(pid, r.firm), bd = band(f);   /* (6 Dec) a letter can carry a part as far as TESTIMONY_CEIL */
       const geo = r.cyl ? new THREE.CylinderGeometry(r.w / 2, r.w / 2 * 1.04, r.h, 10, 1) : new THREE.BoxGeometry(r.w, r.h, r.t);
       geo.translate(0, r.h / 2, 0);
       _e.set(-(r.lean || 0) * D2R, -(r.f || 0) * D2R, 0, 'YXZ'); _q.setFromEuler(_e);
@@ -714,7 +714,8 @@ function ageBuild(d) {
       if (bd === 2 && r.h >= 2.5 && r.y < 2.5) G.solids.push({ x: r.e, z: -r.n, hx: ageW(r) + .25, hz: ageD(r) + .25, h: r.y + r.h, name: PT.name || pid });
       cx += r.e; cz += -r.n;
     }
-    AGE.el.push({ id: pid, name: PT.name || pid.toUpperCase(), firm: PT.firm != null ? PT.firm : 1, why: PT.why || '', x: cx / rs.length, z: cz / rs.length, n: rs.length });
+    const tr = tFor(pid);
+    AGE.el.push({ id: pid, name: PT.name || pid.toUpperCase(), firm: tr ? Math.max(PT.firm != null ? PT.firm : 1, tr.firm) : (PT.firm != null ? PT.firm : 1), why: PT.why || '', x: cx / rs.length, z: cz / rs.length, n: rs.length, said: tr });
   }
   let drawn = 0;
   for (const [key, v] of pile) { const merged = mergeGeometries(v.geo, false); if (!merged) continue;
@@ -736,7 +737,8 @@ function ageUI() {
   let h = '<div style="color:#d4af50;letter-spacing:.2em;margin-bottom:4px">DISPLACED · ' + tag + '</div>'
         + '<div style="color:#8fa6b4;margin-bottom:6px">' + esc(T_) + '</div>';
   if (best && bd < 180) { const w = Math.round(best.firm * 100), c = best.firm >= .6 ? '#9fe8b0' : best.firm >= .35 ? '#ffd070' : '#e08a8a';
-    h += '<div style="color:' + c + '">' + esc(best.name) + ' · ' + w + '% FIRM</div>'
+    h += '<div style="color:' + c + '">' + esc(best.name) + ' · ' + w + '% FIRM' + (best.said ? ' · TESTIMONY' : '') + '</div>'
+       + (best.said ? '<div style="color:#ffd070;margin-top:3px">on the word of ' + esc(best.said.who) + ', and no higher</div>' : '')
        + (best.firm < 1 && best.why ? '<div style="color:#8fa6b4;margin-top:3px">' + esc(best.why) + '</div>' : ''); }
   else h += '<div style="color:#8fa6b4">Walk up to a thing to read how far the record carries it.</div>';
   ageEl.innerHTML = h;
@@ -747,6 +749,109 @@ function ageStep(dt) {
   for (const m of AGE.soft) { const q = Math.sin(t * 1.7 + (m.userData.base * 31)) * .5 + Math.sin(t * 2.9 + 1.3) * .5;
     m.opacity = Math.max(0, m.userData.base + q * m.userData.amp); }
   if (!(ageStep.k = (ageStep.k || 0) + dt) || ageStep.k > .25) { ageStep.k = 0; ageUI(); }
+}
+
+/* ==== THE LETTER (6 Dec 2026). You write to someone standing in the year you are displaced to, and they write
+   back. A LETTER IS WRITTEN, NOT SPOKEN, and that is the whole reason this can exist yet: it goes through the
+   Worker's text door (POST to the root, {system, messages, model} in, {reply, model, usage} out), which is the
+   same door window.claude.complete uses on Page1 and a different endpoint from /speak. No cache key moves, no
+   archived line is orphaned, the speech engine is not touched. A spoken reply is its own conversation, later.
+   WHAT THE FIGURE IS GIVEN is their own roster biography, their dates, the year, and the question. Nothing else
+   — no register, no measurements, nothing we have reconstructed. They cannot confirm what we already drew,
+   because then the evidence would be circular. The rules in the prompt make not knowing the correct answer: a
+   letter saying 'I never went inside it' is worth more to this game than a confident guess, and the prompt says so.
+   WHAT IT IS WORTH is capped. Testimony lifts a part to TESTIMONY_CEIL and never past it, whoever says it and
+   however many write back, and it stamps the part as testimony for good. A player who writes to everyone ends up
+   with a sanctuary that shimmers and will not take their weight, which is the correct outcome: they have a
+   reconstruction built out of hearsay and the ground tells them so.
+   The lift lives in the PLAYER'S file (moonracer.testimony), never in the register. The register is the shared
+   record and no conversation edits it — what a player was told is theirs, and would have to be submitted and
+   judged before it could become anyone else's evidence. */
+const TESTIMONY_CEIL = .45, LETTER_MODEL = 'claude-haiku-4-5-20251001';
+const LETTER_DOOR = 'https://amenti-proxy.ingram-ian.workers.dev';
+const LT = { open: false, busy: false, who: null, part: null, text: '', meet: null, err: null, el: null };
+function tKey() { return G.site.id + '-' + (AGE.id || ''); }
+function tAll() { try { return JSON.parse(localStorage.getItem('moonracer.testimony') || '{}') || {}; } catch (e) { return {}; } }
+function tFor(part) { const d = tAll()[tKey()]; return (d && d[part]) || null; }
+function tSave(part, rec) { const a = tAll(); (a[tKey()] = a[tKey()] || {})[part] = rec;
+  try { localStorage.setItem('moonracer.testimony', JSON.stringify(a)); } catch (e) {} }
+function tFirm(part, base) { const r = tFor(part); return (r && r.firm) ? Math.max(base, Math.min(TESTIMONY_CEIL, r.firm)) : base; }
+
+function ltPrompt(fig, p) {
+  const Y = AGE.reg.year, yr = Y < 0 ? Math.abs(Y) + ' BC' : Y + ' AD';
+  return 'You are ' + fig.n + (fig.t ? ', ' + fig.t : '') + '. You were born in ' + (Y - fig.age < 0 ? '' : '') +
+    Math.abs(fig.b) + (fig.b < 0 ? ' BC' : ' AD') + ' and you die in ' + Math.abs(fig.d) + (fig.d < 0 ? ' BC' : ' AD') +
+    '. The year is ' + yr + ' and you are ' + fig.age + '.\n\nEVERYTHING THAT IS RECORDED OF YOU:\n' + (fig.bio || '(little is recorded)') +
+    '\n\nA stranger has written to you from ' + (G.site.place || '') + ', standing on the ' + (G.site.kind || 'site') + '. Their question is about that place and nothing else:\n' + p.ask +
+    '\n\nWrite back, in your own voice, as a letter of no more than 120 words. Keep these rules without exception:\n' +
+    '- Speak only from your own life as recorded above, and from what any person of your standing in your own city and year would have seen for themselves.\n' +
+    '- If you do not know, say so plainly and briefly. Do not invent a detail to be helpful. A letter saying you never went inside the place is worth more than a confident guess.\n' +
+    '- Never describe as certain anything you did not see yourself. Say who told you, if someone did.\n' +
+    '- Do not flatter the stranger and do not ask them questions back.\n' +
+    '\nEnd with exactly these two lines and nothing after them:\n' +
+    'KNEW: yes   (only if you answered from something you yourself saw or did; otherwise KNEW: no)\n' +
+    'MEET: <a place you could truly be>, <a year you are alive>';
+}
+function ltParse(raw) {
+  /* UNDECLARED COUNTS AS NO. The figure declares whether they answered from something they saw, the way
+     amenti-chat.js has the model declare its move; and as there, a missing declaration must degrade safely.
+     Safely here means downward: a letter that does not say it knew firms nothing. Most letters will not.
+     Themistocles on the old gateway says plainly that he is a man of ships and not a keeper of the city's
+     ancient memories, and that refusal is worth more to the record than a confident guess would have been. */
+  const m = String(raw).match(/^\s*MEET:\s*(.+?)\s*,\s*(-?\d{1,4})\s*(BC|AD)?\s*$/mi);
+  const k = String(raw).match(/^\s*KNEW:\s*(yes|no)/mi);
+  const text = String(raw).replace(/^\s*(MEET|KNEW):.*$/gmi, '').trim();
+  let knew = !!(k && /yes/i.test(k[1]));
+  if (knew && /\bI (do not|don't|cannot|can't) (know|say|tell|recall)\b/i.test(text)) knew = false;
+  if (!m) return { text, knew, meet: null };
+  let y = parseInt(m[2], 10); if (/bc/i.test(m[3] || '') && y > 0) y = -y;
+  return { text, knew, meet: { place: m[1], year: y } };
+}
+function ltWrite(partId, name) {
+  if (LT.busy || !AGE.on) return;
+  const p = qsAsks().find(x => x.id === partId), fig = (QS.roster || []).find(r => r['Full Name'] === name);
+  if (!p || !fig) return;
+  const b = parseInt(fig['Birth-Date'], 10), d = parseInt(fig['Death-Date'], 10);
+  const who = { n: fig['Full Name'], t: fig.Title, bio: fig.Biography, b, d, age: AGE.reg.year - b };
+  LT.busy = true; LT.open = true; LT.who = who; LT.part = p; LT.text = ''; LT.meet = null; LT.err = null; ltUI();
+  fetch(LETTER_DOOR, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ system: ltPrompt(who, p), model: LETTER_MODEL,
+      messages: [{ role: 'user', content: p.ask }] }) })
+    .then(r => r.ok ? r.json() : r.text().then(t => Promise.reject(r.status + ' ' + t.slice(0, 90))))
+    .then(j => { const q = ltParse(j && j.reply ? j.reply : '');
+      LT.text = q.text; LT.meet = q.meet; LT.busy = false;
+      const was = tFor(p.id) || { asked: [], firm: 0 };
+      was.asked = (was.asked || []).filter(a => a.who !== who.n).concat([{ who: who.n, knew: q.knew, said: q.text, meet: q.meet, at: Date.now() }]);
+      if (q.knew) { was.firm = TESTIMONY_CEIL; was.who = who.n; was.said = q.text; was.meet = q.meet; }
+      tSave(p.id, was); LT.knew = q.knew;
+      console.log('[moon-racer] a letter from ' + who.n + ' · ' + p.id + (q.knew ? ' rises to ' + TESTIMONY_CEIL + ' on his word' : ' moves nothing: he did not know'));
+      if (q.knew && AGE.g) { scene.remove(AGE.g); AGE.soft.length = 0; ageBuild(AGE.reg); }   /* the ground answers at once */
+      ltUI(); qsUI(); })
+    .catch(e => { LT.busy = false; LT.err = String(e); console.log('[moon-racer] the letter did not arrive (' + e + ')'); ltUI(); });
+}
+function ltUI() {
+  if (!LT.el) { LT.el = document.createElement('div'); LT.el.id = 'ltBox';
+    LT.el.style.cssText = 'position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:9;width:min(620px,86vw);max-height:66vh;overflow:auto;background:rgba(6,12,18,.94);border:1px solid rgba(212,175,80,.5);padding:16px 20px;font:12px ui-monospace,Menlo,monospace;letter-spacing:.04em;color:#e9e0cb;line-height:1.75';
+    document.body.appendChild(LT.el); }
+  LT.el.style.display = LT.open ? 'block' : 'none';
+  if (!LT.open) return;
+  const w = LT.who || {}, p = LT.part || {};
+  let h = '<div style="color:#d4af50;letter-spacing:.2em">A LETTER FROM ' + esc(String(w.n || '').toUpperCase()) + '</div>'
+        + '<div style="color:#8fa6b4;margin:2px 0 10px">in answer to: ' + esc(p.ask || '') + '</div>';
+  if (LT.busy) h += '<div style="color:#7fe6ff">the word goes out…</div>';
+  else if (LT.err) h += '<div style="color:#e08a8a">no answer came — ' + esc(LT.err) + '</div>';
+  else {
+    h += '<div style="white-space:pre-wrap">' + esc(LT.text) + '</div>';
+    if (LT.meet) h += '<div style="color:#ffd070;margin-top:10px">HE WILL MEET YOU AT ' + esc(LT.meet.place).toUpperCase() + ', '
+      + (LT.meet.year < 0 ? Math.abs(LT.meet.year) + ' BC' : LT.meet.year) + '</div>';
+    h += '<div style="border-top:1px solid rgba(159,184,200,.2);margin-top:12px;padding-top:8px;font-size:10px">'
+      + (LT.knew
+        ? '<span style="color:#9fe8b0">' + esc(p.name || '') + ' now stands at ' + Math.round(TESTIMONY_CEIL * 100) + '%, marked TESTIMONY for good.</span><span style="color:#8fa6b4"> A mouth is the weakest of the three kinds of evidence, and this is as far as one can carry a thing. Only stone measured on the ground takes it higher.</span>'
+        : '<span style="color:#e08a8a">Nothing moves. He did not know.</span><span style="color:#8fa6b4"> Not a wasted letter — it is the record telling you where not to look. Try someone whose own life touched the thing.</span>')
+      + '</div>';
+  }
+  h += '<div style="margin-top:12px;color:#8fa6b4;font-size:10px">press M to put it away, M again to read it back</div>';
+  LT.el.innerHTML = h;
 }
 
 /* ==== THE OPEN QUESTIONS (5 Dec 2026). Q, while displaced. Landing in 480 and being told that almost nothing
@@ -811,7 +916,9 @@ function qsToggle() { if (!AGE.on) return; QS.open = !QS.open; if (QS.open) qsLo
 function qsUI() {
   if (!QS.el) { QS.el = document.createElement('div'); QS.el.id = 'qsBox';
     QS.el.style.cssText = 'position:fixed;right:14px;top:96px;bottom:150px;z-index:6;width:330px;overflow:auto;background:rgba(4,10,16,.80);border:1px solid rgba(212,175,80,.34);padding:10px 12px;font:10px ui-monospace,Menlo,monospace;letter-spacing:.06em;color:#cfe0ea;line-height:1.6';
-    document.body.appendChild(QS.el); }
+    document.body.appendChild(QS.el);
+    QS.el.addEventListener('click', ev => { const t = ev.target && ev.target.getAttribute && ev.target.getAttribute('data-w');
+      if (!t) return; const [pid, who] = t.split('|'); ltWrite(pid, who); });   /* (6 Dec) write to them */ }
   QS.el.style.display = (QS.open && AGE.on) ? 'block' : 'none';
   if (!QS.open || !AGE.on) return;
   const asks = qsAsks(), tag = AGE.reg.year < 0 ? Math.abs(AGE.reg.year) + ' BC' : AGE.reg.year;
@@ -831,10 +938,14 @@ function qsUI() {
        + '<div style="color:' + c + ';margin:2px 0">' + esc(p.name) + ' · ' + f + '% FIRM · ' + p.n + ' pieces</div>'
        + '<div style="color:#8fa6b4">' + esc(p.why || '') + '</div>';
     if (QS.state === 'read') { const sp = qsWho(p.ask).filter(x => x.hits).slice(0, 3);   /* only a real text match is worth naming under a question */
-      if (sp.length) h += '<div style="color:#ffd070;margin-top:3px">their file speaks to this: ' + sp.map(x => esc(x.n)).join(' · ') + '</div>'; }
+      if (sp.length) h += '<div style="color:#ffd070;margin-top:3px">their file speaks to this: ' + sp.map(x => esc(x.n)).join(' · ') + '</div>';
+      const t = tFor(p.id);
+      if (t) h += '<div style="color:#9fe8b0;margin-top:3px">answered by ' + esc(t.who) + ' · held at ' + Math.round(TESTIMONY_CEIL * 100) + '% as testimony</div>';
+      else { const cast = qsWho(p.ask).slice(0, 5);
+        if (cast.length) h += '<div style="margin-top:4px;color:#8fa6b4">WRITE TO · ' + cast.map(x => '<span data-w="' + esc(p.id) + '|' + esc(x.n) + '" style="color:#7fe6ff;cursor:pointer;text-decoration:underline">' + esc(x.n) + '</span>').join(' · ') + '</div>'; } }
     h += '</div>';
   }
-  h += '<div style="border-top:1px solid rgba(159,184,200,.18);margin-top:8px;padding-top:6px;color:#8fa6b4">Nothing here says who knows the answer — the record does not. Choosing is yours, and what you bring back is testimony: the weakest of the three kinds of evidence, and it is marked as such for good.</div>';
+  h += '<div style="border-top:1px solid rgba(159,184,200,.18);margin-top:8px;padding-top:6px;color:#8fa6b4">What comes back from a letter is testimony: the weakest of the three kinds of evidence, capped at ' + Math.round(TESTIMONY_CEIL * 100) + '% and marked as such for good. Only stone measured on the ground takes a thing higher.</div>';
   QS.el.innerHTML = h;
 }
 
@@ -3542,6 +3653,7 @@ addEventListener('keydown', e => {
   const k = KEYMAP[e.code]; if (k) { K[k] = true; e.preventDefault(); }
   if (e.code === 'Space') { e.preventDefault(); if (SV.mode === 'sight') svRead(); else if (T.state === 'insert') jump(); else if (T.state === 'ride') K.hop = true; }
   if (e.code === 'KeyE' && PROMPT) { const p = PROMPT; setPrompt(null); p.go(); }
+  if (e.code === 'KeyM') { if (LT.who) { LT.open = !LT.open; ltUI(); } return; }   /* (6 Dec) the last letter */
   if (e.code === 'KeyQ') { qsToggle(); return; }   /* (5 Dec) the open questions, while displaced */
   if (e.code === 'KeyO') document.getElementById('mission').classList.toggle('on');
   if (e.code === 'KeyB') boardKey(); if (e.code === 'KeyC') fetchKey();
@@ -3633,5 +3745,5 @@ function simulate(dt) {
   }
 }
 boot().catch(e => console.log('[moon-racer] ' + e.message));
-window.__gm = { QS, qsToggle, qsAsks, qsWho, AGE, ageBuild, NET, netCalc, netSee, netK, svRound, svLineOf, SEE_NEAR, SEE_SOFT, svLift, svPack, COV, covOf, covScore, covPhoto, covUI, covToggle, covDone, skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
+window.__gm = { QS, qsToggle, qsAsks, qsWho, AGE, ageBuild, LT, ltWrite, ltPrompt, ltParse, tFor, tAll, TESTIMONY_CEIL, ltUI, tFirm, NET, netCalc, netSee, netK, svRound, svLineOf, SEE_NEAR, SEE_SOFT, svLift, svPack, COV, covOf, covScore, covPhoto, covUI, covToggle, covDone, skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
 </script></body></html>
