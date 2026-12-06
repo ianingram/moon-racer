@@ -1177,6 +1177,47 @@ const SHOPDOOR = (() => { const { R, floor } = HALL, Z = -26, W = 8, H = 7, X = 
 
    Before this the two cloud decks drifted sideways at .001 a second (under a unit a second, which
    reads as still) and the ground did not move at all. */
+/* ==== THE CLOUD DECKS (6 Dec 2026): they were sixteen radial gradients a tile \u2014 round, evenly
+   soft, identical \u2014 which is why they read as cotton balls. A cloud seen from above is not a ball:
+   it is a torn sheet with a dense core, fibrous edges and big clear holes, drawn out along the wind.
+
+   So the tile is fractal noise instead. Five octaves of value noise on a wrapping lattice (the lattice
+   wraps, so the tile is seamless at any canvas size), summed, then the sampling point is pushed around
+   by two more noise fields \u2014 domain warping, which is what turns blobby noise into something torn
+   and fibrous. A smoothstep across a threshold cuts the holes; a last fine octave is multiplied in so
+   the dense cores keep some grain instead of going flat white.
+
+   Each lattice is wider than it is tall (nx > ny), which stretches the cloud along the texture's v
+   axis \u2014 her keel, the way she is travelling. The far deck gets broken stratocumulus; the near one,
+   which whisks past the bay, gets thin streaks that read as speed. About a fifth of a second to make
+   both, once, at load. */
+function cloudRnd(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function cloudField(seed, oct) { const r = cloudRnd(seed);
+  return oct.map(([nx, ny, a]) => { const g = new Float32Array(nx * ny); for (let i = 0; i < g.length; i++) g[i] = r(); return { nx, ny, a, g }; }); }
+function cloudSamp(L, u, v) { const S = t => t * t * (3 - 2 * t);
+  const x = u * L.nx, y = v * L.ny, x0 = Math.floor(x), y0 = Math.floor(y), fx = S(x - x0), fy = S(y - y0);
+  const i0 = ((x0 % L.nx) + L.nx) % L.nx, i1 = (i0 + 1) % L.nx, j0 = ((y0 % L.ny) + L.ny) % L.ny, j1 = (j0 + 1) % L.ny;
+  const a = L.g[j0 * L.nx + i0], b = L.g[j0 * L.nx + i1], c = L.g[j1 * L.nx + i0], d = L.g[j1 * L.nx + i1];
+  const p = a + (b - a) * fx, q = c + (d - c) * fx; return p + (q - p) * fy; }
+function cloudFbm(lay, u, v) { let n = 0, A = 0; for (const L of lay) { n += L.a * cloudSamp(L, u, v); A += L.a; } return n / A; }
+const CLOUD_WARP = [[2, 2, 1], [4, 4, .5]], CLOUD_GRAIN = [[8, 8, 1], [16, 16, .5], [32, 32, .25]];
+function cloudCanvas(S, O) {
+  const main = cloudField(O.seed, O.oct), wx = cloudField(O.seed + 101, CLOUD_WARP),
+        wy = cloudField(O.seed + 202, CLOUD_WARP), gr = cloudField(O.seed + 303, CLOUD_GRAIN);
+  const c = document.createElement('canvas'); c.width = c.height = S;
+  const x = c.getContext('2d'), im = x.createImageData(S, S), d = im.data;
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+    const u = i / S, v = j / S, W = O.wamp;
+    const n = cloudFbm(main, u + W * (cloudFbm(wx, u, v) - .5), v + W * O.wy * (cloudFbm(wy, u, v) - .5));
+    let a = (n - O.thr) / O.soft; a = a < 0 ? 0 : a > 1 ? 1 : a; a = a * a * (3 - 2 * a);
+    a *= 1 - O.grit * (1 - cloudFbm(gr, u, v));
+    const k = (j * S + i) * 4, w = .6 + .4 * a;
+    d[k] = 255 * (.80 + .20 * w); d[k + 1] = 255 * (.86 + .14 * w); d[k + 2] = 255 * (.92 + .08 * w);
+    d[k + 3] = 255 * a * O.max; }
+  x.putImageData(im, 0, 0); return c; }
+const CLOUD_DECK = { seed: 7, oct: [[4, 3, 1], [8, 6, .55], [16, 12, .3], [32, 24, .16], [64, 48, .08]], wamp: .55, wy: 1, thr: .47, soft: .30, max: 1, grit: .30 };
+const CLOUD_VEIL = { seed: 33, oct: [[16, 3, 1], [32, 7, .5], [64, 14, .25], [128, 28, .12]], wamp: .3, wy: .3, thr: .54, soft: .26, max: .75, grit: .35 };
+
 const BELOW_Y = 1100, BELOW_SCROLL = []; let BELOW_V = 68, belowClk = 0;
 function belowAdd(t, per, wind) { BELOW_SCROLL.push({ t, per, wind: wind || 0, y0: t.offset.y, x0: t.offset.x, p: 0, q: 0 }); }
 function belowStep(dt) {
@@ -1200,12 +1241,10 @@ const openAir = (() => { const g = new THREE.SphereGeometry(18000, 40, 20), col 
   const earth = new THREE.Mesh(new THREE.PlaneGeometry(30000, 30000), m); BELOW_MATS.push(m); earth.rotation.x = -Math.PI / 2; earth.position.y = -1100; below.add(earth);
   const load = (u, next) => L.load(u, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.repeat.set(12.5, 12.5); t.offset.set(-6, -6); m.map = t; m.needsUpdate = true; belowAdd(t, 30000 / 12.5); }, undefined, next);
   load('hangar-earth.jpg', () => load('https://ianingram.github.io/moon-racer/hangar-earth.jpg', () => { m.color.set(0x2d5a7a); }));
-  const ct = canvasTex(512, 512, (x, w, h) => { x.clearRect(0, 0, w, h);
-    for (let i = 0; i < 16; i++) { const cx = Math.random() * w, cy = Math.random() * h, r = 10 + Math.random() * 34;
-      for (const [dx, dy] of [[0, 0], [w, 0], [-w, 0], [0, h], [0, -h]]) { const g = x.createRadialGradient(cx + dx, cy + dy, 0, cx + dx, cy + dy, r);
-        g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(.6, 'rgba(250,252,255,.22)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(cx + dx - r, cy + dy - r, 2 * r, 2 * r); } } }, [3, 3]);
   window.__clouds = [];
-  for (const [y, o, rep] of [[-750, .75, 3], [-165, .35, 2]]) { const t = ct.clone(); t.needsUpdate = true; t.repeat.set(rep * 3, rep * 3);
+  for (const [y, o, rep, S, K] of [[-750, .75, 3, 256, CLOUD_DECK], [-165, .35, 2, 384, CLOUD_VEIL]]) {
+    const t = new THREE.CanvasTexture(cloudCanvas(S, K)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep * 3, rep * 3);
     const c = new THREE.Mesh(new THREE.PlaneGeometry(7200, 7200), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: o, depthWrite: false, fog: false }));
     c.rotation.x = -Math.PI / 2; c.position.y = y; below.add(c); __clouds.push(t); belowAdd(t, 7200 / (rep * 3), 9); }   /* 9 u/s of cross-wind, so the decks are not on rails */
   const haze = new THREE.Mesh(new THREE.PlaneGeometry(7200, 7200), new THREE.MeshBasicMaterial({ color: 0x9ec3e6, transparent: true, opacity: .08, depthWrite: false, fog: false }));
