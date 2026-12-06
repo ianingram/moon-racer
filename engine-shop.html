@@ -11,6 +11,18 @@
             and the steepest climb she will hold; run her up and read the cells, the push, the climb curve.
      RIG 2  the core stand: your drop board in a gimbal cage with a dummy rider. Set the cores' tilt (the gimbals'
             swing to drive and brake; 22° from the factory), their thrust, the rider's weight; drive and brake.
+   HOW THE DRIVE WORKS (6 Dec 2026), set out on the port wall as drawings 06, 07 and 08. Inside a core there is
+   nothing but fast wet air \u2014 steam \u2014 and it is spun hard enough that the turning mass stands off the chamber
+   wall and never touches it. No contact, no friction: what holds the spin back is the air itself, not a bearing,
+   so it can run as fast as it is given. The spin is also what does the compressing; there is no compressor. Held
+   in the structure, the nitrogen, the oxygen and the carbon dioxide are ordered and pressed in toward the axis,
+   and the middle of the vortex becomes a combustion chamber that nobody built \u2014 the high-pressure air goes to
+   plasma there, and leaving, it is the thrust. The vents do not make thrust: they take pressure and heat off the
+   core, and as long as the core can vent, the thrust holds. That is the same sentence as the wake rule the manual
+   already gives (shedding needs air), seen from the other end \u2014 the drive's axis burns, the wake's axis colds,
+   and the vents are the plumbing between them. The only moving metal in any of it is the canted swirl vanes at
+   the lip, which start the spin and then let go of it; they are drawn on the keel's vents already.
+
    The numbers are kept as moonracer.tune { ship, board }. The board flies them at once: its gimbals, its drive, its
    brake and its top speed, in the drum and on the grounds (vbTune() in the board's code, shared by board-lab, drum,
    grounds and this page: keep the copies the same). The ship's are kept for the race pages, flown as each is wired.
@@ -1841,6 +1853,13 @@ const SS_MON = [];
   const SPOT = [[-18, HD - .08, Math.PI], [-6, HD - .08, Math.PI], [6, HD - .08, Math.PI], [18, HD - .08, Math.PI], [-17, -HD + .08, 0], [17, -HD + .08, 0]];
   DW.forEach(([f, t], i) => { const [x, z, ry] = SPOT[i], p = WALLPIX.pic({ w: 3.3, h: 2.2, frame: 'black', src: ['studio/' + f + '.jpg', 'https://ianingram.github.io/moon-racer/studio/' + f + '.jpg'], title: t, line: 'THE WORKS \u00b7 INGRAM MANOR', glow: .45 }); p.position.set(x, 4.7, z); p.rotation.y = ry; scene.add(p); });
   setTimeout(() => WALLPIX.step(camera.position, 1e9), 2500); }
+/* the drive wall (6 Dec 2026): how the vortex drive works, in three \u2014 the wall-less chamber, the core that
+   burns in the middle of it, and why venting is what keeps the thrust. The port wall carried nothing at all, so
+   the set hangs together there with a sign over it, across from the rigs it explains. */
+{ const DV = [['eng-dwg06', 'THE WALL-LESS CHAMBER'], ['eng-dwg07', 'THE CORE BURNS'], ['eng-dwg08', 'VENTING']];
+  DV.forEach(([f, t], i) => { const p = WALLPIX.pic({ w: 3.3, h: 2.2, frame: 'black', src: ['studio/' + f + '.jpg', 'https://ianingram.github.io/moon-racer/studio/' + f + '.jpg'], title: t, line: 'THE WORKS \u00b7 INGRAM MANOR', glow: .45 });
+    p.position.set(-HW + .08, 4.7, -8 + i * 8); p.rotation.y = Math.PI / 2; scene.add(p); });
+  sign('THE DRIVE \u00b7 HOW SHE MAKES THRUST', 7.2, 1.2, '#7fe6ff', -HW + .1, 7.2, 0, Math.PI / 2, 'THE CHAMBER \u00b7 THE CORE \u00b7 THE VENTS'); }
 { const m = FRUTON.machine('cucumber-lemonade'); m.position.set(HW - .02, 0, 11.9); m.rotation.y = -Math.PI / 2; scene.add(m); const b = FRUTON.bin(); b.position.set(HW - .34, 0, 13.0); scene.add(b); }
 
 /* ==== the crew: six at work in their flight suits, helmets off — two at the benches, one at the desk, one walking
