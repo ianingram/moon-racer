@@ -147,6 +147,7 @@ const PLUME_FS = `uniform vec3 col; uniform float k, t; varying float vS; varyin
     gl_FragColor = vec4(c * 1.5, a);
   }`;
 let PLUME_GEO = null, FLAMES = null;
+const FL = () => FLAMES || (FLAMES = flameSet(NEON));
 const plumeGeo = () => PLUME_GEO || (PLUME_GEO = new THREE.CylinderGeometry(1, 0.2, 1, 24, 10, true).rotateX(-Math.PI / 2).translate(0, 0, 0.5));   // nozzle at z 0, tail at z 1
 function flameSet(hue) {
   return { neon: new THREE.Color(hue), list: [],
@@ -155,21 +156,30 @@ function flameSet(hue) {
     burn: new THREE.MeshBasicMaterial({ color: new THREE.Color(hue), transparent: true, opacity: .34,
       blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }),
     core: new THREE.MeshBasicMaterial({ color: new THREE.Color(hue), toneMapped: false, fog: false }),
+    /* the four lift posts under the belly (6 Dec 2026). Their own core colour and their own plume material,
+       with their own k: at cruise the mains are at full throttle and the posts must be cold, and in the
+       hover it is the other way about. thrust()'s fourth argument drives these and nothing else. */
+    liftCore: new THREE.MeshBasicMaterial({ color: new THREE.Color(hue), toneMapped: false, fog: false }),
+    liftMat: new THREE.ShaderMaterial({ uniforms: { col: { value: new THREE.Color(hue) }, k: { value: 0 }, t: { value: 0 } }, vertexShader: PLUME_VS, fragmentShader: PLUME_FS,
+      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }),
     mat: new THREE.ShaderMaterial({ uniforms: { col: { value: new THREE.Color(hue) }, k: { value: 0.45 }, t: { value: 0 } }, vertexShader: PLUME_VS, fragmentShader: PLUME_FS,
       transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }) };
 }
-function thrust(g, k, t = 0) {
-  const F = g.userData.flames; if (!F) return; k = Math.max(0, Math.min(1, k));
+function thrust(g, k, t = 0, lift = 0) {
+  const F = g.userData.flames; if (!F) return; k = Math.max(0, Math.min(1, k)); lift = Math.max(0, Math.min(1, lift));
   F.mat.uniforms.k.value = k; F.mat.uniforms.t.value = t;
+  if (F.liftMat) { F.liftMat.uniforms.k.value = lift; F.liftMat.uniforms.t.value = t; }
+  if (F.liftCore) F.liftCore.color.copy(F.neon).multiplyScalar(0.16 + 1.6 * lift);   // the post mouths: a bare ember parked, white under her weight
   F.core.color.copy(F.neon).multiplyScalar(0.28 + 1.4 * k);              // the nozzle: a low glow at idle, bright under power
   if (F.burn) { const fl = 1 + 0.05 * Math.sin(t * 19) + 0.03 * Math.sin(t * 43);   // the pod burners, with a little unrest in them
     F.burn.color.copy(F.neon).multiplyScalar((0.22 + 1.5 * k) * fl); F.burn.opacity = Math.min(1, (0.26 + 0.6 * k) * fl); }
   for (const e of F.list) {
-    e.fl.visible = k > 0.02;
+    const kk = e.lift ? lift : k;
+    e.fl.visible = kk > 0.02;
     if (!e.fl.visible) continue;
-    const L = e.len * (0.2 + 1.0 * k) * (1 + 0.05 * Math.sin(t * 31 + e.r * 13) + 0.03 * Math.sin(t * 67 + e.r));
-    const w = e.r * 0.82 * (0.7 + 0.35 * k);
-    e.p.scale.set(w, w, L); e.hot.scale.setScalar(0.5 + 0.5 * k);
+    const len = e.len * (0.2 + 1.0 * kk) * (1 + 0.05 * Math.sin(t * 31 + e.r * 13) + 0.03 * Math.sin(t * 67 + e.r));
+    const w = e.r * 0.82 * (0.7 + 0.35 * kk);
+    e.p.scale.set(w, w, len); e.hot.scale.setScalar(0.5 + 0.5 * kk);
   }
 }
 /* an engine: lipped ring, dark throat, the nozzle's glow, and its flame aft (+z) */
@@ -477,8 +487,14 @@ function belly(g, keys, o) {
       const xt = s * o.tx, y2 = bottomY(keys, xt, z2) - .02;
       const d = mesh(new THREE.CircleGeometry(.42, 28), B, g); d.rotation.x = Math.PI / 2; d.position.set(xt, y2, z2);
       const r = mesh(new THREE.TorusGeometry(.42, .045, 8, 28), M.gold, g); r.rotation.x = Math.PI / 2; r.position.set(xt, y2 - .01, z2);
-      const c = mesh(new THREE.CircleGeometry(.3, 24), glow(NEON), g); c.rotation.x = Math.PI / 2; c.position.set(xt, y2 - .015, z2);
+      const c = mesh(new THREE.CircleGeometry(.3, 24), FL().liftCore, g); c.rotation.x = Math.PI / 2; c.position.set(xt, y2 - .015, z2);
       for (let k = 0; k < 3; k++) { const v = mesh(new THREE.BoxGeometry(.62, .03, .05), B, g); v.position.set(xt, y2 - .03, z2 - .2 + k * .2); }
+      /* the post itself: the plume geometry is built along +z, so turning the group a quarter about x sends
+         it straight down. Its own group, as the nozzle flames are, so the bake never merges it into the hull. */
+      const F = FL(), fl = new THREE.Group(); fl.position.set(xt, y2 - .02, z2); fl.rotation.x = Math.PI / 2; g.add(fl);
+      const hot = new THREE.Mesh(new THREE.CircleGeometry(.17, 20), glow(0xffffff)); hot.position.z = .004; fl.add(hot);
+      const pl = new THREE.Mesh(plumeGeo(), F.liftMat); pl.renderOrder = 6; fl.add(pl);
+      F.list.push({ fl, p: pl, hot, len: 1.7, r: .40, lift: true });
     }
     const gx = s * o.gear[2], q = [];                                                               // the gear bays
     for (const [zz, dx] of [[o.gear[0], -.32], [o.gear[0], .32], [o.gear[1], .32], [o.gear[1], -.32], [o.gear[0], -.32]]) q.push(V(gx + dx, bottomY(keys, gx + dx, zz) - .015, zz));
@@ -1857,11 +1873,12 @@ function stepDrop(dt) {
   const once = k => D.snd[k] ? false : (D.snd[k] = true);
   if (once('klaxon')) SND.klaxon(3);
   stripLights(t < DROP.fall + 0.5, t);
-  SND.hiss(t < DROP.clear ? easeIO(t / 0.4) * 0.9 : t < DROP.clear + 0.3 ? 0.9 * (1 - (t - DROP.clear) / 0.3) : 0);   // the lift thrusters hold her up off the stand
+  const post = t < DROP.clear ? easeIO(t / 0.4) : t < DROP.clear + 0.3 ? 1 - (t - DROP.clear) / 0.3 : 0;   // the lift thrusters hold her up off the stand, and let go at the clunk
+  SND.hiss(post * 0.9);
   if (t >= DROP.clear && once('clunk')) SND.clunk();
   if (t < DROP.clear) {                                              // clearance: a lift off the stand, the camera to a high quarter
     turn.position.y = 0.9 * easeIO(t / 0.8);
-    buildCraft5.thrust(c, 0.04 * easeIO(t), t);
+    buildCraft5.thrust(c, 0.04 * easeIO(t), t, post);
     buildCraft5.actuate(c, { roll: 0, pitch: 0, yaw: 0, flap: easeIO(t / 1.2) });
     const k = easeIO(t / DROP.clear), s0 = new THREE.Spherical().setFromVector3(D.cam0), s1 = new THREE.Spherical().setFromVector3(new THREE.Vector3(15, 17, 19));
     let dth = s1.theta - s0.theta; dth = Math.atan2(Math.sin(dth), Math.cos(dth));
@@ -1870,6 +1887,7 @@ function stepDrop(dt) {
   } else if (t < DROP.fall) {                                        // the fall down the shaft, seen from above
     const u = (t - DROP.clear) / (DROP.fall - DROP.clear);
     turn.position.y = 0.9 - 34 * u * u; SND.air(0.45 * u); SND.room(1 - u);
+    buildCraft5.thrust(c, 0.04, t, post);                            // released: the posts die away as she falls
     turn.rotation.x = -0.1 * u;                                      // nose dipping as she drops
     const k = easeIO(u * 1.6); camera.position.lerpVectors(new THREE.Vector3(15, 17, 19), new THREE.Vector3(1.5, 30, 3.5), k);
     camera.lookAt(0, turn.position.y * 0.6 - 2, 0);
@@ -1885,7 +1903,7 @@ function stepDrop(dt) {
     D.vz = Math.max(-150, D.vz - (4 + 110 * lit) * dt);
     D.pos.y += D.vy * dt; D.pos.z += D.vz * dt;
     turn.position.copy(D.pos); turn.rotation.x = -0.1 - 0.12 * lit;   // nose down: falling, then diving under power
-    buildCraft5.thrust(c, 0.04 + 0.9 * lit, t); SND.engine(0.9 * lit); SND.air(0.45 + 0.25 * lit); SND.room(0);
+    buildCraft5.thrust(c, 0.04 + 0.9 * lit, t, 0); SND.engine(0.9 * lit); SND.air(0.45 + 0.25 * lit); SND.room(0);
     if (lit > 0.05 && once('ignite')) SND.ignite();
     buildCraft5.actuate(c, { roll: Math.sin(w * 2.2) * 0.25 * (1 - lit), pitch: -0.6 * lit, yaw: 0, flap: 1 - lit });
     if (lit > 0.1) document.getElementById('school').textContent = 'ENGINES LIT';
@@ -2016,7 +2034,7 @@ function stepFlight(dt) {
   turn.position.copy(F.pos); turn.rotation.set(0, 0, 0); turn.rotateY(-F.yaw); turn.rotateX(F.pitch); turn.rotateZ(F.roll); turn.updateMatrixWorld(true);
   const flap = Math.min(1, (brake ? 1 : 0) + slow);
   buildCraft5.actuate(c, { roll: F.roll / 0.6, pitch: pitchIn * 0.7, yaw: turnIn * 0.6, flap });
-  const k = 0.1 + 0.9 * F.thr; buildCraft5.thrust(c, k, F.t); SND.engine(k); SND.air(Math.min(1, F.v / 600), F.v / MACH1); SND.hiss(brake ? 0.6 : slow * 0.4); SND.room(F.inHall ? 0.6 : 0);
+  const k = 0.1 + 0.9 * F.thr; buildCraft5.thrust(c, k, F.t, slow); SND.engine(k); SND.air(Math.min(1, F.v / 600), F.v / MACH1); SND.hiss(brake ? 0.6 : slow * 0.4); SND.room(F.inHall ? 0.6 : 0);
   const vs = VAP.step(F.V, { v: F.v, yaw: F.yaw, roll: F.roll, pitch: F.pitch, flap, hum: 0.85, dt });
   if (vs.crossed) { VAP.boom(F.pos.clone(), F.yaw, 0.85); SND.boom(1); if (vs.up && F.tip < 1) { F.tip = 1; say(null, null, 'Through the barrier: that was the boom. Now climb for the last gate and turn for home.'); } }
   VAP.stepRings(dt);
@@ -2064,7 +2082,7 @@ function touchDown() {
 function stepLanding(dt) {                                           // she taxis up the strip onto the stand, and the showroom comes back
   const F = flight, L = F.landing, c = turn.children[0], k = easeIO((L.t += dt) / 4);
   turn.position.lerpVectors(L.from, new THREE.Vector3(0, 0, 0), k); turn.rotation.set(0, L.yaw * (1 - k), 0);
-  buildCraft5.thrust(c, 0.08 * (1 - k), F.t + L.t); SND.engine(0.06 * (1 - k)); SND.air(0); SND.hiss(0.4 * (1 - k)); SND.room(1);
+  buildCraft5.thrust(c, 0.08 * (1 - k), F.t + L.t, 0.45 * (1 - k)); SND.engine(0.06 * (1 - k)); SND.air(0); SND.hiss(0.4 * (1 - k)); SND.room(1);
   buildCraft5.actuate(c, { roll: 0, pitch: 0, yaw: 0, flap: 1 - k }); stripLights(k < 0.8, F.t + L.t);
   camera.position.lerp(new THREE.Vector3(20, 11, 34), Math.min(1, dt * 1.2)); camera.lookAt(turn.position.x, turn.position.y + 0.8, turn.position.z);   // from behind and above, watching her roll up the strip
   if (L.t > 4.2) endFlight(true);
