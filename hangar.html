@@ -1161,6 +1161,31 @@ const SHOPDOOR = (() => { const { R, floor } = HALL, Z = -26, W = 8, H = 7, X = 
   const spill = new THREE.Mesh(new THREE.PlaneGeometry(W, 6), new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: .1, depthWrite: false, toneMapped: false })); spill.rotation.x = -Math.PI / 2; spill.position.set(0, .03, 3); g.add(spill);
   return { hit: [pane, sg] }; })();
 
+/* ==== THE GROUND GOES BY (6 Dec 2026): she is cruising, so everything below her runs astern.
+
+   Her own state sets the speed. SHIPSTAT.state() carries ground speed in metres a second and altitude
+   in metres; the Earth plane lies BELOW_Y units under the hangar, so s.h / BELOW_Y is what a unit is
+   worth down there and s.v * BELOW_Y / s.h is her speed in those units. That one speed drives the
+   ground and both cloud decks together \u2014 the parallax you see through the bay is not tuned, it
+   falls out of how far below each surface lies.
+
+   Each surface turns the speed into a texture offset by its own tile period (plane size / repeat), so
+   they stay locked in the world however their tiles are cut, and the phase wraps at 2 rather than 1:
+   under mirrored wrapping an even number of periods is the same picture, so there is no jump.
+   Heading does not enter it. The hangar is her frame, so the ground streams down her keel whichever
+   way she is pointed.
+
+   Before this the two cloud decks drifted sideways at .001 a second (under a unit a second, which
+   reads as still) and the ground did not move at all. */
+const BELOW_Y = 1100, BELOW_SCROLL = []; let BELOW_V = 68, belowClk = 0;
+function belowAdd(t, per, wind) { BELOW_SCROLL.push({ t, per, wind: wind || 0, y0: t.offset.y, x0: t.offset.x, p: 0, q: 0 }); }
+function belowStep(dt) {
+  if ((belowClk -= dt) <= 0) { belowClk = 2;
+    try { const s = SHIPSTAT.state(); if (s && s.v > 0 && s.h > 0) BELOW_V = s.v * BELOW_Y / s.h; } catch (e) {} }
+  for (const s of BELOW_SCROLL) {
+    s.p = (s.p + dt * BELOW_V / s.per) % 2; s.t.offset.y = s.y0 + s.p;
+    if (s.wind) { s.q = (s.q + dt * s.wind / s.per) % 2; s.t.offset.x = s.x0 + s.q; } }
+}
 const below = new THREE.Group(); hall.add(below);
 const BELOW_MATS = [], UNDER_FOG = new THREE.Fog(0xb9cde0, 2200, 15000);
 /* under the airship the far Earth goes into haze; seen down the bay from the hangar it stays clear */
@@ -1173,7 +1198,7 @@ const openAir = (() => { const g = new THREE.SphereGeometry(18000, 40, 20), col 
 /* (the airship's belly is her hull's keel now: see 'the airship from outside') */
 { const L = new THREE.TextureLoader(), m = new THREE.MeshBasicMaterial({ color: 0xd2dae2, fog: false });
   const earth = new THREE.Mesh(new THREE.PlaneGeometry(30000, 30000), m); BELOW_MATS.push(m); earth.rotation.x = -Math.PI / 2; earth.position.y = -1100; below.add(earth);
-  const load = (u, next) => L.load(u, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.repeat.set(12.5, 12.5); t.offset.set(-6, -6); m.map = t; m.needsUpdate = true; }, undefined, next);
+  const load = (u, next) => L.load(u, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.repeat.set(12.5, 12.5); t.offset.set(-6, -6); m.map = t; m.needsUpdate = true; belowAdd(t, 30000 / 12.5); }, undefined, next);
   load('hangar-earth.jpg', () => load('https://ianingram.github.io/moon-racer/hangar-earth.jpg', () => { m.color.set(0x2d5a7a); }));
   const ct = canvasTex(512, 512, (x, w, h) => { x.clearRect(0, 0, w, h);
     for (let i = 0; i < 16; i++) { const cx = Math.random() * w, cy = Math.random() * h, r = 10 + Math.random() * 34;
@@ -1182,7 +1207,7 @@ const openAir = (() => { const g = new THREE.SphereGeometry(18000, 40, 20), col 
   window.__clouds = [];
   for (const [y, o, rep] of [[-750, .75, 3], [-165, .35, 2]]) { const t = ct.clone(); t.needsUpdate = true; t.repeat.set(rep * 3, rep * 3);
     const c = new THREE.Mesh(new THREE.PlaneGeometry(7200, 7200), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: o, depthWrite: false, fog: false }));
-    c.rotation.x = -Math.PI / 2; c.position.y = y; below.add(c); __clouds.push(t); }
+    c.rotation.x = -Math.PI / 2; c.position.y = y; below.add(c); __clouds.push(t); belowAdd(t, 7200 / (rep * 3), 9); }   /* 9 u/s of cross-wind, so the decks are not on rails */
   const haze = new THREE.Mesh(new THREE.PlaneGeometry(7200, 7200), new THREE.MeshBasicMaterial({ color: 0x9ec3e6, transparent: true, opacity: .08, depthWrite: false, fog: false }));
   haze.rotation.x = -Math.PI / 2; haze.position.y = -200; below.add(haze);
   const cr = document.createElement('div'); cr.textContent = 'Below: Sentinel-2 cloudless by EOX (Copernicus data 2016)';
@@ -1828,11 +1853,11 @@ const clock = new THREE.Clock(); let frames = 0, t0 = performance.now(), logged 
 function frame() {
   const dt = Math.min(.05, clock.getDelta());
   { const on = Math.sin(clock.elapsedTime * 3.2) > 0.6; for (const n of NAV_LIGHTS) n.visible = on; }
+  belowStep(dt);
   if (run) stepRun(dt); else {
   if (flight) { stepFlight(dt); } else if (drop) { stepDrop(dt); } else {
   if (spin) turn.rotation.y += dt * .35;
   turn.position.y = Math.sin(clock.elapsedTime * 1.3) * .12; }
-  for (const [i, c] of (window.__clouds || []).entries()) c.offset.x = (c.offset.x + dt * (i ? .0016 : .001)) % 1;   // the decks below drift
   if (rise) { rise.t += dt; const k = Math.min(1, rise.t / 3); turn.position.y += -60 * Math.pow(1 - k, 3);
     if (k >= 1) rise = null; }
   { const t = clock.elapsedTime, c = turn.children[0];
