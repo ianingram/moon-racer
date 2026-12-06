@@ -1410,6 +1410,13 @@ function intake(g, x, y, z, r, sx = 1, sy = 1) {
   const d = new THREE.Mesh(new THREE.CircleGeometry(r * 0.9, 32), cached('throat', () => new THREE.MeshBasicMaterial({ color: 0x05080a }))); d.scale.set(sx, sy, 1); d.rotation.y = Math.PI; d.position.set(x, y, z + 0.05); g.add(d);
   const n = new THREE.Mesh(new THREE.RingGeometry(r * 0.55, r * 0.9, 32), plasma(NEON, 0.55)); n.scale.set(sx, sy, 1); n.rotation.y = Math.PI; n.position.set(x, y, z + 0.08); g.add(n);
 }
+/* the other end of a turbine: the intake above looks forward, this looks aft. Same gold lip and dark
+   throat, but the throat is sunk the other way and the ring burns a little hotter. */
+function exhaust(g, x, y, z, r, sx = 1, sy = 1) {
+  const t = new THREE.Mesh(new THREE.TorusGeometry(r, r * 0.13, 12, 36), M.gold); t.scale.set(sx, sy, 1); t.position.set(x, y, z); g.add(t);
+  const d = new THREE.Mesh(new THREE.CircleGeometry(r * 0.9, 32), cached('throat', () => new THREE.MeshBasicMaterial({ color: 0x05080a }))); d.scale.set(sx, sy, 1); d.position.set(x, y, z - 0.05); g.add(d);
+  const n = new THREE.Mesh(new THREE.RingGeometry(r * 0.5, r * 0.88, 32), plasma(NEON, 0.8)); n.scale.set(sx, sy, 1); n.position.set(x, y, z - 0.08); g.add(n);
+}
 const mesh = (geo, mat, g) => { const m = new THREE.Mesh(geo, mat); g.add(m); return m; };
 
 
@@ -1565,6 +1572,17 @@ function bonnet(g, keys, [z0, z1], a = .5) {
   for (const s of [-1, 1]) { const q = []; for (let i = 0; i <= 6; i++) q.push(at(keys, z0 + (z1 - z0) * i / 6, Math.PI / 2 - s * a)); seam(g, q); }
   const c = []; for (let i = 0; i <= 8; i++) c.push(at(keys, z1, Math.PI / 2 - a + 2 * a * i / 8)); seam(g, c);
 }
+/* muscle-car louvres across the bonnet: short slots lying along the body's own curve, so they follow the
+   crown instead of floating over it. Angles are measured from the top centre like bonnet()'s own seams, and
+   kept inside them. */
+function louvres(g, keys, [z0, z1], rows, a0, a1, per = 6) {
+  if (LITE) return;
+  for (const s of [-1, 1]) for (let r = 0; r < rows; r++) {
+    const z = z0 + (z1 - z0) * (rows < 2 ? .5 : r / (rows - 1)), q = [];
+    for (let i = 0; i <= per; i++) q.push(at(keys, z, Math.PI / 2 - s * (a0 + (a1 - a0) * i / per)));
+    seam(g, q, .045);
+  }
+}
 function belly(g, keys, o) {
   if (LITE) return;
   const B = BELLY();
@@ -1605,10 +1623,19 @@ function king(paint) {
   const keys = [[-6.0, 1.6, .22, .22, 3, .55], [-5.4, 2.15, .45, .42, 4, .6], [-3.6, 2.35, .68, .5, 4.2, .64], [-1.3, 1.65, .8, .5, 3.4, .68], [0.6, 1.55, .84, .5, 3.2, .7], [2.6, 2.3, .84, .5, 4.2, .74], [4.8, 2.45, .72, .46, 4.4, .78], [5.95, 2.1, .55, .4, 4, .8]];
   mesh(loft(keys), paint, g);
   for (const s of [-1, 1]) {
-    mesh(loft([[2.0, .1, .1, .1, 2, .95], [3.0, .72, .8, .6, 2.6, .95], [4.6, .8, .82, .6, 2.6, .95], [5.8, .52, .52, .45, 2.6, .9], [6.1, .1, .1, .1, 2, .9]], 6), paint, g).position.x = s * 1.95;
-    mesh(loft([[-5.6, .1, .1, .1, 2, .8], [-4.8, .62, .62, .5, 2.6, .82], [-3.0, .64, .64, .5, 2.6, .85], [-2.0, .1, .1, .1, 2, .85]], 6), paint, g).position.x = s * 1.9;
+    mesh(loft([[2.2, .42, .44, .38, 2.4, .95], [3.0, .72, .8, .6, 2.6, .95], [4.6, .8, .82, .6, 2.6, .95], [5.8, .52, .52, .45, 2.6, .9], [6.0, .44, .44, .40, 2.4, .9]], 6), paint, g).position.x = s * 1.95;
+    mesh(loft([[-5.5, .34, .34, .30, 2.4, .80], [-4.8, .62, .62, .5, 2.6, .82], [-3.0, .64, .64, .5, 2.6, .85], [-2.2, .34, .34, .30, 2.4, .85]], 6), paint, g).position.x = s * 1.9;
+    /* the four pods read as turbine fairings, so they are now open at both ends instead of tapering shut:
+       each loft stops at a station that still has width, and that flat end becomes the mouth. A gold lip
+       sits on the rim (ring radius = the end station's own half-width, so it rims the hole rather than
+       floating over it) with a dark throat just inside and the side's colour burning in the back of it. */
+    intake (g, s * 1.90, .80, -5.52, .34);   exhaust(g, s * 1.90, .85, -2.18, .34);
+    intake (g, s * 1.95, .95,  2.18, .42);   exhaust(g, s * 1.95, .90,  6.02, .44);
   }
-  const cab = [[-1.5, .2, .05, .05, 2, 1.38], [-0.6, 1.15, .62, .05, 3, 1.4], [1.0, 1.22, .82, .05, 3.2, 1.42], [3.0, 1.15, .55, .05, 3, 1.45], [4.4, .8, .14, .05, 2.6, 1.48]]; mesh(loft(cab, 6), M.glass, g);
+  /* the windshield's base moved forward from z -1.5 to -1.8 and down to meet the cowl there (the body's
+     crown is 1.453 at that station, so the sill still tucks about .04 under it). The glass rises .61 over
+     1.2 instead of .59 over .9: 27 degrees off the horizontal where it was 33. */
+  const cab = [[-1.8, .2, .05, .05, 2, 1.36], [-0.6, 1.15, .62, .05, 3, 1.4], [1.0, 1.22, .82, .05, 3.2, 1.42], [3.0, 1.15, .55, .05, 3, 1.45], [4.4, .8, .14, .05, 2.6, 1.48]]; mesh(loft(cab, 6), M.glass, g);
   mesh(loft([[-0.3, .2, .03, .03, 2, 2.2], [0.4, .9, .1, .05, 4, 2.18], [2.2, .95, .1, .05, 4, 2.16], [3.2, .2, .03, .03, 2, 1.98]], 5), paint, g);
   shoulder(g, keys, .96);
   intake(g, 0, .5, -6.05, .42, 3.2, .55); lamps(g, 1.4, .82, -5.6, .9);
@@ -1619,6 +1646,7 @@ function king(paint) {
   blade(g, [[4.2, 1.45], [5.5, 2.95], [6.15, 2.95], [6.0, 1.45]], .14, paint, 3, .42); badge(g, '♚', 5.17, 2.1, .72, .14);
   royal(g, paint, [2.55, 1.2, 2.8, 2.4, 4.8, 3.4, 1.5]);
   doors(g, paint, keys, cab, [-0.9, 1.6], -.22, 1.0, 4.3); bonnet(g, keys, [-5.3, -2.6]);
+  louvres(g, keys, [-4.7, -3.35], 4, .14, .44);
   belly(g, keys, { z0: -5.4, z1: 5.3, scoop: [-4.8, .95], thrust: [-3.5, 3.4], tx: 1.2, gear: [-.8, 1.2, .95], vent: [4.5, .8] });
   return g;
 }
