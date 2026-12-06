@@ -1232,13 +1232,58 @@ const BELOW_MATS = [], UNDER_FOG = new THREE.Fog(0xb9cde0, 2200, 15000);
 /* under the airship the far Earth goes into haze; seen down the bay from the hangar it stays clear */
 function belowFog(on) { for (const m of BELOW_MATS) { m.fog = on; m.needsUpdate = true; } scene.fog = on ? UNDER_FOG : HALL_FOG; }
 const earthShine = new THREE.DirectionalLight(0xbfd6ee, 1.6); earthShine.position.set(2, -10, 3); earthShine.visible = false; scene.add(earthShine);   // light off the Earth and cloud, under her
-const openAir = (() => { const g = new THREE.SphereGeometry(18000, 40, 20), col = [], p = g.attributes.position, a = new THREE.Color(0x2f5f9e), h = new THREE.Color(0xb9cde0), lo = new THREE.Color(0x8fa9bf);
-  for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 18000, c = y > 0 ? h.clone().lerp(a, Math.pow(y, 0.6)) : h.clone().lerp(lo, Math.min(1, -y * 4)); col.push(c.r, c.g, c.b); }
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+/* ==== THE HORIZON (6 Dec 2026): out of the stern doors there was a hard pale strip where the ground
+   stopped. It was never a horizon. The Earth plane is 30000 across, so it ends 15000 out; a ray down the
+   middle of the doorway meets it at 10800, the next one up at 15300, and above that it misses the plane
+   altogether and shows the open-air dome. The strip was that gap.
+
+   A bigger plane is not the answer. She flies at 11 km, so the true horizon is sqrt(2Rh) = 374 km, about
+   37400 units here, and camera.far is 20000. No geometry can reach it. But none is needed: from 11 km the
+   ground never ends in a line anyway, it dissolves into haze long before the earth curves away. So the
+   ground is faded into the horizon colour, finished by 13000 \u2014 before its own edge \u2014 and the
+   cloud decks fade out the same way before theirs at 3600. The only horizon left is the painted sea in
+   the backdrop, which is the far one, and the right one.
+
+   It fades its alpha as well as its colour, so it dissolves into whatever lies behind rather than having to
+   match it: three surfaces meet along that line (painted board, open-air dome, ground) and the renderer puts
+   ACES tone mapping over all of them, so matching by arithmetic is brittle where dissolving is not.
+
+   The colour is still taken from the painting rather than guessed — the strip hung in the doorway is
+   sampled along its bottom edge, through the same brightness the board is tinted with — and the dome is
+   repainted to the same colour, so the three agree. HORIZON is one Color the shader uniforms hold by
+   reference, so filling it in when the painting loads updates everything at once. */
+const HORIZON = new THREE.Color(0x9cb8d6);
+function hazeInto(m, near, far, fadeAlpha) {
+  m.onBeforeCompile = sh => {
+    sh.uniforms.hzC = { value: HORIZON }; sh.uniforms.hzN = { value: near }; sh.uniforms.hzF = { value: far };
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying float vHzD;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\n  vHzD = -mvPosition.z;');
+    const tail = '\n  { float k = smoothstep(hzN, hzF, vHzD); gl_FragColor.rgb = mix(gl_FragColor.rgb, hzC, k);'
+      + (fadeAlpha ? ' gl_FragColor.a *= 1.0 - k;' : '') + ' }';
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vHzD;\nuniform vec3 hzC;\nuniform float hzN;\nuniform float hzF;');
+    const before = sh.fragmentShader;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>' + tail);
+    if (sh.fragmentShader === before) sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>' + tail);
+    if (sh.fragmentShader === before) console.log('[moon-racer] horizon haze: no chunk to hook');
+  };
+  /* three keys its compiled programs on the material's own properties, and onBeforeCompile is not among
+     them, so without a cache key of its own a hazed material silently reuses an unhazed program. */
+  m.customProgramCacheKey = () => 'hz:' + near + ':' + far + ':' + (fadeAlpha ? 1 : 0);
+  m.needsUpdate = true;
+}
+let paintOpenAir = null;
+const openAir = (() => { const g = new THREE.SphereGeometry(18000, 40, 20), p = g.attributes.position, a = new THREE.Color(0x2f5f9e), lo = new THREE.Color(0x8fa9bf);
+  const at = new THREE.Float32BufferAttribute(new Float32Array(p.count * 3), 3);
+  paintOpenAir = () => { for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 18000,
+      c = y > 0 ? HORIZON.clone().lerp(a, Math.pow(y, 0.6)) : HORIZON.clone().lerp(lo, Math.min(1, -y * 4));
+      at.setXYZ(i, c.r, c.g, c.b); } at.needsUpdate = true; };
+  g.setAttribute('color', at); paintOpenAir();
   const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })); m.renderOrder = -1; scene.add(m); return m; })();
 /* (the airship's belly is her hull's keel now: see 'the airship from outside') */
 { const L = new THREE.TextureLoader(), m = new THREE.MeshBasicMaterial({ color: 0xd2dae2, fog: false });
-  const earth = new THREE.Mesh(new THREE.PlaneGeometry(30000, 30000), m); BELOW_MATS.push(m); earth.rotation.x = -Math.PI / 2; earth.position.y = -1100; below.add(earth);
+  const earth = new THREE.Mesh(new THREE.PlaneGeometry(30000, 30000), m); BELOW_MATS.push(m); m.transparent = true; hazeInto(m, 2500, 12000, true); earth.rotation.x = -Math.PI / 2; earth.position.y = -1100; earth.renderOrder = -0.9; below.add(earth);
   const load = (u, next) => L.load(u, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.repeat.set(12.5, 12.5); t.offset.set(-6, -6); m.map = t; m.needsUpdate = true; belowAdd(t, 30000 / 12.5); }, undefined, next);
   load('hangar-earth.jpg', () => load('https://ianingram.github.io/moon-racer/hangar-earth.jpg', () => { m.color.set(0x2d5a7a); }));
   window.__clouds = [];
@@ -1246,6 +1291,7 @@ const openAir = (() => { const g = new THREE.SphereGeometry(18000, 40, 20), col 
     const t = new THREE.CanvasTexture(cloudCanvas(S, K)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep * 3, rep * 3);
     const c = new THREE.Mesh(new THREE.PlaneGeometry(7200, 7200), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: o, depthWrite: false, fog: false }));
+    hazeInto(c.material, 1200, 3200, true);   /* gone before the deck's own edge at 3600 */
     c.rotation.x = -Math.PI / 2; c.position.y = y; below.add(c); __clouds.push(t); belowAdd(t, 7200 / (rep * 3), 9); }   /* 9 u/s of cross-wind, so the decks are not on rails */
   const haze = new THREE.Mesh(new THREE.PlaneGeometry(7200, 7200), new THREE.MeshBasicMaterial({ color: 0x9ec3e6, transparent: true, opacity: .08, depthWrite: false, fog: false }));
   haze.rotation.x = -Math.PI / 2; haze.position.y = -200; below.add(haze);
@@ -1341,7 +1387,24 @@ function doorSky(t) {
   const ia = t.image.width * 0.36 / t.image.height, H = 520, W = H * ia;
   doorBoard = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: tt, fog: false, color: 0xb8b8b8 }));
   doorBoard.rotation.y = Math.PI; doorBoard.position.set(0, HALL.floor - 4 + H * 0.42, HALL.L / 2 + 790); hall.add(doorBoard);
+  /* the hard pale strip across the doorway was this board's own bottom edge: a painted picture stopping in
+     a line, with dome and cloud below it. So its last fifth fades out and the painting dissolves into the
+     air under it instead of being cut off. */
+  doorBoard.material.transparent = true;
+  doorBoard.material.customProgramCacheKey = () => 'boardfade';
+  doorBoard.material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader
+    .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n  gl_FragColor.a *= smoothstep(0.0, 0.20, vMapUv.y);'); };
+  doorBoard.material.needsUpdate = true;
   HALL_FOG.color.copy(new THREE.Color(SKY_K === 'dusk' ? 0x5d6f8a : 0x9cb8d6));
+  /* the horizon colour, read off the bottom edge of the very strip hanging in the doorway */
+  try { const im = t.image, w = im.width, h = im.height, cv = document.createElement('canvas');
+    cv.width = w; cv.height = h; const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0);
+    const x0 = Math.floor(w * 0.32), x1 = Math.ceil(w * 0.68), y0 = Math.floor(h * 0.92);
+    const d = cx.getImageData(x0, y0, x1 - x0, h - y0).data;
+    let r = 0, g = 0, b = 0, n = 0; for (let k = 0; k < d.length; k += 4) { r += d[k]; g += d[k + 1]; b += d[k + 2]; n++; }
+    if (n) { HORIZON.setRGB(r / n / 255, g / n / 255, b / n / 255, THREE.SRGBColorSpace).multiply(new THREE.Color(0xb8b8b8));
+      paintOpenAir(); console.log('[moon-racer] horizon colour from the painting: #' + HORIZON.getHexString()); }
+  } catch (e) { console.log('[moon-racer] horizon colour: ' + e.message + ' \u2014 keeping the default'); }
 }
 scene.fog = HALL_FOG;
 scene.add(new THREE.HemisphereLight(0xcfe4ff, 0x4a5a3a, 0.9));
