@@ -56,7 +56,7 @@ button{background:rgba(7,9,12,.62);color:var(--ink);border:1px solid rgba(212,17
 button:hover{border-color:var(--gold)}
 button.on{color:#0b0d10;background:var(--brass);border-color:var(--brass)}
 button.primary{color:#1c140b;background:var(--gold);border-color:var(--gold)}
-#mission{position:fixed;right:20px;top:60px;z-index:3;width:300px;background:rgba(10,13,18,.82);border:1px solid rgba(212,175,80,.4);padding:10px 12px;display:none}
+#mission{width:auto;background:rgba(10,13,18,.82);border:1px solid rgba(212,175,80,.4);padding:10px 12px;display:none}
 #mission.on{display:block}
 #mission h1{margin:0 0 8px;font-size:11px;letter-spacing:.26em;color:var(--brass);font-weight:600}
 #mission .o{display:flex;gap:8px;padding:4px 0;letter-spacing:.06em;line-height:1.4;font-size:11.5px;color:var(--dim)}
@@ -93,7 +93,7 @@ button.primary{color:#1c140b;background:var(--gold);border-color:var(--gold)}
 #bubble b{position:absolute;left:61px;top:61px;width:24px;height:24px;border:2px solid var(--dim);border-radius:50%}
 #bubble i{position:absolute;left:66px;top:66px;width:18px;height:18px;border-radius:50%;background:#e9e4d8}
 #bubble.ok b{border-color:#8fe6a0}#bubble.ok i{background:#8fe6a0}
-#tab{position:fixed;right:20px;top:60px;z-index:5;width:500px;max-width:calc(100vw - 40px);background:#1a1f26;border:2px solid #5a6573;border-radius:16px;padding:8px;display:none}
+#tab{width:auto;background:#1a1f26;border:2px solid #5a6573;border-radius:16px;padding:8px;display:none}
 #tab.on{display:block}
 #tab .tt{display:flex;gap:6px;margin-bottom:6px}#tab .tt b{flex:1;text-align:center;font-weight:400;font-size:10px;letter-spacing:.14em;padding:6px 0;border:1px solid var(--cyan);color:var(--cyan);border-radius:4px;cursor:pointer}
 #tab .tt b.on{background:var(--cyan);color:#08121a;font-weight:600}
@@ -102,20 +102,26 @@ button.primary{color:#1c140b;background:var(--gold);border-color:var(--gold)}
 #tab .ph{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}#tab figure{margin:0}#tab img{width:100%;display:block;border:1px solid #2b3644}#tab figcaption{font-size:9px;color:var(--dim);letter-spacing:.04em;margin-top:2px}
 #tab canvas{width:100%;display:block;border:1px solid #2b3644}
 #tab .ft{display:flex;justify-content:space-between;font-size:9.5px;color:var(--dim);padding:6px 4px 0}#tab .ft .sy{color:#8fe6a0}
-@media (max-width:760px){#mission{top:auto;bottom:90px;right:10px;width:auto;left:10px}#credit{display:none}}
+#col{position:fixed;right:14px;top:60px;z-index:6;width:340px;max-width:calc(100vw - 28px);display:flex;flex-direction:column;gap:6px;align-items:stretch}
+#col.wide{width:500px}
+#colt{display:flex;gap:4px;justify-content:flex-end}
+#colt b{font-weight:400;font-size:9.5px;letter-spacing:.18em;padding:5px 9px;cursor:pointer;user-select:none;-webkit-user-select:none;background:rgba(7,9,12,.55);color:#8fa6b4;border:1px solid rgba(212,175,80,.30)}
+#colt b:hover{color:var(--gold);border-color:rgba(212,175,80,.6)}
+#colt b.on{background:var(--gold);color:#08121a;border-color:var(--gold);font-weight:600}
+#col #qsBox{max-height:calc(100vh - 230px)}
+@media (max-width:760px){#col{left:10px;right:10px;width:auto;top:auto;bottom:90px}#col.wide{width:auto}#credit{display:none}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","astronomy-engine":"https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/esm/astronomy.min.js"}}</script>
 </head><body>
 <div id="top"><a href="index.html">MOON RACER</a><div class="b" id="where">ON THE GROUND</div></div>
 <div id="bar"></div>
-<div id="mission"></div>
+<div id="col"><div id="colt"></div><div id="mission"></div><div id="tab"></div></div>
 <div id="hud"></div>
 <div id="say"></div>
 <div id="prompt"></div>
 <div id="credit"></div>
 <div id="reticle"><u></u><div id="rRead"></div></div>
 <div id="bubble"><b></b><i></i></div>
-<div id="tab"></div>
 <div id="fade"></div>
 <div id="card"><div class="in" id="cardIn"></div></div>
 <div id="nogl"><h1 style="font-weight:400;letter-spacing:.3em">MOON RACER</h1><p>The ground mission needs WebGL, which this browser has turned off.</p><p><a href="cockpit.html" style="color:#d4af50">THE COCKPIT</a></p></div>
@@ -912,11 +918,11 @@ function qsWho(ask) {
   }
   return out.sort((a, b) => b.hits - a.hits || a.reach - b.reach || b.age - a.age);
 }
-function qsToggle() { if (!AGE.on) return; QS.open = !QS.open; if (QS.open) qsLoad(); qsUI(); }
+function qsToggle() { colGo('qs'); }   /* (6 Dec) the column decides who is open */
 function qsUI() {
   if (!QS.el) { QS.el = document.createElement('div'); QS.el.id = 'qsBox';
-    QS.el.style.cssText = 'position:fixed;right:14px;top:96px;bottom:150px;z-index:6;width:330px;overflow:auto;background:rgba(4,10,16,.80);border:1px solid rgba(212,175,80,.34);padding:10px 12px;font:10px ui-monospace,Menlo,monospace;letter-spacing:.06em;color:#cfe0ea;line-height:1.6';
-    document.body.appendChild(QS.el);
+    QS.el.style.cssText = 'width:auto;overflow:auto;background:rgba(4,10,16,.80);border:1px solid rgba(212,175,80,.34);padding:10px 12px;font:10px ui-monospace,Menlo,monospace;letter-spacing:.06em;color:#cfe0ea;line-height:1.6';
+    (document.getElementById('col') || document.body).appendChild(QS.el);
     QS.el.addEventListener('click', ev => { const t = ev.target && ev.target.getAttribute && ev.target.getAttribute('data-w');
       if (!t) return; const [pid, who] = t.split('|'); ltWrite(pid, who); });   /* (6 Dec) write to them */ }
   QS.el.style.display = (QS.open && AGE.on) ? 'block' : 'none';
@@ -3294,6 +3300,31 @@ function svDrawScan(s) {
 }
 /* the tablet, and what goes home */
 function svSave() { try { localStorage.setItem('moonracer.findings', JSON.stringify({ site: G.site.id, at: Date.now(), height: SV.height, reads: SV.reads, samples: SV.samples, scans: SV.scans.map(({ cv, ...s }) => s), photos: SV.photos, readings: SV.readings || [], sightings: SV.sightings || [], lines: SV.lines || [] })); SV.synced = true; } catch (e) { SV.synced = false; } }
+/* ==== THE INSTRUMENT COLUMN (6 Dec 2026): the right edge is one berth, not four.
+
+   #mission (right:20 top:60), #tab (right:20 top:60) and #qsBox (right:14 top:96) all claimed the same
+   corner and buried each other by z-index, so which instrument you saw was decided by paint order rather
+   than by what you were doing. They are now tenants of #col: a strip of names at the top of the column,
+   and one body open at a time underneath it. With nothing open the strip is the index of what this ground
+   offers. The level bubble moved to the eyepiece beside the reticle — the two are never both shown.
+
+   The keys are unchanged — O the mission, I the tablet, Q the open questions — but each now routes
+   through colGo, which closes whatever else was open. No panel's contents changed: svUI and qsUI still
+   read SV.open and QS.open exactly as before; colUI is the only thing that sets them. */
+const COL = { at: null };
+function colHas(k) { return k === 'tab' ? true : k === 'mission' ? !AGE.on : k === 'qs' ? !!AGE.on : false; }
+function colGo(k) { if (!colHas(k)) return; COL.at = (COL.at === k) ? null : k; colUI(); }
+function colUI() {
+  const C = document.getElementById('col'), S = document.getElementById('colt'); if (!C) return;
+  if (COL.at && !colHas(COL.at)) COL.at = null;
+  const names = [['mission', 'MISSION'], ['tab', 'TABLET'], ['qs', 'QUESTIONS']].filter(([k]) => colHas(k));
+  S.innerHTML = names.map(([k, l]) => '<b data-c="' + k + '" class="' + (COL.at === k ? 'on' : '') + '">' + l + '</b>').join('');
+  for (const b of S.querySelectorAll('b')) b.onclick = () => colGo(b.dataset.c);
+  C.classList.toggle('wide', COL.at === 'tab');
+  document.getElementById('mission').classList.toggle('on', COL.at === 'mission');
+  SV.open = COL.at === 'tab'; svUI();
+  QS.open = COL.at === 'qs'; if (QS.open) qsLoad(); qsUI();
+}
 function svUI(quick) {
   const R = document.getElementById('reticle'), Bb = document.getElementById('bubble');
   R.style.display = SV.mode === 'sight' ? 'block' : 'none'; Bb.style.display = SV.mode === 'level' ? 'block' : 'none';
@@ -3330,8 +3361,9 @@ function svUI(quick) {
   if (SV.tab === 'scan' && SV.scans.length) { const s = SV.scans[SV.scans.length - 1]; if (!s.cv) svDrawScan(s); document.getElementById('scanHost').appendChild(s.cv); }
 }
 function svKey(code) {
-  if (code === 'KeyT') { K.boost ? svLift() : svPlant(); return true; }   /* (4 Dec) SHIFT+T lifts a planted head */
-  if (code === 'KeyI') { SV.open = !SV.open; svUI(); return true; }
+  if (code === 'KeyT') { K.boost ? svLift() : svPlant();   /* (6 Dec) the level bubble keeps its own berth at the top of the right edge, clear of the column's name strip but under an open panel; levelling is a few seconds and owns that corner, so planting closes whatever instrument was open. */
+    if (SV.mode === 'level' && COL.at) colGo(COL.at); return true; }
+  if (code === 'KeyI') { colGo('tab'); return true; }
   if (code === 'KeyH' && T.state === 'foot') { SV.helm = SV.helm === 'on' ? 'off' : 'on'; figureHelmet(BOARD.rider, SV.helm); talk('', SV.helm === 'on' ? 'Helmet on.' : 'Helmet in the pack.', 2); return true; }
   if (code === 'KeyF') { svPhoto(); return true; }
   if (code === 'KeyC') { covToggle(); return true; }
@@ -3575,7 +3607,7 @@ function stepMarks() {
 function stepHud() {
   const h = document.getElementById('hud');
   if (T.state === 'inside') { const above = WK.y; h.innerHTML = '<span class="big">ON FOOT · TORCH</span><br>' + (above >= 0 ? Math.round(above) + ' M ABOVE THE BASE' : Math.round(-above) + ' M BELOW THE BASE, IN THE BEDROCK') + (headroom(WK.run, WK.x, WK.n) < 1.5 ? ' · CROUCHING' : '') +
-    '<br>W/S WALK · A/D STEP · ←→ TURN · DRAG TO LOOK · SHIFT QUICKER · O MISSION' + (AGE.on ? ' · Q OPEN QUESTIONS' : ''); return; }
+    '<br>W/S WALK · A/D STEP · ←→ TURN · DRAG TO LOOK · SHIFT QUICKER' + (AGE.on ? ' · Q OPEN QUESTIONS' : ' · O MISSION'); return; }
   if (T.state === 'insert' && FL.on) { const left = Math.max(0, FL.limit - FL.t), ft = Math.round((DSS.pos.y - groundY(DSS.pos.x, DSS.pos.z)) * 3.281 / 10) * 10;
     h.innerHTML = '<span class="big">' + (FL.auto ? (FL.eject != null ? (FL.eject > 5 ? 'GREEN LIGHT · EJECT WHEN READY' : 'EJECTING IN ' + Math.max(1, Math.ceil(FL.eject))) : FL.by === 'you' ? 'LT MERCER HAS HER · CLIMBING TO 20,000 FT · READY ON THE BOARD' : 'LT MERCER HAS HER · VORTEX CLIMB TO 20,000 FT · THEN EJECTION') : 'YOU HAVE THE DROP SHIP · ' + Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0')) + '</span><br>' + Math.round(DSS.v * 3.6) + ' KM/H · ' + ft.toLocaleString('en-US') + ' FT' +
       '<br>' + (FL.auto ? 'SPACE EJECT' + (FL.by === 'you' && FL.eject == null ? ' · H TAKE HER BACK' : ' · OR STAND BY FOR THE COUNT') : FL.t > FL.limit - 30 ? 'WARNING · AUTOPILOT CLIMB AND EJECTION AT 0:00 · SPACE EJECTS NOW' : 'W/S SPEED · ←→ TURN · ↑↓ CLIMB / DIVE · H HAND OVER · SPACE EJECT'); return; }
@@ -3585,9 +3617,9 @@ function stepHud() {
   if (T.state === 'foot' && SV.busy) { h.innerHTML = '<span class="big">' + (SV.job === 'core' ? 'CORING THE BEDROCK' : 'LAYING THE LINE · ' + (SV.line ? SV.line.n : 0) + ' OF 24') + '</span><br>HOLD STILL'; return; }
   if (T.state === 'sky' || T.state === 'chute' || T.state === 'foot') { const bd = Math.round(Math.hypot(BRD.x - BD.x, BRD.z - BD.z)), bs = BRD.mode === 'heel' ? 'THE BOARD AT HEEL' : BRD.mode === 'fetch' ? 'REMOTE FETCH · ' + bd + ' M' : BRD.mode === 'fall' ? 'THE BOARD FALLING · ' + bd + ' M' : 'THE BOARD ' + bd + ' M AWAY';
     h.innerHTML = '<span class="big">' + (T.state === 'sky' ? 'FREE FALL · ' + Math.round(agl * 3.281).toLocaleString('en-US') + ' FT · ' + Math.round(-BD.vy * 3.6) + ' KM/H' : T.state === 'chute' ? 'UNDER THE CHUTE · ' + Math.round(agl * 3.281) + ' FT' : 'ON FOOT · ' + Math.round(Math.abs(BD.v) * 3.6) + ' KM/H') + '</span><br>' + bs +
-      (T.state === 'sky' ? '<br>A/D TURN · W TRACK AHEAD · THE CHUTE FIRES AT 500 FT · C CALLS THE BOARD' : T.state === 'chute' ? '<br>A/D STEER · W AHEAD · S FLARE · C CALLS THE BOARD' : '<br>W/S WALK · A/D TURN · SHIFT RUN · B RIDE (BOARD BESIDE YOU) · C CALL THE BOARD · O MISSION' + (AGE.on ? ' · Q QUESTIONS' : '') + '<br>SURVEY: T TRIPOD · L LINE · K CORE · F PHOTO · I TABLET · H HELMET ON / IN THE PACK'); return; }
+      (T.state === 'sky' ? '<br>A/D TURN · W TRACK AHEAD · THE CHUTE FIRES AT 500 FT · C CALLS THE BOARD' : T.state === 'chute' ? '<br>A/D STEER · W AHEAD · S FLARE · C CALLS THE BOARD' : '<br>W/S WALK · A/D TURN · SHIFT RUN · B RIDE (BOARD BESIDE YOU) · C CALL THE BOARD' + (AGE.on ? ' · Q QUESTIONS' : ' · O MISSION') + '<br>SURVEY: T TRIPOD · L LINE · K CORE · F PHOTO · I TABLET · H HELMET ON / IN THE PACK'); return; }
   h.innerHTML = '<span class="big">' + (T.state === 'fall' ? (BD.pw > .3 ? 'VORTEX DIVE · ' : BD.pw < -.3 ? 'VORTEX BRAKE · ' : 'FALLING · ') + Math.round(agl * 3.281).toLocaleString('en-US') + ' FT · ' + Math.round(-BD.vy * 3.6) + ' KM/H' : 'HOVER BOARD · ' + Math.round(Math.abs(BD.v) * 3.6) + ' KM/H') + '</span><br>HEADING ' + String(Math.round(hd)).padStart(3, '0') + '° · ' + agl.toFixed(1) + ' M UP' +
-    (T.state === 'fall' ? '<br>W VORTEX DIVE · S VORTEX BRAKE · ←→ STEER · ↑ GLIDE AHEAD · B STEP OFF (CHUTE AT 500 FT) · THE BOARD CATCHES YOU AT THE BOTTOM' : '<br>W/S SPEED · A/D TURN · SHIFT BOOST · SPACE HOP · B STEP OFF · O MISSION · X PICKUP' + (AGE.on ? ' · Q QUESTIONS' : ''));
+    (T.state === 'fall' ? '<br>W VORTEX DIVE · S VORTEX BRAKE · ←→ STEER · ↑ GLIDE AHEAD · B STEP OFF (CHUTE AT 500 FT) · THE BOARD CATCHES YOU AT THE BOTTOM' : '<br>W/S SPEED · A/D TURN · SHIFT BOOST · SPACE HOP · B STEP OFF · X PICKUP' + (AGE.on ? ' · Q QUESTIONS' : ' · O MISSION'));
 }
 const sayBox = document.getElementById('say'); let sayT = 0;
 /* ==== THE CO-PILOT (30 Nov). A human in the drop ship's other seat, Lieutenant Mercer, who talks you through it: he
@@ -3655,7 +3687,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyE' && PROMPT) { const p = PROMPT; setPrompt(null); p.go(); }
   if (e.code === 'KeyM') { if (LT.who) { LT.open = !LT.open; ltUI(); } return; }   /* (6 Dec) the last letter */
   if (e.code === 'KeyQ') { qsToggle(); return; }   /* (5 Dec) the open questions, while displaced */
-  if (e.code === 'KeyO') document.getElementById('mission').classList.toggle('on');
+  if (e.code === 'KeyO') colGo('mission');
   if (e.code === 'KeyB') boardKey(); if (e.code === 'KeyC') fetchKey();
   if (e.code === 'KeyX' && T.state === 'foot') talk('', 'The drop ship clamps the board: get back on it first (C calls it, B to ride).', 4);
   if (e.code === 'KeyX' && T.state === 'ride' && !SMOKE.on) { if (T.xAsk && T.clock - T.xAsk < 4) callPickup('early'); else { T.xAsk = T.clock; talk('', 'Call the drop ship now? Press X again.', 4); } }
@@ -3712,9 +3744,9 @@ async function boot() {
   DS.g.add(BOARD.g); BOARD.g.position.copy(DS.clamp); BOARD.g.rotation.set(0, 0, 0);
   document.getElementById('where').textContent = AGE.on ? G.mission.title + ' \u00b7 ' + (AGE.reg.year < 0 ? Math.abs(AGE.reg.year) + ' BC' : AGE.reg.year) : G.mission.title;
   if (AGE.on) { document.getElementById('mission').style.display = 'none'; ageUI(); }
-  const bar = document.getElementById('bar'); bar.appendChild(btn('◇ THE MISSION (O)', () => document.getElementById('mission').classList.toggle('on')));
+  const bar = document.getElementById('bar');   /* (6 Dec) the MISSION button retired: the column's strip opens it, and in a displaced age there is no mission panel to open. The bar carries actions now, not instruments. */
   bar.appendChild(btn('✈ BACK ABOARD', () => { location.href = 'cockpit.html?site=' + G.site.id; }));
-  startInsert(); credit();
+  colUI(); startInsert(); credit();
   if (q.get('skip') === '1') { T.state = 'ride'; DS.g.remove(BOARD.g); scene.add(BOARD.g); DS.mode = 'away'; const [x, z] = EN(G.mission.dz); BD.x = x; BD.z = z; BD.y = groundY(x, z) + .75; BD.yaw = Math.PI; complete('land'); }
   frame();
 }
@@ -3745,5 +3777,5 @@ function simulate(dt) {
   }
 }
 boot().catch(e => console.log('[moon-racer] ' + e.message));
-window.__gm = { QS, qsToggle, qsAsks, qsWho, AGE, ageBuild, LT, ltWrite, ltPrompt, ltParse, tFor, tAll, TESTIMONY_CEIL, ltUI, tFirm, NET, netCalc, netSee, netK, svRound, svLineOf, SEE_NEAR, SEE_SOFT, svLift, svPack, COV, covOf, covScore, covPhoto, covUI, covToggle, covDone, skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
+window.__gm = { COL, colGo, colUI, colHas, QS, qsToggle, qsAsks, qsWho, AGE, ageBuild, LT, ltWrite, ltPrompt, ltParse, tFor, tAll, TESTIMONY_CEIL, ltUI, tFirm, NET, netCalc, netSee, netK, svRound, svLineOf, SEE_NEAR, SEE_SOFT, svLift, svPack, COV, covOf, covScore, covPhoto, covUI, covToggle, covDone, skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
 </script></body></html>
