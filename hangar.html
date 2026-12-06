@@ -160,6 +160,8 @@ function flameSet(hue) {
        with their own k: at cruise the mains are at full throttle and the posts must be cold, and in the
        hover it is the other way about. thrust()'s fourth argument drives these and nothing else. */
     liftCore: new THREE.MeshBasicMaterial({ color: new THREE.Color(hue), toneMapped: false, fog: false }),
+    strobeCore: new THREE.MeshBasicMaterial({ color: new THREE.Color(0x000000), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }),
+    strobeHalo: new THREE.MeshBasicMaterial({ color: new THREE.Color(0x000000), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }),
     liftMat: new THREE.ShaderMaterial({ uniforms: { col: { value: new THREE.Color(hue) }, k: { value: 0 }, t: { value: 0 } }, vertexShader: PLUME_VS, fragmentShader: PLUME_FS,
       transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }),
     mat: new THREE.ShaderMaterial({ uniforms: { col: { value: new THREE.Color(hue) }, k: { value: 0.45 }, t: { value: 0 } }, vertexShader: PLUME_VS, fragmentShader: PLUME_FS,
@@ -170,6 +172,14 @@ function thrust(g, k, t = 0, lift = 0) {
   F.mat.uniforms.k.value = k; F.mat.uniforms.t.value = t;
   if (F.liftMat) { F.liftMat.uniforms.k.value = lift; F.liftMat.uniforms.t.value = t; }
   if (F.liftCore) F.liftCore.color.copy(F.neon).multiplyScalar(0.16 + 1.6 * lift);   // the post mouths: a bare ember parked, white under her weight
+  if (F.strobeCore) {                                                 // two hard flashes 100 ms apart, then dark for a second
+    /* 0.030 of the period is about 35 ms: short enough to read as a strobe, long enough that a frame
+       always lands inside it even on a 30 fps machine. At 0.016 the flash fell between frames. */
+    const ph = (t % 1.15) / 1.15, bang = p => Math.exp(-Math.pow((ph - p) / 0.030, 2));
+    const s = Math.max(bang(0.03), bang(0.125));
+    F.strobeCore.color.setRGB(5.5 * s, 5.5 * s, 5.2 * s);
+    F.strobeHalo.color.copy(F.neon).multiplyScalar(2.4 * s); F.strobeHalo.opacity = 0.75 * s;
+  }
   F.core.color.copy(F.neon).multiplyScalar(0.28 + 1.4 * k);              // the nozzle: a low glow at idle, bright under power
   if (F.burn) { const fl = 1 + 0.05 * Math.sin(t * 19) + 0.03 * Math.sin(t * 43);   // the pod burners, with a little unrest in them
     F.burn.color.copy(F.neon).multiplyScalar((0.22 + 1.5 * k) * fl); F.burn.opacity = Math.min(1, (0.26 + 0.6 * k) * fl); }
@@ -388,6 +398,37 @@ function badgeMat(glyph) {
       polygonOffset: true, polygonOffsetFactor: -2 });
   })());
 }
+/* ==== painted lettering on a fin (6 Dec 2026). The same gold as the crests, drawn letter by letter
+   rather than with ctx.letterSpacing, which Safari did not have until 17.4 and Ian's iMac will not see.
+   Laid on each flank the way badge() lays the crest: the far side's plane is turned the other way, and
+   the viewer is on that other side too, so the word reads the right way round from both. */
+function decalMat(text) {
+  return cached('decal:' + text, () => {
+    const W = 1024, H = 128, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    const gold = () => { const gr = x.createLinearGradient(0, 26, 0, H - 22); gr.addColorStop(0, '#8a6a1e'); gr.addColorStop(.4, '#f7e3a4'); gr.addColorStop(.55, '#fff3c4'); gr.addColorStop(1, '#9a7722'); return gr; };
+    x.font = 'bold 74px Menlo, "DejaVu Sans Mono", monospace'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    const ch = [...text], wd = ch.map(k => x.measureText(k).width), sp = 15;
+    const tot = wd.reduce((a, b) => a + b, 0) + sp * (ch.length - 1);
+    const run = (dx, dy, fill) => { x.fillStyle = fill; let px = (W - tot) / 2;
+      for (let i = 0; i < ch.length; i++) { x.fillText(ch[i], px + wd[i] / 2 + dx, H / 2 + dy); px += wd[i] + sp; } };
+    run(3, 4, 'rgba(0,0,0,.45)'); run(0, 0, gold());                  // a shadow first, so it holds on white paint
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    return new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: .04, roughness: .35, metalness: .5,
+      emissive: 0x3a2c08, emissiveIntensity: .3, envMap: env, polygonOffset: true, polygonOffsetFactor: -2 });
+  });
+}
+function decal(g, text, z, y, w, h, th) {
+  for (const sd of [-1, 1]) { const m = mesh(new THREE.PlaneGeometry(w, h), decalMat(text), g); m.position.set(sd * (th * .95 + .012), y, z); m.rotation.y = sd * Math.PI / 2; }
+}
+/* ==== the anti-collision strobes (6 Dec 2026). One on the dorsal, one on the tail fin, each set on
+   FIXED structure rather than on the rudder, which swings. White double-flash about once a second, with
+   a halo in the ship's own colour so they still read as hers. thrust() drives them: every page calls it
+   each frame with the clock, so they blink on the stand as well as in the air. */
+function strobe(g, z, y) {
+  const F = FL();
+  mesh(new THREE.SphereGeometry(.145, 10, 8), F.strobeHalo, g).position.set(0, y + .038, z);
+  mesh(new THREE.SphereGeometry(.055, 10, 8), F.strobeCore, g).position.set(0, y + .038, z);
+}
 function badge(g, glyph, z, y, size, th) {
   for (const sd of [-1, 1]) { const m = mesh(new THREE.PlaneGeometry(size, size), badgeMat(glyph), g); m.position.set(sd * (th * .95 + .012), y, z); m.rotation.y = sd * Math.PI / 2; }
 }
@@ -549,6 +590,10 @@ function king(paint) {
   fins(g, paint, [2.2, .35, -4.9, 1.7, .9, -.95, .7, .8], [2.35, .3, 2.7, 2.5, 1.3, -1.2, 1.1, 1.1]);
   blade(g, [[0.5, 2.2], [1.9, 2.95], [2.5, 2.95], [2.8, 2.2]], 0.042, paint);
   blade(g, [[4.2, 1.45], [5.5, 2.95], [6.15, 2.95], [6.0, 1.45]], 0.049, paint, 3, .42); badge(g, '♚', 5.17, 2.1, .72, 0.049);
+  /* the house name under the crest. The rudder takes the back of the fin from z 5.58, so the fixed panel
+     runs 4.33 to 5.53 at this height: 1.06 of lettering sits in it with room either side. */
+  decal(g, 'INGRAM MANOR', 4.93, 1.60, 1.06, .135, 0.049);
+  strobe(g, 2.20, 2.95); strobe(g, 5.58, 2.95);                       // dorsal top, and the tail fin's fixed top edge
   royal(g, paint, [2.55, 1.2, 2.8, 2.4, 4.8, 3.4, 1.5]);
   doors(g, paint, keys, cab, [-0.9, 1.6], -.22, 1.0, 4.3); bonnet(g, keys, [-5.3, -2.6]);
   louvres(g, keys, [-4.7, -3.35], 4, .14, .44);
