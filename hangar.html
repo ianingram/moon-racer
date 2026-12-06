@@ -915,15 +915,53 @@ function canvasTex(w, h, draw, rep) { const c = document.createElement('canvas')
   const lamp = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.2, 1.9), toneMapped: false });
   for (const a of [-0.62, -0.22, 0.22, 0.62]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.25, L - 8), lamp);
     m.position.set((R - 1.4) * Math.sin(a), floor + (R - 1.4) * Math.cos(a), 0); m.rotation.z = -a; hall.add(m); }
-  /* the closed end: the name in gold on the back wall */
-  const wt = canvasTex(1024, 1024, (x, w, h) => {
-    x.fillStyle = '#1b1d22'; x.fillRect(0, 0, w, h);
-    for (let i = 0; i < w; i += 16) { x.fillStyle = i % 32 ? 'rgba(255,255,255,.025)' : 'rgba(0,0,0,.25)'; x.fillRect(i, 0, 8, h); }
-    x.textAlign = 'center'; x.fillStyle = '#d4af50'; x.font = '600 74px ui-monospace, Menlo, monospace';
-    x.fillText('M O O N   R A C E R', w / 2, h * 0.3); x.font = '32px ui-monospace, Menlo, monospace'; x.fillStyle = '#9fb3c2';
-    x.fillText('T H E   H A N G A R', w / 2, h * 0.36); });
-  const back = new THREE.Mesh(new THREE.CircleGeometry(R, 64, 0, Math.PI), new THREE.MeshStandardMaterial({ map: wt, roughness: .7, metalness: .2 }));
-  back.position.set(0, floor, -L / 2); hall.add(back);
+  /* ==== THE FORWARD CORRIDOR (6 Dec 2026). The hall used to finish on a painted wall with the name on
+     it, so a craft that landed through the stern doors had to be turned round before it could leave
+     again (Ian: "if a ship is landing and needs to take off again they will have to turn around").
+     Now the hall runs through. Forward of it is a narrower arched corridor with a frame at each end,
+     the taxi lines carried along it, and daylight at the far end. The name comes off the dead wall and
+     goes on a lit sign over the corridor mouth, which is how the engine shop's entrance is signed. */
+  const CORR = { R: 23, len: 58, z0: -L / 2 };
+  CORR.z1 = CORR.z0 - CORR.len;
+  /* the throat: the ring of bulkhead left between the hall's arch and the narrower corridor */
+  const throat = new THREE.Mesh(new THREE.RingGeometry(CORR.R, R, 64, 1, 0, Math.PI),
+    new THREE.MeshStandardMaterial({ color: 0x2f333a, roughness: .55, metalness: .6, side: THREE.DoubleSide }));
+  throat.position.set(0, floor, CORR.z0); hall.add(throat);
+  /* the corridor's vault, its floor, its ribs and its lights */
+  const cv = new THREE.Mesh(new THREE.CylinderGeometry(CORR.R, CORR.R, CORR.len, 56, 1, true, Math.PI / 2, Math.PI),
+    new THREE.MeshStandardMaterial({ map: vt, color: 0x7e838c, roughness: .55, metalness: .5, side: THREE.BackSide, envMapIntensity: .35 }));
+  cv.rotation.x = Math.PI / 2; cv.position.set(0, floor, CORR.z0 - CORR.len / 2); hall.add(cv);
+  const ct = canvasTex(512, 768, (x, w, h) => {
+    const k = w / (2 * CORR.R);
+    x.fillStyle = '#23252a'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 9000; i++) { const g = 28 + Math.random() * 22 | 0; x.fillStyle = `rgba(${g},${g + 1},${g + 4},${0.25 + Math.random() * 0.4})`; x.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 5, 2 + Math.random() * 5); }
+    x.strokeStyle = 'rgba(8,9,11,.75)'; x.lineWidth = 2;
+    for (let u = -CORR.R; u <= CORR.R; u += 8) { x.beginPath(); x.moveTo(w / 2 + u * k, 0); x.lineTo(w / 2 + u * k, h); x.stroke(); }
+    for (let v = 0; v <= CORR.len; v += 8) { x.beginPath(); x.moveTo(0, v * k); x.lineTo(w, v * k); x.stroke(); }
+    x.fillStyle = '#d9a623';                                           // the taxi lines carry straight through
+    for (const sx of [-2.2, 2.2]) x.fillRect(w / 2 + (sx - 0.18) * k, 0, 0.36 * k, h);
+  });
+  const cfl = new THREE.Mesh(new THREE.PlaneGeometry(2 * CORR.R, CORR.len), new THREE.MeshStandardMaterial({ map: ct, roughness: .32, metalness: .18, envMapIntensity: .55 }));
+  cfl.rotation.x = -Math.PI / 2; cfl.position.set(0, floor - 0.01, CORR.z0 - CORR.len / 2); hall.add(cfl);
+  for (let z = CORR.z0 - 6; z >= CORR.z1 + 1; z -= 8) { const r = new THREE.Mesh(new THREE.TorusGeometry(CORR.R - 0.4, 0.38, 6, 48, Math.PI), steel); r.position.set(0, floor, z); hall.add(r); }
+  for (const a of [-0.42, 0.42]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.22, CORR.len - 5), lamp);
+    m.position.set((CORR.R - 1.2) * Math.sin(a), floor + (CORR.R - 1.2) * Math.cos(a), CORR.z0 - CORR.len / 2); m.rotation.z = -a; hall.add(m); }
+  /* both ends framed, and the far doors slid back to the sides, as the stern's are */
+  for (const z of [CORR.z0, CORR.z1]) { const f = new THREE.Mesh(new THREE.TorusGeometry(CORR.R - 0.5, 0.9, 8, 56, Math.PI), steel); f.position.set(0, floor, z); hall.add(f); }
+  for (const sx of [-1, 1]) { const d = new THREE.Mesh(new THREE.BoxGeometry(6, 18, 1.1), new THREE.MeshStandardMaterial({ color: 0x3a3e46, roughness: .5, metalness: .6 }));
+    d.position.set(sx * (CORR.R - 4.6), floor + 9, CORR.z1 - 1.1); hall.add(d); }
+  const crim = new THREE.Mesh(new THREE.TorusGeometry(CORR.R + 0.9, 0.6, 8, 56, Math.PI), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 2.4, 3), toneMapped: false }));
+  crim.position.set(0, floor, CORR.z1 - 0.5); hall.add(crim);
+  /* the name, on a lit board over the corridor mouth */
+  const st = canvasTex(1024, 192, (x, w, h) => {
+    x.fillStyle = '#12141a'; x.fillRect(0, 0, w, h);
+    x.strokeStyle = '#d4af50'; x.lineWidth = 6; x.strokeRect(10, 10, w - 20, h - 20);
+    x.textAlign = 'center'; x.fillStyle = '#d4af50'; x.font = '600 66px ui-monospace, Menlo, monospace';
+    x.fillText('M O O N   R A C E R', w / 2, h * 0.46);
+    x.font = '30px ui-monospace, Menlo, monospace'; x.fillStyle = '#9fb3c2';
+    x.fillText('T H E   H A N G A R   \u00b7   W A Y   T H R O U G H', w / 2, h * 0.76); });
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(30, 5.6), new THREE.MeshBasicMaterial({ map: st, toneMapped: false, fog: false }));
+  sign.position.set(0, floor + CORR.R + 4.2, CORR.z0 + 0.5); hall.add(sign);
   /* the open end: a heavy frame, the door leaves slid back to the sides */
   const frame = new THREE.Mesh(new THREE.TorusGeometry(R - 0.6, 1.0, 8, 64, Math.PI), steel); frame.position.set(0, floor, L / 2); hall.add(frame);
   for (const sx of [-1, 1]) { const d = new THREE.Mesh(new THREE.BoxGeometry(7, 22, 1.2), new THREE.MeshStandardMaterial({ color: 0x3a3e46, roughness: .5, metalness: .6 }));
@@ -1630,6 +1668,18 @@ function doorSky(t) {
   doorBoard.material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader
     .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n  gl_FragColor.a *= smoothstep(0.0, 0.20, vMapUv.y);'); };
   doorBoard.material.needsUpdate = true;
+  /* and the same for the corridor's far doors. A different slice of the panorama: looking forward she
+     sees another quarter of the sky, not the one behind her. */
+  { const t2 = t.clone(); t2.needsUpdate = true; t2.repeat.set(0.36, 1); t2.offset.set(0.64, 0);
+    /* the corridor's doorway is narrower than the stern's and you stand much closer to it, so this board
+       is nearer and larger: it has to overfill the arch from inside the tube, or you see its edges. */
+    const H2 = H * 1.9, W2 = W * 1.9;
+    const fwd = new THREE.Mesh(new THREE.PlaneGeometry(W2, H2), new THREE.MeshBasicMaterial({ map: t2, fog: false, color: 0xb8b8b8, transparent: true }));
+    fwd.position.set(0, HALL.floor - 4 + H2 * 0.42, -HALL.L / 2 - 58 - 430); hall.add(fwd);
+    fwd.material.customProgramCacheKey = () => 'boardfade';
+    fwd.material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader
+      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n  gl_FragColor.a *= smoothstep(0.0, 0.20, vMapUv.y);'); };
+    fwd.material.needsUpdate = true; }
   HALL_FOG.color.copy(new THREE.Color(SKY_K === 'dusk' ? 0x5d6f8a : SKY_K === 'sunset' ? 0x7a7f94 : SKY_K === 'gold' ? 0xa6a391 : 0x9cb8d6));
   /* the horizon colour, read off the bottom edge of the very strip hanging in the doorway */
   try { const im = t.image, w = im.width, h = im.height, cv = document.createElement('canvas');
