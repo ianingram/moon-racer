@@ -749,6 +749,95 @@ function ageStep(dt) {
   if (!(ageStep.k = (ageStep.k || 0) + dt) || ageStep.k > .25) { ageStep.k = 0; ageUI(); }
 }
 
+/* ==== THE OPEN QUESTIONS (5 Dec 2026). Q, while displaced. Landing in 480 and being told that almost nothing
+   holds your weight is a diagnosis, not an instruction. This turns it into a list of things to go and find out.
+   Every soft part of the register carries `ask`, the question its softness raises, and `firmv`, the mean firmness
+   across its pieces — which is what a rider actually meets. The Older Parthenon reads .85 at part level on the
+   strength of the one stylobate Hill measured, but 126 of its 140 pieces are drums nobody recorded the height of,
+   so the questions are ranked by firmv and tie-broken by how much of the age rests on the part.
+   WHO COULD ANSWER comes out of the Library, read live from amenti.live/names.csv (2,050 souls, CORS open, fetched
+   once on the first Q press because it is nearly a megabyte). A soul qualifies by being alive in the year — the
+   same arithmetic AmentiAlive does on the same roster — and by their Location naming this city, or failing that
+   this country, which is the honest difference between HERE and IN THE REGION: Aeschylus is at Eleusis, in Attica
+   but not on the rock, and the panel says so rather than pretending.
+   WHAT IT DELIBERATELY DOES NOT DO is tell you who knows the answer. Nothing in the record says who could speak to
+   the form of the Pandroseion, and a computed expert would be an invention. The one real signal is text: when a
+   soul's own biography uses the words of the question, the panel marks it THEIR FILE SPEAKS TO THIS, and that is a
+   fact about the roster rather than a guess about the person. Choosing is the player's judgement, which is the
+   point — and the answer they bring back will be testimony, the weakest of the three kinds of evidence. */
+const QS = { open: false, roster: null, state: 'cold', el: null, pick: 0 };
+function qsCsv(t) {
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < t.length; i++) { const c = t[i];
+    if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n') { row.push(f); f = ''; rows.push(row); row = []; }
+    else if (c !== '\r') f += c; }
+  if (f !== '' || row.length) { row.push(f); rows.push(row); }
+  const h = rows.shift() || [];
+  return rows.filter(r => r.length > 2).map(r => { const o = {}; h.forEach((k, i) => o[k.trim()] = r[i] || ''); return o; });
+}
+function qsLoad() {
+  if (QS.state !== 'cold') return; QS.state = 'reading'; qsUI();
+  fetch('https://amenti.live/names.csv?nc=' + Math.random()).then(r => r.ok ? r.text() : Promise.reject(r.status))
+    .then(t => { QS.roster = qsCsv(t); QS.state = 'read';
+      console.log('[moon-racer] the Library: ' + QS.roster.length + ' souls'); qsUI(); })
+    .catch(e => { QS.state = 'nolibrary'; console.log('[moon-racer] the Library did not answer (' + e + ')'); qsUI(); });
+}
+function qsAsks() {
+  const P_ = (AGE.reg && AGE.reg.parts) || {};
+  return Object.keys(P_).map(k => ({ id: k, ...P_[k] })).filter(p => p.ask && (p.firmv != null ? p.firmv : p.firm) < .95)
+    .sort((a, b) => (a.firmv != null ? a.firmv : a.firm) - (b.firmv != null ? b.firmv : b.firm) || (b.vol || 0) - (a.vol || 0));
+}
+function qsWho(ask) {
+  if (!QS.roster) return [];
+  const Y = AGE.reg.year, pl = String(G.site.place || '').split(',');
+  const city = (pl[0] || '').trim().toLowerCase(), land = (pl[1] || '').trim().toLowerCase();
+  const words = (ask.toLowerCase().match(/[a-zÀ-ɏ]{5,}/g) || []).filter(w => !['stood','could','where','under','above','their','which','before','actually','behind'].includes(w));
+  const out = [];
+  for (const r of QS.roster) {
+    const b = parseInt(r['Birth-Date'], 10), d = parseInt(r['Death-Date'], 10);
+    if (!isFinite(b) || !isFinite(d) || b > Y || d < Y) continue;
+    const loc = (r.Location || '').toLowerCase();
+    const reach = (city && loc.indexOf(city) >= 0) ? 0 : (land && loc.indexOf(land) >= 0) ? 1 : -1;
+    if (reach < 0) continue;
+    const bio = (r.Biography || '').toLowerCase();
+    out.push({ n: r['Full Name'], t: r.Title, age: Y - b, reach, hits: words.filter(w => bio.indexOf(w) >= 0).length });
+  }
+  return out.sort((a, b) => b.hits - a.hits || a.reach - b.reach || b.age - a.age);
+}
+function qsToggle() { if (!AGE.on) return; QS.open = !QS.open; if (QS.open) qsLoad(); qsUI(); }
+function qsUI() {
+  if (!QS.el) { QS.el = document.createElement('div'); QS.el.id = 'qsBox';
+    QS.el.style.cssText = 'position:fixed;right:14px;top:96px;bottom:150px;z-index:6;width:330px;overflow:auto;background:rgba(4,10,16,.80);border:1px solid rgba(212,175,80,.34);padding:10px 12px;font:10px ui-monospace,Menlo,monospace;letter-spacing:.06em;color:#cfe0ea;line-height:1.6';
+    document.body.appendChild(QS.el); }
+  QS.el.style.display = (QS.open && AGE.on) ? 'block' : 'none';
+  if (!QS.open || !AGE.on) return;
+  const asks = qsAsks(), tag = AGE.reg.year < 0 ? Math.abs(AGE.reg.year) + ' BC' : AGE.reg.year;
+  let h = '<div style="color:#d4af50;letter-spacing:.2em">OPEN QUESTIONS · ' + tag + '</div>'
+        + '<div style="color:#8fa6b4;margin:3px 0 9px">What the record will not carry, softest first. Q closes.</div>';
+  if (QS.state === 'reading') h += '<div style="color:#7fe6ff;margin-bottom:8px">reading the Library…</div>';
+  else if (QS.state === 'nolibrary') h += '<div style="color:#e08a8a;margin-bottom:8px">the Library did not answer</div>';
+  else if (QS.state === 'read') { const cast = qsWho('').slice(0, 7);   /* the cast is the same for every question, so it is named once */
+    h += '<div style="color:#7fe6ff">WHO IS STANDING HERE IN ' + tag + '</div>';
+    if (!cast.length) h += '<div style="color:#8fa6b4">nobody in the roster, in this year, in reach</div>';
+    for (const x of cast) h += '<div>· ' + esc(x.n) + '<span style="color:#8fa6b4"> · ' + esc(x.t || '') + ' · ' + x.age + ' · ' + (x.reach ? 'in the region' : 'here') + '</span></div>';
+    h += '<div style="color:#8fa6b4;margin:5px 0 3px">Nothing says who knows the answer — the record does not. Choosing is yours.</div>'; }
+  for (const p of asks) {
+    const f = Math.round((p.firmv != null ? p.firmv : p.firm) * 100), c = f >= 60 ? '#9fe8b0' : f >= 35 ? '#ffd070' : '#e08a8a';
+    h += '<div style="border-top:1px solid rgba(159,184,200,.18);padding:7px 0 2px">'
+       + '<div style="color:#fff2c8">' + esc(p.ask) + '</div>'
+       + '<div style="color:' + c + ';margin:2px 0">' + esc(p.name) + ' · ' + f + '% FIRM · ' + p.n + ' pieces</div>'
+       + '<div style="color:#8fa6b4">' + esc(p.why || '') + '</div>';
+    if (QS.state === 'read') { const sp = qsWho(p.ask).filter(x => x.hits).slice(0, 3);   /* only a real text match is worth naming under a question */
+      if (sp.length) h += '<div style="color:#ffd070;margin-top:3px">their file speaks to this: ' + sp.map(x => esc(x.n)).join(' · ') + '</div>'; }
+    h += '</div>';
+  }
+  h += '<div style="border-top:1px solid rgba(159,184,200,.18);margin-top:8px;padding-top:6px;color:#8fa6b4">Nothing here says who knows the answer — the record does not. Choosing is yours, and what you bring back is testimony: the weakest of the three kinds of evidence, and it is marked as such for good.</div>';
+  QS.el.innerHTML = h;
+}
+
 /* ==== the flats and the solids: where the ground is levelled, and what the board cannot ride through */
 function planGround(models) {
   const mons = {}; for (const mo of G.site.monuments || []) mons[mo.id] = mo;
@@ -3375,7 +3464,7 @@ function stepMarks() {
 function stepHud() {
   const h = document.getElementById('hud');
   if (T.state === 'inside') { const above = WK.y; h.innerHTML = '<span class="big">ON FOOT · TORCH</span><br>' + (above >= 0 ? Math.round(above) + ' M ABOVE THE BASE' : Math.round(-above) + ' M BELOW THE BASE, IN THE BEDROCK') + (headroom(WK.run, WK.x, WK.n) < 1.5 ? ' · CROUCHING' : '') +
-    '<br>W/S WALK · A/D STEP · ←→ TURN · DRAG TO LOOK · SHIFT QUICKER · O MISSION'; return; }
+    '<br>W/S WALK · A/D STEP · ←→ TURN · DRAG TO LOOK · SHIFT QUICKER · O MISSION' + (AGE.on ? ' · Q OPEN QUESTIONS' : ''); return; }
   if (T.state === 'insert' && FL.on) { const left = Math.max(0, FL.limit - FL.t), ft = Math.round((DSS.pos.y - groundY(DSS.pos.x, DSS.pos.z)) * 3.281 / 10) * 10;
     h.innerHTML = '<span class="big">' + (FL.auto ? (FL.eject != null ? (FL.eject > 5 ? 'GREEN LIGHT · EJECT WHEN READY' : 'EJECTING IN ' + Math.max(1, Math.ceil(FL.eject))) : FL.by === 'you' ? 'LT MERCER HAS HER · CLIMBING TO 20,000 FT · READY ON THE BOARD' : 'LT MERCER HAS HER · VORTEX CLIMB TO 20,000 FT · THEN EJECTION') : 'YOU HAVE THE DROP SHIP · ' + Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0')) + '</span><br>' + Math.round(DSS.v * 3.6) + ' KM/H · ' + ft.toLocaleString('en-US') + ' FT' +
       '<br>' + (FL.auto ? 'SPACE EJECT' + (FL.by === 'you' && FL.eject == null ? ' · H TAKE HER BACK' : ' · OR STAND BY FOR THE COUNT') : FL.t > FL.limit - 30 ? 'WARNING · AUTOPILOT CLIMB AND EJECTION AT 0:00 · SPACE EJECTS NOW' : 'W/S SPEED · ←→ TURN · ↑↓ CLIMB / DIVE · H HAND OVER · SPACE EJECT'); return; }
@@ -3385,9 +3474,9 @@ function stepHud() {
   if (T.state === 'foot' && SV.busy) { h.innerHTML = '<span class="big">' + (SV.job === 'core' ? 'CORING THE BEDROCK' : 'LAYING THE LINE · ' + (SV.line ? SV.line.n : 0) + ' OF 24') + '</span><br>HOLD STILL'; return; }
   if (T.state === 'sky' || T.state === 'chute' || T.state === 'foot') { const bd = Math.round(Math.hypot(BRD.x - BD.x, BRD.z - BD.z)), bs = BRD.mode === 'heel' ? 'THE BOARD AT HEEL' : BRD.mode === 'fetch' ? 'REMOTE FETCH · ' + bd + ' M' : BRD.mode === 'fall' ? 'THE BOARD FALLING · ' + bd + ' M' : 'THE BOARD ' + bd + ' M AWAY';
     h.innerHTML = '<span class="big">' + (T.state === 'sky' ? 'FREE FALL · ' + Math.round(agl * 3.281).toLocaleString('en-US') + ' FT · ' + Math.round(-BD.vy * 3.6) + ' KM/H' : T.state === 'chute' ? 'UNDER THE CHUTE · ' + Math.round(agl * 3.281) + ' FT' : 'ON FOOT · ' + Math.round(Math.abs(BD.v) * 3.6) + ' KM/H') + '</span><br>' + bs +
-      (T.state === 'sky' ? '<br>A/D TURN · W TRACK AHEAD · THE CHUTE FIRES AT 500 FT · C CALLS THE BOARD' : T.state === 'chute' ? '<br>A/D STEER · W AHEAD · S FLARE · C CALLS THE BOARD' : '<br>W/S WALK · A/D TURN · SHIFT RUN · B RIDE (BOARD BESIDE YOU) · C CALL THE BOARD · O MISSION<br>SURVEY: T TRIPOD · L LINE · K CORE · F PHOTO · I TABLET · H HELMET ON / IN THE PACK'); return; }
+      (T.state === 'sky' ? '<br>A/D TURN · W TRACK AHEAD · THE CHUTE FIRES AT 500 FT · C CALLS THE BOARD' : T.state === 'chute' ? '<br>A/D STEER · W AHEAD · S FLARE · C CALLS THE BOARD' : '<br>W/S WALK · A/D TURN · SHIFT RUN · B RIDE (BOARD BESIDE YOU) · C CALL THE BOARD · O MISSION' + (AGE.on ? ' · Q QUESTIONS' : '') + '<br>SURVEY: T TRIPOD · L LINE · K CORE · F PHOTO · I TABLET · H HELMET ON / IN THE PACK'); return; }
   h.innerHTML = '<span class="big">' + (T.state === 'fall' ? (BD.pw > .3 ? 'VORTEX DIVE · ' : BD.pw < -.3 ? 'VORTEX BRAKE · ' : 'FALLING · ') + Math.round(agl * 3.281).toLocaleString('en-US') + ' FT · ' + Math.round(-BD.vy * 3.6) + ' KM/H' : 'HOVER BOARD · ' + Math.round(Math.abs(BD.v) * 3.6) + ' KM/H') + '</span><br>HEADING ' + String(Math.round(hd)).padStart(3, '0') + '° · ' + agl.toFixed(1) + ' M UP' +
-    (T.state === 'fall' ? '<br>W VORTEX DIVE · S VORTEX BRAKE · ←→ STEER · ↑ GLIDE AHEAD · B STEP OFF (CHUTE AT 500 FT) · THE BOARD CATCHES YOU AT THE BOTTOM' : '<br>W/S SPEED · A/D TURN · SHIFT BOOST · SPACE HOP · B STEP OFF · O MISSION · X PICKUP');
+    (T.state === 'fall' ? '<br>W VORTEX DIVE · S VORTEX BRAKE · ←→ STEER · ↑ GLIDE AHEAD · B STEP OFF (CHUTE AT 500 FT) · THE BOARD CATCHES YOU AT THE BOTTOM' : '<br>W/S SPEED · A/D TURN · SHIFT BOOST · SPACE HOP · B STEP OFF · O MISSION · X PICKUP' + (AGE.on ? ' · Q QUESTIONS' : ''));
 }
 const sayBox = document.getElementById('say'); let sayT = 0;
 /* ==== THE CO-PILOT (30 Nov). A human in the drop ship's other seat, Lieutenant Mercer, who talks you through it: he
@@ -3453,6 +3542,7 @@ addEventListener('keydown', e => {
   const k = KEYMAP[e.code]; if (k) { K[k] = true; e.preventDefault(); }
   if (e.code === 'Space') { e.preventDefault(); if (SV.mode === 'sight') svRead(); else if (T.state === 'insert') jump(); else if (T.state === 'ride') K.hop = true; }
   if (e.code === 'KeyE' && PROMPT) { const p = PROMPT; setPrompt(null); p.go(); }
+  if (e.code === 'KeyQ') { qsToggle(); return; }   /* (5 Dec) the open questions, while displaced */
   if (e.code === 'KeyO') document.getElementById('mission').classList.toggle('on');
   if (e.code === 'KeyB') boardKey(); if (e.code === 'KeyC') fetchKey();
   if (e.code === 'KeyX' && T.state === 'foot') talk('', 'The drop ship clamps the board: get back on it first (C calls it, B to ride).', 4);
@@ -3543,5 +3633,5 @@ function simulate(dt) {
   }
 }
 boot().catch(e => console.log('[moon-racer] ' + e.message));
-window.__gm = { NET, netCalc, netSee, netK, svRound, svLineOf, SEE_NEAR, SEE_SOFT, svLift, svPack, COV, covOf, covScore, covPhoto, covUI, covToggle, covDone, skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
+window.__gm = { QS, qsToggle, qsAsks, qsWho, AGE, ageBuild, NET, netCalc, netSee, netK, svRound, svLineOf, SEE_NEAR, SEE_SOFT, svLift, svPack, COV, covOf, covScore, covPhoto, covUI, covToggle, covDone, skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
 </script></body></html>
