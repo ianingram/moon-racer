@@ -1378,6 +1378,10 @@ let PLUME_GEO = null, FLAMES = null;
 const plumeGeo = () => PLUME_GEO || (PLUME_GEO = new THREE.CylinderGeometry(1, 0.2, 1, 24, 10, true).rotateX(-Math.PI / 2).translate(0, 0, 0.5));   // nozzle at z 0, tail at z 1
 function flameSet(hue) {
   return { neon: new THREE.Color(hue), list: [],
+    /* the pod burners (6 Dec 2026): one material for all four, driven by thrust() the way the nozzle cores
+       are. A core that is venting properly burns harder, so the drawings on the shop wall say it should. */
+    burn: new THREE.MeshBasicMaterial({ color: new THREE.Color(hue), transparent: true, opacity: .34,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }),
     core: new THREE.MeshBasicMaterial({ color: new THREE.Color(hue), toneMapped: false, fog: false }),
     mat: new THREE.ShaderMaterial({ uniforms: { col: { value: new THREE.Color(hue) }, k: { value: 0.45 }, t: { value: 0 } }, vertexShader: PLUME_VS, fragmentShader: PLUME_FS,
       transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }) };
@@ -1386,6 +1390,8 @@ function thrust(g, k, t = 0) {
   const F = g.userData.flames; if (!F) return; k = Math.max(0, Math.min(1, k));
   F.mat.uniforms.k.value = k; F.mat.uniforms.t.value = t;
   F.core.color.copy(F.neon).multiplyScalar(0.28 + 1.4 * k);              // the nozzle: a low glow at idle, bright under power
+  if (F.burn) { const fl = 1 + 0.05 * Math.sin(t * 19) + 0.03 * Math.sin(t * 43);   // the pod burners, with a little unrest in them
+    F.burn.color.copy(F.neon).multiplyScalar((0.22 + 1.5 * k) * fl); F.burn.opacity = Math.min(1, (0.26 + 0.6 * k) * fl); }
   for (const e of F.list) {
     e.fl.visible = k > 0.02;
     if (!e.fl.visible) continue;
@@ -1470,7 +1476,8 @@ function jet(g, x, y, z, R, d) {
   const lip = new THREE.Mesh(new THREE.TorusGeometry(R * .84, R * .075, 10, 32), M.gold); lip.position.set(x, y, zo); g.add(lip);
   const b = new THREE.Mesh(new THREE.CircleGeometry(R * .80, 32), burnerMat());
   b.position.set(x, y, z + d * .03); if (d < 0) b.rotation.y = Math.PI; g.add(b);
-  const n = new THREE.Mesh(new THREE.RingGeometry(R * .26, R * .72, 32), plasma(NEON, .42));
+  const F = FLAMES || (FLAMES = flameSet(NEON));
+  const n = new THREE.Mesh(new THREE.RingGeometry(R * .26, R * .72, 32), F.burn);
   n.position.set(x, y, z + d * .07); if (d < 0) n.rotation.y = Math.PI; g.add(n);
 }
 const mesh = (geo, mat, g) => { const m = new THREE.Mesh(geo, mat); g.add(m); return m; };
