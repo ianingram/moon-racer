@@ -20,7 +20,10 @@
    plasma there, and leaving, it is the thrust. The vents do not make thrust: they take pressure and heat off the
    core, and as long as the core can vent, the thrust holds. That is the same sentence as the wake rule the manual
    already gives (shedding needs air), seen from the other end \u2014 the drive's axis burns, the wake's axis colds,
-   and the vents are the plumbing between them. The only moving metal in any of it is the canted swirl vanes at
+   and the vents are the plumbing between them. They are not two mechanisms but one, run in two directions: a
+   hard enough spin separates a gas by itself, rim hot and axis cold, and which end you get is only which way
+   the air is crossing the axis. That is why holding SPACE both sheds heat faster and banks cold \u2014 one key,
+   both ends of the same separation \u2014 and why neither end works in vacuum, where there is nothing to spin. The only moving metal in any of it is the canted swirl vanes at
    the lip, which start the spin and then let go of it; they are drawn on the keel's vents already.
 
    The numbers are kept as moonracer.tune { ship, board }. The board flies them at once: its gimbals, its drive, its
@@ -1854,11 +1857,12 @@ const SS_MON = [];
   DW.forEach(([f, t], i) => { const [x, z, ry] = SPOT[i], p = WALLPIX.pic({ w: 3.3, h: 2.2, frame: 'black', src: ['studio/' + f + '.jpg', 'https://ianingram.github.io/moon-racer/studio/' + f + '.jpg'], title: t, line: 'THE WORKS \u00b7 INGRAM MANOR', glow: .45 }); p.position.set(x, 4.7, z); p.rotation.y = ry; scene.add(p); });
   setTimeout(() => WALLPIX.step(camera.position, 1e9), 2500); }
 /* the drive wall (6 Dec 2026): how the vortex drive works, in three \u2014 the wall-less chamber, the core that
-   burns in the middle of it, and why venting is what keeps the thrust. The port wall carried nothing at all, so
+   burns in the middle of it, why venting is what keeps the thrust, and last that the two are one structure run
+   two ways \u2014 ice and fire. The port wall carried nothing at all, so
    the set hangs together there with a sign over it, across from the rigs it explains. */
-{ const DV = [['eng-dwg06', 'THE WALL-LESS CHAMBER'], ['eng-dwg07', 'THE CORE BURNS'], ['eng-dwg08', 'VENTING']];
+{ const DV = [['eng-dwg06', 'THE WALL-LESS CHAMBER'], ['eng-dwg07', 'THE CORE BURNS'], ['eng-dwg08', 'VENTING'], ['eng-dwg09', 'ICE AND FIRE']];
   DV.forEach(([f, t], i) => { const p = WALLPIX.pic({ w: 3.3, h: 2.2, frame: 'black', src: ['studio/' + f + '.jpg', 'https://ianingram.github.io/moon-racer/studio/' + f + '.jpg'], title: t, line: 'THE WORKS \u00b7 INGRAM MANOR', glow: .45 });
-    p.position.set(-HW + .08, 4.7, -8 + i * 8); p.rotation.y = Math.PI / 2; scene.add(p); });
+    p.position.set(-HW + .08, 4.7, -12 + i * 8); p.rotation.y = Math.PI / 2; scene.add(p); });
   sign('THE DRIVE \u00b7 HOW SHE MAKES THRUST', 7.2, 1.2, '#7fe6ff', -HW + .1, 7.2, 0, Math.PI / 2, 'THE CHAMBER \u00b7 THE CORE \u00b7 THE VENTS'); }
 { const m = FRUTON.machine('cucumber-lemonade'); m.position.set(HW - .02, 0, 11.9); m.rotation.y = -Math.PI / 2; scene.add(m); const b = FRUTON.bin(); b.position.set(HW - .34, 0, 13.0); scene.add(b); }
 
