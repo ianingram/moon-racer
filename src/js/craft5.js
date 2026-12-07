@@ -371,8 +371,9 @@ function podShoulder(g, keys, xoff, s, f = .96) {
    leading and top edges (the first `edge` points) in gold */
 /* the piece's mark on the tail: a gold roundel on a dark disc with the chess figure in gold, one each side of the fin */
 const BADGE = {};
-function badgeMat(glyph) {
-  return BADGE[glyph] || (BADGE[glyph] = (() => {
+function badgeMat(glyph, flip) {
+  const bk = glyph + (flip ? '<' : '');
+  return BADGE[bk] || (BADGE[bk] = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
     const gold = () => { const gr = x.createLinearGradient(0, 30, 0, 226); gr.addColorStop(0, '#8a6a1e'); gr.addColorStop(.4, '#f7e3a4'); gr.addColorStop(.55, '#fff3c4'); gr.addColorStop(1, '#9a7722'); return gr; };
     x.fillStyle = 'rgba(14,16,22,.92)'; x.beginPath(); x.arc(128, 128, 118, 0, Math.PI * 2); x.fill();
@@ -395,14 +396,20 @@ function badgeMat(glyph) {
        CC0, no attribution and no share-alike, so nothing is owed on it and nothing is imposed on
        the game. Wikimedia's standard chess set was the obvious alternative and is CC BY-SA, which
        would have attached share-alike to whatever it touched, so it was left alone. Only the path
-       data is kept, fitted to the roundel from its measured bounds (x 271.209, y 900.596, 38.720
-       by 41.920) and filled with the fleet's own gold rather than its original red. */
-    const KD = 'm 297.92852,900.59651 c 0,0 -0.24,0.95999 -1.03999,1.43999 -0.8,0.39999 -1.43999,0.31999 -3.51998,0.08 -22.07984,-0.48 -25.91981,21.91983 -14.47989,33.27975 -0.88,0.56 -1.75999,0.95999 -2.39998,1.19999 -2.87998,1.19999 -4.15997,1.91999 -4.55997,2.63998 -0.24,0.48 -0.71999,2.79998 -0.71999,3.27998 0,0 38.71971,0 38.71971,0 0,-0.48 -0.4,-2.79998 -0.72,-3.27998 -0.39999,-0.71999 -2.23998,-1.43999 -5.11996,-2.63998 -1.83998,-0.87999 -2.71998,-1.59999 -3.83997,-2.87998 0.71999,-1.19999 1.43999,-2.63998 0.71999,-3.83997 -5.35996,-0.71999 -11.67991,-3.43997 -13.67989,-8.55994 -0.32,-0.79999 -0.48,-1.43998 -0.24,-2.39998 0.55999,-1.11999 1.51999,-0.39999 1.67999,0.24 0.15999,1.03999 0.55999,2.07998 1.27999,2.79998 0.95999,1.03999 1.27999,1.19999 2.87997,1.27999 7.59995,0.56 7.67995,0.4 10.23993,2.63998 0,0 0.87999,0.87999 1.67999,0.87999 0.95999,-0.31999 4.47996,-2.71998 4.95996,-3.83997 -1.67999,-5.19996 -5.83996,-11.19991 -9.43993,-15.91988 -1.43999,-1.43999 -2.55998,-1.35999 -0.48,-2.15998 0.96,-0.8 0.08,-1.99999 -0.39999,-2.79998 -0.56,-0.72 -1.04,-1.27999 -1.51999,-1.43999 z';
-    const KB = { x: 271.2087, y: 900.5965, w: 38.7197, h: 41.9197 }, KS = 132 / KB.h;
+       data is kept, and not as it came: the curves are sampled and run through Douglas-Peucker at a
+       tolerance that leaves 26 vertices, which keeps every corner and flattens the smooth runs into
+       straight planes -- Ian wanted it faceted. Fitted to the roundel from the simplified outline's
+       own bounds and filled with the fleet's gold rather than its original red. */
+    const KD = 'M297.93,900.60 L296.36,902.24 L288.96,902.35 L283.03,903.96 L278.75,906.60 L275.43,910.37 L273.02,916.31 L272.80,923.14 L274.86,929.81 L278.85,935.36 L272.24,938.84 L271.26,942.52 L309.93,942.50 L308.93,938.91 L300.25,933.71 L300.99,929.91 L291.84,926.62 L287.08,920.75 L288.02,918.37 L291.16,922.93 L300.18,924.00 L304.67,926.75 L309.75,922.95 L305.41,914.20 L298.73,905.62 L300.27,903.78 Z';
+    const KB = { x: 271.260, y: 900.600, w: 38.670, h: 41.920 }, KS = 132 / KB.h;
     if (glyph === 'horse') {
       const P2 = new Path2D(KD);
-      const put = (dx, dy) => { x.save(); x.translate(128 + dx, 128 + dy); x.scale(KS, KS);
-        x.translate(-(KB.x + KB.w / 2), -(KB.y + KB.h / 2)); x.fill(P2); x.restore(); };
+      /* flip carries the head round to face the craft's nose on the side that would otherwise
+         show him looking aft: badge() hangs one plane each side of the fin and the far one is a
+         mirror, so a directional mark needs a mirrored texture to point the same way on both. */
+      const put = (dx, dy) => { x.save(); x.translate(128 + dx, 128 + dy);
+        if (flip) x.scale(-1, 1);
+        x.scale(KS, KS); x.translate(-(KB.x + KB.w / 2), -(KB.y + KB.h / 2)); x.fill(P2); x.restore(); };
       x.fillStyle = 'rgba(0,0,0,.6)'; put(3, 4);
       x.fillStyle = gold(); put(0, 0);
     } else {
@@ -450,7 +457,7 @@ function strobe(g, z, y) {
   mesh(new THREE.SphereGeometry(.055, 10, 8), F.strobeCore, g).position.set(0, y + .038, z);
 }
 function badge(g, glyph, z, y, size, th) {
-  for (const sd of [-1, 1]) { const m = mesh(new THREE.PlaneGeometry(size, size), badgeMat(glyph), g); m.position.set(sd * (th * .95 + .012), y, z); m.rotation.y = sd * Math.PI / 2; }
+  for (const sd of [-1, 1]) { const m = mesh(new THREE.PlaneGeometry(size, size), badgeMat(glyph, glyph === 'horse' && sd > 0), g); m.position.set(sd * (th * .95 + .012), y, z); m.rotation.y = sd * Math.PI / 2; }
 }
 /* th is the fin's half-thickness before the bevel, which adds .45 of it on each face: the finished slab is
    th x 1.9. The fleet's fins were cut at .10 to .16, so the King's tail stood 27 cm thick and read as a slab
