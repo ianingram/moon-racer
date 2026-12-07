@@ -607,15 +607,18 @@ function podPlate(g, keys, xoff, s, text, zc, ac, h) {
 }
 /* INTAKE at the drawing end and EXHAUST at the burning end of every fairing, high on the outboard flank
    where a ground crew paints them so nobody walks into the wrong end of a running engine. */
-function podMarks(g, keys, xoff, z0, z1, h = .11) {
-  for (const s of [-1, 1]) {
+function podMarks(g, keys, xoff, z0, z1, h = .11, only = 0) {
+  for (const s of (only ? [only] : [-1, 1])) {
     podPlate(g, keys, xoff, s, 'INTAKE',  z0 + (z1 - z0) * .13, .55, h);
     podPlate(g, keys, xoff, s, 'EXHAUST', z1 - (z1 - z0) * .13, .55, h);
   }
 }
-/* and the family, along the flank where you read it side on */
-function vectorMark(g, keys, xoff, zc, h = .10) {
-  for (const s of [-1, 1]) podPlate(g, keys, xoff, s, 'FLUID THRUST VECTORING', zc, .16, h);
+/* and the family, along the flank where you read it side on.
+   `only` paints ONE side. It exists for the Bishop, whose fairings are now nacelles that turn: each
+   nacelle may carry its own decals and nobody else's, or the port pod would fly a starboard stencil
+   away with it the moment it tilted. */
+function vectorMark(g, keys, xoff, zc, h = .10, only = 0) {
+  for (const s of (only ? [only] : [-1, 1])) podPlate(g, keys, xoff, s, 'FLUID THRUST VECTORING', zc, .16, h);
 }
 function decalMat(text) {
   return cached('decal:' + text, () => {
@@ -1099,6 +1102,44 @@ function king(paint) {
 
 /* rounded fender pods over the fins, as the King and Queen have them: [front, rear] for each side at |x| */
 function pods(g, paint, x, front, rear) { for (const s of [-1, 1]) for (const k of [front, rear]) mesh(loft(k, 6), paint, g).position.x = s * x; }
+/* ==== TILTING NACELLES (7 Dec 2026, Ian: "lets go osprey, since this is a sea mission").
+   The Osprey way, not the Harrier way: the whole nacelle comes free of the hull and turns on an
+   outboard bearing, rather than the hull staying put and only the nozzle vectoring. On the V-22 the
+   "two engine nacelles are located at each end of a slightly forward swept wing and are able to pivot
+   through 97.5 degrees" (Aerospaceweb), which is what carries it "from a helicopter mode, in which
+   the aircraft can take-off, hover, and land like a helicopter; to an airplane mode" (US 9,377,784) --
+   and the extra seven and a half degrees past vertical are the useful part: tilted back beyond the
+   upright the thrust has a forward component, which is how you stop.
+   The Bishop carries FOUR pods, fore and aft each side, so all four turn together. Tilting only the
+   rear pair would be a pitching moment with nothing to trim it -- the nose would come up every time
+   he went to the hover, which is exactly the wrong behaviour for station-keeping at sea.
+   Each nacelle is a pair of groups: an outer at the bearing point that does the turning, and an inner
+   offset by the same amount the other way, so everything inside still goes in at absolute craft
+   coordinates and nothing else in the build has to know the nacelle moves. The sweep happens in the
+   y-z plane at constant x, outboard of the fuselage, so a turning nacelle never swings into the hull. */
+const TILT_MAX = 97.5 * Math.PI / 180;
+function tiltPods(g, paint, x, specs) {
+  const out = [];
+  g.userData.tiltPivots = g.userData.tiltPivots || [];
+  for (const s of [-1, 1]) {
+    const row = [];
+    for (const [keys, pz, py] of specs) {
+      const piv = new THREE.Group(); piv.position.set(s * x, py, pz); g.add(piv);
+      const inner = new THREE.Group(); inner.position.set(-s * x, -py, -pz); piv.add(inner);
+      mesh(loft(keys, 6), paint, inner).position.x = s * x;
+      g.userData.tiltPivots.push(piv);
+      /* the bearing itself, so you can see what it turns on: a stub pylon off the hull that does NOT
+         move, and a hub cap on the nacelle that does. */
+      const yoke = mesh(new THREE.CylinderGeometry(.16, .16, .30, 12), M.gold, g);
+      yoke.rotation.z = Math.PI / 2; yoke.position.set(s * (x - .34), py, pz);
+      const hub = mesh(new THREE.CylinderGeometry(.21, .21, .14, 14), M.gold, inner);
+      hub.rotation.z = Math.PI / 2; hub.position.set(s * (x - .12), py, pz);
+      row.push(inner);
+    }
+    out.push(row);
+  }
+  return out;
+}
 /* ==== a roll cage (6 Dec 2026). The Rook's canopy rises from its cowl at about 75 degrees -- near
    enough square at the glass that the eye gets no diagonal there at all (Ian). A brace each side runs
    up to the canopy's upper front corner at exactly 45, tied across the front and footed through the
@@ -1311,16 +1352,29 @@ function bishop(paint) {
      sit low and half buried in the flank, so there is no valley to stand one in. */
   const BNP = [[-5.8, .32, .34, .28, 2.4, .78], [-5.0, .55, .62, .45, 2.6, .8], [-3.0, .58, .64, .45, 2.6, .82], [-2.1, .30, .32, .27, 2.4, .82]];
   const BTP = [[1.8, .34, .36, .30, 2.4, .9], [2.8, .62, .72, .52, 2.6, .9], [4.6, .66, .74, .52, 2.6, .92], [5.75, .42, .45, .4, 2.4, .9], [6.05, .28, .30, .26, 2.4, .88]];
-  pods(g, paint, 1.78, BNP, BTP);
-  for (const s of [-1, 1]) {
-    inlet(g, s * 1.78, .78, -5.8, .32, -1);  jet(g, s * 1.78, .82, -2.1, .30, +1);
-    inlet(g, s * 1.78, .90, 1.8, .34, -1);
-    for (const [K, Z0, Z1] of [[BNP, -5.8, -2.1], [BTP, 1.8, 6.05]]) {
-      podRing(g, K, 1.78, s, Z0 + (Z1 - Z0) * .28); podRing(g, K, 1.78, s, Z0 + (Z1 - Z0) * .64);
-      podPanel(g, K, 1.78, s, Z0 + (Z1 - Z0) * .36, Z0 + (Z1 - Z0) * .58, .34, 1.02);
-      podShoulder(g, K, 1.78, s);
+  /* HIS FOUR NACELLES TURN. Everything that belongs to a pod -- the duct, its mouths, its rings and
+     panel and shoulder, its scorch, its stencils and its plume -- goes inside that pod's nacelle, so
+     the whole assembly swings as one piece and nothing is left hanging in the air behind it. */
+  /* the bearing sits on the nacelle's SHOULDER, not on its axis -- y 1.24 against a duct centred at
+     .80 and .90. That is where a tiltrotor's bearing really is (the V-22's nacelle hangs off the wing
+     spar at its top, not through its middle), and it is also what keeps her landable: pivoted about
+     the axis, a four-metre duct turned vertical hangs a clear metre below the belly and she would be
+     standing on her engines. Hung from the shoulder she swings up instead, and the ducts stay inside
+     the hull's own ground line. */
+  const NAC = tiltPods(g, paint, 1.78, [[BNP, -3.95, 1.24], [BTP, 3.93, 1.24]]);
+  for (let si = 0; si < 2; si++) {
+    const s = si ? 1 : -1, FW = NAC[si][0], AF = NAC[si][1];
+    inlet(FW, s * 1.78, .78, -5.8, .32, -1);  jet(FW, s * 1.78, .82, -2.1, .30, +1);
+    inlet(AF, s * 1.78, .90, 1.8, .34, -1);
+    for (const [K, Z0, Z1, N] of [[BNP, -5.8, -2.1, FW], [BTP, 1.8, 6.05, AF]]) {
+      podRing(N, K, 1.78, s, Z0 + (Z1 - Z0) * .28); podRing(N, K, 1.78, s, Z0 + (Z1 - Z0) * .64);
+      podPanel(N, K, 1.78, s, Z0 + (Z1 - Z0) * .36, Z0 + (Z1 - Z0) * .58, .34, 1.02);
+      podShoulder(N, K, 1.78, s);
     }
-    podScorch(g, BNP, 1.78, s, -2.12, +1, .72); podScorch(g, BTP, 1.78, s, 6.03, +1, .85);
+    podScorch(FW, BNP, 1.78, s, -2.12, +1, .72); podScorch(AF, BTP, 1.78, s, 6.03, +1, .85);
+    podMarks(FW, BNP, 1.78, -5.8, -2.1, .11, s); podMarks(AF, BTP, 1.78, 1.8, 6.05, .11, s);
+    vectorMark(AF, BTP, 1.78, 3.9, .10, s);
+    engine(AF, s * 1.78, .9, 6.05, .22, 2);
   }
   const mitre = [[-2.6, .15, .05, .05, 2, 1.18], [-1.5, .95, .85, .05, 1.7, 1.22], [0.3, 1.0, 1.5, .05, 1.45, 1.25], [2.2, .85, 1.1, .05, 1.6, 1.3], [3.5, .15, .08, .05, 2, 1.34]];
   mesh(loft(mitre, 8), M.glass, g);
@@ -1328,8 +1382,7 @@ function bishop(paint) {
   const S = smooth(keys, 6).slice(4, -3); g.add(tube(S.map((k, i) => onBody(k, Math.PI * (1 - i / (S.length - 1)))), .06, M.gold));
   g.add(tube([V(-.5, 1.75, -1.3), V(-.1, 2.3, 0), V(.4, 2.05, 1.3)], .03, glow(NEON)));
   intake(g, 0, .55, -6.15, .34, 2.6, .6); lamps(g, 1.2, .72, -5.85, .50);
-  podMarks(g, BNP, 1.78, -5.8, -2.1); podMarks(g, BTP, 1.78, 1.8, 6.05); vectorMark(g, BTP, 1.78, 3.9);
-  lightBar(g, 3.2, 1.15, 5.95); engine(g, 0, .62, 6.0, .42, 3.6); for (const s of [-1, 1]) engine(g, s * 1.78, .9, 6.05, .22, 2);
+  lightBar(g, 3.2, 1.15, 5.95); engine(g, 0, .62, 6.0, .42, 3.6);
   fins(g, paint, [1.85, .35, -5.0, 1.6, .95, -1.0, .75, .7], [1.95, .35, 2.6, 2.4, 1.35, -1.25, 1.1, 1.0]);
   blade(g, [[1.4, 2.45], [2.4, 2.8], [2.8, 2.75], [3.5, 1.4]], 0.035, paint); blade(g, [[4.3, 1.35], [5.8, 3.35], [6.15, 3.25], [6.05, 1.3]], 0.045, paint, 3, .3); badge(g, 'B', 5.26, 2.0, .8, 0.045);
   /* strobes on fixed structure: the dorsal's top edge, and the tail's forward of the rudder hinge,
@@ -1433,6 +1486,11 @@ build.actuate = actuate; build.sweep = sweepCraft; build.thrust = thrust;
 /* k 0 shut, 1 fully up. One rotation per ship: the hinge axis runs across her, so both doors lift together. */
 build.doors = (g, v) => { const u = Math.max(0, Math.min(1, v));
   for (const d of (g.userData.doorPivots || [])) d.o.rotation[d.ax] = d.k * u; };
+/* v 0 cruise, thrust straight aft ... 1 full tilt at 97.5 degrees, thrust down and a little forward.
+   One call turns every nacelle the ship has, together. */
+build.tilt = (g, v) => { const u = Math.max(0, Math.min(1, v));
+  for (const p of (g.userData.tiltPivots || [])) p.rotation.x = u * TILT_MAX; };
+build.TILT_MAX = TILT_MAX;
 return build;
 })();
 const actuateCraft = buildCraft5.actuate;
@@ -2527,6 +2585,7 @@ figureHelmet(RIDER, 'on'); RIDER.g.position.y = .14; RIDER.g.rotation.y = Math.P
   bl.position.set(0, 1.5, 0); rig.add(bl); bl.target.position.set(0, .9, -30); rig.add(bl.target); }
 const R = { p: new THREE.Vector3(), yaw: 0, pitch: 0, v: 0 };
 const RIDE = { lastV: 0, acc: 0 };
+const BISHOP = { tilt: 0 };
 let riding = false, inside = false;
 function disembark() {
   if (taken) return;
@@ -2877,24 +2936,51 @@ const AUD = (() => {
    as it climbs, because the pressure falls off above it, and wobbles because it is not a sphere for
    very long. */
 const BUB = new THREE.Group(); scene.add(BUB);
-const BUBMAT = new THREE.MeshBasicMaterial({ color: 0xcfe6f2, transparent: true, opacity: .3,
-  depthWrite: false });
+/* Ian, 7 Dec: "the bubbles look like blobs". They were -- SphereGeometry(1, 7, 5) scaled up, so seven
+   facets round the equator at a size that fills a good part of the screen when one goes past the lens.
+   No sphere cheap enough to spawn sixty of is round enough to be a bubble this close.
+   So they are not geometry any more, they are SPRITES, and the roundness comes from the texture: a
+   bubble is a thin film, almost nothing through the middle where you look through two layers at right
+   angles to you, and bright at the rim where the line of sight runs along the film for millimetres.
+   Drawn that way -- clear centre, bright rim, one specular kick up and to one side -- it reads as a
+   bubble at any size and from any angle, with no facets to see and a quarter of the cost. */
+const BUBTEX = (() => {
+  const S = 128, c = document.createElement('canvas'); c.width = c.height = S;
+  const x = c.getContext('2d');
+  const g = x.createRadialGradient(S / 2, S / 2, S * .16, S / 2, S / 2, S * .50);
+  g.addColorStop(0, 'rgba(188,222,238,0.03)');     /* straight through the middle: almost nothing */
+  g.addColorStop(.70, 'rgba(198,230,244,0.09)');
+  g.addColorStop(.88, 'rgba(214,240,252,0.58)');   /* the rim, where the film is edge-on */
+  g.addColorStop(.97, 'rgba(240,251,255,0.88)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.beginPath(); x.arc(S / 2, S / 2, S * .5, 0, 7); x.fill();
+  const h = x.createRadialGradient(S * .37, S * .32, 0, S * .37, S * .32, S * .13);
+  h.addColorStop(0, 'rgba(255,255,255,0.80)'); h.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = h; x.beginPath(); x.arc(S * .37, S * .32, S * .13, 0, 7); x.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
 const bubs = [];
-for (let i = 0; i < 64; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 7, 5), BUBMAT.clone());
-  m.visible = false; BUB.add(m); bubs.push(m); }
+for (let i = 0; i < 72; i++) {
+  const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: BUBTEX, transparent: true,
+    depthWrite: false, opacity: .9, toneMapped: false }));
+  m.visible = false; BUB.add(m); bubs.push(m);
+}
 let bubN = 0;
 const BREATH = { t: 2.2, phase: 'in' };
 function blow(work) {
   const port = rig.localToWorld(new THREE.Vector3(0, 1.58, .22));   /* out of the back of the helmet */
-  const n = 7 + Math.round(work * 9);
+  /* and the EFFORT shows: a hard swim empties more gas in a bigger, coarser burst than a drift does.
+     Sizes are heavily weighted small -- a real exhale is a lot of little ones and two or three big
+     ones, never a uniform handful. */
+  const n = 6 + Math.round(work * 16);
   for (let i = 0; i < n; i++) { const m = bubs[bubN = (bubN + 1) % bubs.length];
-    const r = .022 + Math.pow(Math.random(), 2) * .085;
-    m.visible = true; m.scale.setScalar(r);
-    m.position.copy(port).add(new THREE.Vector3((Math.random() - .5) * .16,
-      (Math.random() - .5) * .1, (Math.random() - .5) * .16));
-    m.material.opacity = .30 + Math.random() * .16;
-    m.userData = { r, vy: .75 + r * 7 + Math.random() * .5, life: 0,
-      max: 3.4 + Math.random() * 2.4, ph: Math.random() * 6.283, sw: .18 + Math.random() * .3 }; }
+    const r = .016 + Math.pow(Math.random(), 2.3) * (.080 + work * .045);
+    m.visible = true; m.scale.setScalar(r * 2);
+    m.position.copy(port).add(new THREE.Vector3((Math.random() - .5) * .17,
+      (Math.random() - .5) * .10, (Math.random() - .5) * .17));
+    m.material.opacity = .80 + Math.random() * .20;
+    m.userData = { r, vy: .62 + r * 9 + Math.random() * .55, life: 0,
+      max: 3.4 + Math.random() * 2.4, ph: Math.random() * 6.283, sw: .18 + Math.random() * .34 }; }
 }
 function stepBreath(dt, work) {
   BREATH.t -= dt;
@@ -2912,8 +2998,8 @@ function stepBreath(dt, work) {
     m.position.y += u.vy * dt;
     m.position.x += Math.sin(u.ph + u.life * 4.2) * u.sw * dt;
     m.position.z += Math.cos(u.ph * 1.7 + u.life * 3.6) * u.sw * dt;
-    m.scale.setScalar(u.r * (1 + k * .45));                 /* the pressure drops as it climbs */
-    m.material.opacity = (.30 + u.r) * (1 - k * k);
+    m.scale.setScalar(u.r * 2 * (1 + k * .45));             /* the pressure drops as it climbs */
+    m.material.opacity = (.72 + u.r) * (1 - k * k);
     if (m.position.y > DEPTH - 1.2) m.visible = false;       /* it has reached the surface */
   }
 }
@@ -3145,6 +3231,13 @@ function frame() {
   ship.rotation.set(0, S.yaw, 0); craft.rotation.set(-S.pitch, Math.PI, -S.yaw * .0 - (K.ArrowRight ? .3 : 0) + (K.ArrowLeft ? .3 : 0));
   actuateCraft(craft, { roll: 0, pitch: S.pitch, yaw: 0, flap: 0 });
   buildCraft5.thrust(craft, .04 + Math.max(0, thr) * .14, T, 0);   /* she is swimming, not burning */
+  /* SHE CONVERTS. Nacelles aft to run, nacelles down to hold station -- and holding station is most
+     of this mission, because she sits over the site while the team is off the ship. Slow, because a
+     conversion is slow: the Osprey takes about twelve seconds and a tiltrotor that snapped round in
+     one would read as a toy. */
+  const hover = riding || A.hold ? 1 : Math.max(0, Math.min(1, 1 - Math.abs(S.v) / 5));
+  BISHOP.tilt += (hover - BISHOP.tilt) * Math.min(1, dt * .5);
+  buildCraft5.tilt(craft, BISHOP.tilt);
 
   /* the drones: out one at a time, then hold station and burn */
   if (launching >= 0) { launchT += dt; if (launchT > 1.1) { launching = -1; } }
@@ -3211,7 +3304,7 @@ function frame() {
 }
 /* the same handle craft-lab.html carries: somewhere to stand the camera from a script while
    building, and somewhere to put the board when you are testing the far end of the city */
-window.__dive = { S, R, RIDE, poseDbg: null, BREATH, bubs, MATE, FAUNA, LIFE, camera, scene, city, TABP, CF, CZ0, CZ1,
+window.__dive = { S, R, RIDE, BISHOP, poseDbg: null, BREATH, bubs, MATE, FAUNA, LIFE, camera, scene, city, TABP, CF, CZ0, CZ1,
   /* inside is a LATCH, so it has to be set from where the board actually is and not just asserted:
      put down on the bed it is false, dropped down a mouth it is true. */
   board(x, y, z) { riding = true; inside = y < gh(x, z) - 1.0; rig.visible = true;
