@@ -404,14 +404,22 @@ function badgeMat(glyph, flip) {
     const KB = { x: 271.260, y: 900.600, w: 38.670, h: 41.920 }, KS = 132 / KB.h;
     if (glyph === 'horse') {
       const P2 = new Path2D(KD);
-      /* flip carries the head round to face the craft's nose on the side that would otherwise
-         show him looking aft: badge() hangs one plane each side of the fin and the far one is a
-         mirror, so a directional mark needs a mirrored texture to point the same way on both. */
-      const put = (dx, dy) => { x.save(); x.translate(128 + dx, 128 + dy);
+      /* flip carries the head round so he looks at the craft's nose on both sides: badge() hangs one
+         plane each side of the fin and the far one is a mirror, so a directional mark needs a mirrored
+         texture to point the same way on both. The silhouette as drawn faces RIGHT -- muzzle at high x,
+         ear at the top right, the arched mane on the left -- which is the opposite of what I first read
+         off it, and is why he was looking aft on BOTH sides. badge() asks for the flip to port. */
+      const put = (dx, dy, fn) => { x.save(); x.translate(128 + dx, 128 + dy);
         if (flip) x.scale(-1, 1);
-        x.scale(KS, KS); x.translate(-(KB.x + KB.w / 2), -(KB.y + KB.h / 2)); x.fill(P2); x.restore(); };
-      x.fillStyle = 'rgba(0,0,0,.6)'; put(3, 4);
-      x.fillStyle = gold(); put(0, 0);
+        x.scale(KS, KS); x.translate(-(KB.x + KB.w / 2), -(KB.y + KB.h / 2)); fn(); x.restore(); };
+      x.fillStyle = 'rgba(0,0,0,.6)'; put(3, 4, () => x.fill(P2));
+      x.fillStyle = gold(); put(0, 0, () => x.fill(P2));
+      /* the eye, punched back out in the roundel's own dark, set in the cheek just behind the line of
+         the face: measured on the outline, that face runs from the poll at (301,906) to the muzzle at
+         (309,921), so the eye sits inboard of it at (299.5, 912.5). It rides inside the same transform,
+         so it mirrors with the head. */
+      x.fillStyle = 'rgba(14,16,22,.92)';
+      put(0, 0, () => { x.beginPath(); x.ellipse(299.5, 912.5, 1.55, 1.30, -.35, 0, 7); x.fill(); });
     } else {
       const letter = /^[A-Z]$/.test(glyph);
       x.font = letter ? 'bold 176px Georgia, "Times New Roman", "DejaVu Serif", serif'
@@ -457,7 +465,7 @@ function strobe(g, z, y) {
   mesh(new THREE.SphereGeometry(.055, 10, 8), F.strobeCore, g).position.set(0, y + .038, z);
 }
 function badge(g, glyph, z, y, size, th) {
-  for (const sd of [-1, 1]) { const m = mesh(new THREE.PlaneGeometry(size, size), badgeMat(glyph, glyph === 'horse' && sd > 0), g); m.position.set(sd * (th * .95 + .012), y, z); m.rotation.y = sd * Math.PI / 2; }
+  for (const sd of [-1, 1]) { const m = mesh(new THREE.PlaneGeometry(size, size), badgeMat(glyph, glyph === 'horse' && sd < 0), g); m.position.set(sd * (th * .95 + .012), y, z); m.rotation.y = sd * Math.PI / 2; }
 }
 /* th is the fin's half-thickness before the bevel, which adds .45 of it on each face: the finished slab is
    th x 1.9. The fleet's fins were cut at .10 to .16, so the King's tail stood 27 cm thick and read as a slab
