@@ -270,16 +270,35 @@ const FIGURE_POSE = {
     const trim = Math.max(-1, Math.min(1, opt.trim || 0));
     const fin = Math.max(0, Math.min(1, opt.fin || 0));
     const sw = opt.swing === undefined ? 1 : opt.swing;
-    const low = .04 + crouch * .40, hy = FIG.hip - low + Math.sin(t * 1.6) * .006, fy = FIG.ankle + .05;
+    /* (7 Dec, Ian: "can we straighten the stance, if the foot angle needs adjustment thats ok.")
+       Even at crouch 0 she still sat down into it, because the fold was baked into the pose rather
+       than into the crouch: a floor of .04 under the hips, a permanent .2 of spine bend, the head
+       pitched .2 down, and the feet carried 5 cm up off the ankle line, which quietly shortens both
+       legs. All four are out of the ZERO case and moved into the crouch term instead, so crouch 0 is
+       genuinely upright -- legs long, back tall, chin level -- and the whole fold still arrives, more
+       of it than before, as the crouch comes on. */
+    const low = .005 + crouch * .46, hy = FIG.hip - low + Math.sin(t * 1.6) * .006, fy = FIG.ankle + .015;
     const a = Math.sin(t * 1.17), b = Math.sin(t * .79 + 2.1), c = Math.sin(t * 1.93 + .7);
     const sgA = Math.sin(t * 1.05) * .060 * sw * (1 - fin), sgB = -Math.sin(t * 1.05 + .6) * .060 * sw * (1 - fin);
-    return { hips: [-.01 - trim * .085, hy, -.06 - crouch * .04 + lean * .07],
+    const relax = Math.max(0, 1 - crouch * 1.35);   /* how much she is standing rather than working */
+    return { hips: [-.01 - trim * .085 + .055 * relax, hy, -.015 - crouch * .085 + lean * .07],
       pitch: 0, yaw: -.24, roll: lean * .05 - trim * .20,
-      bend: Math.max(-.08, .2 + crouch * .22 + lean * .1 + trim * .18), twist: -.34 - lean * .06,
-      side: lean * .06 + trim * .05,
-      head: { yaw: -.88 + b * .04, pitch: -.2 - crouch * .12 + a * .025 + trim * .16 },
-      feet: [{ p: [FIG.plate, fy, .0], yaw: .16 }, { p: [-FIG.plate, fy, .0], yaw: -.32 }],
-      knees: [[.45, 0, 1], [-.45, 0, 1]],
+      bend: Math.max(-.10, .04 + crouch * .34 + lean * .1 + trim * .18), twist: -.20 - crouch * .18 - lean * .06,
+      side: lean * .06 + trim * .05 - .045 * relax,
+      head: { yaw: -.88 + b * .04, pitch: -.05 - crouch * .22 + a * .025 + trim * .16 },
+      /* the feet open out a little, and evenly: .16/-.32 was a carving stance and it pulled her
+         hips round even when she was doing nothing at all.
+         (7 Dec, Ian: "both legs dont need to be bent, one leg can be straight for a more relaxed
+         look.") Quite right -- two equally bent legs is the posture of someone bracing, not someone
+         standing about. She takes her weight on the BACK foot, which stays tucked in and bent, and
+         runs the FRONT leg out long down the board until the IK straightens it. The hips ride over
+         the loaded leg and drop a little on the free side, which is just contrapposto, and it is the
+         oldest trick there is for making a standing figure look at ease rather than posed.
+         It is a RESTING stance, so it fades out as she goes down into a crouch: by the time she is
+         three-quarters down she is braced evenly on both, because by then she is working. */
+      feet: [{ p: [FIG.plate * (1 - .07 * relax), fy, .0], yaw: .22 + crouch * .06 },
+             { p: [-FIG.plate * (1 + .30 * relax), fy, -.02 * relax], yaw: -.24 - crouch * .12 }],
+      knees: [[.45, 0, 1], [-.45 - .25 * relax, 0, 1]],
       hands: [{ p: [.52 + fin * .10 + a * .022 * sw,
                     hy + .32 - crouch * .05 + b * .02 * sw + sgA + fin * (.12 - lean * .16),
                     .08 - lean * .07 + c * .015 * sw + fin * .21],
