@@ -1724,8 +1724,46 @@ function canvasTex(w, h, draw, rep) { const c = document.createElement('canvas')
     m.position.set((CORR.R - 1.2) * Math.sin(a), floor + (CORR.R - 1.2) * Math.cos(a), CORR.z0 - CORR.len / 2); m.rotation.z = -a; hall.add(m); }
   /* both ends framed, and the far doors slid back to the sides, as the stern's are */
   for (const z of [CORR.z0, CORR.z1]) { const f = new THREE.Mesh(new THREE.TorusGeometry(CORR.R - 0.5, 0.9, 8, 56, Math.PI), steel); f.position.set(0, floor, z); hall.add(f); }
-  for (const sx of [-1, 1]) { const d = new THREE.Mesh(new THREE.BoxGeometry(6, 18, 1.1), new THREE.MeshStandardMaterial({ map: hzDoor, roughness: .5, metalness: .55 }));
-    d.position.set(sx * (CORR.R - 4.6), floor + 9, CORR.z1 - 1.1); hall.add(d); }
+  /* THE FORWARD DOORS ARE SHUT (7 Dec 2026, Ian: "the door should be closed, no opening"). They used
+     to be two six-metre panels pushed out to the sides with a painted sky hung four hundred metres
+     beyond them, which read as a way out of the ship -- and it never was one: the hull still carries
+     a 56 m radius at this station and runs on to z -340, so anything going through that arch would
+     have been flying inside her own nose. Now the arch is filled. Two leaves meeting on the
+     centreline, each a quarter of the corridor's own section so they shut it exactly, hazard-striped,
+     with a gold seam up the join and a rail across. The corridor is a taxiway to the berths; the way
+     out is the stern, and now it looks it. */
+  { const dm = new THREE.MeshStandardMaterial({ map: hzDoor.clone(), roughness: .52, metalness: .55 });
+    dm.map.wrapS = dm.map.wrapT = THREE.RepeatWrapping; dm.map.repeat.set(.085, .085); dm.map.needsUpdate = true;
+    dm.color.setHex(0x9fa6ae);                 /* knock the yellow back: a door, not a warning cone */
+    dm.side = THREE.DoubleSide;
+    const RD = CORR.R - 0.6;
+    for (const sd of [-1, 1]) { const c = new THREE.Shape();
+      c.moveTo(0, 0); c.lineTo(sd * RD, 0);
+      c.absarc(0, 0, RD, sd > 0 ? 0 : Math.PI, Math.PI / 2, sd < 0);
+      c.lineTo(0, 0);
+      const d = new THREE.Mesh(new THREE.ShapeGeometry(c, 40), dm);
+      d.position.set(0, floor, CORR.z1 - 0.6); hall.add(d); }
+    const seam = new THREE.Mesh(new THREE.BoxGeometry(.5, RD, .28), steel);
+    seam.position.set(0, floor + RD / 2, CORR.z1 - 0.46); hall.add(seam);
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(2 * RD, .5, .28), steel);
+    rail.position.set(0, floor + 9, CORR.z1 - 0.46); hall.add(rail);
+    for (const sd of [-1, 1]) { const h = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.2, .4),
+        new THREE.MeshStandardMaterial({ color: 0xc9a24a, roughness: .35, metalness: .85 }));
+      h.position.set(sd * 2.2, floor + 7.4, CORR.z1 - 0.3); hall.add(h); }
+    /* and what the doors are for, written on them (7 Dec, Ian): ENGINES OFF. It is the instruction a
+       shut door at the end of a taxiway exists to give, and the reason the lane stops here. Gold on
+       a dark plate, the same way the berth emblems are lettered, laid across both leaves above the
+       rail so the seam runs through it and you can see at a glance that they are shut. */
+    const sgn = canvasTex(1024, 256, (x, w, h) => {
+      x.fillStyle = '#12151a'; x.fillRect(0, 0, w, h);
+      x.strokeStyle = '#c9a24a'; x.lineWidth = 7; x.strokeRect(14, 14, w - 28, h - 28);
+      x.fillStyle = '#f0d690'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.font = 'bold 112px ui-monospace, Menlo, monospace';
+      x.letterSpacing = '18px';
+      x.fillText('ENGINES OFF', w / 2, h / 2 + 4); });
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(22, 5.5),
+      new THREE.MeshStandardMaterial({ map: sgn, roughness: .6, metalness: .25 }));
+    sign.position.set(0, floor + 13.2, CORR.z1 - 0.22); hall.add(sign); }   /* in front of the seam post, not behind it */
   const crim = new THREE.Mesh(new THREE.TorusGeometry(CORR.R + 0.9, 0.6, 8, 56, Math.PI), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 2.4, 3), toneMapped: false }));
   crim.position.set(0, floor, CORR.z1 - 0.5); hall.add(crim);
   /* ==== THE BERTHS (6 Dec 2026). One for each of the fleet's five, cut into the corridor's lower wall,
@@ -2494,16 +2532,8 @@ function doorSky(t) {
   doorBoard.material.needsUpdate = true;
   /* and the same for the corridor's far doors. A different slice of the panorama: looking forward she
      sees another quarter of the sky, not the one behind her. */
-  { const t2 = t.clone(); t2.needsUpdate = true; t2.repeat.set(0.36, 1); t2.offset.set(0.64, 0);
-    /* the corridor's doorway is narrower than the stern's and you stand much closer to it, so this board
-       is nearer and larger: it has to overfill the arch from inside the tube, or you see its edges. */
-    const H2 = H * 1.9, W2 = W * 1.9;
-    const fwd = new THREE.Mesh(new THREE.PlaneGeometry(W2, H2), new THREE.MeshBasicMaterial({ map: t2, fog: false, color: 0xb8b8b8, transparent: true }));
-    fwd.position.set(0, HALL.floor - 4 + H2 * 0.42, CORR.z1 - 430); hall.add(fwd);
-    fwd.material.customProgramCacheKey = () => 'boardfade';
-    fwd.material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader
-      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n  gl_FragColor.a *= smoothstep(0.0, 0.20, vMapUv.y);'); };
-    fwd.material.needsUpdate = true; }
+  /* the sky that used to hang beyond the corridor was removed with the doors on 7 Dec: there is
+     nothing to see through a shut door, and the board was what made the arch read as an opening. */
   HALL_FOG.color.copy(new THREE.Color(SKY_K === 'dusk' ? 0x5d6f8a : SKY_K === 'sunset' ? 0x7a7f94 : SKY_K === 'gold' ? 0xa6a391 : 0x9cb8d6));
   /* the horizon colour, read off the bottom edge of the very strip hanging in the doorway */
   try { const im = t.image, w = im.width, h = im.height, cv = document.createElement('canvas');
