@@ -2979,7 +2979,16 @@ function stepFlight(dt) {
   VAP.stepRings(dt);
   stripLights(F.phase !== 'gates' && F.phase !== 'outer', F.t);
   /* where she is against the airship and the ground */
-  const p = F.pos, Fh = HALL.floor, R = HALL.R, inside = Math.abs(p.z) < HALL.L / 2 && p.y > Fh && p.x * p.x + (p.y - Fh) ** 2 < (R - 2) ** 2;
+  const p = F.pos, Fh = HALL.floor, R = HALL.R;
+  /* THE CORRIDOR IS PART OF THE INSIDE (7 Dec 2026, Ian). The hall used to finish on a painted wall
+     at z -70 and the flight still believed it: anything that crossed that line was reset into
+     'the hangar's far wall'. There has been no wall there since 6 December -- the hall runs on
+     through the throat into eighty-six metres of narrower corridor with the five berths cut into
+     it. So she can fly it now. It is a tube of radius 23 against the hall's 38, which is the whole
+     character of the thing: you have to fly it properly. */
+  const inCorr = p.z <= -HALL.L / 2 && p.z > CORR.z1 && p.y > Fh
+    && p.x * p.x + (p.y - Fh) ** 2 < (CORR.R - 2.5) ** 2;
+  const inside = inCorr || (Math.abs(p.z) < HALL.L / 2 && p.y > Fh && p.x * p.x + (p.y - Fh) ** 2 < (R - 2) ** 2);
   const shell = p.z < HALL.L / 2 && p.z > -HALL.L / 2 - 1.5 && p.y > Fh - 1 && p.x * p.x + (p.y - Fh) ** 2 < (R + 3) ** 2;
   if (!F.inHall) {
     if (inside && F.last.z >= HALL.L / 2 - 3) { F.inHall = true; if (F.phase !== 'gates') { F.phase = 'final'; say(null, null, 'Inside. Ease her down onto the strip (↓), gently: under 45.'); } }
@@ -2988,7 +2997,10 @@ function stepFlight(dt) {
     else if (Math.abs(Math.abs(p.x) - (HULL.r(30) + 16)) < 12 && Math.abs(p.y - (HULL.ax - 8)) < 12 && p.z > -15 && p.z < 102) return setBack('an engine');
   } else if (!inside) { if (p.z >= HALL.L / 2 - 3) F.inHall = false; else return setBack('the hangar wall'); }
   if (p.y < -1100 + 5) return setBack('the ground');
-  if (F.inHall && p.z < -HALL.L / 2 + 4) return setBack('the hangar\'s far wall');
+  /* forward of the throat she is in the corridor: the wall she can hit is the corridor's, fifteen
+     metres narrower a side, and the end of the run is the forward doors and not a painted wall. */
+  if (F.inHall && p.z < CORR.z0 && Math.hypot(p.x, p.y - Fh) > CORR.R - 2.5) return setBack('the corridor wall');
+  if (F.inHall && p.z < CORR.z1 + 2.5) return setBack('the forward doors');
   if (F.inHall && p.y < Fh + 2.3) { if (F.v < 45 && F.phase !== 'gates') return touchDown(); if (F.v >= 45) return setBack('the floor too fast'); p.y = Fh + 2.3; }
   /* the course */
   if (F.step === 1 && F.thr > 0.52) { F.step = 2; say(null, null, '← → turn her. ↑ ↓ climb and dive. Follow the gold marker down to the first gate.'); }
