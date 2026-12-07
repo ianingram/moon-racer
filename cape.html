@@ -2406,8 +2406,26 @@ function bishop(paint) {
   const g = new THREE.Group();
   const keys = [[-6.1, 1.3, .25, .25, 3, .55], [-5.3, 1.75, .5, .42, 3.6, .6], [-2, 1.9, .72, .48, 3.8, .64], [1.5, 1.95, .75, .48, 3.8, .68], [4.6, 1.85, .65, .45, 3.8, .72], [5.95, 1.65, .55, .42, 3.6, .74]];
   mesh(loft(keys), paint, g);
-  pods(g, paint, 1.78, [[-5.8, .1, .1, .1, 2, .78], [-5.0, .55, .62, .45, 2.6, .8], [-3.0, .58, .64, .45, 2.6, .82], [-2.1, .1, .1, .1, 2, .82]],
-                       [[1.8, .1, .1, .1, 2, .9], [2.8, .62, .72, .52, 2.6, .9], [4.6, .66, .74, .52, 2.6, .92], [5.75, .42, .45, .4, 2.4, .9], [6.05, .1, .1, .1, 2, .88]]);
+  /* his four were sealed white eggs like the Knight's and the Queen's: closed at both ends, so he drew
+     nothing in and let nothing out. Each now ends on a station that still has width and that flat end
+     becomes a mouth, with the loft's own cap as the hidden backstop -- a fan forward, a burner aft on
+     the front pair, the rear pair drawing forward and keeping the engine plume they already had. Then
+     the fairing pass the rest of the fleet has: two joints round each, an access panel on the upper
+     outboard flank, the gold shoulder carried across, soot off the hot ends. No fence -- his fairings
+     sit low and half buried in the flank, so there is no valley to stand one in. */
+  const BNP = [[-5.8, .32, .34, .28, 2.4, .78], [-5.0, .55, .62, .45, 2.6, .8], [-3.0, .58, .64, .45, 2.6, .82], [-2.1, .30, .32, .27, 2.4, .82]];
+  const BTP = [[1.8, .34, .36, .30, 2.4, .9], [2.8, .62, .72, .52, 2.6, .9], [4.6, .66, .74, .52, 2.6, .92], [5.75, .42, .45, .4, 2.4, .9], [6.05, .28, .30, .26, 2.4, .88]];
+  pods(g, paint, 1.78, BNP, BTP);
+  for (const s of [-1, 1]) {
+    inlet(g, s * 1.78, .78, -5.8, .32, -1);  jet(g, s * 1.78, .82, -2.1, .30, +1);
+    inlet(g, s * 1.78, .90, 1.8, .34, -1);
+    for (const [K, Z0, Z1] of [[BNP, -5.8, -2.1], [BTP, 1.8, 6.05]]) {
+      podRing(g, K, 1.78, s, Z0 + (Z1 - Z0) * .28); podRing(g, K, 1.78, s, Z0 + (Z1 - Z0) * .64);
+      podPanel(g, K, 1.78, s, Z0 + (Z1 - Z0) * .36, Z0 + (Z1 - Z0) * .58, .34, 1.02);
+      podShoulder(g, K, 1.78, s);
+    }
+    podScorch(g, BNP, 1.78, s, -2.12, +1, .72); podScorch(g, BTP, 1.78, s, 6.03, +1, .85);
+  }
   const mitre = [[-2.6, .15, .05, .05, 2, 1.18], [-1.5, .95, .85, .05, 1.7, 1.22], [0.3, 1.0, 1.5, .05, 1.45, 1.25], [2.2, .85, 1.1, .05, 1.6, 1.3], [3.5, .15, .08, .05, 2, 1.34]];
   mesh(loft(mitre, 8), M.glass, g);
   g.add(tube(smooth(mitre, 4).slice(1, -1).map(([z, , t, , , y]) => V(0, y + t + .01, z)), .05, M.gold));
@@ -2417,7 +2435,12 @@ function bishop(paint) {
   lightBar(g, 3.2, 1.15, 5.95); engine(g, 0, .62, 6.0, .42, 3.6); for (const s of [-1, 1]) engine(g, s * 1.78, .9, 6.05, .22, 2);
   fins(g, paint, [1.85, .35, -5.0, 1.6, .95, -1.0, .75, .7], [1.95, .35, 2.6, 2.4, 1.35, -1.25, 1.1, 1.0]);
   blade(g, [[1.4, 2.45], [2.4, 2.8], [2.8, 2.75], [3.5, 1.4]], 0.035, paint); blade(g, [[4.3, 1.35], [5.8, 3.35], [6.15, 3.25], [6.05, 1.3]], 0.045, paint, 3, .3); badge(g, 'B', 5.26, 2.0, .8, 0.045);
-  doors(g, paint, keys, mitre, [-1.8, 1.6], -.22, 1.0, 4.35); bonnet(g, keys, [-5.5, -2.9], .45); ornament(g, keys, 'bishop', -5.62); belly(g, keys, { z0: -5.6, z1: 5.4, scoop: [-4.8, .75], thrust: [-3.6, 3.4], tx: .95, gear: [-1.5, 1.2, 1.0], vent: [4.8, .6] });
+  /* strobes on fixed structure: the dorsal's top edge, and the tail's forward of the rudder hinge,
+     which the .3 cut puts at z 5.85. The house name goes on his door flank, laid on the hull. */
+  strobe(g, 2.60, 2.78); strobe(g, 5.82, 3.34);
+  doors(g, paint, keys, mitre, [-1.8, 1.6], -.22, 1.0, 4.35); bonnet(g, keys, [-5.5, -2.9], .45); ornament(g, keys, 'bishop', -5.62);
+  louvres(g, keys, [-5.2, -3.2], 4, .14, .40);
+  hullPlate(g, keys, decalMat('INGRAM MANOR'), -0.10, .40, 1.05, .11); belly(g, keys, { z0: -5.6, z1: 5.4, scoop: [-4.8, .75], thrust: [-3.6, 3.4], tx: .95, gear: [-1.5, 1.2, 1.0], vent: [4.8, .6] });
   return g;
 }
 /* ==== ♞ the Knight: the open-wheel layout, shorter and lighter than the King's: a narrow fuselage under a bubble canopy,
