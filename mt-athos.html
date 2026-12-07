@@ -2936,53 +2936,48 @@ const AUD = (() => {
    as it climbs, because the pressure falls off above it, and wobbles because it is not a sphere for
    very long. */
 const BUB = new THREE.Group(); scene.add(BUB);
-/* Ian, 7 Dec: "the bubbles look like blobs". They were -- SphereGeometry(1, 7, 5) scaled up, so seven
-   facets round the equator at a size that fills a good part of the screen when one goes past the lens.
-   No sphere cheap enough to spawn sixty of is round enough to be a bubble this close.
-   So they are not geometry any more, they are SPRITES, and the roundness comes from the texture: a
-   bubble is a thin film, almost nothing through the middle where you look through two layers at right
-   angles to you, and bright at the rim where the line of sight runs along the film for millimetres.
-   Drawn that way -- clear centre, bright rim, one specular kick up and to one side -- it reads as a
-   bubble at any size and from any angle, with no facets to see and a quarter of the cost. */
+/* Ian, 7 Dec: "the bubbles look like blobs" -- they were, SphereGeometry(1, 7, 5) scaled up, so seven
+   facets round the equator at a size that fills the lens when one goes past. Then: "maybe just a trail
+   of dots moving upward, will indicate the exhaled air, without getting too complicated." Right, and
+   simpler is also truer to what you see on a dive: from a few metres away a diver's exhaust is not a
+   row of readable soap bubbles, it is a line of small pale dots going up.
+   So: a plain soft dot on a sprite -- always round, no facets, no film to model -- and a steady TRAIL
+   rather than a burst, running a little heavier on each exhale so it still agrees with the breathing. */
 const BUBTEX = (() => {
-  const S = 128, c = document.createElement('canvas'); c.width = c.height = S;
-  const x = c.getContext('2d');
-  const g = x.createRadialGradient(S / 2, S / 2, S * .16, S / 2, S / 2, S * .50);
-  g.addColorStop(0, 'rgba(188,222,238,0.03)');     /* straight through the middle: almost nothing */
-  g.addColorStop(.70, 'rgba(198,230,244,0.09)');
-  g.addColorStop(.88, 'rgba(214,240,252,0.58)');   /* the rim, where the film is edge-on */
-  g.addColorStop(.97, 'rgba(240,251,255,0.88)');
-  g.addColorStop(1, 'rgba(255,255,255,0)');
+  const S = 64, c = document.createElement('canvas'); c.width = c.height = S;
+  const x = c.getContext('2d'), g = x.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S * .5);
+  g.addColorStop(0, 'rgba(226,241,248,0.95)'); g.addColorStop(.55, 'rgba(198,226,238,0.55)');
+  g.addColorStop(1, 'rgba(176,210,226,0)');
   x.fillStyle = g; x.beginPath(); x.arc(S / 2, S / 2, S * .5, 0, 7); x.fill();
-  const h = x.createRadialGradient(S * .37, S * .32, 0, S * .37, S * .32, S * .13);
-  h.addColorStop(0, 'rgba(255,255,255,0.80)'); h.addColorStop(1, 'rgba(255,255,255,0)');
-  x.fillStyle = h; x.beginPath(); x.arc(S * .37, S * .32, S * .13, 0, 7); x.fill();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 })();
 const bubs = [];
 for (let i = 0; i < 72; i++) {
   const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: BUBTEX, transparent: true,
-    depthWrite: false, opacity: .9, toneMapped: false }));
+    depthWrite: false, opacity: .85, toneMapped: false }));
   m.visible = false; BUB.add(m); bubs.push(m);
 }
 let bubN = 0;
 const BREATH = { t: 2.2, phase: 'in' };
-function blow(work) {
+function dot(work, big) {
   const port = rig.localToWorld(new THREE.Vector3(0, 1.58, .22));   /* out of the back of the helmet */
-  /* and the EFFORT shows: a hard swim empties more gas in a bigger, coarser burst than a drift does.
-     Sizes are heavily weighted small -- a real exhale is a lot of little ones and two or three big
-     ones, never a uniform handful. */
-  const n = 6 + Math.round(work * 16);
-  for (let i = 0; i < n; i++) { const m = bubs[bubN = (bubN + 1) % bubs.length];
-    const r = .016 + Math.pow(Math.random(), 2.3) * (.080 + work * .045);
-    m.visible = true; m.scale.setScalar(r * 2);
-    m.position.copy(port).add(new THREE.Vector3((Math.random() - .5) * .17,
-      (Math.random() - .5) * .10, (Math.random() - .5) * .17));
-    m.material.opacity = .80 + Math.random() * .20;
-    m.userData = { r, vy: .62 + r * 9 + Math.random() * .55, life: 0,
-      max: 3.4 + Math.random() * 2.4, ph: Math.random() * 6.283, sw: .18 + Math.random() * .34 }; }
+  const m = bubs[bubN = (bubN + 1) % bubs.length];
+  const r = (big ? .028 : .017) + Math.random() * (.016 + work * .014);
+  m.visible = true; m.scale.setScalar(r * 2);
+  m.position.copy(port).add(new THREE.Vector3((Math.random() - .5) * .13,
+    (Math.random() - .5) * .07, (Math.random() - .5) * .13));
+  m.material.opacity = .62 + Math.random() * .32;
+  m.userData = { r, vy: .70 + Math.random() * .45, life: 0,
+    max: 3.0 + Math.random() * 2.0, ph: Math.random() * 6.283, sw: .16 + Math.random() * .26 };
 }
+/* the exhale is just a few more of them close together, not a different thing */
+function blow(work) { const n = 4 + Math.round(work * 7); for (let i = 0; i < n; i++) dot(work, i < 2); }
 function stepBreath(dt, work) {
+  /* the trail: one dot about every eighth of a second while she is on the board, a touch faster when
+     she is working. The exhale adds a few on top, so the line thickens with the breath. */
+  if (riding) { BREATH.trail = (BREATH.trail || 0) + dt;
+    const gap = .14 - work * .05;
+    while (BREATH.trail > gap) { BREATH.trail -= gap; dot(work, false); } }
   BREATH.t -= dt;
   if (BREATH.t <= 0) {
     if (BREATH.phase === 'in')        { BREATH.phase = 'hold'; BREATH.t = .35; }
@@ -2998,8 +2993,8 @@ function stepBreath(dt, work) {
     m.position.y += u.vy * dt;
     m.position.x += Math.sin(u.ph + u.life * 4.2) * u.sw * dt;
     m.position.z += Math.cos(u.ph * 1.7 + u.life * 3.6) * u.sw * dt;
-    m.scale.setScalar(u.r * 2 * (1 + k * .45));             /* the pressure drops as it climbs */
-    m.material.opacity = (.72 + u.r) * (1 - k * k);
+    m.scale.setScalar(u.r * 2 * (1 + k * .35));             /* the pressure drops as it climbs */
+    m.material.opacity = .85 * (1 - k * k);
     if (m.position.y > DEPTH - 1.2) m.visible = false;       /* it has reached the surface */
   }
 }
