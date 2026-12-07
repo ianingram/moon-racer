@@ -2064,6 +2064,7 @@ misBtn(MISSIONS.ashore.n, MISSIONS.ashore.about, () => openAshore((() => { try {
 document.body.appendChild(misPanel);
 { const b = document.createElement('button'); b.type = 'button'; b.textContent = '◉ BRIEFING ROOM'; b.onclick = () => { if (!drop && !flight && !run) location.href = 'briefing.html'; }; bar.appendChild(b); }
 { const b = document.createElement('button'); b.type = 'button'; b.textContent = '⚙ ENGINE SHOP'; b.onclick = () => { if (!drop && !flight && !run) location.href = 'engine-shop.html'; }; bar.appendChild(b); }
+{ const b = document.createElement('button'); b.type = 'button'; b.textContent = '◈ CRAFT LAB'; b.onclick = () => { if (!drop && !flight && !run) location.href = 'craft-lab.html'; }; bar.appendChild(b); }
 /* the engine shop's door: a click on it (not a drag) goes through */
 { const ray = new THREE.Raycaster(), m = new THREE.Vector2(); let down = null; const over = e => { m.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(m, camera); return ray.intersectObjects(SHOPDOOR.hit).length > 0; };
   renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
