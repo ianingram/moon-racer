@@ -34,7 +34,7 @@
    Speech: the beats are written as single pieces under 320 characters so the engine's chunker never splits one —
    one beat, one recording, one cache key. Wired but silent until the voices are settled (see SPEAK below).
    FOOT ONLY. Your board parks at the door, as it does for the ring deck rooms.
-   Keys: W A S D / arrows walk · SHIFT jog · E call a presenter, or leave at the door · Q stop the talk · G glow.
+   Keys: W A S D / arrows walk · SHIFT jog · DRAG to look up at the vault · E call a presenter, or leave at the door · Q stop the talk · G glow.
    The walkway at the west end goes through to the engine shop; the door beside it back to the hangar.
    ==========================================================================
 -->
@@ -102,8 +102,25 @@ function bake(mat, geo, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy 
   if (!BAKE.has(mat)) BAKE.set(mat, []); BAKE.get(mat).push(g); return g; }
 function bakeAll(scene) { let n = 0;
   for (const [mat, list] of BAKE) { if (!list.length) continue;
-    const g = list.length > 1 ? mergeGeometries(list, false) : list[0];
-    if (g) { scene.add(new THREE.Mesh(g, mat)); n++; } for (const q of list) if (q !== g) q.dispose(); }
+    let g = list[0];
+    if (list.length > 1) {
+      /* mergeGeometries wants the index buffer on ALL of them or on none, and ExtrudeGeometry comes
+         back non-indexed while BoxGeometry, TorusGeometry and the rest are indexed. The arcade
+         spandrels are extruded -- sixteen of them, two a bay -- so the stone batch was mixed and the
+         merge returned null every single load. Level them before merging. */
+      const mixed = list.some(q => q.index) && list.some(q => !q.index);
+      const use = mixed ? list.map(q => q.index ? q.toNonIndexed() : q) : list;
+      g = mergeGeometries(use, false);
+      if (mixed) for (let i = 0; i < list.length; i++) if (use[i] !== list[i]) use[i].dispose();
+      /* and never lose the room again. The old line was `if (g) { add }` with no else, so a failed
+         merge silently dropped the WHOLE batch -- which is how this hall came to have no vault, no
+         clerestory and no end walls, with nothing to show for it but one console warning. If the
+         merge ever fails again, draw the pieces separately: slower, but the building is there. */
+      if (!g) { console.warn('[moon-racer] bake: a batch of ' + list.length + ' would not merge — drawing them one by one');
+        for (const q of list) { scene.add(new THREE.Mesh(q, mat)); n++; } continue; }
+    }
+    scene.add(new THREE.Mesh(g, mat)); n++;
+    for (const q of list) if (q !== g) q.dispose(); }
   BAKE.clear(); return n; }
 
 /* ==== THE MOON RACER FIGURE — pasted verbatim from src/js/figure.js. Keep the copies the same. ==== */
@@ -612,17 +629,24 @@ const setGlow = on => { GLOW = on; bloom.enabled = on; document.getElementById('
 
 const M = {
   /* the big matte surfaces are Phong, not Standard: they fill most of the screen and PBR buys nothing on stone */
-  stone: new THREE.MeshPhongMaterial({ color: 0x2b3340, shininess: 6, specular: 0x14181e }),
+  stone: new THREE.MeshPhongMaterial({ color: 0x38445a, shininess: 6, specular: 0x14181e }),
   dark:  new THREE.MeshPhongMaterial({ color: 0x141a22, shininess: 10, specular: 0x191f26 }),
   gold:  new THREE.MeshStandardMaterial({ color: 0xd4af50, metalness: .92, roughness: .28 }),
   steel: new THREE.MeshStandardMaterial({ color: 0x8e99a6, metalness: .85, roughness: .34 }),
   floor: new THREE.MeshPhongMaterial({ color: 0x1b222c, shininess: 42, specular: 0x394756 }),
   glass: new THREE.MeshStandardMaterial({ color: 0x9fdfff, metalness: .2, roughness: .06, transparent: true, opacity: .14, side: THREE.DoubleSide, depthWrite: false }),
 };
-scene.add(new THREE.HemisphereLight(0xbcd2ea, 0x37312a, 2.0));
+scene.add(new THREE.HemisphereLight(0xbcd2ea, 0x37312a, 2.4));
 { const k = new THREE.DirectionalLight(0xfff0d8, .8); k.position.set(6, 22, -8); scene.add(k); }
 /* light down the nave: the clerestory throwing in from above, and a warm wash in each aisle */
 for (const z of [8, 21]) { const c = new THREE.PointLight(0xcfe4ff, 230, 40, 2); c.position.set(0, R.VAULT - 6.5, z); scene.add(c); }
+/* THE CLERESTORY ACTUALLY LIGHTING SOMETHING (7 Dec 2026). The glazing up at 19.6 m was drawn as
+   bright glass and then lit nothing at all, so the barrel vault above it sat black and the top half
+   of a twenty-four metre hall was wasted. Three washes at the springing line, in the glass's own
+   colour, close enough to the barrel to reach it: a clerestory's whole job is to put light on the
+   vault, and a cathedral read from the floor is mostly vault. */
+for (const z of [5, 15, 25]) { const c = new THREE.PointLight(0x9fd8ff, 170, 26, 2);
+  c.position.set(0, R.VAULT - 3.6, z); scene.add(c); }
 for (const s of [-1, 1]) { const a = new THREE.PointLight(0xffd9a8, 70, 26, 2); a.position.set(s * (HALF + 2.6), 5.4, 15); scene.add(a); }
 { const d = new THREE.PointLight(0xffe6bf, 95, 22, 2); d.position.set(0, 6.0, R.L - 3.2); scene.add(d); }
 
@@ -664,8 +688,18 @@ for (let i = 0; i < BAYS; i++) { const z = i * BZ + BZ / 2;
 { const pts = []; for (let i = 0; i <= 18; i++) { const a = Math.PI * i / 18; pts.push(new THREE.Vector2(Math.cos(a) * HALF, Math.sin(a) * 3.2)); }
   const v = new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(Math.abs(p.x), p.y)), 1);
   /* a plain barrel in place of ribbed vaulting: cheap, and reads from the floor */
-  const bar = new THREE.Mesh(new THREE.CylinderGeometry(HALF, HALF, R.L, 14, 1, true, 0, Math.PI), M.stone);
-  bar.rotation.z = Math.PI / 2; bar.rotation.y = Math.PI / 2; bar.position.set(0, R.VAULT, R.L / 2); bar.material.side = THREE.BackSide; scene.add(bar);
+  /* Two things were wrong with this one mesh, and between them they cost the hall its ceiling.
+     First, `bar.material.side = BackSide` set that on M.stone ITSELF -- the material every pier,
+     arch, wall and end gable shares -- so the whole building was drawn inside-out and lit on the
+     wrong faces. Clone it; never reach into a shared material.
+     Second, BackSide was the wrong face anyway. The half-cylinder is generated over thetaStart 0 to
+     PI and then turned twice onto the nave axis, and it comes out with its FRONT faces looking down
+     into the nave -- so BackSide culled the vault completely and left a black hole where twenty-four
+     metres of ceiling should be. I only found that by flipping it and looking. DoubleSide, because
+     it is one mesh of fourteen segments and it should be there whichever way anyone comes at it. */
+  const vaultMat = M.stone.clone(); vaultMat.side = THREE.DoubleSide;
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(HALF, HALF, R.L, 14, 1, true, 0, Math.PI), vaultMat);
+  bar.rotation.z = Math.PI / 2; bar.rotation.y = Math.PI / 2; bar.position.set(0, R.VAULT, R.L / 2); scene.add(bar);
   for (let i = 0; i <= BAYS; i++) bake(M.gold, GEO.rib, 0, R.VAULT, i * BZ, 0, Math.PI / 2, 0); }
 /* the aisle ceilings, the outer walls, and the south wall glazed onto the hangar */
 for (const s of [-1, 1]) bake(M.stone, GEO.outer, s * (R.W / 2), (R.MEZZ + 4.2) / 2, R.L / 2);
@@ -915,7 +949,20 @@ for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const F = buildFigure(per
   scene.add(F.g); figurePose(F, FIGURE_POSE.work(0, i * 1.7, .36 / F.size, 1.06 / F.size)); CREW.push({ F, ph: i * 1.7 }); }
 
 /* ==== YOU, on foot */
-const S = { x: 0, z: 2.4, yaw: Math.PI, v: 0, turn: 0, ph: 0, amp: 0, keys: {}, zone: '' };
+const S = { x: 0, z: 2.4, yaw: Math.PI, v: 0, turn: 0, ph: 0, amp: 0, keys: {}, zone: '', pitch: 0 };
+/* DRAG TO LOOK (7 Dec 2026). The hall is twenty-four metres to the crown of the vault and the camera
+   was nailed level -- lookAt(..., 1.5, ...) every frame, no pitch anywhere -- so the vault, the
+   clerestory and the whole upper half of the building could not be seen at all, whatever the lights
+   were doing. You could stand under a cathedral and only ever see the pews. Drag now looks: up and
+   down for pitch, side to side for yaw, the same gesture the engine shop next door uses. */
+{ let down = false, lx = 0, ly = 0;
+  const c = renderer.domElement;
+  c.addEventListener('pointerdown', e => { down = true; lx = e.clientX; ly = e.clientY; c.setPointerCapture(e.pointerId); });
+  c.addEventListener('pointerup', e => { down = false; try { c.releasePointerCapture(e.pointerId); } catch (q) {} });
+  c.addEventListener('pointerleave', () => { down = false; });
+  c.addEventListener('pointermove', e => { if (!down) return;
+    S.yaw -= (e.clientX - lx) * .005; lx = e.clientX;
+    S.pitch = Math.max(-.45, Math.min(1.15, S.pitch - (e.clientY - ly) * .004)); ly = e.clientY; }); }
 const ME = buildFigure({ sex: 'm', suit: 0xe8ecef, under: 0x1b2026, trim: 0xd4af50, light: 0x7fe6ff });
 figureHelmet(ME, 'off'); outfitApply(ME); scene.add(ME.g);   /* what you picked at the Outfitter */
 const CAM = new THREE.Vector3(0, 2.0, -2.4);
@@ -1058,7 +1105,7 @@ function step(dt) {
   CAM.lerp(want, Math.min(1, dt * 4));
   CAM.z = clamp(CAM.z, .55, R.L - .55); CAM.x = clamp(CAM.x, -R.W / 2 + .55, R.W / 2 - .55);   /* never behind a wall */
   camera.position.copy(CAM);
-  camera.lookAt(S.x + fx * 2.6, 1.5, S.z + fz * 2.6);
+  camera.lookAt(S.x + fx * 2.6, 1.5 + Math.tan(S.pitch) * 2.6, S.z + fz * 2.6);
   /* the zone line */
   const p = nearPlinth();
   const z = atWalkway() ? 'E · THE WALKWAY TO THE ENGINE SHOP' : atDoor() ? 'E · THE DOOR BACK TO THE HANGAR'
