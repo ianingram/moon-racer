@@ -504,6 +504,50 @@ function doors(g, paint, keys, cab, [z0, z1], aSill, aBelt, zt, bRake = .2, aRak
   }
   if (cab) { const sp = []; for (let i = 0; i <= 8; i++) sp.push(at(cab, z0 + .5 + (z1 - z0 - .9) * i / 8, Math.PI / 2, 1.02)); g.add(tube(sp, .06, M.gold)); }
 }
+/* ==== hood ornaments (6 Dec 2026). Each craft carries her own piece, turned the way a real chessman
+   is -- a lathed profile in gold with a cut stone set in it. The Knight is the exception, as he always
+   is: a horse's head is not a turning, so his is cut from wedges above a short turned base. */
+const GEM = () => cached('gem', () => new THREE.MeshPhysicalMaterial({ color: 0xf4fbff, metalness: .1, roughness: .04,
+  clearcoat: 1, clearcoatRoughness: .02, envMap: env, envMapIntensity: 2.8, emissive: 0x1b3a56, emissiveIntensity: .6 }));
+const gem = (g, r, x, y, z) => { const m = mesh(new THREE.OctahedronGeometry(r, 0), GEM(), g); m.position.set(x, y, z); m.rotation.y = .4; return m; };
+const CHESS = {
+  king:   [[0,0],[.17,0],[.17,.04],[.10,.07],[.08,.16],[.11,.21],[.09,.30],[.13,.34],[.13,.38],[.065,.41],[.06,.45],[0,.45]],
+  queen:  [[0,0],[.17,0],[.17,.04],[.10,.07],[.075,.20],[.105,.27],[.085,.36],[.145,.42],[.145,.455],[.05,.48],[0,.48]],
+  rook:   [[0,0],[.17,0],[.17,.04],[.115,.08],[.105,.30],[.15,.34],[.15,.46],[0,.46]],
+  bishop: [[0,0],[.17,0],[.17,.04],[.10,.07],[.085,.20],[.13,.25],[.105,.30],[.075,.42],[.035,.52],[0,.56]],
+  knight: [[0,0],[.17,0],[.17,.04],[.11,.08],[.10,.22],[.125,.25],[0,.25]],
+};
+function chessman(kind) {
+  const g = new THREE.Group(), prof = CHESS[kind] || CHESS.queen;
+  mesh(new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(Math.max(.002, r), y)), LITE ? 10 : 22), M.gold, g);
+  if (kind === 'king') {
+    gem(g, .055, 0, .50, 0);
+    mesh(new THREE.BoxGeometry(.032, .15, .032), M.gold, g).position.set(0, .62, 0);
+    mesh(new THREE.BoxGeometry(.10, .032, .032), M.gold, g).position.set(0, .645, 0);
+  } else if (kind === 'queen') {
+    const t = mesh(new THREE.TorusGeometry(.115, .016, 8, 20), M.gold, g); t.rotation.x = Math.PI / 2; t.position.y = .47;
+    for (let i = 0; i < 6; i++) gem(g, .030, Math.cos(i / 6 * Math.PI * 2) * .115, .505, Math.sin(i / 6 * Math.PI * 2) * .115);
+    gem(g, .045, 0, .56, 0);
+  } else if (kind === 'rook') {
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2;
+      mesh(new THREE.BoxGeometry(.055, .075, .055), M.gold, g).position.set(Math.cos(a) * .115, .495, Math.sin(a) * .115); }
+    gem(g, .040, 0, .38, -.105);
+  } else if (kind === 'bishop') {
+    const sl = mesh(new THREE.BoxGeometry(.016, .13, .09), M.dark, g); sl.position.set(0, .40, -.055); sl.rotation.x = -.5;
+    gem(g, .042, 0, .60, 0);
+  } else {
+    const neck = mesh(new THREE.BoxGeometry(.095, .23, .13), M.gold, g); neck.position.set(0, .35, .015); neck.rotation.x = .22;
+    const head = mesh(new THREE.BoxGeometry(.090, .105, .215), M.gold, g); head.position.set(0, .465, -.055); head.rotation.x = -.30;
+    for (const sx of [-1, 1]) { const ear = mesh(new THREE.BoxGeometry(.028, .07, .028), M.gold, g); ear.position.set(sx * .030, .535, .030); ear.rotation.x = .2; }
+    for (let i = 0; i < 3; i++) mesh(new THREE.BoxGeometry(.020, .075, .045), M.gold, g).position.set(0, .50 - i * .075, .075 + i * .018);
+    for (const sx of [-1, 1]) gem(g, .022, sx * .046, .475, -.055);
+  }
+  return g;
+}
+function ornament(g, keys, kind, z, scale = 1) {
+  const p = at(keys, z, Math.PI / 2, 1.0), o = chessman(kind);
+  o.position.set(0, p.y - .02, z); o.scale.setScalar(scale); g.add(o);
+}
 function bonnet(g, keys, [z0, z1], a = .5) {
   if (LITE) return;
   for (const s of [-1, 1]) { const q = []; for (let i = 0; i <= 6; i++) q.push(at(keys, z0 + (z1 - z0) * i / 6, Math.PI / 2 - s * a)); seam(g, q); }
@@ -610,7 +654,7 @@ function king(paint) {
   decal(g, 'INGRAM MANOR', 4.93, 1.60, 1.06, .135, 0.049);
   strobe(g, 2.20, 2.95); strobe(g, 5.56, 2.935);                       // dorsal top, and the tail fin's fixed top edge
   royal(g, paint, [2.55, 1.2, 2.8, 2.4, 4.8, 3.4, 1.5]);
-  doors(g, paint, keys, cab, [-0.9, 1.6], -.22, 1.0, 4.3); bonnet(g, keys, [-5.3, -2.6]);
+  doors(g, paint, keys, cab, [-0.9, 1.6], -.22, 1.0, 4.3); bonnet(g, keys, [-5.3, -2.6]); ornament(g, keys, 'king', -4.71);
   louvres(g, keys, [-4.7, -3.35], 4, .14, .44);
   belly(g, keys, { z0: -5.4, z1: 5.3, scoop: [-4.8, .95], thrust: [-3.5, 3.4], tx: 1.2, gear: [-.8, 1.2, .95], vent: [4.5, .8] });
   return g;
@@ -724,7 +768,7 @@ function wedge(paint) {
   decal(g, 'INGRAM MANOR', 5.31, 1.72, .76, .105, 0.056);
   strobe(g, 3.10, 2.34); strobe(g, 5.15, 3.0);                        // the dorsal's apex, and her first merlon
   doors(g, paint, keys, cab, [-1.7, 1.2], -.22, .95, 4.95, .8, .7);   // both pillars laid well back
-  bonnet(g, keys, [-5.4, -2.7]); belly(g, keys, { z0: -5.5, z1: 5.4, scoop: [-4.8, 1.05], thrust: [-3.6, 3.5], tx: 1.3, gear: [-1.4, 1.1, 1.35], vent: [4.6, .9] });
+  bonnet(g, keys, [-5.4, -2.7]); ornament(g, keys, 'rook', -4.81); belly(g, keys, { z0: -5.5, z1: 5.4, scoop: [-4.8, 1.05], thrust: [-3.6, 3.5], tx: 1.3, gear: [-1.4, 1.1, 1.35], vent: [4.6, .9] });
   rollcage(g, M.dark, 1.35, [1.41, -2.77], [2.26, -1.92]);            // 45 deg, onto the canopy's front corner
   skids(g, keys, { x: 1.9, z0: -4.2, z1: 4.4, bows: [-2.2, 2.0] });   // bows clear of the lift posts at z -3.6 and 3.5
   return g;
@@ -761,7 +805,7 @@ function streamliner(paint) {
   blade(g, [[2.5, 2.0], [3.6, 2.6], [4.1, 2.6], [4.5, 1.85]], 0.042, paint); blade(g, [[5.2, 1.3], [6.3, 2.75], [6.85, 2.7], [6.6, 1.05]], 0.045, paint, 3, .38); badge(g, 'Q', 5.93, 1.82, .64, 0.045);
   royal(g, paint, [2.3, .9, 2.0, 3.0, 6.0, 4.6, .75]);
   doors(g, paint, keys, cab, [-0.6, 2.3], -.2, 1.0, 5.25, .2, .85);   // a long raked screen, as a streamliner wears
-  bonnet(g, keys, [-5.0, -2.6], .45); belly(g, keys, { z0: -5.2, z1: 5.9, scoop: [-4.4, .6], thrust: [-3.3, 3.2], tx: .85, gear: [-.6, 1.8, .85], vent: [5.0, .5] });
+  bonnet(g, keys, [-5.0, -2.6], .45); ornament(g, keys, 'queen', -4.47); belly(g, keys, { z0: -5.2, z1: 5.9, scoop: [-4.4, .6], thrust: [-3.3, 3.2], tx: .85, gear: [-.6, 1.8, .85], vent: [5.0, .5] });
   return g;
 }
 
@@ -784,7 +828,7 @@ function bishop(paint) {
   lightBar(g, 3.2, 1.15, 5.95); engine(g, 0, .62, 6.0, .42, 3.6); for (const s of [-1, 1]) engine(g, s * 1.78, .9, 6.05, .22, 2);
   fins(g, paint, [1.85, .35, -5.0, 1.6, .95, -1.0, .75, .7], [1.95, .35, 2.6, 2.4, 1.35, -1.25, 1.1, 1.0]);
   blade(g, [[1.4, 2.45], [2.4, 2.8], [2.8, 2.75], [3.5, 1.4]], 0.035, paint); blade(g, [[4.3, 1.35], [5.8, 3.35], [6.15, 3.25], [6.05, 1.3]], 0.045, paint, 3, .3); badge(g, 'B', 5.26, 2.0, .8, 0.045);
-  doors(g, paint, keys, mitre, [-1.8, 1.6], -.22, 1.0, 4.35); bonnet(g, keys, [-5.5, -2.9], .45); belly(g, keys, { z0: -5.6, z1: 5.4, scoop: [-4.8, .75], thrust: [-3.6, 3.4], tx: .95, gear: [-1.5, 1.2, 1.0], vent: [4.8, .6] });
+  doors(g, paint, keys, mitre, [-1.8, 1.6], -.22, 1.0, 4.35); bonnet(g, keys, [-5.5, -2.9], .45); ornament(g, keys, 'bishop', -4.93); belly(g, keys, { z0: -5.6, z1: 5.4, scoop: [-4.8, .75], thrust: [-3.6, 3.4], tx: .95, gear: [-1.5, 1.2, 1.0], vent: [4.8, .6] });
   return g;
 }
 /* ==== ♞ the Knight: the open-wheel layout, shorter and lighter than the King's: a narrow fuselage under a bubble canopy,
@@ -822,7 +866,7 @@ function knight(paint) {
   intake(g, 0, .62, -4.95, .3, 1.5, .7); for (const s of [-1, 1]) mesh(new THREE.BoxGeometry(.5, .07, .05), glow(0xfff2d0), g).position.set(s * 2.3, .86, -4.72);
   lightBar(g, 1.5, 1.05, 5.05); mesh(new THREE.BoxGeometry(5.3, .07, .05), glow(NEON), g).position.set(0, .4, 5.0);
   fins(g, paint, [2.35, .3, -3.9, 1.4, .9, -.85, .7, .6], [2.5, .3, 2.0, 2.3, 1.3, -1.2, 1.1, 1.0]);
-  doors(g, paint, keys, cab, [-1.6, 0.6], -.22, 1.05, 4.2); bonnet(g, keys, [-4.2, -2.4], .4);
+  doors(g, paint, keys, cab, [-1.6, 0.6], -.22, 1.05, 4.2); bonnet(g, keys, [-4.2, -2.4], .4); ornament(g, keys, 'knight', -3.8);
   belly(g, keys, { z0: -4.4, z1: 4.6, scoop: [-3.8, .55], thrust: [-2.6, 2.4], tx: .7, gear: [-.9, 1.0, .6], vent: [4.0, .5] });
   g.rotation.x = -0.05;
   return g;
