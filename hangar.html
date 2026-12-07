@@ -1167,15 +1167,19 @@ function knight(paint) {
        chassis converging to one ball joint at the upright -- which is right for a suspension and wrong
        for an engine mount, since the load wants spreading at the NACELLE. Turning them round fixed that
        end and left the other wrong: a whole nacelle still hung off ONE bearing on the spine. So each is
-       now a four-member zigzag, an M lying fore and aft, closing on TWO roots in the frame and THREE
-       feet on the pod. Straight members, because a truss in tension and compression does not bow, and
-       thinner at .062 since there are four of them where there were two. */
+       now a four-member zigzag, an M lying fore and aft, with THREE feet on the fuselage and TWO on the
+       engine: the frame is what has the length and the structure to take it, so that is the end that
+       gets spread. Straight members, because a truss in tension and compression does not bow, and
+       thinner at .062 since there are four of them where there were two. The fuselage feet are read off
+       the hull's own section rather than set at a fixed x, so all three land on the skin wherever the
+       body happens to be that wide, and the upper and lower braces splay as the body curves away. */
     for (const [zc, x, w, , y] of POD) for (const dy of [.28, -.22]) {
-      const B = dz => V(s * 1.0, y + dy, zc + dz), P = dz => V(s * (x - w * .9), y + dy * .6, zc + dz);
-      const run = [P(-.95), B(-.45), P(0), B(.45), P(.95)];
+      const aB = dy > 0 ? .42 : -.30;
+      const B = dz => at(keys, zc + dz, side(s, aB), 1.01), P = dz => V(s * (x - w * .9), y + dy * .6, zc + dz);
+      const run = [B(-.95), P(-.45), B(0), P(.45), B(.95)];
       for (let i = 0; i < run.length - 1; i++) g.add(tube([run[i], run[i + 1]], .062, paint));
-      for (const dz of [-.45, .45]) mesh(new THREE.SphereGeometry(.13, 10, 8), M.gold, g).position.copy(B(dz));
-      for (const dz of [-.95, 0, .95]) mesh(new THREE.SphereGeometry(.105, 10, 8), M.gold, g).position.copy(P(dz));
+      for (const dz of [-.95, 0, .95]) mesh(new THREE.SphereGeometry(.115, 10, 8), M.gold, g).position.copy(B(dz));
+      for (const dz of [-.45, .45]) mesh(new THREE.SphereGeometry(.13, 10, 8), M.gold, g).position.copy(P(dz));
     }
     /* the twin tails, canted out over the rear engines, each with a rudder */
     const tail = new THREE.Group(); tail.position.set(s * 2.4, 1.5, 0); tail.rotation.z = -s * .35; g.add(tail);
