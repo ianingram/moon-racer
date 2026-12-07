@@ -1161,9 +1161,25 @@ function knight(paint) {
   const keys = [[-4.9, .45, .22, .2, 2.6, .62], [-4.1, .9, .5, .38, 3, .64], [-1.8, 1.1, .72, .46, 3.2, .66], [0.6, 1.15, .8, .48, 3.2, .7], [3.0, 1.05, .7, .44, 3, .72], [4.6, .85, .55, .4, 2.8, .74], [5.0, .6, .4, .32, 2.6, .74]];
   mesh(loft(keys), paint, g);
   const POD = [[-3.1, 2.3, .6, .62, .78], [3.0, 2.4, .72, .78, .86]];
+  /* his four nacelles were sealed white eggs: closed at BOTH ends on the front pair and at the front on
+     the rear pair, so the open-wheel racer of the fleet breathed through nothing at all (the same fault
+     Ian caught on the Queen, times four). Each now ends on a station that still has width, and that flat
+     end becomes a mouth with the loft's own cap hidden behind it -- a fan forward, a burner aft. They get
+     the fairing pass too: two joints, an access panel, the gold shoulder carried over, soot off the hot
+     ends. No fence: his pods hang out on wishbones, so there is no valley to stand one in. */
+  const KNP = [[-4.7, .34, .36, .30, 2.4, .78], [-4.0, .56, .58, .44, 2.5, .78], [-2.2, .6, .62, .46, 2.5, .8], [-1.5, .32, .34, .28, 2.4, .80]];
+  const KTP = [[1.1, .36, .38, .32, 2.4, .86], [2.0, .66, .74, .56, 2.5, .86], [4.0, .72, .78, .56, 2.5, .88], [4.9, .5, .5, .42, 2.5, .86]];
   for (const s of [-1, 1]) {
-    mesh(loft([[-4.7, .1, .1, .1, 2, .78], [-4.0, .56, .58, .44, 2.5, .78], [-2.2, .6, .62, .46, 2.5, .8], [-1.5, .1, .1, .1, 2, .8]], 6), paint, g).position.x = s * 2.3;
-    mesh(loft([[1.1, .1, .1, .1, 2, .86], [2.0, .66, .74, .56, 2.5, .86], [4.0, .72, .78, .56, 2.5, .88], [4.9, .5, .5, .42, 2.5, .86]], 6), paint, g).position.x = s * 2.4;
+    mesh(loft(KNP, 6), paint, g).position.x = s * 2.3;
+    mesh(loft(KTP, 6), paint, g).position.x = s * 2.4;
+    inlet(g, s * 2.3, .78, -4.7, .34, -1);  jet(g, s * 2.3, .80, -1.5, .32, +1);
+    inlet(g, s * 2.4, .86, 1.1, .36, -1);
+    for (const [K, XO, Z0, Z1] of [[KNP, 2.3, -4.7, -1.5], [KTP, 2.4, 1.1, 4.9]]) {
+      podRing(g, K, XO, s, Z0 + (Z1 - Z0) * .28); podRing(g, K, XO, s, Z0 + (Z1 - Z0) * .64);
+      podPanel(g, K, XO, s, Z0 + (Z1 - Z0) * .36, Z0 + (Z1 - Z0) * .58, .34, 1.02);
+      podShoulder(g, K, XO, s);
+    }
+    podScorch(g, KNP, 2.3, s, -1.52, +1, .70); podScorch(g, KTP, 2.4, s, 4.88, +1, .80);
     for (const [zc, x, w, , y] of POD) for (const dy of [.28, -.22]) {
       const P = V(s * (x - w * .9), y + dy * .6, zc);
       for (const dz of [-.85, .85]) { const A = V(s * 1.0, y + dy, zc + dz); g.add(tube([A, A.clone().lerp(P, .5).add(V(0, .04, 0)), P], .075, paint));
@@ -1172,7 +1188,11 @@ function knight(paint) {
     }
     /* the twin tails, canted out over the rear engines, each with a rudder */
     const tail = new THREE.Group(); tail.position.set(s * 2.4, 1.5, 0); tail.rotation.z = -s * .35; g.add(tail);
-    blade(tail, [[2.3, 0], [3.9, 1.55], [4.55, 1.55], [4.85, 0]], .11, paint, 3, .3); badge(tail, '\u265E', 3.68, .72, .9, .11);
+    blade(tail, [[2.3, 0], [3.9, 1.55], [4.55, 1.55], [4.85, 0]], .11, paint, 3, .3);
+    /* K Q R B and, since in a deck the Knight is the Jack, J -- he was the only one still wearing a
+       chess glyph instead of a card index. The rudder takes the fin from z 4.25, so the strobe goes
+       on the fixed top edge just forward of that. */
+    badge(tail, 'J', 3.66, .74, .74, .11); strobe(tail, 4.14, 1.55);
     (g.userData.surf || (g.userData.surf = [])).push(...tail.userData.surf);
     engine(g, s * 2.4, .86, 4.95, .3, 2.6);
   }
@@ -1189,6 +1209,8 @@ function knight(paint) {
   lightBar(g, 1.5, 1.05, 5.05); mesh(new THREE.BoxGeometry(5.3, .07, .05), glow(NEON), g).position.set(0, .4, 5.0);
   fins(g, paint, [2.35, .3, -3.9, 1.4, .9, -.85, .7, .6], [2.5, .3, 2.0, 2.3, 1.3, -1.2, 1.1, 1.0]);
   doors(g, paint, keys, cab, [-1.6, 0.6], -.22, 1.05, 4.2); bonnet(g, keys, [-4.2, -2.4], .4); ornament(g, keys, 'knight', -3.8);
+  louvres(g, keys, [-4.0, -2.7], 3, .12, .34);
+  hullPlate(g, keys, decalMat('INGRAM MANOR'), -0.50, .35, .95, .10);
   belly(g, keys, { z0: -4.4, z1: 4.6, scoop: [-3.8, .55], thrust: [-2.6, 2.4], tx: .7, gear: [-.9, 1.0, .6], vent: [4.0, .5] });
   g.rotation.x = -0.05;
   return g;
