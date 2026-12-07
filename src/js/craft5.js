@@ -587,7 +587,7 @@ function hullPlate(g, keys, mat, zc, ac, w, h, off) {
    the hull behind it so the opening reads as an opening when it lifts. Because the hinge axis runs
    straight across the ship, one pivot at (0, y, z) carries both doors and a single rotation.x swings
    them. A gold tread stands out under the sill, and a gold stop and hinge barrel take the door. */
-function scissor(g, paint, keys, { z0, z1, aSill, aTop, rake = .30, bRake = .58 }) {
+function scissor(g, paint, keys, { z0, z1, aSill, aTop, rake = .30, bRake = .58, stepZ, stepLen }) {
   if (LITE) return null;
   const NZ = 12, NA = 7;
   const zAt = (u, v) => (z0 + rake * (1 - v)) + ((z1 - bRake * (1 - v)) - (z0 + rake * (1 - v))) * u;
@@ -629,11 +629,13 @@ function scissor(g, paint, keys, { z0, z1, aSill, aTop, rake = .30, bRake = .58 
     for (let i = NZ - 1; i >= 0; i--) edge.push(at(keys, zAt(i / NZ, 1), side(s, aTop), 1.016));
     for (let j = NA - 1; j >= 0; j--) edge.push(at(keys, zAt(0, j / NA), side(s, aAt(j / NA)), 1.016));
     seam(g, edge, .022);
-    const zc = (zAt(0, 0) + zAt(1, 0)) / 2, sp = at(keys, zc, side(s, aSill - .26), 1.0);
-    const tread = mesh(new THREE.BoxGeometry(.40, .055, (zAt(1, 0) - zAt(0, 0)) * .74), M.gold, g);
+    const zc = stepZ !== undefined ? stepZ : (zAt(0, 0) + zAt(1, 0)) / 2;
+    const len = stepLen !== undefined ? stepLen : (zAt(1, 0) - zAt(0, 0)) * .74;
+    const sp = at(keys, zc, side(s, aSill - .26), 1.0);
+    const tread = mesh(new THREE.BoxGeometry(.40, .055, len), M.gold, g);
     tread.position.set(sp.x + s * .13, sp.y - .02, zc); tread.rotation.z = -s * .10;
     for (let i = -2; i <= 2; i++) mesh(new THREE.BoxGeometry(.33, .022, .055), M.dark, g)
-      .position.set(sp.x + s * .13, sp.y + .012, zc + i * .34);
+      .position.set(sp.x + s * .13, sp.y + .012, zc + i * len / 5.5);
     const hp = at(keys, z0, side(s, aTop), 1.0);                       // the hinge barrel and the stop
     const bar = mesh(new THREE.CylinderGeometry(.052, .052, .34, 12), M.gold, g);
     bar.rotation.z = Math.PI / 2; bar.position.set(hp.x + s * .05, hp.y, hp.z);
@@ -950,8 +952,13 @@ function streamliner(paint) {
      central hole. They open at .40 instead of .1 and each takes a mouth of its own, so her face has
      three. They are her own central intake's part, not the King's fan or the Rook's portcullis: a
      polished oval, which is what a showpiece streamliner wears. */
-  const QNP = [[-5.86, .40, .44, .34, 2.6, .61], [-5.1, .62, .7, .5, 2.4, .62], [-3.2, .72, .75, .55, 2.4, .62], [-1.4, .3, .3, .3, 2.2, .6], [-0.8, .05, .05, .05, 2, .58]];
-  const QTP = [[0.4, .05, .05, .05, 2, .6], [1.4, .55, .6, .5, 2.4, .62], [3.4, .78, .82, .6, 2.4, .66], [5.4, .5, .55, .45, 2.4, .66], [6.2, .08, .1, .1, 2, .64]];
+  /* both inboard ends used to taper shut (half-width .05), so air went in her nose and never came out,
+     and her rear pods burned without drawing anything (Ian, 6 Dec). They now end on a station that still
+     has width, and that flat end becomes a mouth with the loft's own cap as its hidden backstop: the
+     forward fairing boat-tails to .30 and vents aft, the rear one opens at .32 and draws forward. The
+     jet stands .42 proud and the inlet .30, so across the 1.2 gap they clear each other by .48. */
+  const QNP = [[-5.86, .40, .44, .34, 2.6, .61], [-5.1, .62, .7, .5, 2.4, .62], [-3.2, .72, .75, .55, 2.4, .62], [-1.5, .44, .46, .40, 2.3, .60], [-0.8, .30, .32, .28, 2.4, .60]];
+  const QTP = [[0.4, .32, .34, .30, 2.4, .60], [1.4, .55, .6, .5, 2.4, .62], [3.4, .78, .82, .6, 2.4, .66], [5.4, .5, .55, .45, 2.4, .66], [6.2, .08, .1, .1, 2, .64]];
   for (const s of [-1, 1]) for (const k of [QNP, QTP]) mesh(loft(k, 6), paint, g).position.x = s * 1.7;
   /* her four fenders were blank white eggs -- the King and the Rook were dressed on 6 Dec and she was not.
      The same pass, read off her own sections: two joints round each fairing, an access panel on the upper
@@ -964,7 +971,8 @@ function streamliner(paint) {
       podPanel(g, K, 1.7, s, Z0 + (Z1 - Z0) * .36, Z0 + (Z1 - Z0) * .56, .34, 1.02);
       podShoulder(g, K, 1.7, s);
     }
-    podScorch(g, QTP, 1.7, s, 6.16, +1, .82);
+    jet(g, s * 1.7, .60, -0.8, .30, +1);   inlet(g, s * 1.7, .60, 0.4, .32, -1);
+    podScorch(g, QNP, 1.7, s, -0.80, +1, .80); podScorch(g, QTP, 1.7, s, 6.16, +1, .82);
   }
   const cab = [[-1.2, .2, .05, .05, 2, 1.6], [-.4, 1.05, .45, .05, 2.6, 1.62], [1.6, 1.15, .58, .05, 2.8, 1.7], [3.2, .8, .3, .05, 2.6, 1.7], [3.8, .2, .05, .05, 2, 1.68]]; mesh(loft(cab, 6), M.glass, g);
   const seam = smooth(keys, 4).slice(0, -1).map(([z, , t, , , y]) => V(0, y + t + .02, z)); g.add(tube(seam, 0.11, M.gold));
@@ -1008,7 +1016,9 @@ function streamliner(paint) {
   louvres(g, keys, [-4.6, -3.0], 4, .13, .40);
   for (const x of [-.90, -.30, .30, .90]) mesh(new THREE.BoxGeometry(.055, .36, 1.5), M.dark, g).position.set(x, .24, 5.1);
   doors(g, paint, keys, cab, [-0.6, 2.3], -.2, 1.0, 5.25, .2, .85, true);
-  scissor(g, paint, keys, { z0: -0.6, z1: 2.3, aSill: -.20, aTop: 1.12, rake: .34, bRake: .62 });
+  /* her tread sits in the gap between the fairings -- the only place you could step in -- and stops
+     short of the new intake's lip at z .10 */
+  scissor(g, paint, keys, { z0: -0.6, z1: 2.3, aSill: -.20, aTop: 1.12, rake: .34, bRake: .62, stepZ: -.37, stepLen: .70 });
   /* her name rides ON the door, so it lifts with it */
   { const H = g.userData.doorHinge; hullPlate(H.piv, keys, decalMat('INGRAM MANOR'), .85, .40, 1.15, .121, H.off); }
   bonnet(g, keys, [-5.0, -2.6], .45); ornament(g, keys, 'queen', -4.47); belly(g, keys, { z0: -5.2, z1: 5.9, scoop: [-4.4, .6], thrust: [-3.3, 3.2], tx: .85, gear: [-.6, 1.8, .85], vent: [5.0, .5] });
