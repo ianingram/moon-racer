@@ -723,7 +723,8 @@ function wedge(paint) {
   badge(g, 'R', 5.50, 2.30, .82, 0.056);
   decal(g, 'INGRAM MANOR', 5.31, 1.72, .76, .105, 0.056);
   strobe(g, 3.10, 2.34); strobe(g, 5.15, 3.0);                        // the dorsal's apex, and her first merlon
-  doors(g, paint, keys, cab, [-1.7, 1.2], -.22, .95, 4.95, .8, .7);   // both pillars laid well back bonnet(g, keys, [-5.4, -2.7]); belly(g, keys, { z0: -5.5, z1: 5.4, scoop: [-4.8, 1.05], thrust: [-3.6, 3.5], tx: 1.3, gear: [-1.4, 1.1, 1.35], vent: [4.6, .9] });
+  doors(g, paint, keys, cab, [-1.7, 1.2], -.22, .95, 4.95, .8, .7);   // both pillars laid well back
+  bonnet(g, keys, [-5.4, -2.7]); belly(g, keys, { z0: -5.5, z1: 5.4, scoop: [-4.8, 1.05], thrust: [-3.6, 3.5], tx: 1.3, gear: [-1.4, 1.1, 1.35], vent: [4.6, .9] });
   rollcage(g, M.dark, 1.35, [1.41, -2.77], [2.26, -1.92]);            // 45 deg, onto the canopy's front corner
   skids(g, keys, { x: 1.9, z0: -4.2, z1: 4.4, bows: [-2.2, 2.0] });   // bows clear of the lift posts at z -3.6 and 3.5
   return g;
@@ -759,7 +760,8 @@ function streamliner(paint) {
   fins(g, paint, [2.2, .2, -4.6, 1.6, .9, -.95, .7, .7], [2.3, .2, 2.4, 2.4, 1.3, -1.2, 1.1, 1.0]);
   blade(g, [[2.5, 2.0], [3.6, 2.6], [4.1, 2.6], [4.5, 1.85]], 0.042, paint); blade(g, [[5.2, 1.3], [6.3, 2.75], [6.85, 2.7], [6.6, 1.05]], 0.045, paint, 3, .38); badge(g, 'Q', 5.93, 1.82, .64, 0.045);
   royal(g, paint, [2.3, .9, 2.0, 3.0, 6.0, 4.6, .75]);
-  doors(g, paint, keys, cab, [-0.6, 2.3], -.2, 1.0, 5.25, .2, .85);   // a long raked screen, as a streamliner wears bonnet(g, keys, [-5.0, -2.6], .45); belly(g, keys, { z0: -5.2, z1: 5.9, scoop: [-4.4, .6], thrust: [-3.3, 3.2], tx: .85, gear: [-.6, 1.8, .85], vent: [5.0, .5] });
+  doors(g, paint, keys, cab, [-0.6, 2.3], -.2, 1.0, 5.25, .2, .85);   // a long raked screen, as a streamliner wears
+  bonnet(g, keys, [-5.0, -2.6], .45); belly(g, keys, { z0: -5.2, z1: 5.9, scoop: [-4.4, .6], thrust: [-3.3, 3.2], tx: .85, gear: [-.6, 1.8, .85], vent: [5.0, .5] });
   return g;
 }
 
