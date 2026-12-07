@@ -649,6 +649,16 @@ function wedge(paint) {
   for (const s of [-1, 1]) {
     portcullis(g, s * 2.1, .83, -5.78, .44, -1, false); portcullis(g, s * 2.1, .86, -2.12, .44, +1, true);
     portcullis(g, s * 2.1, .95,  1.98, .46, -1, false); portcullis(g, s * 2.1, .90,  6.08, .46, +1, true);
+    /* her fairings were four blank white surfaces, which is most of what you see of her from the side.
+       The same detail pass the King's carry -- joint rings, an access panel, the gold shoulder line and
+       a boundary-layer fence in the valley -- and heat staining led aft out of each hot grate. */
+    for (const [K, Z0, Z1] of [[RNP, -5.78, -2.12], [RTP, 1.98, 6.08]]) {
+      podRing(g, K, 2.1, s, Z0 + (Z1 - Z0) * .28); podRing(g, K, 2.1, s, Z0 + (Z1 - Z0) * .66);
+      podPanel(g, K, 2.1, s, Z0 + (Z1 - Z0) * .36, Z0 + (Z1 - Z0) * .58, .34, 1.02);
+      podShoulder(g, K, 2.1, s);
+      podFence(g, K, keys, 2.1, s, Z0 + (Z1 - Z0) * .14, Z0 + (Z1 - Z0) * .72);
+    }
+    podScorch(g, RNP, 2.1, s, -2.12, +1, .80); podScorch(g, RTP, 2.1, s, 6.08, +1, .90);
   }
   const cab = [[-2.3, .2, .05, .05, 2, 1.42], [-1.9, 1.45, .92, .05, 5, 1.44], [1.5, 1.45, .98, .05, 5, 1.46], [1.9, .2, .05, .05, 2, 1.48]]; mesh(loft(cab, 6), M.glass, g);
   mesh(loft([[-2.0, .2, .03, .03, 2, 2.4], [-1.75, 1.52, .1, .05, 6, 2.4], [1.45, 1.52, .1, .05, 6, 2.42], [1.75, .2, .03, .03, 2, 2.42]], 5), paint, g);
@@ -656,6 +666,7 @@ function wedge(paint) {
   for (let i = 0; i < 4; i++) for (const z of [-1.72, 1.65]) mesh(new THREE.BoxGeometry(.3, .2, .16), M.gold, g).position.set(-1.05 + i * .7, 2.58, z);
   shoulder(g, keys, .96);
   intake(g, 0, .5, -6.05, .42, 3.6, .5); lamps(g, 1.5, .8, -5.75, .9);
+  louvres(g, keys, [-5.0, -3.6], 5, .16, .50);                       // hood vents: the heat ship sheds where the air is coldest
   /* ==== her stern (6 Dec 2026). It was a flat white slab with two bare gold hoops on it. It is now a
      gatehouse: a dark transom recessed between the pods with the engines set into it and a gold frame
      round it, and the battlements carried aft along the top of each rear pod to meet it. The transom
