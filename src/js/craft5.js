@@ -478,23 +478,28 @@ function bottomY(keys, x, z) {                                       // the bell
   for (let i = 0; i <= 40; i++) { const p = onBody(S, -Math.PI / 2 + i / 40 * Math.PI / 2, 1); if (!best || Math.abs(p.x - Math.abs(x)) < Math.abs(best.x - Math.abs(x))) best = p; }
   return best.y;
 }
-function doors(g, paint, keys, cab, [z0, z1], aSill, aBelt, zt, bRake = .2) {
+/* aRake and bRake are how far the A and B pillars lean back across the door's height. Both used to be
+   written into four places apiece -- the door seam, the frame over the glass and the rail along its
+   belt -- so setting one of them moved the seam and left the frame upright behind it. They are
+   parameters now, threaded through all of it, and the defaults are the old hard-coded numbers, so no
+   ship but the one that asks for a lean moves at all. */
+function doors(g, paint, keys, cab, [z0, z1], aSill, aBelt, zt, bRake = .2, aRake = .3) {
   if (LITE) return;
   const N = 7;
   /* the sweep: from the top of each door's rear edge, rising over the deck and closing on the centre line at the tail fin */
   if (zt) for (const s of [-1, 1]) { const q = []; for (let i = 0; i <= 12; i++) { const u = i / 12; q.push(at(keys, z1 + (zt - z1) * u, side(s, aBelt + (Math.PI / 2 - .05 - aBelt) * u ** 1.7))); } seam(g, q, .026); }
   for (const s of [-1, 1]) {
     const pts = [];
-    for (let i = 0; i <= N; i++) { const u = i / N; pts.push(at(keys, z0 + .3 * u, side(s, aSill + (aBelt - aSill) * u))); }   // the front edge, leaning back
-    if (!cab) for (let i = 1; i < N; i++) pts.push(at(keys, z0 + .3 + (z1 - z0 - .5) * i / N, side(s, aBelt)));
+    for (let i = 0; i <= N; i++) { const u = i / N; pts.push(at(keys, z0 + aRake * u, side(s, aSill + (aBelt - aSill) * u))); }   // the front edge: the A pillar
+    if (!cab) for (let i = 1; i < N; i++) pts.push(at(keys, z0 + aRake + (z1 - z0 - aRake - bRake) * i / N, side(s, aBelt)));
     for (let i = 0; i <= N; i++) { const u = i / N; pts.push(at(keys, z1 - bRake * u, side(s, aBelt + (aSill - aBelt) * u))); }  // the rear edge: the B pillar, bRake of lean
     for (let i = 1; i < N; i++) pts.push(at(keys, z1 - (z1 - z0) * i / N, side(s, aSill)));                             // the sill
     pts.push(pts[0].clone());
     seam(g, pts);
     if (cab) {                                                       // the frame over the glass, to the spine
       const fr = (z, dz) => { const q = []; for (let i = 0; i <= N; i++) { const u = i / N; q.push(at(cab, z + dz * u, side(s, .1 + (Math.PI / 2 - .16) * u), 1.012)); } return q; };
-      g.add(tube(fr(z0 + .3, .35), .05, paint)); g.add(tube(fr(z1 - .2, -.3), .05, paint));
-      const rail = []; for (let i = 0; i <= N; i++) rail.push(at(cab, z0 + .3 + (z1 - z0 - .5) * i / N, side(s, .1), 1.012)); g.add(tube(rail, .04, paint));
+      g.add(tube(fr(z0 + aRake, .35), .05, paint)); g.add(tube(fr(z1 - bRake, -.3), .05, paint));
+      const rail = []; for (let i = 0; i <= N; i++) rail.push(at(cab, z0 + aRake + (z1 - z0 - aRake - bRake) * i / N, side(s, .1), 1.012)); g.add(tube(rail, .04, paint));
     }
   }
   if (cab) { const sp = []; for (let i = 0; i <= 8; i++) sp.push(at(cab, z0 + .5 + (z1 - z0 - .9) * i / 8, Math.PI / 2, 1.02)); g.add(tube(sp, .06, M.gold)); }
@@ -707,7 +712,7 @@ function wedge(paint) {
   badge(g, 'R', 5.50, 2.30, .82, 0.056);
   decal(g, 'INGRAM MANOR', 5.31, 1.72, .76, .105, 0.056);
   strobe(g, 3.10, 2.34); strobe(g, 5.15, 3.0);                        // the dorsal's apex, and her first merlon
-  doors(g, paint, keys, cab, [-1.7, 1.2], -.22, .95, 4.95, .6); bonnet(g, keys, [-5.4, -2.7]); belly(g, keys, { z0: -5.5, z1: 5.4, scoop: [-4.8, 1.05], thrust: [-3.6, 3.5], tx: 1.3, gear: [-1.4, 1.1, 1.35], vent: [4.6, .9] });
+  doors(g, paint, keys, cab, [-1.7, 1.2], -.22, .95, 4.95, .8, .7);   // both pillars laid well back bonnet(g, keys, [-5.4, -2.7]); belly(g, keys, { z0: -5.5, z1: 5.4, scoop: [-4.8, 1.05], thrust: [-3.6, 3.5], tx: 1.3, gear: [-1.4, 1.1, 1.35], vent: [4.6, .9] });
   skids(g, keys, { x: 1.9, z0: -4.2, z1: 4.4, bows: [-2.2, 2.0] });   // bows clear of the lift posts at z -3.6 and 3.5
   return g;
 }
