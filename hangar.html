@@ -1163,11 +1163,16 @@ function knight(paint) {
       podShoulder(g, K, XO, s);
     }
     podScorch(g, KNP, 2.3, s, -1.52, +1, .70); podScorch(g, KTP, 2.4, s, 4.88, +1, .80);
+    /* the braces point the other way (Ian, 7 Dec). They were car wishbones -- two pivots on the chassis
+       converging to one ball joint at the upright -- which is right for a suspension and wrong for an
+       engine mount: the load wants spreading at the NACELLE, not at the spine. So each is rooted on one
+       bearing at the body and opens to two feet on the pod, 1.7 apart along it. */
     for (const [zc, x, w, , y] of POD) for (const dy of [.28, -.22]) {
-      const P = V(s * (x - w * .9), y + dy * .6, zc);
-      for (const dz of [-.85, .85]) { const A = V(s * 1.0, y + dy, zc + dz); g.add(tube([A, A.clone().lerp(P, .5).add(V(0, .04, 0)), P], .075, paint));
-        mesh(new THREE.SphereGeometry(.12, 10, 8), M.gold, g).position.copy(A); }
-      mesh(new THREE.SphereGeometry(.14, 10, 8), M.gold, g).position.copy(P);
+      const A = V(s * 1.0, y + dy, zc);
+      for (const dz of [-.85, .85]) { const P = V(s * (x - w * .9), y + dy * .6, zc + dz);
+        g.add(tube([A, A.clone().lerp(P, .5).add(V(0, .04, 0)), P], .075, paint));
+        mesh(new THREE.SphereGeometry(.12, 10, 8), M.gold, g).position.copy(P); }
+      mesh(new THREE.SphereGeometry(.14, 10, 8), M.gold, g).position.copy(A);
     }
     /* the twin tails, canted out over the rear engines, each with a rudder */
     const tail = new THREE.Group(); tail.position.set(s * 2.4, 1.5, 0); tail.rotation.z = -s * .35; g.add(tail);
