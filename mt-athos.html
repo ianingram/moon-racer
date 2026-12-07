@@ -40,7 +40,7 @@
    number to cut.
 
    KEYS: W/S thrust · arrows steer · SPACE hold station · L launch · K recall
-         F recover the tablet · G glow · P pause
+         B set a sensor board down · F recover the tablet · G glow · P pause
    ==========================================================================
 -->
 <title>Moon Racer — Mount Athos, the Night Dive</title>
@@ -66,9 +66,9 @@
   #say.on{opacity:1}
 </style></head><body>
 <div id="top"><a href="index.html">MOON RACER</a><div class="b">MOUNT ATHOS · 492 BC · THE NIGHT DIVE</div></div>
-<div id="hud">DEPTH <b id="dep">—</b> m<br>DRONES <b id="dro">0 / 6</b><br>TABLET <b id="tab">NOT FOUND</b></div>
+<div id="hud">DEPTH <b id="dep">—</b> m<br>DRONES <b id="dro">0 / 6</b><br>SENSORS <b id="sen">0 / 3</b><br>SIGNAL <b id="sig">· · · · · · · · · ·</b><br>TABLET <b id="tab">NOT FOUND</b></div>
 <div id="keys"><kbd>W</kbd><kbd>S</kbd> thrust &nbsp; <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> steer &nbsp;
-  <kbd>SPACE</kbd> hold &nbsp; <kbd>L</kbd> launch &nbsp; <kbd>K</kbd> recall &nbsp; <kbd>X</kbd> board &nbsp; <kbd>F</kbd> recover &nbsp;
+  <kbd>SPACE</kbd> hold &nbsp; <kbd>L</kbd> launch &nbsp; <kbd>K</kbd> recall &nbsp; <kbd>X</kbd> board &nbsp; <kbd>B</kbd> sensor &nbsp; <kbd>F</kbd> recover &nbsp;
   <kbd>G</kbd> glow &nbsp; <kbd>P</kbd> pause</div>
 <div id="say"></div>
 <div id="card"><h4>MOUNT ATHOS · 492 BC</h4>
@@ -1437,8 +1437,7 @@ return build;
 })();
 const actuateCraft = buildCraft5.actuate;
 
-/* the helpers the pasted modules expect from their host page, copied from board-lab.html so the board
-   and the figure behave here exactly as they do in their own lab */
+/* the helpers the pasted modules expect from their host page, copied from board-lab.html */
 function canvasTex(w, h, draw, srgb = true) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 const glowMat = (hex, k = 1.6) => new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k), toneMapped: false });
@@ -2005,10 +2004,106 @@ const DEPTH = 46;                                   /* the shelf lies 46 m down;
 /* where the caves open. Declared here because the sea floor below is built with these faces left out. */
 const MOUTH = [
   { p: new THREE.Vector2(34, -27), r: 6.4 },
-  { p: new THREE.Vector2(-52, 8),  r: 5.6 },
+  { p: new THREE.Vector2(-56, 54), r: 5.6 },
   { p: new THREE.Vector2(16, 48),  r: 5.9 },
 ];
 const inMouth = (x, z) => { for (const m of MOUTH) if (Math.hypot(x - m.p.x, z - m.p.y) < m.r) return m; return null; };
+
+/* ==== THE BED.  Ian, 7 Dec: "is the sea bed polka dot" -- it was, and here is why. The old bed was
+   5,200 filled circles with R, G and B each jittered on their OWN random: independent channel noise
+   makes pink dots and green dots, and nothing on a sea bed is pink or green. Uniform random scatter of
+   same-sized discs is the definition of polka dot. Rebuilt from what this floor actually is.
+
+   Of 323 surficial samples from the North Aegean the predominant size classes are silt and muddy sand,
+   then sandy silt and mud (Vakalas & Zananiri, J. Mar. Sci. Eng. 12(3):512, 2024). So: ONE colour -- a
+   silty olive-grey -- and every bit of the variation in LIGHTNESS, never in hue.
+
+   Over it a ripple field. Wave ripples have "approximately symmetrical profiles and straight or gently
+   sinuous crests" which "may commonly bifurcate", with rounded crests and rounded troughs, and they
+   mark weak currents where the water motion is dominated by wave oscillation (Wikipedia, Ripple marks).
+   So the crests here are a sinusoid whose phase is dragged about by noise -- that is what bends them
+   and splits them -- and the field is patchy, because silt drapes over them in the lee of the rock.
+
+   The real fix is the last line: a NORMAL MAP off the same height field. The bed now answers the
+   board's lamp as it passes over, instead of sitting there as a painted sheet. */
+const BED = (() => {
+  const S = 1024, H = new Float32Array(S * S);
+  let sd = 20492; const rnd = () => (sd = (sd * 1664525 + 1013904223) & 0x7fffffff) / 0x7fffffff;
+  const sm = t => t * t * (3 - 2 * t);
+  /* one octave of value noise that TILES: the lattice is read modulo P, so the left edge is the right */
+  const field = (P, out, amp) => { const L = new Float32Array(P * P);
+    for (let i = 0; i < P * P; i++) L[i] = rnd();
+    const g = (i, k) => L[(((i % P) + P) % P) * P + (((k % P) + P) % P)], sc = S / P;
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const fx = x / sc, fy = y / sc, ix = Math.floor(fx), iy = Math.floor(fy),
+            tx = sm(fx - ix), ty = sm(fy - iy),
+            a = g(ix, iy), b = g(ix + 1, iy), c = g(ix, iy + 1), d = g(ix + 1, iy + 1),
+            lo = a + (b - a) * tx;
+      out[y * S + x] += amp * (lo + ((c + (d - c) * tx) - lo) * ty); } };
+
+  const warp = new Float32Array(S * S), patch = new Float32Array(S * S), drift = new Float32Array(S * S);
+  field(3, warp, 1); field(7, warp, .45);              /* bends the crests and splits them */
+  field(2, patch, .7); field(5, patch, .4);            /* where the silt has drifted over them */
+  field(2, drift, 1);                                  /* slow warm/cool drift, barely there */
+  field(4, H, .50); field(9, H, .25); field(18, H, .13); field(37, H, .07); field(73, H, .035);
+
+  /* the ripple trains, and they are what you actually see. Two of them: a coarse set about 4.8 m
+     crest to crest, which is what reads from across the lamp's pool, and a finer 1.8 m set riding on
+     it for when you put the board right down on the bottom. The multipliers (11,5) and (29,13) are
+     whole numbers of waves across the tile, so both wrap exactly at the seam. Each crest's phase is
+     dragged by the noise, which is what bends it and splits it in two; where the silt has drifted
+     deep (the patch mask) there are no ripples at all, only the smooth drape. RIP is kept because
+     the crests have to be banded in the PAINT as well as in the normals -- a ripple field is lighter
+     on the crests and darker in the troughs whatever the light is doing. */
+  const RIP = new Float32Array(S * S);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = y * S + x;
+    const w = (warp[i] - .72);
+    const c = Math.sin(2 * Math.PI * (11 * x + 5 * y) / S + w * 4.0) * .5 + .5;
+    const f = Math.sin(2 * Math.PI * (29 * x + 13 * y) / S + w * 7.5) * .5 + .5;
+    const k = Math.max(0, Math.min(1, (patch[i] - .42) * 2.6));
+    RIP[i] = k * (c * .72 + f * .28); H[i] += RIP[i] * .34; }
+
+  /* gravel. CLUSTERED, not scattered -- an even scatter of equal discs is the polka dot itself. Each
+     lies in the silt, so it goes into the height field too and the lamp finds its edge. */
+  const stone = [];
+  for (let c = 0; c < 26; c++) { const cx = rnd() * S, cy = rnd() * S, n = 8 + rnd() * 22 | 0;
+    for (let s = 0; s < n; s++) { const a = rnd() * 6.283, r = Math.pow(rnd(), .6) * (18 + rnd() * 46);
+      stone.push([(cx + Math.cos(a) * r + S) % S, (cy + Math.sin(a) * r + S) % S,
+                  1.4 + Math.pow(rnd(), 2.2) * 4.2, .55 + rnd() * .5]); } }
+  for (const [px, py, r, v] of stone) { const R = Math.ceil(r) + 1;
+    for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+      const d = Math.hypot(dx, dy); if (d > r) continue;
+      const i = ((py + dy + S | 0) % S) * S + ((px + dx + S | 0) % S);
+      H[i] = Math.max(H[i], .5 + v * .34 + Math.sqrt(1 - (d / r) * (d / r)) * .14); } }
+
+  let lo = 1e9, hi = -1e9; for (let i = 0; i < S * S; i++) { if (H[i] < lo) lo = H[i]; if (H[i] > hi) hi = H[i]; }
+  for (let i = 0; i < S * S; i++) H[i] = (H[i] - lo) / (hi - lo);
+
+  /* colour: one silt, lightness only. 40,42,37 in the troughs to 104,102,86 on the crests, with a
+     drift of a few points of warmth across tens of metres so it is not one flat wash. */
+  const cv = document.createElement('canvas'); cv.width = cv.height = S;
+  const ctx = cv.getContext('2d'), im = ctx.createImageData(S, S), D = im.data;
+  for (let i = 0; i < S * S; i++) {
+    const v = Math.min(1, Math.pow(H[i], .82) * .78 + RIP[i] * .30), w = (drift[i] - .5) * 9;
+    D[i * 4] = 52 + v * 80 + w; D[i * 4 + 1] = 54 + v * 76 + w * .3; D[i * 4 + 2] = 47 + v * 62 - w * .7;
+    D[i * 4 + 3] = 255; }
+  ctx.putImageData(im, 0, 0);
+  const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace;
+
+  /* and the normal map off the same heights, so the lamp rakes the ripples instead of washing them */
+  const nv = document.createElement('canvas'); nv.width = nv.height = S;
+  const nx2 = nv.getContext('2d'), nim = nx2.createImageData(S, S), ND = nim.data, K = 2.6;
+  const h = (x, y) => H[((y + S) % S) * S + ((x + S) % S)];
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const gx = (h(x - 1, y) - h(x + 1, y)) * K, gy = (h(x, y - 1) - h(x, y + 1)) * K,
+          l = Math.hypot(gx, gy, 1), i = (y * S + x) * 4;
+    ND[i] = (gx / l * .5 + .5) * 255; ND[i + 1] = (gy / l * .5 + .5) * 255;
+    ND[i + 2] = (1 / l * .5 + .5) * 255; ND[i + 3] = 255; }
+  nx2.putImageData(nim, 0, 0);
+  const nrm = new THREE.CanvasTexture(nv);
+  for (const t of [map, nrm]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(8, 8); t.anisotropy = 8; }
+  return { map, nrm };
+})();
 
 /* ==== THE GROUND.  The mountain's foot: a rock shelf that tips away north-east into deep water, which
    is the way the north wind drove them. Height from a few summed sines so the rock reads as rock. */
@@ -2031,13 +2126,8 @@ const gh = (x, z) => {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(idx); g.computeVertexNormals();
-  const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d');
-  x.fillStyle = '#2b2c26'; x.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 5200; i++) { const r = Math.random() * 7 + 1;
-    x.fillStyle = `rgba(${90 + Math.random()*55 | 0},${88 + Math.random()*50 | 0},${74 + Math.random()*44 | 0},.5)`;
-    x.beginPath(); x.arc(Math.random() * 512, Math.random() * 512, r, 0, 7); x.fill(); }
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(9, 9);
-  scene.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide }))); }
+  scene.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: BED.map, normalMap: BED.nrm,
+    normalScale: new THREE.Vector2(1.5, 1.5), side: THREE.DoubleSide }))); }
 /* ==== THE CAVES.  Ian, 7 Dec: the search is that you leave the ship and go into underwater caves in the
    sea floor. So the wreck field is only the approach — the tablet is down a hole.
 
@@ -2076,18 +2166,19 @@ function caveTube(pts, rad, seed) {
 }
 const ROCK = new THREE.MeshLambertMaterial({ color: 0x4a4740, side: THREE.BackSide });
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
-/* the one that goes somewhere: down the shaft, a long passage north-west, and a chamber at the end */
+/* the one that goes somewhere, and it is only the way in: a shaft from the mouth straight down through
+   the roof of the city. The shell below is BackSide, so from up here its roof is not drawn at all and
+   you look down the shaft into the streets. */
 const CAVE_A = [
-  V3(34, gh(34, -27) + 2, -27), V3(34, gh(34, -27) - 11, -28), V3(31, gh(34, -27) - 20, -34),
-  V3(22, gh(34, -27) - 25, -44), V3(8, gh(34, -27) - 27, -52), V3(-6, gh(34, -27) - 29, -56),
-  V3(-18, gh(34, -27) - 33, -52), V3(-24, gh(34, -27) - 35, -44),
+  V3(34, gh(34, -27) + 2, -27), V3(34, gh(34, -27) - 4, -27.4),
+  V3(34, gh(34, -27) - 9, -28), V3(34, gh(34, -27) - 15, -28.6),
 ];
-const radA = u => u < .06 ? 7.2 - u * 30 : u < .5 ? 5.0 + Math.sin(u * 9) * 1.3 : u < .74 ? 4.4 : 5 + (u - .74) * 42;
+const radA = u => u < .10 ? 7.4 - u * 22 : 5.6 + Math.sin(u * 7) * .7;
 const cvA = caveTube(CAVE_A, radA, 1.7);
 scene.add(new THREE.Mesh(cvA.geo, ROCK));
 /* the two that do not */
-const cvB = caveTube([V3(-52, gh(-52, 8) + 2, 8), V3(-52, gh(-52, 8) - 9, 7), V3(-49, gh(-52, 8) - 15, 2),
-                      V3(-45, gh(-52, 8) - 17, -2)], u => u < .08 ? 6.4 - u * 24 : 4.4 - u * 1.4, 4.1);
+const cvB = caveTube([V3(-56, gh(-56, 54) + 2, 54), V3(-56, gh(-56, 54) - 9, 53), V3(-53, gh(-56, 54) - 15, 48),
+                      V3(-49, gh(-56, 54) - 17, 44)], u => u < .08 ? 6.4 - u * 24 : 4.4 - u * 1.4, 4.1);
 scene.add(new THREE.Mesh(cvB.geo, ROCK));
 const cvC = caveTube([V3(16, gh(16, 48) + 2, 48), V3(16, gh(16, 48) - 10, 50), V3(20, gh(16, 48) - 16, 56),
                       V3(23, gh(16, 48) - 18, 61)], u => u < .08 ? 6.7 - u * 26 : 4.6 - u * 1.5, 9.3);
@@ -2145,25 +2236,240 @@ for (let i = 0; i < 46; i++) {                       /* ribs and strakes, silted
   sock.rotation.z = Math.PI / 2; sock.position.x = 2.2; ram.add(sock);
   ram.position.set(-23, gh(-23, 16) + 1.0, 16); ram.rotation.y = .7; ram.rotation.z = .22; wreck.add(ram); }
 
+
+/* ==== THE CITY UNDER THE FLOOR (7 Dec 2026, Ian's ask).  Cave A is not a cave any more. It is an
+   underground city, and it is built out of the PRE-CLASSICAL kit rather than the classical one, which
+   is the whole point of the look:
+
+     THE COLUMN TAPERS DOWNWARD. Evans, on the Knossos frescoes: "the shafts of the columns have the
+     downward taper characteristic of the Mycenaean order." Wider at the capital than at the base, which
+     is the single thing that tells an eye at a glance this is not a Greek temple. The capital is a
+     square abacus over a cushion, the pair that would later become abacus and echinus.
+                                           (Evans 1901, Heidelberg digi; Britannica, Western architecture)
+     POST AND LINTEL, WITH THE RELIEVING TRIANGLE. Mycenaean building is post-and-lintel, and over the
+     great gateways an open triangle is left in the courses above the lintel to take the weight off it --
+     the Lion Gate and the Treasury of Atreus both have one.      (Brown, Joukowsky Institute)
+     CYCLOPEAN AND ASHLAR MASONRY, and the corbel vault of the Tiryns galleries, where each course is
+     laid a little beyond the one below until the two walls meet at the top.   (Britannica)
+     BRONZE ROSETTES on the jointed masonry, and running spirals.             (Aegean survey)
+     THE STATUES are Cycladic: flat, schematic, arms folded across the body.
+
+   And the light. Cracks in the sea floor let shafts down into it -- the only daylight-shaped thing in
+   the scene, at night, coming off the moon on the surface forty-six metres up. They are additive cones
+   with a pool on the paving under each, and the cracks themselves are cut in the sea floor overhead so
+   the two line up. One dim light inside so the city is readable as a shape; the board's lamp still does
+   all the real work. */
+const CF = gh(34, -27) - 44;                        /* the city's floor */
+const CH = 34, CX = 92, CZ0 = 26, CZ1 = -156;       /* its height, half-width, and the run of it */
+const STONE = new THREE.MeshLambertMaterial({ color: 0x6f6a5c });
+const STONE2 = new THREE.MeshLambertMaterial({ color: 0x5d594d });
+const PAVE = new THREE.MeshLambertMaterial({ color: 0x55524a });
+const BRONZE2 = new THREE.MeshStandardMaterial({ color: 0x6b7d58, metalness: .8, roughness: .5 });
+const city = new THREE.Group(); scene.add(city);
+
+/* the rock the city stands in: a shell, jittered so it is cavern and not a room */
+{ const g = new THREE.BoxGeometry(CX * 2, CH, CZ0 - CZ1, 22, 8, 40);
+  const p = g.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i);
+    const n = Math.sin(v.x * .07) * Math.cos(v.z * .05) + Math.sin(v.z * .11 + v.y * .09) * .7;
+    const edge = Math.min(1, Math.min(CX - Math.abs(v.x), Math.abs(v.y) + 1) / 14);
+    p.setXYZ(i, v.x + n * 3.4 * edge, v.y + n * 1.9, v.z + n * 3.1 * edge); }
+  g.computeVertexNormals();
+  const shell = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0x413d36, side: THREE.BackSide }));
+  shell.position.set(0, CF + CH / 2, (CZ0 + CZ1) / 2); city.add(shell); }
+/* the paving: the avenue, and a kerb each side of it */
+{ const av = new THREE.Mesh(new THREE.BoxGeometry(30, .7, CZ0 - CZ1 - 10), PAVE);
+  av.position.set(0, CF + .35, (CZ0 + CZ1) / 2); city.add(av);
+  for (const s of [-1, 1]) { const k = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.5, CZ0 - CZ1 - 10), STONE2);
+    k.position.set(s * 15.8, CF + .75, (CZ0 + CZ1) / 2); city.add(k); } }
+
+/* THE COLUMN: downward taper, cushion capital, square abacus. One geometry, set up the avenue twice. */
+const colGeo = (() => {
+  const g = new THREE.CylinderGeometry(.92, .58, 6.4, 14);   /* top wider than the base: the Mycenaean order */
+  g.translate(0, 3.2, 0); return g; })();
+const cushGeo = new THREE.CylinderGeometry(1.18, 1.0, .5, 16);
+const abacGeo = new THREE.BoxGeometry(2.5, .42, 2.5);
+const baseGeo = new THREE.CylinderGeometry(1.0, 1.12, .44, 14);
+function column(x, z, g = city) {
+  const b = new THREE.Mesh(baseGeo, STONE2); b.position.set(x, CF + .92, z); g.add(b);
+  const c = new THREE.Mesh(colGeo, STONE);   c.position.set(x, CF + 1.14, z); g.add(c);
+  const u = new THREE.Mesh(cushGeo, STONE);  u.position.set(x, CF + 7.75, z); g.add(u);
+  const a = new THREE.Mesh(abacGeo, STONE2); a.position.set(x, CF + 8.2, z); g.add(a);
+  const r = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .07, 10), BRONZE2);   /* a bronze rosette */
+  r.rotation.x = Math.PI / 2; r.position.set(x, CF + 5.0, z + 1.0); g.add(r);
+}
+/* the two colonnades, and the architrave they carry: post and lintel, nothing arched */
+for (let z = CZ0 - 14; z > CZ1 + 16; z -= 9.5) for (const s of [-1, 1]) column(s * 20, z);
+for (const s of [-1, 1]) { const ar = new THREE.Mesh(new THREE.BoxGeometry(3.0, 1.5, CZ0 - CZ1 - 24), STONE2);
+  ar.position.set(s * 20, CF + 9.15, (CZ0 + CZ1) / 2); city.add(ar); }
+
+/* THE CORBEL GALLERY, as at Tiryns: each course laid a little beyond the one below until they meet */
+for (const s of [-1, 1]) for (let z = CZ0 - 18; z > CZ1 + 20; z -= 60) {
+  const gal = new THREE.Group(); gal.position.set(s * 36, CF, z); city.add(gal);
+  for (let c = 0; c < 7; c++) { const w = 1.5, inset = c * .62;
+    for (const t of [-1, 1]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 1.0, 46), STONE2);
+      m.position.set(t * (4.6 - inset), 1.0 + c * 1.0, 0); gal.add(m); } }
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.0, 46), STONE2); cap.position.y = 8.0; gal.add(cap);
+}
+/* THE GREAT GATE at the head of the avenue: two posts, a lintel, and the relieving triangle over it */
+{ const gz = CZ0 - 10;
+  for (const s of [-1, 1]) { const po = new THREE.Mesh(new THREE.BoxGeometry(3.4, 11, 3.4), STONE);
+    po.position.set(s * 9, CF + 5.5, gz); city.add(po); }
+  const lin = new THREE.Mesh(new THREE.BoxGeometry(24, 2.6, 4.2), STONE);
+  lin.position.set(0, CF + 12.3, gz); city.add(lin);
+  /* the triangle is OPEN -- that is the point of it: the courses above corbel in and carry the load past
+     the lintel instead of onto it */
+  for (let c = 0; c < 6; c++) { const w = 20 - c * 3.2;
+    for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.BoxGeometry((20 - w) / 2 + 2, 1.1, 4.2), STONE2);
+      m.position.set(s * (w / 2 + (20 - w) / 4 + 1), CF + 13.9 + c * 1.1, gz); city.add(m); } }
+  const topb = new THREE.Mesh(new THREE.BoxGeometry(24, 1.3, 4.6), STONE);
+  topb.position.set(0, CF + 20.6, gz); city.add(topb); }
+
+/* THE STATUES: Cycladic, flat and schematic, arms folded, on plinths down the avenue */
+function cycladic(x, z, h = 4.2, base = CF + .7) {
+  const g = new THREE.Group(); g.position.set(x, base, z); city.add(g);
+  const pl = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.6, 2.6), STONE2); pl.position.y = .8; g.add(pl);
+  const b = new THREE.Mesh(new THREE.BoxGeometry(1.5, h * .62, .46), STONE);  /* the body, a flat slab */
+  b.position.y = 1.6 + h * .31; g.add(b);
+  const hd = new THREE.Mesh(new THREE.CylinderGeometry(.52, .36, h * .3, 9), STONE);  /* the lyre-shaped head */
+  hd.position.y = 1.6 + h * .62 + h * .15; hd.scale.z = .42; g.add(hd);
+  const no = new THREE.Mesh(new THREE.BoxGeometry(.1, .5, .18), STONE2);     /* the nose, the only feature */
+  no.position.set(0, hd.position.y, -.2); g.add(no);
+  for (const s of [-1, 1]) { const ar = new THREE.Mesh(new THREE.BoxGeometry(1.2, .26, .2), STONE2);
+    ar.position.set(s * .1, 1.6 + h * .36 + (s > 0 ? .34 : 0), -.26); g.add(ar); }   /* arms folded */
+  g.rotation.y = Math.PI; return g;
+}
+for (let z = CZ0 - 26, i = 0; z > CZ1 + 26; z -= 19, i++) for (const s of [-1, 1]) cycladic(s * 11.5, z, 3.6 + (i % 3) * .7);
+
+let TEMPLE_FLOOR = 0, TEMPLE_TABLE = null;
+/* ==== THE TEMPLE at the end of the avenue, and the tablet is in it. Ian, 7 Dec: "in a temple".
+   This was a megaron, and that is the right thing for it to have been, because the megaron is where
+   the temple comes from: "the Mycenaean megaron (15th to the 13th century BCE) was the precursor for
+   later Archaic and Classical Greek temples", and its plan already has the three rooms a temple has --
+   "a columned entrance, a pronaos and a central naos (cella)" (Wikipedia, Ancient Greek temple;
+   Megaron). A Greek temple is a house built to hold a statue -- naos means dwelling, and temples were
+   "structures built to house deity statues" -- so the cella at the back has the statue in it and the
+   tablet lies on the offering table in front of her, which is where an offering would be.
+   The altar stands OUTSIDE, in front of the porch, which is the early arrangement and not the late one
+   (Pierattini, The Origins of Greek Temple Architecture, fig. 2.1 "Early Greek temples with exterior
+   altars"). The doorway faces up the avenue: "most Greek temples were oriented astronomically", and
+   this one is pointed at the crack in the sea floor that lights the avenue at noon.
+   No peristyle. The colonnade round the outside is a seventh-century idea, first seen at the Heraion
+   at Samos (Joukowsky Institute, Brown) -- later than everything else down here. */
+{ const mz = CZ1 + 18, BK = mz - 15, XW = mz - 4, PR = mz + 11, FR = mz + 17;
+  /* three steps up out of the paving, the way a temple sits above its ground */
+  for (let s = 0; s < 3; s++) { const st = new THREE.Mesh(
+      new THREE.BoxGeometry(50 - s * 2.4, .62, (FR - BK) + 7 - s * 2.4), PAVE);
+    st.position.set(0, CF + .32 + s * .62, (FR + BK) / 2 + 1); city.add(st); }
+  const FL2 = CF + 2.1;
+  const pf = new THREE.Mesh(new THREE.BoxGeometry(45, .5, FR - BK + 1), PAVE);
+  pf.position.set(0, FL2 - .25, (FR + BK) / 2); city.add(pf);
+
+  /* the walls: two long flanks that run past the front and stop as ANTAE, and a back wall */
+  for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.BoxGeometry(2.4, 13, FR - BK));
+    w.material = STONE; w.position.set(s * 21, FL2 + 6.5, (FR + BK) / 2); city.add(w);
+    const an = new THREE.Mesh(new THREE.BoxGeometry(3.4, 13.6, 3.0), STONE2);   /* the anta itself */
+    an.position.set(s * 21, FL2 + 6.8, FR - 1.2); city.add(an); }
+  const bk = new THREE.Mesh(new THREE.BoxGeometry(45, 13, 2.4), STONE);
+  bk.position.set(0, FL2 + 6.5, BK); city.add(bk);
+
+  /* the cross wall between the hall and the cella, with its door, and the relieving triangle over it */
+  for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.BoxGeometry(14.6, 11, 2.2), STONE);
+    w.position.set(s * 12.7, FL2 + 5.5, XW); city.add(w); }
+  const lin = new THREE.Mesh(new THREE.BoxGeometry(12, 1.5, 2.6), STONE2);
+  lin.position.set(0, FL2 + 7.3, XW); city.add(lin);
+  { const t = new THREE.Shape(); t.moveTo(-4.4, 0); t.lineTo(4.4, 0); t.lineTo(0, 3.1); t.lineTo(-4.4, 0);
+    const v = new THREE.Mesh(new THREE.ShapeGeometry(t), new THREE.MeshBasicMaterial({ color: 0x05090c }));
+    v.position.set(0, FL2 + 8.1, XW + 1.4); city.add(v);                 /* the gap itself, left open */
+    for (const s of [-1, 1]) { const q = new THREE.Mesh(new THREE.BoxGeometry(5.2, 3.4, 2.2), STONE);
+      q.position.set(s * 7.4, FL2 + 9.7, XW); city.add(q); }
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(45, 1.6, 2.2), STONE);
+    cap.position.set(0, FL2 + 12.2, XW); city.add(cap); }
+
+  /* THE PORCH, in antis: two columns standing between the ends of the flank walls, and nothing else */
+  for (const s of [-1, 1]) column(s * 7, PR + 4, city);
+  { const ar = new THREE.Mesh(new THREE.BoxGeometry(45, 1.7, 3.2), STONE2);   /* architrave over them */
+    ar.position.set(0, FL2 + 12.6, PR + 4); city.add(ar); }
+
+  /* THE HALL, and in the middle of it the round hearth with its four columns -- the Mycenaean plan */
+  const he = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 4.0, .9, 20), STONE2);
+  he.position.set(0, FL2 + .9, mz + 4); city.add(he);
+  const em = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 3.1, .1, 20),
+    new THREE.MeshBasicMaterial({ color: 0x6a3a18, transparent: true, opacity: .5, toneMapped: false }));
+  em.position.set(0, FL2 + 1.36, mz + 4); city.add(em);
+  for (const s of [-1, 1]) for (const d of [-1, 1]) column(s * 8.5, mz + 4 + d * 8.5, city);
+
+  /* THE CELLA, and the statue the house is built for: a Cycladic figure, folded arms, no face but the
+     nose, standing on her own block against the back wall where the light never quite reaches. */
+  { const pl = new THREE.Mesh(new THREE.BoxGeometry(7.4, 2.2, 5.2), STONE2);
+    pl.position.set(0, FL2 + 1.1, BK + 5.2); city.add(pl);
+    cycladic(0, BK + 5.2, 8.2, FL2 + 2.2);
+    /* and the offering table in front of her: a slab on two uprights, which is where the tablet lies */
+    for (const s of [-1, 1]) { const u = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.4, 2.6), STONE);
+      u.position.set(s * 2.0, FL2 + 1.2, BK + 10.5); city.add(u); }
+    const sl = new THREE.Mesh(new THREE.BoxGeometry(6.4, .5, 3.6), STONE2);
+    sl.position.set(0, FL2 + 2.65, BK + 10.5); city.add(sl);
+    for (const s of [-1, 1]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, .14, 14), BRONZE2);
+      r.rotation.x = Math.PI / 2; r.position.set(s * 2.0, FL2 + 1.9, BK + 11.85); city.add(r); } }
+
+  /* THE ALTAR, outside and in front, where the burning was done */
+  { const a = new THREE.Mesh(new THREE.BoxGeometry(6.6, 2.6, 4.4), STONE2);
+    a.position.set(0, CF + 1.3, FR + 9); city.add(a);
+    const ash = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, .1, 18),
+      new THREE.MeshBasicMaterial({ color: 0x5a3416, transparent: true, opacity: .45, toneMapped: false }));
+    ash.position.set(0, CF + 2.65, FR + 9); city.add(ash); }
+
+  TEMPLE_FLOOR = FL2; TEMPLE_TABLE = new THREE.Vector3(0, FL2 + 2.9 + .16, BK + 10.5);
+}
+
+/* THE SHAFTS OF LIGHT.  Cracks in the sea floor forty-six metres up, and what comes down them. */
+/* the last of these stands square in front of the temple porch, because the doorway is pointed at it:
+   "most Greek temples were oriented astronomically" (Wikipedia, Ancient Greek temple), and the only
+   thing there is to be oriented on down here is the crack that lets the sun in. */
+const CRACK = [[-34, -16], [12, -58], [-20, -104], [0, -117], [-8, 10]];
+for (const [cx, cz] of CRACK) {
+  const top = CF + CH - 1, len = CH - 2;
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(7.5, len, 14, 1, true), new THREE.MeshBasicMaterial({
+    color: 0xbfe0f2, transparent: true, opacity: .055, depthWrite: false,
+    blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false }));
+  cone.position.set(cx, top - len / 2, cz); city.add(cone);          /* wide at the floor, narrow at the crack */
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(7.2, 20), new THREE.MeshBasicMaterial({
+    color: 0x9fd0e6, transparent: true, opacity: .12, depthWrite: false,
+    blending: THREE.AdditiveBlending, toneMapped: false }));
+  pool.rotation.x = -Math.PI / 2; pool.position.set(cx, CF + .75, cz); city.add(pool);
+  /* and the crack itself, in the floor of the sea overhead, so the two line up */
+  const sl = new THREE.Mesh(new THREE.BoxGeometry(2.2, .8, 9), new THREE.MeshBasicMaterial({ color: 0x06141c }));
+  sl.position.set(cx, gh(cx, cz) - .3, cz); sl.rotation.y = (cx + cz) * .01; scene.add(sl);
+}
+/* one dim light so the city reads as a shape at all; the board's lamp still does the work */
+{ const dl = new THREE.DirectionalLight(0xaecde0, .30); dl.position.set(10, CF + CH + 40, -40);
+  dl.target.position.set(0, CF, -60); city.add(dl); city.add(dl.target); }
+
 /* ==== THE EMERALD TABLET.  In the wreckage, under a fallen rib, and it does not read until a lamp is
    on it: at night an unlit emerald is a black stone. It answers light rather than making its own. */
 const TAB = new THREE.Group();
 const tabMat = new THREE.MeshStandardMaterial({ color: 0x0f5c43, metalness: .25, roughness: .22,
   emissive: new THREE.Color(0x0a3c2c), emissiveIntensity: 0 });
-const tabGlow = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 7.6),
+/* the glow was a 6 x 7 m additive sheet, which was right while the tablet lay flat on the sea bed and
+   you only ever saw it from above. On a table in a cella you meet it at eye height, and a flat
+   additive plane seen edge-on turns the bottom half of the screen green. Smaller, dimmer, and a
+   little green lamp beside it instead -- which is what actually lights a dark room. */
+const tabGlow = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 4.2),
   new THREE.MeshBasicMaterial({ color: 0x46ffc0, transparent: true, opacity: 0, depthWrite: false,
     blending: THREE.AdditiveBlending, toneMapped: false }));
+const tabLamp = new THREE.PointLight(0x46ffc0, 0, 26, 1.8);
 { const slab = new THREE.Mesh(new THREE.BoxGeometry(2.1, .26, 3.0), tabMat); TAB.add(slab);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(1.55, .07, 8, 4), new THREE.MeshStandardMaterial(
     { color: 0xd4af50, metalness: .95, roughness: .3 }));
   rim.rotation.x = Math.PI / 2; rim.scale.set(.74, 1.05, 1); rim.position.y = .16; TAB.add(rim);
-  tabGlow.rotation.x = -Math.PI / 2; tabGlow.position.y = .3; TAB.add(tabGlow); }
+  tabGlow.rotation.x = -Math.PI / 2; tabGlow.position.y = .3; TAB.add(tabGlow);
+  tabLamp.position.y = .7; TAB.add(tabLamp); }
 /* it is NOT on the field. It is at the end of cave A, on the chamber floor, which is the whole search:
    the drones light 160 m of scatter and show you three holes, and only one of them goes anywhere. */
-const TABP = CAVE_A[CAVE_A.length - 1].clone().add(new THREE.Vector3(1.5, -3.4, 1.2));
-TAB.position.copy(TABP); TAB.rotation.y = -.5; TAB.rotation.z = .1; scene.add(TAB);
-{ const rib = new THREE.Mesh(new THREE.BoxGeometry(.45, .34, 6.4), M.wood);   /* washed in, and lying on it */
-  rib.position.set(TABP.x + 1.4, TABP.y + .3, TABP.z + .6); rib.rotation.y = 1.1; scene.add(rib); }
+/* it is in the MEGARON at the far end of the city, beside the hearth. Set after the city is built, so
+   the floor it lies on is a number and not a guess. */
+const TABP = TEMPLE_TABLE.clone();
+TAB.position.copy(TABP); TAB.rotation.y = -.5; TAB.rotation.z = .06; scene.add(TAB);
 
 /* ==== THE BISHOP, submerged.  Her own two lamps are real lights here, not just the lit glass on the
    hull: at night the ship has to actually throw something. */
@@ -2238,6 +2544,7 @@ const say = (() => { const el = document.getElementById('say'); let t = 0;
 const K = {};
 addEventListener('keydown', e => { K[e.code] = true;
   if (e.code === 'KeyL') launch(); if (e.code === 'KeyK') recall();
+  if (e.code === 'KeyB') deploy();
   if (e.code === 'KeyF') recover();
   if (e.code === 'KeyX') disembark();
   if (e.code === 'KeyG') { bloom.enabled = !bloom.enabled; }
@@ -2259,6 +2566,135 @@ function recover() {
   taken = true; TAB.visible = false;
   document.getElementById('tab').textContent = 'RECOVERED';
   say('THE EMERALD TABLET IS ABOARD', 9);
+}
+
+/* ==== THE SIGNAL, AND THREE BOARDS TO FIND IT BY.  Ian, 7 Dec: the tablet gives off a faint signal,
+   deploy three drop boards to triangulate it.
+
+   Strictly this is TRILATERATION and not triangulation: triangulation takes bearings and crosses them,
+   trilateration takes RANGES and crosses spheres, and ranges are what a board sitting on the bottom can
+   actually measure. It is what GPS does -- "it determines a location by means of three distances to
+   known points in space" (Wolfram, Trilateration and the Intersection of Three Spheres).
+
+   Why three, and why you cannot just ride about until the needle peaks: the rider's own set is moving,
+   so it reads STRENGTH and nothing else. A board put down and left still averages the pulse and gets a
+   RANGE -- one range is a sphere, and you are somewhere on it. Two spheres meet in a circle. Three
+   meet in two points, and "the tie is broken by ... other information" (US 11,147,532): here the other
+   information is that one of the two is up in the water and the other is under the rock, and the
+   tablet is not swimming. The one below is the answer, and THAT is the moment of the mission -- the
+   fix comes out forty-odd metres beneath the sea floor, so the tablet was never in the wreck field at
+   all and the only way to it is down a mouth.
+
+   Three in a line give no fix: the two solutions degenerate into a whole circle about that line. So
+   the rig refuses a bad spread and says why. */
+const SMAX = 3, SEN = { b: [], art: new THREE.Group(), fix: null };
+scene.add(SEN.art);
+const senEl = () => document.getElementById('sen'), sigEl = () => document.getElementById('sig');
+
+/* the range a still board reports. A real set is not exact: +-0.6 per cent, so the fix lands within a
+   metre or so of the stone and the bars are drawn with that slack in them. */
+const rangeTo = p => p.distanceTo(TABP) * (1 + (Math.random() - .5) * .012);
+
+function trilaterate(p1, p2, p3, r1, r2, r3) {
+  const ex = p2.clone().sub(p1), d = ex.length(); if (d < 1e-6) return null; ex.divideScalar(d);
+  const t = p3.clone().sub(p1), i = ex.dot(t);
+  const ey = t.clone().addScaledVector(ex, -i), eyl = ey.length();
+  if (eyl < 1e-6) return null;                                   /* the three are in a line */
+  ey.divideScalar(eyl);
+  const ez = ex.clone().cross(ey), j = ey.dot(t);
+  const x = (r1 * r1 - r2 * r2 + d * d) / (2 * d);
+  const y = (r1 * r1 - r3 * r3 + i * i + j * j) / (2 * j) - (i / j) * x;
+  const z2 = r1 * r1 - x * x - y * y; if (z2 < 0) return null;  /* the spheres do not reach each other */
+  const z = Math.sqrt(z2), base = p1.clone().addScaledVector(ex, x).addScaledVector(ey, y);
+  return [base.clone().addScaledVector(ez, z), base.clone().addScaledVector(ez, -z)];
+}
+
+/* a deployed board: the board itself laid flat, a numbered beacon you can see from across the field,
+   and a slow pulse going up, because it is listening. */
+function sensorModel(n) {
+  const g = new THREE.Group();
+  const m = vortexBoardModel(vbChosen()); m.g.rotation.y = n * 2.1; g.add(m.g);
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, 26, 7),
+    new THREE.MeshBasicMaterial({ color: 0x7fe4ff, transparent: true, opacity: .26,
+      depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+  col.position.y = 13; g.add(col);
+  const lamp = new THREE.PointLight(0x9fe8ff, 22, 46, 1.6); lamp.position.y = 1.4; g.add(lamp);
+  /* small and cyan, not white: bloom eats a white basic material and turns a marker bead into a
+     beach ball. The reading is the column of light above it, not the bead. */
+  const bead = new THREE.Mesh(new THREE.SphereGeometry(.15, 10, 8),
+    new THREE.MeshBasicMaterial({ color: 0x5fd0ef, toneMapped: false }));
+  bead.position.y = 1.4; g.add(bead);
+  g.userData = { bead, col, n };
+  return g;
+}
+
+function deploy() {
+  if (taken) return;
+  if (!riding) { say('YOU HAVE TO BE ON THE BOARD TO SET ONE DOWN'); return; }
+  if (inside) { say('SET THEM ON THE SEA FLOOR, NOT DOWN A HOLE'); return; }
+  if (SEN.b.length >= SMAX) { say('ALL THREE ARE DOWN'); return; }
+  const p = new THREE.Vector3(R.p.x, gh(R.p.x, R.p.z) + .5, R.p.z);
+  for (const s of SEN.b) if (s.p.distanceTo(p) < 24) {
+    say('TOO CLOSE TO SENSOR ' + 'I II III'.split(' ')[s.n] + ' — SPREAD THEM OUT'); return; }
+  const n = SEN.b.length, g = sensorModel(n); g.position.copy(p); SEN.art.add(g);
+  SEN.b.push({ p, r: rangeTo(p), n, g });
+  senEl().textContent = SEN.b.length + ' / ' + SMAX;
+  say('SENSOR ' + 'I II III'.split(' ')[n] + ' DOWN — RANGE ' + SEN.b[n].r.toFixed(1) + ' m');
+  if (SEN.b.length === SMAX) setTimeout(solveFix, 1400);
+}
+
+function solveFix() {
+  const [a, b2, c] = SEN.b;
+  /* a sliver of a triangle is nearly a line, and a line gives no fix. Heron, on the three stations. */
+  const u = b2.p.clone().sub(a.p), v = c.p.clone().sub(a.p), area = u.clone().cross(v).length() / 2;
+  if (area < 520) { say('THE THREE ARE ALMOST IN A LINE — NO FIX. RECALL AND SPREAD THEM WIDER', 8); return; }
+  const sol = trilaterate(a.p, b2.p, c.p, a.r, b2.r, c.r);
+  if (!sol) { say('THE RANGES DO NOT CROSS — SET THEM AGAIN', 8); return; }
+  const P = sol[0].y < sol[1].y ? sol[0] : sol[1];     /* the one under the rock, not the one in the water */
+  SEN.fix = P;
+  const floor = gh(P.x, P.z), below = floor - P.y;
+
+  /* the three range rings, drawn where each sphere cuts the depth the fix is at, and DRAPED over the
+     bed rather than laid flat on it, because the bed is a slope and a flat ring would cut into it. */
+  for (const s of SEN.b) {
+    const rr = Math.sqrt(Math.max(0, s.r * s.r - (s.p.y - P.y) * (s.p.y - P.y))), pts = [];
+    for (let k = 0; k <= 170; k++) { const t = k / 170 * Math.PI * 2,
+      x = s.p.x + Math.cos(t) * rr, z = s.p.z + Math.sin(t) * rr;
+      pts.push(x, gh(x, z) + .7, z); }
+    const gm = new THREE.BufferGeometry();
+    gm.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    SEN.art.add(new THREE.LineLoop(gm, new THREE.LineBasicMaterial({ color: 0x5fd8ff,
+      transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })));
+  }
+  /* the mark: a ring on the bed where the three cross, and a shaft going down to the fix itself */
+  const ring = [];
+  for (let k = 0; k <= 60; k++) { const t = k / 60 * Math.PI * 2,
+    x = P.x + Math.cos(t) * 5, z = P.z + Math.sin(t) * 5; ring.push(x, gh(x, z) + .8, z); }
+  const rgm = new THREE.BufferGeometry(); rgm.setAttribute('position', new THREE.Float32BufferAttribute(ring, 3));
+  SEN.art.add(new THREE.LineLoop(rgm, new THREE.LineBasicMaterial({ color: 0x9effc8, toneMapped: false })));
+  const sh = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, below, 10, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0x9effc8, transparent: true, opacity: .14, depthWrite: false,
+      blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false }));
+  sh.position.set(P.x, (floor + P.y) / 2, P.z); SEN.art.add(sh);
+  const pip = new THREE.Mesh(new THREE.OctahedronGeometry(1.5),
+    new THREE.MeshBasicMaterial({ color: 0x9effc8, wireframe: true, toneMapped: false }));
+  pip.position.copy(P); SEN.art.add(pip); SEN.pip = pip;
+
+  /* and which hole to go down: the fix is under the rock, so the question is only which mouth */
+  let near = MOUTH[0], bd = 1e9;
+  for (const m of MOUTH) { const d = Math.hypot(m.p.x - P.x, m.p.y - P.z); if (d < bd) { bd = d; near = m; } }
+  const name = 'ABC'[MOUTH.indexOf(near)];
+  document.getElementById('tab').innerHTML = 'FIX &middot; ' + below.toFixed(0) + ' m DOWN';
+  say('FIX — ' + P.x.toFixed(0) + ', ' + P.z.toFixed(0) + ', AND ' + below.toFixed(0) +
+      ' m BELOW THE FLOOR. IT IS UNDER THE ROCK. MOUTH ' + name + ' IS NEAREST', 11);
+  found = true;
+  /* a line down the bed from the mark to that mouth, so you can follow it */
+  const lp = [];
+  for (let k = 0; k <= 50; k++) { const t = k / 50,
+    x = P.x + (near.p.x - P.x) * t, z = P.z + (near.p.y - P.z) * t; lp.push(x, gh(x, z) + .5, z); }
+  const lgm = new THREE.BufferGeometry(); lgm.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
+  SEN.art.add(new THREE.Line(lgm, new THREE.LineDashedMaterial({ color: 0x9effc8, dashSize: 2.4,
+    gapSize: 2.0, transparent: true, opacity: .7, toneMapped: false })).computeLineDistances());
 }
 
 /* ==== THE LOOP */
@@ -2315,14 +2751,32 @@ function frame() {
   document.getElementById('dro').textContent = out + ' / ' + DRONES;
 
   /* the tablet answers light. It reads only when a lamp is near enough to be on it. */
+  let lit = 0;
   if (!taken) {
-    let lit = 0;
     if (riding) lit = Math.max(lit, 1 - Math.min(1, TABP.distanceTo(R.p) / 30));
     for (const d of drone) if (d.userData.state === 'onstation')
       lit = Math.max(lit, 1 - Math.min(1, TABP.distanceTo(d.position) / 78));
     lit = Math.max(lit, 1 - Math.min(1, TABP.distanceTo(ship.position) / 46));
     tabMat.emissiveIntensity = lit * 1.5;
-    tabGlow.material.opacity = lit * .3 * (.72 + .28 * Math.sin(T * 1.7));
+    tabGlow.material.opacity = lit * .22 * (.72 + .28 * Math.sin(T * 1.7));
+    tabLamp.intensity = lit * 16 * (.76 + .24 * Math.sin(T * 1.7));
+  }
+  { /* the rider's own set reads STRENGTH only -- it is moving, so it cannot average a range out of
+       the pulse. Ten cells; it is already flickering at the edge of the field. */
+    const me = riding ? R.p : ship.position;
+    /* a radio signal falls off with the square of the range, so a linear bar lies: it would read
+       half strength right across the field. Log of the range instead -- nothing at 260 m, full at
+       20 -- which is why it is FAINT out here and only firms up once you are nearly on top of it. */
+    const d2 = Math.max(8, me.distanceTo(TABP));
+    const k = Math.max(0, Math.min(1, Math.log(260 / d2) / Math.log(13)));
+    const n = Math.round(k * 10 + (Math.random() - .5) * (k > 0 ? 1.1 : 0));
+    const el = document.getElementById('sig');
+    if (el) el.textContent = '▌'.repeat(Math.max(0, Math.min(10, n))) + '·'.repeat(10 - Math.max(0, Math.min(10, n)));
+    for (const b of SEN.b) { const u = (T * 1.6 + b.n * .7) % 1;
+      b.g.userData.bead.scale.setScalar(1 + Math.sin(u * Math.PI) * .35);
+      b.g.userData.col.material.opacity = .14 + Math.sin(u * Math.PI) * .22; }
+    if (SEN.pip) { SEN.pip.rotation.y = T * .8; SEN.pip.rotation.x = T * .5;
+      SEN.pip.scale.setScalar(1 + Math.sin(T * 2.4) * .12); }
     if (!found && lit > .42) { found = true;
       document.getElementById('tab').textContent = 'IN SIGHT';
       say('SOMETHING IS ANSWERING THE LIGHT — BEARING ON IT', 6); }
@@ -2337,6 +2791,13 @@ function frame() {
   document.getElementById('dep').textContent = (DEPTH - (riding ? R.p.y : S.p.y)).toFixed(0);
   composer.render();
 }
+/* the same handle craft-lab.html carries: somewhere to stand the camera from a script while
+   building, and somewhere to put the board when you are testing the far end of the city */
+window.__dive = { S, R, camera, scene, city, TABP, CF, CZ0, CZ1,
+  /* inside is a LATCH, so it has to be set from where the board actually is and not just asserted:
+     put down on the bed it is false, dropped down a mouth it is true. */
+  board(x, y, z) { riding = true; inside = y < gh(x, z) - 1.0; rig.visible = true;
+    R.p.set(x, y, z); R.v = 0; } };
 say('NIGHT DIVE — PRESS L TO PUT THE DRONES OUT', 7);
 console.log('[moon-racer] mount athos: ' + wreck.children.length + ' pieces on the field, ' + DRONES + ' drones');
 frame();
