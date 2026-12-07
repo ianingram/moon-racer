@@ -40,7 +40,7 @@
    number to cut.
 
    KEYS: W/S thrust · arrows steer · SPACE hold station · L launch · K recall
-         B set a sensor board down · F recover the tablet · G glow · P pause
+         B set a sensor board down · F recover · G glow · N sound · P pause
    ==========================================================================
 -->
 <title>Moon Racer — Mount Athos, the Night Dive</title>
@@ -66,10 +66,10 @@
   #say.on{opacity:1}
 </style></head><body>
 <div id="top"><a href="index.html">MOON RACER</a><div class="b">MOUNT ATHOS · 492 BC · THE NIGHT DIVE</div></div>
-<div id="hud">DEPTH <b id="dep">—</b> m<br>DRONES <b id="dro">0 / 6</b><br>SENSORS <b id="sen">0 / 3</b><br>SIGNAL <b id="sig">· · · · · · · · · ·</b><br>TABLET <b id="tab">NOT FOUND</b></div>
+<div id="hud">DEPTH <b id="dep">—</b> m<br>DRONES <b id="dro">0 / 6</b><br>TEAM <b id="tm">3</b> &nbsp; SENSORS <b id="sen">0 / 3</b><br>SIGNAL <b id="sig">· · · · · · · · · ·</b><br>SOURCE <b id="tab">UNKNOWN</b></div>
 <div id="keys"><kbd>W</kbd><kbd>S</kbd> thrust &nbsp; <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> steer &nbsp;
   <kbd>SPACE</kbd> hold &nbsp; <kbd>L</kbd> launch &nbsp; <kbd>K</kbd> recall &nbsp; <kbd>X</kbd> board &nbsp; <kbd>B</kbd> sensor &nbsp; <kbd>F</kbd> recover &nbsp;
-  <kbd>G</kbd> glow &nbsp; <kbd>P</kbd> pause</div>
+  <kbd>G</kbd> glow &nbsp; <kbd>N</kbd> sound &nbsp; <kbd>P</kbd> pause</div>
 <div id="say"></div>
 <div id="card"><h4>MOUNT ATHOS · 492 BC</h4>
   Mardonius coasted from Thasos to Acanthus and put out to round the mountain. A great north wind took
@@ -2506,7 +2506,7 @@ function disembark() {
     if (S.v > 4.5) { say('TOO FAST — HOLD HER STILL FIRST'); return; }
     riding = true; rig.visible = true; inside = false;
     R.p.copy(S.p).add(new THREE.Vector3(0, -2.4, 0)); R.yaw = S.yaw; R.pitch = 0; R.v = 0;
-    say('ON THE BOARD — THREE MOUTHS, ONE OF THEM GOES SOMEWHERE', 7);
+    say('TEAM OF THREE ON THE BOARDS — NOBODY GOES INTO AN OVERHEAD ALONE', 7);
   } else {
     if (R.p.distanceTo(S.p) > 26) { say('TOO FAR FROM THE SHIP'); return; }
     riding = false; rig.visible = false; inside = false; say('ABOARD');
@@ -2542,7 +2542,8 @@ const say = (() => { const el = document.getElementById('say'); let t = 0;
 
 /* ==== YOU */
 const K = {};
-addEventListener('keydown', e => { K[e.code] = true;
+addEventListener('keydown', e => { K[e.code] = true; AUD.start();
+  if (e.code === 'KeyN') say(AUD.mute() ? 'SOUND ON' : 'SOUND OFF', 2);
   if (e.code === 'KeyL') launch(); if (e.code === 'KeyK') recall();
   if (e.code === 'KeyB') deploy();
   if (e.code === 'KeyF') recover();
@@ -2551,6 +2552,7 @@ addEventListener('keydown', e => { K[e.code] = true;
   if (e.code === 'KeyP') paused = !paused;
   if (/^(Arrow| )/.test(e.key)) e.preventDefault(); });
 addEventListener('keyup', e => { K[e.code] = false; });
+addEventListener('pointerdown', () => AUD.start());
 let paused = false, found = false, taken = false;
 /* no lock on the launch: press L six times quickly and all six go, one behind the other */
 function launch() { if (out >= DRONES) return; launching = out; launchT = 0;
@@ -2561,11 +2563,329 @@ function recall() { for (const d of drone) { d.visible = false; d.userData.state
 function recover() {
   if (taken) return;
   const me = riding ? R.p : ship.position;
-  if (!found) { say('NOTHING TO RECOVER — IT IS NOT ON THE FIELD'); return; }
+  if (!found) { say('NOTHING TO RECOVER — NOTHING IS ON THE FIELD'); return; }
   if (me.distanceTo(TABP) > 9) { say('TOO FAR — GET THE BOARD OVER IT'); return; }
   taken = true; TAB.visible = false;
   document.getElementById('tab').textContent = 'RECOVERED';
   say('THE EMERALD TABLET IS ABOARD', 9);
+}
+
+/* ==== THE TEAM.  Ian, 7 Dec: a solo dive is not practical, this is a two or three person job. Right,
+   and for this dive it is specifically THREE. The two oldest rules in the sport are "never hold your
+   breath" and "NEVER DIVE ALONE" (Wikipedia, Buddy diving), and the usual answer is a buddy pair --
+   but the moment you go down a hole you are in an overhead environment, and there "in technical
+   diving activities such as cave diving, threesomes are considered an acceptable practice ...
+   referred to as team diving to distinguish it from buddy diving in pairs". The reason is blunt: in
+   a three-person team any single catastrophic gear failure still leaves two gas supplies able to
+   help. One diver is also a lamp, and three lamps in a cave is the difference between seeing the
+   avenue and seeing your own hands.
+   So you are ONE, and TWO and THREE fly off your quarters. They hold station on you, they light what
+   you are looking at, and they follow you down the mouth. */
+const MATE = [];
+for (let i = 0; i < 2; i++) {
+  const g = new THREE.Group(); g.visible = false; scene.add(g);
+  const brd = vortexBoardModel(vbChosen()); for (const f of brd.flow) f.visible = false; g.add(brd.g);
+  const fig = buildFigure({ sex: i ? 'f' : 'm', suit: i ? 0xd2dde4 : 0xc8d2d8,
+    under: 0x101820, trim: i ? 0x9fd8e6 : 0xd4af50, light: 0x7fe6ff });
+  figureHelmet(fig, 'on'); fig.g.position.y = .14; fig.g.rotation.y = Math.PI / 2; g.add(fig.g);
+  const sl = new THREE.SpotLight(0xdff0ff, 34, 86, .60, .6, 1.3);
+  sl.position.set(0, 1.4, 0); g.add(sl); sl.target.position.set(0, .8, -24); g.add(sl.target);
+  /* off your quarters, one each side and a little astern -- where you can see them without turning */
+  /* ON THE BOWS, not astern. Astern is where a wingman belongs and it is where I put them first,
+     but the chase camera sits 6.4 m behind you, so a diver 5 m behind you is one metre in front of
+     the lens and outside the frustum -- there, and invisible. Flanking and a little ahead also puts
+     their lamps on the thing you are looking at, which is the point of having them. */
+  MATE.push({ g, brd, fig, sl, n: i,
+    off: new THREE.Vector3(i ? 6.0 : -6.0, i ? .8 : -.5, i ? -3.0 : -1.5),
+    p: new THREE.Vector3(), yaw: 0, ph: i * 2.1 });
+}
+function stepMates(dt, T) {
+  for (const m of MATE) {
+    m.g.visible = riding;
+    if (!riding) continue;
+    const s = Math.sin(R.yaw), c = Math.cos(R.yaw);
+    const o = m.off, want = new THREE.Vector3(
+      R.p.x + o.x * c - o.z * s, R.p.y + o.y + Math.sin(T * .9 + m.ph) * .34, R.p.z - o.x * s - o.z * c);
+    if (!inside) want.y = Math.max(gh(want.x, want.z) + 1.4, want.y);
+    /* they lag, because a diver holding station on you is always a beat behind you */
+    m.p.lerp(want, Math.min(1, dt * 1.7));
+    m.g.position.copy(m.p);
+    m.yaw += ((R.yaw + Math.PI) - m.yaw + Math.PI * 3) % (Math.PI * 2) - Math.PI;
+    m.g.rotation.set(0, m.yaw, 0);
+    m.brd.g.rotation.set(-R.pitch * .8, 0, Math.sin(T * .7 + m.ph) * .1);
+    figurePose(m.fig, FIGURE_POSE.board(.34, Math.sin(T * .5 + m.ph) * .2, T + m.ph));
+  }
+}
+
+/* ==== WHAT LIVES HERE.  Not a general bestiary -- the species are the ones recorded on THIS shelf.
+   Athos stands on the Thracian Sea Shelf, and the IUCN Shark Specialist Group's factsheet for it
+   names, among its qualifying species, the smallspotted catshark (Scyliorhinus canicula), the common
+   stingray (Dasyatis pastinaca) in undefined aggregations, the bull ray (Aetomylaeus bovinus) and the
+   rough skate (Raja radula). Across Greek waters the most commonly recorded sharks are the
+   smallspotted catshark, the common smooth-hound (Mustelus mustelus) and the blue shark -- and iSea's
+   survey of 5,596 records makes the wider point that these are not strange visitors: sharks and rays
+   have been part of this sea for millions of years, and Aristotle described several of them.
+   So: smooth-hounds out in the blue, catsharks lying on the bottom where catsharks lie, common
+   stingrays over the silt, an eagle ray on a long circuit, and schools of small reef fish.
+     (IUCN SSC Shark Specialist Group, Thracian Sea Shelf ISRA factsheet; iSea / Greek City Times) */
+const LIFE = new THREE.Group(); scene.add(LIFE);
+const SKIN = (c, r = .85) => new THREE.MeshLambertMaterial({ color: c });
+
+/* A body is ONE SKIN, not a row of beads. The first try strung spheres down an axis and it looked
+   exactly like what it was -- a lumpy caterpillar with fins on. So: a single tube of vertices, and
+   the swimming is a travelling wave pushed through those VERTICES. Nothing to see the joins of,
+   because there are no joins. The wave grows as u squared, so there is none of it at the snout and
+   all of it in the tail, which is how a fish is driven. */
+function skinBody(len, prof, mat, segs = 22, rad = 11) {
+  const pos = [], idx = [], uu = [];
+  for (let i = 0; i <= segs; i++) { const u = i / segs, p = prof(u);
+    for (let j = 0; j <= rad; j++) { const a = j / rad * Math.PI * 2;
+      pos.push(Math.cos(a) * p.w, Math.sin(a) * p.h, (u - .5) * len); uu.push(u); } }
+  for (let i = 0; i < segs; i++) for (let j = 0; j < rad; j++) {
+    const a = i * (rad + 1) + j, b = a + rad + 1;
+    idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, mat);
+  m.userData = { base: Float32Array.from(pos), uu, len };
+  return m;
+}
+function waveSkin(m, t, amp, k) {
+  const a = m.geometry.attributes.position, b = m.userData.base, uu = m.userData.uu;
+  for (let i = 0; i < uu.length; i++) { const u = uu[i];
+    a.array[i * 3] = b[i * 3] + Math.sin(t * k - u * 4.4) * amp * u * u; }
+  a.needsUpdate = true;
+}
+function fin(g, w, h, z, y, rot, mat, sweep = .35) {
+  const s = new THREE.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(w * sweep, h * .55, w * .22, h);
+  s.quadraticCurveTo(-w * .1, h * .5, -w, 0); s.lineTo(0, 0);
+  const m = new THREE.Mesh(new THREE.ShapeGeometry(s), mat);
+  m.position.set(0, y, z); m.rotation.set(rot[0], rot[1], rot[2]);
+  g.add(m); return m;
+}
+
+/* a shark: slender, snout pointed, widest about a third back, and a narrow caudal peduncle. The tail
+   is HETEROCERCAL -- upper lobe clearly longer than the lower -- which is the line that says shark
+   and not fish. Grey; countershaded in life, but one tone is all this depth and this hour will show. */
+function shark(len, col) {
+  const mat = SKIN(col); mat.side = THREE.DoubleSide;
+  const prof = u => { const body = Math.pow(Math.sin(Math.PI * Math.pow(u, .60)), .80)
+      * (1 - .66 * Math.max(0, (u - .52) / .48)) + .012;
+    return { w: body * len * .085, h: body * len * .112 }; };
+  const g = new THREE.Group(), skin = skinBody(len, prof, mat); g.add(skin);
+  const f = len * .1;
+  fin(g, f * 1.6, f * 1.8, -len * .03, f * .62, [0, 0, 0], mat);              /* first dorsal */
+  fin(g, f * .75, f * .8, len * .27, f * .34, [0, 0, 0], mat);                /* second dorsal */
+  for (const sd of [-1, 1]) fin(g, f * 2.0, f * 1.5, -len * .17, -f * .1,
+    [0, 0, sd * (Math.PI / 2 + .30)], mat);                                   /* pectorals */
+  fin(g, f * 1.0, f * 2.6, len * .455, f * .12, [0, 0, 0], mat);              /* upper lobe, longer */
+  fin(g, f * .72, f * 1.15, len * .455, -f * .12, [0, 0, Math.PI], mat);      /* lower lobe */
+  g.userData.skin = skin; g.userData.len = len;
+  LIFE.add(g); return g;
+}
+
+/* a ray is ONE SHEET. Built as a grid in (across, fore-aft), the outline pinched to a rhomboid so the
+   wings come to points, with a low swelling down the middle where the body is. It does not flap like
+   a bird: the beat is a WAVE that runs outboard along each wing, which is why a ray looks like it is
+   rippling rather than rowing. The tail is longer than the disc, as a Dasyatis tail is. */
+function ray(span, col, tailLen) {
+  const mat = SKIN(col); mat.side = THREE.DoubleSide;
+  const NS = 16, NT = 12, pos = [], idx = [], meta = [];
+  for (let i = 0; i <= NS; i++) { const sx = i / NS * 2 - 1, as = Math.abs(sx);
+    const half = Math.sqrt(Math.max(0, 1 - as * as)) * .62 + .10 * (1 - as);
+    for (let j = 0; j <= NT; j++) { const tz = j / NT * 2 - 1;
+      const bulge = Math.pow(1 - as, 3) * (1 - Math.abs(tz) * .7) * span * .055;
+      pos.push(sx * span * .5, bulge, tz * half * span + span * .06 * (1 - as));
+      meta.push(as); } }
+  for (let i = 0; i < NS; i++) for (let j = 0; j < NT; j++) {
+    const a = i * (NT + 1) + j, b = a + NT + 1;
+    idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  const gg = new THREE.BufferGeometry();
+  gg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  gg.setIndex(idx); gg.computeVertexNormals();
+  const disc = new THREE.Mesh(gg, mat);
+  disc.userData = { base: Float32Array.from(pos), as: meta, span };
+  const g = new THREE.Group(); g.add(disc);
+  const t = new THREE.Mesh(new THREE.CylinderGeometry(span * .020, span * .004, span * tailLen, 6), mat);
+  t.rotation.x = Math.PI / 2; t.position.z = span * tailLen * .5 + span * .30; g.add(t);
+  g.userData.disc = disc;
+  LIFE.add(g); return g;
+}
+function waveRay(g, t, beat) {
+  const d = g.userData.disc, a = d.geometry.attributes.position, b = d.userData.base,
+        as = d.userData.as, sp = d.userData.span;
+  for (let i = 0; i < as.length; i++) { const u = as[i];
+    a.array[i * 3 + 1] = b[i * 3 + 1] + Math.sin(t * beat * 2.1 - u * 2.4) * u * u * sp * .30; }
+  a.needsUpdate = true;
+}
+
+/* a school. One InstancedMesh, because ninety separate little fish is ninety draw calls and this has
+   to run on a 2014 iMac. They keep loose station on a centre that wanders. */
+function school(n, col, size) {
+  const geo = new THREE.ConeGeometry(size * .34, size, 5); geo.rotateX(-Math.PI / 2);
+  const im = new THREE.InstancedMesh(geo, SKIN(col), n);
+  im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  /* the instance matrices are in WORLD space, so the mesh itself sits at the origin for ever and
+     three.js culls the whole school by the cone's own bounding sphere the moment you swim away
+     from 0,0,0. Nothing to cull against, so do not cull. */
+  im.frustumCulled = false;
+  im.userData = { n, o: [] };
+  for (let i = 0; i < n; i++) im.userData.o.push({
+    a: Math.random() * 6.283, r: 1.4 + Math.random() * 4.2, y: (Math.random() - .5) * 2.6,
+    sp: .7 + Math.random() * .9, ph: Math.random() * 6.283 });
+  LIFE.add(im); return im;
+}
+
+const FAUNA = { sharks: [], rays: [], cats: [], schools: [] };
+{ const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), SC = new THREE.Vector3(1,1,1);
+  /* common smooth-hounds, out in the blue on long slow circuits */
+  for (let i = 0; i < 2; i++) FAUNA.sharks.push({ g: shark(2.4 + i * .5, 0x6d7a80),
+    c: new THREE.Vector3(i ? 2 : 20, 0, i ? -70 : -40), r: 22 + i * 10, sp: .12 + i * .03,
+    a: i * 2.3, up: 9 + i * 5 });
+  /* smallspotted catsharks, small and down on the bottom where they belong */
+  for (let i = 0; i < 3; i++) FAUNA.cats.push({ g: shark(.72, 0x8a7a62),
+    c: new THREE.Vector3(-14 + i * 30, 0, -56 - i * 24), r: 7 + i * 3, sp: .20 + i * .04,
+    a: i * 1.9, up: 1.0 });
+  /* common stingrays over the silt, and one eagle ray on a wider, higher circuit */
+  for (let i = 0; i < 3; i++) FAUNA.rays.push({ g: ray(1.5 + i * .25, 0x7d6f58, 1.9),
+    c: new THREE.Vector3(24 - i * 34, 0, -30 - i * 30), r: 12 + i * 6, sp: .17, a: i * 2.4,
+    up: 1.5, beat: 1.5 });
+  FAUNA.rays.push({ g: ray(2.9, 0x55575a, 1.1), c: new THREE.Vector3(6, 0, -70), r: 44, sp: .13,
+    a: 1.1, up: 9, beat: 1.0 });
+  for (let i = 0; i < 3; i++) FAUNA.schools.push({ im: school(48, 0xa9b6ad, .3),
+    c: new THREE.Vector3(-4 + i * 20, 0, -30 - i * 24), r: 13 + i * 5, sp: .26, a: i * 2.0, up: 4 + i * 2 });
+
+  var stepLife = (dt, T) => {
+    const ride = (o, lead) => { o.a += o.sp * dt;
+      const x = o.c.x + Math.cos(o.a) * o.r, z = o.c.z + Math.sin(o.a) * o.r;
+      const y = gh(x, z) + o.up + Math.sin(T * .3 + o.a) * (o.up > 4 ? 1.6 : .35);
+      return { x, y, z, h: Math.atan2(Math.cos(o.a + .01) * o.r - Math.cos(o.a) * o.r,
+                                      Math.sin(o.a + .01) * o.r - Math.sin(o.a) * o.r) };
+    };
+    for (const o of FAUNA.sharks.concat(FAUNA.cats)) { const q = ride(o);
+      o.g.position.set(q.x, q.y, q.z); o.g.rotation.y = -o.a - Math.PI / 2;
+      waveSkin(o.g.userData.skin, T, o.g.userData.len * .085, 3.2); }
+    for (const o of FAUNA.rays) { const q = ride(o);
+      o.g.position.set(q.x, q.y, q.z); o.g.rotation.y = -o.a - Math.PI / 2;
+      waveRay(o.g, T, o.beat); }
+    for (const o of FAUNA.schools) { o.a += o.sp * dt;
+      const cx = o.c.x + Math.cos(o.a) * o.r, cz = o.c.z + Math.sin(o.a) * o.r,
+            cy = gh(cx, cz) + o.up + Math.sin(T * .4 + o.a) * 1.2;
+      const im = o.im;
+      for (let i = 0; i < im.userData.n; i++) { const f = im.userData.o[i];
+        const t = T * f.sp + f.ph;
+        V.set(cx + Math.cos(f.a + t * .5) * f.r, cy + f.y + Math.sin(t * 1.6) * .22,
+              cz + Math.sin(f.a + t * .5) * f.r);
+        Q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -(f.a + t * .5) - Math.PI / 2);
+        M.compose(V, Q, SC); im.setMatrixAt(i, M); }
+      im.instanceMatrix.needsUpdate = true; }
+  };
+}
+
+/* ==== THE BREATHER.  Ian, 7 Dec: breathing and bubbling, and bubbles out of the back of the helmet.
+   All procedural Web Audio, like the rest of Moon Racer -- no files to load and nothing to upload.
+
+   The cycle is one breath: draw in, a short hold, blow out, a pause. The SOUND and the BUBBLES are
+   driven off the same clock, so the bubbles leave the helmet on the exhale and not before -- which is
+   the whole illusion. A rebreather or a demand valve only vents when you breathe out; a diver trailing
+   a steady stream is a diver with a leak.
+
+   The bubble note itself is the standard one: a sine whose pitch RISES sharply as it is struck. A
+   bubble in water rings at the Minnaert frequency, which goes as one over the radius, and the note
+   sweeps up as the bubble pinches off -- so small bubbles are high and quick, big ones low and slow.
+
+   Working harder breathes harder: the period shortens with the throttle, so a hard run up the avenue
+   is audibly more work than drifting over the wreck field. N mutes it, as everywhere else. */
+const AUD = (() => {
+  let ctx = null, bus = null, amb = null;
+  let on = localStorage.getItem('moonracer.sound') !== '0';
+  const NOISE = c => { const n = c.sampleRate * 2, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; last = (last + .02 * w) / 1.02; d[i] = last * 3.2; }
+    return b; };
+  let buf = null;
+  const start = () => { if (ctx) return;
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    ctx = new C(); buf = NOISE(ctx);
+    bus = ctx.createGain(); bus.gain.value = on ? 1 : 0; bus.connect(ctx.destination);
+    /* the sea itself: brown noise with everything above 240 Hz taken off it */
+    const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 240;
+    amb = ctx.createGain(); amb.gain.value = .022;
+    s.connect(lp).connect(amb).connect(bus); s.start(); };
+  const puff = (t0, f0, f1, peak, dur, q = 1.1) => { if (!ctx) return;
+    const s = ctx.createBufferSource(); s.buffer = buf;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = q;
+    bp.frequency.setValueAtTime(f0, t0); bp.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+    const g = ctx.createGain(); g.gain.setValueAtTime(.0001, t0);
+    g.gain.exponentialRampToValueAtTime(peak, t0 + dur * .34);
+    g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+    s.connect(bp).connect(g).connect(bus); s.start(t0); s.stop(t0 + dur + .05); };
+  /* one bubble: the pitch sweeps UP as it pinches off, and a small bubble is a high quick one */
+  const blip = (t0, r) => { if (!ctx) return;
+    const f0 = 300 / Math.max(.06, r), o = ctx.createOscillator(); o.type = 'sine';
+    const d = .035 + r * .5;
+    o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(f0 * 2.3, t0 + d);
+    const g = ctx.createGain(); g.gain.setValueAtTime(.0001, t0);
+    g.gain.exponentialRampToValueAtTime(.030, t0 + .006);
+    g.gain.exponentialRampToValueAtTime(.0001, t0 + d);
+    o.connect(g).connect(bus); o.start(t0); o.stop(t0 + d + .02); };
+  return {
+    start, get ctx() { return ctx; },
+    inhale: work => { if (!ctx) return; puff(ctx.currentTime, 240, 760, .040 + work * .03, 1.5, 1.4); },
+    exhale: work => { if (!ctx) return; const t = ctx.currentTime;
+      puff(t, 820, 230, .055 + work * .035, 1.3, .9);
+      const n = 9 + Math.round(work * 9);
+      for (let i = 0; i < n; i++) blip(t + Math.random() * .75, .05 + Math.random() * .22); },
+    mute: () => { on = !on; localStorage.setItem('moonracer.sound', on ? '1' : '0');
+      if (bus) bus.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, .05); return on; } };
+})();
+
+/* the bubbles themselves. A pool, in WORLD space -- they have to go straight up whatever the rider is
+   doing, so they cannot be parented to a helmet that is rolling into a turn. Each one grows a little
+   as it climbs, because the pressure falls off above it, and wobbles because it is not a sphere for
+   very long. */
+const BUB = new THREE.Group(); scene.add(BUB);
+const BUBMAT = new THREE.MeshBasicMaterial({ color: 0xcfe6f2, transparent: true, opacity: .3,
+  depthWrite: false });
+const bubs = [];
+for (let i = 0; i < 64; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 7, 5), BUBMAT.clone());
+  m.visible = false; BUB.add(m); bubs.push(m); }
+let bubN = 0;
+const BREATH = { t: 2.2, phase: 'in' };
+function blow(work) {
+  const port = rig.localToWorld(new THREE.Vector3(0, 1.58, .22));   /* out of the back of the helmet */
+  const n = 7 + Math.round(work * 9);
+  for (let i = 0; i < n; i++) { const m = bubs[bubN = (bubN + 1) % bubs.length];
+    const r = .022 + Math.pow(Math.random(), 2) * .085;
+    m.visible = true; m.scale.setScalar(r);
+    m.position.copy(port).add(new THREE.Vector3((Math.random() - .5) * .16,
+      (Math.random() - .5) * .1, (Math.random() - .5) * .16));
+    m.material.opacity = .30 + Math.random() * .16;
+    m.userData = { r, vy: .75 + r * 7 + Math.random() * .5, life: 0,
+      max: 3.4 + Math.random() * 2.4, ph: Math.random() * 6.283, sw: .18 + Math.random() * .3 }; }
+}
+function stepBreath(dt, work) {
+  BREATH.t -= dt;
+  if (BREATH.t <= 0) {
+    if (BREATH.phase === 'in')        { BREATH.phase = 'hold'; BREATH.t = .35; }
+    else if (BREATH.phase === 'hold') { BREATH.phase = 'out';  BREATH.t = 1.5 - work * .45;
+                                        AUD.exhale(work); if (riding) blow(work); }
+    else if (BREATH.phase === 'out')  { BREATH.phase = 'rest'; BREATH.t = .5 - work * .25; }
+    else                              { BREATH.phase = 'in';   BREATH.t = 1.9 - work * .6;
+                                        AUD.inhale(work); }
+  }
+  for (const m of bubs) { if (!m.visible) continue; const u = m.userData;
+    u.life += dt; if (u.life > u.max) { m.visible = false; continue; }
+    const k = u.life / u.max;
+    m.position.y += u.vy * dt;
+    m.position.x += Math.sin(u.ph + u.life * 4.2) * u.sw * dt;
+    m.position.z += Math.cos(u.ph * 1.7 + u.life * 3.6) * u.sw * dt;
+    m.scale.setScalar(u.r * (1 + k * .45));                 /* the pressure drops as it climbs */
+    m.material.opacity = (.30 + u.r) * (1 - k * k);
+    if (m.position.y > DEPTH - 1.2) m.visible = false;       /* it has reached the surface */
+  }
 }
 
 /* ==== THE SIGNAL, AND THREE BOARDS TO FIND IT BY.  Ian, 7 Dec: the tablet gives off a faint signal,
@@ -2609,6 +2929,21 @@ function trilaterate(p1, p2, p3, r1, r2, r3) {
   return [base.clone().addScaledVector(ez, z), base.clone().addScaledVector(ez, -z)];
 }
 
+/* Each board gets its own FLASH CHARACTER, so you can tell them apart across the field without
+   reading anything -- which is the whole trick lights at sea use: "different lights use different
+   colours, frequencies and light patterns, so mariners can identify which light they are seeing"
+   (Wikipedia, Light characteristic; IALA R0110, Rhythmic Characters of Lights on Aids to Navigation).
+   Fl is a single flash repeated; Fl(x) is "a group of a specific number of flashes ... repeated
+   regularly", and a group runs 2 to 5. So: I is Fl 4s, II is Fl(2) 6s, III is Fl(3) 8s, and the
+   character is printed when you set each one down. Count the flashes, name the board. */
+const CHARS = [{ g: 1, p: 4.0, label: 'Fl 4s' },
+               { g: 2, p: 6.0, label: 'Fl(2) 6s' },
+               { g: 3, p: 8.0, label: 'Fl(3) 8s' }];
+const flashAt = (ch, t) => { const u = t % ch.p;
+  for (let k = 0; k < ch.g; k++) { const a = k * .92;
+    if (u >= a && u < a + .34) return 1 - (u - a) / .34 * .3; }
+  return 0; };
+
 /* a deployed board: the board itself laid flat, a numbered beacon you can see from across the field,
    and a slow pulse going up, because it is listening. */
 function sensorModel(n) {
@@ -2620,20 +2955,22 @@ function sensorModel(n) {
      full, and a stack of additive cones under bloom is a white ball.
      A parked board is a SHUT DOWN board: the cores are dark and the plume is not there at all. */
   const m = vortexBoardModel(vbChosen()); m.g.rotation.y = n * 2.1; g.add(m.g);
-  for (const C of m.cores) C.glow.visible = false;
+  /* Ian, 7 Dec: a parked board is not a dead board -- it is still lighting, still sensing, and you
+     have to be able to FIND it. So only the lift is off: the plume is gone because it is not flying,
+     and the core LEDs stay on as a standby glow. */
   for (const f of m.flow) f.visible = false;
   m.g.position.y = -.28;                     /* and it is resting on the bed, not hovering over it */
   const col = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, 26, 7),
     new THREE.MeshBasicMaterial({ color: 0x7fe4ff, transparent: true, opacity: .26,
       depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
   col.position.y = 13; g.add(col);
-  const lamp = new THREE.PointLight(0x9fe8ff, 22, 46, 1.6); lamp.position.y = 1.4; g.add(lamp);
+  const lamp = new THREE.PointLight(0x9fe8ff, 22, 58, 1.6); lamp.position.y = 1.4; g.add(lamp);
   /* small and cyan, not white: bloom eats a white basic material and turns a marker bead into a
      beach ball. The reading is the column of light above it, not the bead. */
   const bead = new THREE.Mesh(new THREE.SphereGeometry(.15, 10, 8),
     new THREE.MeshBasicMaterial({ color: 0x5fd0ef, toneMapped: false }));
   bead.position.y = 1.4; g.add(bead);
-  g.userData = { bead, col, n };
+  g.userData = { bead, col, lamp, n, ch: CHARS[n] };
   return g;
 }
 
@@ -2641,21 +2978,33 @@ function deploy() {
   if (taken) return;
   if (!riding) { say('YOU HAVE TO BE ON THE BOARD TO SET ONE DOWN'); return; }
   if (inside) { say('SET THEM ON THE SEA FLOOR, NOT DOWN A HOLE'); return; }
-  if (SEN.b.length >= SMAX) { say('ALL THREE ARE DOWN'); return; }
+  /* PICKING THEM BACK UP. Without this the mission dead-ends: a bad triangle gives no fix and there
+     was no way to undo it. Ride back to within 7 m of any one of them and B lifts the whole set --
+     the whole set, because they are keyed I, II and III by their flash character and lifting one out
+     of the middle would leave the characters lying about meaning nothing. Once the fix is made it
+     stands, and B stops picking them up. */
+  const pickUp = () => { while (SEN.art.children.length) SEN.art.remove(SEN.art.children[0]);
+    SEN.b.length = 0; senEl().textContent = '0 / ' + SMAX; };
+  if (!SEN.fix && SEN.b.some(b => b.p.distanceTo(R.p) < 7)) {
+    pickUp(); say('PICKED THE SET BACK UP — ' + SMAX + ' TO SET AGAIN', 5); return; }
+  if (SEN.b.length >= SMAX) {
+    if (SEN.fix) { say('ALL THREE ARE DOWN AND THE FIX IS MADE'); return; }
+    pickUp(); say('SENSORS BACK UP — SET THEM AGAIN, WIDER APART', 5); return; }
   /* set down a couple of metres AHEAD of you, not under your feet, so the two boards do not sit
      inside one another; and heeled over to lie along the slope it is lying on. */
   const fw = new THREE.Vector3(Math.sin(R.yaw), 0, Math.cos(R.yaw)).multiplyScalar(2.6);
   const px = R.p.x + fw.x, pz = R.p.z + fw.z;
   const p = new THREE.Vector3(px, gh(px, pz) + .34, pz);
   for (const s of SEN.b) if (s.p.distanceTo(p) < 24) {
-    say('TOO CLOSE TO SENSOR ' + 'I II III'.split(' ')[s.n] + ' — SPREAD THEM OUT'); return; }
+    say('TOO CLOSE TO SENSOR ' + 'I II III'.split(' ')[s.n] + ' — SPREAD THEM OUT', 5); return; }
   const n = SEN.b.length, g = sensorModel(n); g.position.copy(p);
   const nx = gh(px - 1.6, pz) - gh(px + 1.6, pz), nz = gh(px, pz - 1.6) - gh(px, pz + 1.6);
   g.rotation.set(Math.atan2(-nz, 3.2), 0, Math.atan2(nx, 3.2), 'ZXY');
   SEN.art.add(g);
   SEN.b.push({ p, r: rangeTo(p), n, g });
   senEl().textContent = SEN.b.length + ' / ' + SMAX;
-  say('SENSOR ' + 'I II III'.split(' ')[n] + ' DOWN — RANGE ' + SEN.b[n].r.toFixed(1) + ' m');
+  say('SENSOR ' + 'I II III'.split(' ')[n] + ' DOWN — RANGE ' + SEN.b[n].r.toFixed(1) +
+      ' m — ' + CHARS[n].label, 5);
   if (SEN.b.length === SMAX) setTimeout(solveFix, 1400);
 }
 
@@ -2663,9 +3012,9 @@ function solveFix() {
   const [a, b2, c] = SEN.b;
   /* a sliver of a triangle is nearly a line, and a line gives no fix. Heron, on the three stations. */
   const u = b2.p.clone().sub(a.p), v = c.p.clone().sub(a.p), area = u.clone().cross(v).length() / 2;
-  if (area < 520) { say('THE THREE ARE ALMOST IN A LINE — NO FIX. RECALL AND SPREAD THEM WIDER', 8); return; }
+  if (area < 520) { say('THE THREE ARE ALMOST IN A LINE — NO FIX. PRESS B TO PICK THEM UP AND SPREAD THEM WIDER', 9); return; }
   const sol = trilaterate(a.p, b2.p, c.p, a.r, b2.r, c.r);
-  if (!sol) { say('THE RANGES DO NOT CROSS — SET THEM AGAIN', 8); return; }
+  if (!sol) { say('THE RANGES DO NOT CROSS — PRESS B TO PICK THEM UP AND SET THEM AGAIN', 9); return; }
   const P = sol[0].y < sol[1].y ? sol[0] : sol[1];     /* the one under the rock, not the one in the water */
   SEN.fix = P;
   const floor = gh(P.x, P.z), below = floor - P.y;
@@ -2788,15 +3137,23 @@ function frame() {
     const n = Math.round(k * 10 + (Math.random() - .5) * (k > 0 ? 1.1 : 0));
     const el = document.getElementById('sig');
     if (el) el.textContent = '▌'.repeat(Math.max(0, Math.min(10, n))) + '·'.repeat(10 - Math.max(0, Math.min(10, n)));
-    for (const b of SEN.b) { const u = (T * 1.6 + b.n * .7) % 1;
-      b.g.userData.bead.scale.setScalar(1 + Math.sin(u * Math.PI) * .35);
-      b.g.userData.col.material.opacity = .14 + Math.sin(u * Math.PI) * .22; }
+    /* the standby LED burns steady and the character flashes over it -- a fixed light combined with
+       a flashing one is itself a real character, F.Fl. The lamp spikes with the flash, so a board
+       across the field announces itself by lighting its own patch of bed. */
+    for (const b of SEN.b) { const u = b.g.userData, f = flashAt(u.ch, T);
+      u.bead.material.color.setHex(f > 0 ? 0xeaffff : 0x3f9cb4);
+      u.bead.scale.setScalar(1 + f * 1.5);
+      u.lamp.intensity = 8 + f * 54;
+      u.col.material.opacity = .10 + f * .32; }
     if (SEN.pip) { SEN.pip.rotation.y = T * .8; SEN.pip.rotation.x = T * .5;
       SEN.pip.scale.setScalar(1 + Math.sin(T * 2.4) * .12); }
     if (!found && lit > .42) { found = true;
       document.getElementById('tab').textContent = 'IN SIGHT';
       say('SOMETHING IS ANSWERING THE LIGHT — BEARING ON IT', 6); }
   }
+
+  stepBreath(dt, Math.min(1, Math.abs(thr) * .7 + Math.abs(A.v) / 26));
+  stepMates(dt, T); stepLife(dt, T);
 
   /* the chase camera, loose, as if it were on a tether behind her */
   const F = riding ? R : S, back = riding ? 6.4 : 17, up = riding ? 2.3 : 6.2;
@@ -2809,7 +3166,7 @@ function frame() {
 }
 /* the same handle craft-lab.html carries: somewhere to stand the camera from a script while
    building, and somewhere to put the board when you are testing the far end of the city */
-window.__dive = { S, R, camera, scene, city, TABP, CF, CZ0, CZ1,
+window.__dive = { S, R, BREATH, bubs, MATE, FAUNA, LIFE, camera, scene, city, TABP, CF, CZ0, CZ1,
   /* inside is a LATCH, so it has to be set from where the board actually is and not just asserted:
      put down on the bed it is false, dropped down a mouth it is true. */
   board(x, y, z) { riding = true; inside = y < gh(x, z) - 1.0; rig.visible = true;
