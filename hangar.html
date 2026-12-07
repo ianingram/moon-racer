@@ -624,43 +624,72 @@ function card(g, rank, suit, z, y, w, th) {
    the body's own section at (z, angle) and made into the plate's basis, so it follows the flank's curve.
    `right` is -z to starboard and +z to port, which is what makes it read the right way round from outside
    on both sides and keeps the basis right-handed with the normal pointing out. */
-function hullPlate(g, keys, mat, zc, ac, w, h, off) {
+function hullPlate(g, keys, mat, zc, ac, w, h, host) {
   if (LITE) return;
   const e = .02;
   for (const s of [-1, 1]) {
-    const P = at(keys, zc, side(s, ac), 1.016); if (off) P.sub(off);
+    const H = host ? host(s) : null;
+    const P = at(keys, zc, side(s, ac), 1.016);
     const T = at(keys, zc + e, side(s, ac), 1.016).sub(at(keys, zc - e, side(s, ac), 1.016)).normalize().multiplyScalar(s > 0 ? -1 : 1);
     const U = at(keys, zc, side(s, ac + e), 1.016).sub(at(keys, zc, side(s, ac - e), 1.016)).normalize();
-    const m = mesh(new THREE.PlaneGeometry(w, h), mat, g);
+    if (H) { P.sub(H.off); if (H.inv) { P.applyQuaternion(H.inv); T.applyQuaternion(H.inv); U.applyQuaternion(H.inv); } }
+    const m = mesh(new THREE.PlaneGeometry(w, h), mat, H ? H.node : g);
     m.matrixAutoUpdate = false; m.matrix.makeBasis(T, U, T.clone().cross(U).normalize()).setPosition(P);
     m.renderOrder = 3;
   }
 }
-/* ==== scissor doors (6 Dec 2026, Ian's ask). A Lamborghini door hinges at the TOP FRONT corner and
-   swings up about a transverse axis, so it cannot wear the saloon cut doors() draws: the front edge is
-   short and almost upright, the roof edge runs aft from the hinge, and the rear edge rakes forward as it
-   falls to the sill. The panel is a patch of the body's OWN skin -- the same sectionAt grid the hull is
-   lofted from, standing 1.4% proud -- so when it is shut you cannot see the join; a dark patch sits on
-   the hull behind it so the opening reads as an opening when it lifts. Because the hinge axis runs
-   straight across the ship, one pivot at (0, y, z) carries both doors and a single rotation.x swings
-   them. A gold tread stands out under the sill, and a gold stop and hinge barrel take the door. */
-function scissor(g, paint, keys, { z0, z1, aSill, aTop, rake = .30, bRake = .58, stepZ, stepLen }) {
+/* ==== doors that open upward (6 Dec 2026, Ian's ask), in the two ways that is done. Neither can wear
+   the saloon cut doors() draws, so both get their own: a short, almost upright front edge, a roof edge
+   running aft, and a rear edge raking forward as it falls to the sill.
+
+   SCISSOR (Lamborghini, the King): hinged at the TOP FRONT corner about a TRANSVERSE axis, so the door
+   lifts straight up and forward. The axis runs across the ship, so one pivot at (0, y, z) carries both
+   doors and one rotation.x swings them.
+
+   GULL (DeLorean, the Queen): hinged along the ROOFLINE about a LONGITUDINAL axis, so the door swings
+   out and up sideways. The roofline is curved and a hinge is not, so the axis is the straight line from
+   the cut's top-front corner to its top-rear corner: an outer frame turns its local +z onto that line
+   and never moves, an inner group spins about it, and the panel's vertices are carried into the frame's
+   own space. One hinge per side, turning opposite ways.
+
+   Either way the panel is a patch of the body's OWN skin -- the same sectionAt grid the hull is lofted
+   from, standing 1.4% proud -- so shut, you cannot see the join; the hull cannot be cut, so a dark patch
+   on a polygon offset sits behind it and reads as the opening. A gold tread stands out under the sill. */
+function upDoors(g, paint, keys, { z0, z1, aSill, aTop, rake = .30, bRake = .58, stepZ, stepLen, gull = false, open = 1.02 }) {
   if (LITE) return null;
   const NZ = 12, NA = 7;
   const zAt = (u, v) => (z0 + rake * (1 - v)) + ((z1 - bRake * (1 - v)) - (z0 + rake * (1 - v))) * u;
   const aAt = v => aSill + (aTop - aSill) * v;
-  const yh = at(keys, z0, side(1, aTop), 1.014).y, off = V(0, yh, z0);
-  const piv = new THREE.Group(); piv.position.set(0, yh, z0); g.add(piv);
+  const piv = (g.userData.doorPivots || (g.userData.doorPivots = []));
+  const HOST = {};
+  let shared = null;
+  if (!gull) {                                                         // scissor: one transverse axis serves both
+    const yh = at(keys, z0, side(1, aTop), 1.014).y;
+    const o = new THREE.Group(); o.position.set(0, yh, z0); g.add(o);
+    shared = { node: o, off: V(0, yh, z0), inv: null };
+    piv.push({ o, ax: 'x', k: -open });
+  }
   for (const s of [-1, 1]) {
+    let H = shared;
+    if (gull) {                                                        // gull: the axis is the roofline itself
+      const A = at(keys, zAt(0, 1), side(s, aTop), 1.014), B = at(keys, zAt(1, 1), side(s, aTop), 1.014);
+      const frame = new THREE.Group(); frame.position.copy(A);
+      frame.quaternion.setFromUnitVectors(V(0, 0, 1), B.clone().sub(A).normalize()); g.add(frame);
+      const o = new THREE.Group(); frame.add(o);
+      H = { node: o, off: A, inv: frame.quaternion.clone().invert() };
+      piv.push({ o, ax: 'z', k: s * open });
+    }
+    HOST[s] = H;
+    const loc = q => { const v = q.clone().sub(H.off); return H.inv ? v.applyQuaternion(H.inv) : v; };
     /* three skins: the doorway painted on the hull (it cannot be cut, so it is a dark patch standing
        clear of the paint on a polygon offset -- at 1.0006 it z-fought the hull in a 12x7 grid of
-       speckle), then the door's own dark inner face and its outer skin, both on the pivot. */
+       speckle), then the door's own dark inner face and its outer skin, both on the hinge. */
     for (const [k, mat, inset] of [[1.004, DOORWAY(), .042], [1.007, M.dark, .02], [1.014, paint, 0]]) {
-      const pos = [], idx = [];
+      const pos = [], idx = [], on = k > 1.005;
       for (let i = 0; i <= NZ; i++) for (let j = 0; j <= NA; j++) {
         const u = inset + (1 - 2 * inset) * i / NZ, v = inset + (1 - 2 * inset) * j / NA;
-        const q = at(keys, zAt(u, v), side(s, aAt(v)), k);
-        const on = k > 1.005; pos.push(q.x, q.y - (on ? yh : 0), q.z - (on ? z0 : 0));
+        const q = at(keys, zAt(u, v), side(s, aAt(v)), k), r = on ? loc(q) : q;
+        pos.push(r.x, r.y, r.z);
       }
       for (let i = 0; i < NZ; i++) for (let j = 0; j < NA; j++) {
         const a0 = i * (NA + 1) + j, b0 = a0 + NA + 1;
@@ -671,21 +700,16 @@ function scissor(g, paint, keys, { z0, z1, aSill, aTop, rake = .30, bRake = .58,
       gm.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       gm.setIndex(idx); gm.computeVertexNormals();
       const m = new THREE.Mesh(gm, mat); m.material.side = THREE.DoubleSide;
-      (k > 1.005 ? piv : g).add(m);
+      (on ? H.node : g).add(m);
     }
-    const rim = [];                                                    // the door's own gold rim
-    for (let i = 0; i <= NZ; i++) rim.push(at(keys, zAt(i / NZ, 0), side(s, aSill), 1.016));
-    for (let j = 1; j <= NA; j++) rim.push(at(keys, zAt(1, j / NA), side(s, aAt(j / NA)), 1.016));
-    for (let i = NZ - 1; i >= 0; i--) rim.push(at(keys, zAt(i / NZ, 1), side(s, aTop), 1.016));
-    for (let j = NA - 1; j >= 0; j--) rim.push(at(keys, zAt(0, j / NA), side(s, aAt(j / NA)), 1.016));
-    rim.push(rim[0].clone());
-    piv.add(tube(rim.map(q => q.clone().sub(off)), .028, M.gold));
-    const edge = [];                                                   // the cut, round the panel
-    for (let i = 0; i <= NZ; i++) edge.push(at(keys, zAt(i / NZ, 0), side(s, aSill), 1.016));
-    for (let j = 1; j <= NA; j++) edge.push(at(keys, zAt(1, j / NA), side(s, aAt(j / NA)), 1.016));
-    for (let i = NZ - 1; i >= 0; i--) edge.push(at(keys, zAt(i / NZ, 1), side(s, aTop), 1.016));
-    for (let j = NA - 1; j >= 0; j--) edge.push(at(keys, zAt(0, j / NA), side(s, aAt(j / NA)), 1.016));
-    seam(g, edge, .022);
+    const ring = () => { const q = [];
+      for (let i = 0; i <= NZ; i++) q.push(at(keys, zAt(i / NZ, 0), side(s, aSill), 1.016));
+      for (let j = 1; j <= NA; j++) q.push(at(keys, zAt(1, j / NA), side(s, aAt(j / NA)), 1.016));
+      for (let i = NZ - 1; i >= 0; i--) q.push(at(keys, zAt(i / NZ, 1), side(s, aTop), 1.016));
+      for (let j = NA - 1; j >= 0; j--) q.push(at(keys, zAt(0, j / NA), side(s, aAt(j / NA)), 1.016));
+      q.push(q[0].clone()); return q; };
+    H.node.add(tube(ring().map(loc), .028, M.gold));                   // the door's own gold rim
+    seam(g, ring(), .022);                                             // and the cut it sits in
     const zc = stepZ !== undefined ? stepZ : (zAt(0, 0) + zAt(1, 0)) / 2;
     const len = stepLen !== undefined ? stepLen : (zAt(1, 0) - zAt(0, 0)) * .74;
     const sp = at(keys, zc, side(s, aSill - .26), 1.0);
@@ -693,15 +717,23 @@ function scissor(g, paint, keys, { z0, z1, aSill, aTop, rake = .30, bRake = .58,
     tread.position.set(sp.x + s * .13, sp.y - .02, zc); tread.rotation.z = -s * .10;
     for (let i = -2; i <= 2; i++) mesh(new THREE.BoxGeometry(.33, .022, .055), M.dark, g)
       .position.set(sp.x + s * .13, sp.y + .012, zc + i * len / 5.5);
-    const hp = at(keys, z0, side(s, aTop), 1.0);                       // the hinge barrel and the stop
-    const bar = mesh(new THREE.CylinderGeometry(.052, .052, .34, 12), M.gold, g);
-    bar.rotation.z = Math.PI / 2; bar.position.set(hp.x + s * .05, hp.y, hp.z);
-    const stop = mesh(new THREE.BoxGeometry(.09, .13, .09), M.gold, g);
-    stop.position.set(hp.x + s * .04, hp.y - .19, hp.z + .30);
+    if (gull) {                                                        // the hinge runs the length of the roofline
+      const A = at(keys, zAt(0, 1), side(s, aTop), 1.0), B = at(keys, zAt(1, 1), side(s, aTop), 1.0);
+      const bar = mesh(new THREE.CylinderGeometry(.050, .050, A.distanceTo(B) * .92, 12), M.gold, g);
+      bar.position.copy(A).lerp(B, .5); bar.rotation.x = Math.PI / 2;
+      for (const u of [.18, .82]) { const q = A.clone().lerp(B, u);    // the two hinge shoes
+        mesh(new THREE.BoxGeometry(.10, .09, .18), M.gold, g).position.set(q.x, q.y - .05, q.z); }
+      const st = at(keys, zAt(.5, .18), side(s, aAt(.18)), 1.0);       // the gas strut's lower anchor
+      mesh(new THREE.BoxGeometry(.08, .12, .08), M.gold, g).position.copy(st);
+    } else {
+      const hp = at(keys, z0, side(s, aTop), 1.0);                     // the hinge barrel and the stop
+      const bar = mesh(new THREE.CylinderGeometry(.052, .052, .34, 12), M.gold, g);
+      bar.rotation.z = Math.PI / 2; bar.position.set(hp.x + s * .05, hp.y, hp.z);
+      mesh(new THREE.BoxGeometry(.09, .13, .09), M.gold, g).position.set(hp.x + s * .04, hp.y - .19, hp.z + .30);
+    }
   }
-  (g.userData.doorPivots || (g.userData.doorPivots = [])).push(piv);
-  g.userData.doorHinge = { piv, off };
-  return piv;
+  g.userData.doorHost = s => HOST[s];
+  return HOST;
 }
 function doors(g, paint, keys, cab, [z0, z1], aSill, aBelt, zt, bRake = .2, aRake = .3, noSeam = false) {
   if (LITE) return;
@@ -878,7 +910,7 @@ function king(paint) {
   strobe(g, 2.20, 2.95); strobe(g, 5.56, 2.935);                       // dorsal top, and the tail fin's fixed top edge
   royal(g, paint, [2.55, 1.2, 2.8, 2.4, 4.8, 3.4, 1.5]);
   doors(g, paint, keys, cab, [-0.9, 1.6], -.22, 1.0, 4.3, .2, .3, true); bonnet(g, keys, [-5.3, -2.6]); ornament(g, keys, 'king', -4.71);
-  scissor(g, paint, keys, { z0: -0.9, z1: 1.6, aSill: -.22, aTop: 1.10 });
+  upDoors(g, paint, keys, { z0: -0.9, z1: 1.6, aSill: -.22, aTop: 1.10 });
   /* his hand sits low on the flank, not mid-panel: shoulder() lays the gold line across this door at
      y 1.216, and a fan centred on the panel runs straight through it. The clear field is the sill at
      .495 up to that line, so the cards are a little smaller and ride at y .97 with the arch. */
@@ -1075,9 +1107,9 @@ function streamliner(paint) {
   doors(g, paint, keys, cab, [-0.6, 2.3], -.2, 1.0, 5.25, .2, .85, true);
   /* her tread sits in the gap between the fairings -- the only place you could step in -- and stops
      short of the new intake's lip at z .10 */
-  scissor(g, paint, keys, { z0: -0.6, z1: 2.3, aSill: -.20, aTop: 1.12, rake: .34, bRake: .62, stepZ: -.37, stepLen: .70 });
+  upDoors(g, paint, keys, { z0: -0.6, z1: 2.3, aSill: -.20, aTop: 1.12, rake: .20, bRake: .34, stepZ: -.37, stepLen: .70, gull: true, open: 1.22 });
   /* her name rides ON the door, so it lifts with it */
-  { const H = g.userData.doorHinge; hullPlate(H.piv, keys, decalMat('INGRAM MANOR'), .85, .40, 1.15, .121, H.off); }
+  hullPlate(g, keys, decalMat('INGRAM MANOR'), .85, .40, 1.15, .121, g.userData.doorHost);
   bonnet(g, keys, [-5.0, -2.6], .45); ornament(g, keys, 'queen', -4.47); belly(g, keys, { z0: -5.2, z1: 5.9, scoop: [-4.4, .6], thrust: [-3.3, 3.2], tx: .85, gear: [-.6, 1.8, .85], vent: [5.0, .5] });
   return g;
 }
@@ -1158,7 +1190,8 @@ const build = function (cls, side, hue, lite) {
 };
 build.actuate = actuate; build.sweep = sweepCraft; build.thrust = thrust;
 /* k 0 shut, 1 fully up. One rotation per ship: the hinge axis runs across her, so both doors lift together. */
-build.doors = (g, k) => { for (const p of (g.userData.doorPivots || [])) p.rotation.x = -Math.max(0, Math.min(1, k)) * 1.02; };
+build.doors = (g, v) => { const u = Math.max(0, Math.min(1, v));
+  for (const d of (g.userData.doorPivots || [])) d.o.rotation[d.ax] = d.k * u; };
 return build;
 })();
 const actuateCraft = buildCraft5.actuate, sweepCraft = buildCraft5.sweep;
