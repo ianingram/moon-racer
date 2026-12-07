@@ -1388,6 +1388,9 @@ function flameSet(hue) {
        with their own k: at cruise the mains are at full throttle and the posts must be cold, and in the
        hover it is the other way about. thrust()'s fourth argument drives these and nothing else. */
     liftCore: new THREE.MeshBasicMaterial({ color: new THREE.Color(hue), toneMapped: false, fog: false }),
+    /* the Rook's aft heat pipes: dull brass cold, running orange under power. Driven here rather than
+       given a fixed colour because what they carry is the heat the engines are making. */
+    pipe: new THREE.MeshStandardMaterial({ color: 0x8a6a3a, metalness: .95, roughness: .34, emissive: new THREE.Color(0x120803), envMap: env }),
     strobeCore: new THREE.MeshBasicMaterial({ color: new THREE.Color(0x000000), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }),
     strobeHalo: new THREE.MeshBasicMaterial({ color: new THREE.Color(0x000000), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }),
     liftMat: new THREE.ShaderMaterial({ uniforms: { col: { value: new THREE.Color(hue) }, k: { value: 0 }, t: { value: 0 } }, vertexShader: PLUME_VS, fragmentShader: PLUME_FS,
@@ -1400,6 +1403,7 @@ function thrust(g, k, t = 0, lift = 0) {
   F.mat.uniforms.k.value = k; F.mat.uniforms.t.value = t;
   if (F.liftMat) { F.liftMat.uniforms.k.value = lift; F.liftMat.uniforms.t.value = t; }
   if (F.liftCore) F.liftCore.color.copy(F.neon).multiplyScalar(0.16 + 1.6 * lift);   // the post mouths: a bare ember parked, white under her weight
+  if (F.pipe) F.pipe.emissive.setRGB(.06 + .95 * k, .018 + .30 * k, .006 + .05 * k);
   if (F.strobeCore) {                                                 // two hard flashes 100 ms apart, then dark for a second
     /* 0.030 of the period is about 35 ms: short enough to read as a strobe, long enough that a frame
        always lands inside it even on a 30 fps machine. At 0.016 the flash fell between frames. */
@@ -1444,6 +1448,7 @@ function intake(g, x, y, z, r, sx = 1, sy = 1) {
 
    d is which way the mouth faces: -1 forward, +1 aft. The exhaust follows the F/A-18: a convergent shroud
    of overlapping flaps, the gold lip on its trailing rim, and the burner deep inside. */
+const COLDPIPE = () => cached('coldpipe', () => new THREE.MeshStandardMaterial({ color: 0xbfe4f0, metalness: .92, roughness: .22, emissive: 0x16323c, envMap: env }));
 const DUCT = () => cached('duct', () => new THREE.MeshStandardMaterial({ color: 0x0c0e11, metalness: .85, roughness: .5, side: THREE.DoubleSide, envMap: env }));
 const canvasMat = (key, w, h, draw, extra = {}) => cached(key, () => {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
@@ -1505,8 +1510,17 @@ function portcullis(g, x, y, z, R, d, hot) {
     const w = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, D), DUCT()); w.position.set(x + ox, y + oy, z + d * D / 2); g.add(w); }
   for (const [bw, bh, ox, oy] of [[W + t * 2, t, 0, H / 2 + t / 2], [W + t * 2, t, 0, -H / 2 - t / 2], [t, H + t * 3, W / 2 + t / 2, 0], [t, H + t * 3, -W / 2 - t / 2, 0]]) {
     const l = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, t * 1.4), M.gold); l.position.set(x + ox, y + oy, z + d * D); g.add(l); }
-  for (let i = 0; i < 5; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(t * .85, H, t * .85), M.gold);
-    b.position.set(x - W / 2 + W * (i + .5) / 5, y, z + d * (D - t)); g.add(b); }
+  /* The verticals are not bars, they are pipes (Ian, 6 Dec): she runs fast and turns square corners,
+     so she has to dump and recover heat faster than the others, and each grate is a heat exchanger --
+     a header top and bottom with the pipes run between them. Which way it works depends only on where
+     it sits: the forward grates run cold, the aft ones carry the heat away and glow with the throttle. */
+  const FL = FLAMES || (FLAMES = flameSet(NEON)), pm = hot ? FL.pipe : COLDPIPE(), pz = z + d * (D - t);
+  for (let i = 0; i < 5; i++) {
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(t * .42, t * .42, H, 8), pm);
+    b.position.set(x - W / 2 + W * (i + .5) / 5, y, pz); g.add(b); }
+  for (const oy of [H / 2, -H / 2]) {
+    const hd = new THREE.Mesh(new THREE.CylinderGeometry(t * .60, t * .60, W, 10), M.brass);
+    hd.rotation.z = Math.PI / 2; hd.position.set(x, y + oy, pz); g.add(hd); }
   if (hot) { const F = FLAMES || (FLAMES = flameSet(NEON));
     const n = new THREE.Mesh(new THREE.PlaneGeometry(W * .84, H * .84), F.burn);
     n.position.set(x, y, z + d * .08); if (d < 0) n.rotation.y = Math.PI; g.add(n); }
