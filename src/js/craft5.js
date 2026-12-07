@@ -381,12 +381,46 @@ function badgeMat(glyph) {
     /* a plain letter, cut like the index on a playing card (Ian, 6 Dec), rather than the chess glyph:
        K Q R B for the four that carry a crest. A letter wants a bold serif and more of the roundel
        than a symbol does; a glyph, if one is ever passed again, still gets the symbol face. */
-    const letter = /^[A-Z]$/.test(glyph);
-    x.font = letter ? 'bold 176px Georgia, "Times New Roman", "DejaVu Serif", serif'
-                    : '150px "Apple Symbols", "Segoe UI Symbol", "DejaVu Sans", Georgia, serif';
-    x.textAlign = 'center'; x.textBaseline = 'middle';
-    const ch = letter ? glyph : glyph + '\uFE0E', by = letter ? 134 : 137;
-    x.fillStyle = 'rgba(0,0,0,.6)'; x.fillText(ch, 131, by + 4); x.fillStyle = gold(); x.fillText(ch, 128, by);
+    /* the Knight's own emblem (Ian, 7 Dec): a horse's head, drawn rather than set from a font. The
+       chess glyph it replaces was a typeface's idea of a knight and read as a smudge at this size; a
+       cut silhouette holds its shape. The profile faces forward, with the mane stepped down the back of
+       the neck the way a turned knight's is, and the card index J tucked into the roundel's foot so he
+       keeps his place in the deck. The shadow pass is the same path drawn 3px down and right. */
+    const horse = glyph === 'horse';
+    /* drawn at full size in the 256 box and then set back into the roundel by a single transform, so
+       the head keeps its proportions and still leaves the foot of the disc clear for the index. */
+    const put = (dx, dy, fn) => { x.save(); x.translate(dx, dy - 12);
+      x.translate(128, 128); x.scale(.78, .78); x.translate(-128, -128); fn(); x.restore(); };
+    const profile = () => { x.beginPath();
+      x.moveTo(54, 152);
+      x.bezierCurveTo(56, 128, 70, 100, 94, 78);                                // the nose up to the brow
+      x.lineTo(98, 42); x.lineTo(114, 72);                                      // the near ear
+      x.lineTo(128, 40); x.lineTo(142, 78);                                     // the off ear
+      x.bezierCurveTo(162, 88, 172, 108, 172, 128);                             // the poll into the crest
+      x.lineTo(156, 136); x.lineTo(176, 150); x.lineTo(158, 158);               // the mane, cut in steps
+      x.lineTo(178, 172); x.lineTo(160, 180); x.lineTo(180, 198);
+      x.lineTo(182, 206); x.lineTo(90, 206);                                    // the neck's foot
+      x.bezierCurveTo(98, 180, 94, 158, 80, 144);                               // up the throat to the jaw
+      x.bezierCurveTo(70, 156, 60, 158, 54, 152);                               // the jaw into the muzzle
+      x.closePath(); x.fill(); };
+    const marks = () => { x.beginPath(); x.ellipse(98, 102, 9, 7, -.30, 0, 7); x.fill();
+      x.beginPath(); x.ellipse(64, 142, 6, 4, .40, 0, 7); x.fill(); };
+    if (horse) {
+      x.fillStyle = 'rgba(0,0,0,.6)'; put(3, 4, profile);
+      x.fillStyle = gold(); put(0, 0, profile);
+      x.fillStyle = 'rgba(14,16,22,.92)'; put(0, 0, marks);                     // the eye and the nostril
+      x.font = 'bold 48px Georgia, "Times New Roman", "DejaVu Serif", serif';
+      x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillStyle = 'rgba(0,0,0,.6)'; x.fillText('J', 131, 202);
+      x.fillStyle = gold(); x.fillText('J', 128, 198);
+    } else {
+      const letter = /^[A-Z]$/.test(glyph);
+      x.font = letter ? 'bold 176px Georgia, "Times New Roman", "DejaVu Serif", serif'
+                      : '150px "Apple Symbols", "Segoe UI Symbol", "DejaVu Sans", Georgia, serif';
+      x.textAlign = 'center'; x.textBaseline = 'middle';
+      const ch = letter ? glyph : glyph + '\uFE0E', by = letter ? 134 : 137;
+      x.fillStyle = 'rgba(0,0,0,.6)'; x.fillText(ch, 131, by + 4); x.fillStyle = gold(); x.fillText(ch, 128, by);
+    }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
     return new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: .04, roughness: .35, metalness: .5, emissive: 0x3a2c08, emissiveIntensity: .35, envMap: env,
       polygonOffset: true, polygonOffsetFactor: -2 });
@@ -1127,10 +1161,10 @@ function knight(paint) {
     /* the twin tails, canted out over the rear engines, each with a rudder */
     const tail = new THREE.Group(); tail.position.set(s * 2.4, 1.5, 0); tail.rotation.z = -s * .35; g.add(tail);
     blade(tail, [[2.3, 0], [3.9, 1.55], [4.55, 1.55], [4.85, 0]], .11, paint, 3, .3);
-    /* K Q R B and, since in a deck the Knight is the Jack, J -- he was the only one still wearing a
-       chess glyph instead of a card index. The rudder takes the fin from z 4.25, so the strobe goes
-       on the fixed top edge just forward of that. */
-    badge(tail, 'J', 3.66, .74, .74, .11); strobe(tail, 4.14, 1.55);
+    /* his own emblem: a drawn horse's head with the card index J at the roundel's foot, so he reads
+       as the Knight and as the Jack at once. The rudder takes the fin from z 4.25, so the strobe
+       goes on the fixed top edge just forward of that. */
+    badge(tail, 'horse', 3.64, .76, .86, .11); strobe(tail, 4.14, 1.55);
     (g.userData.surf || (g.userData.surf = [])).push(...tail.userData.surf);
     engine(g, s * 2.4, .86, 4.95, .3, 2.6);
   }
