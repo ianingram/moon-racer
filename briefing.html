@@ -57,6 +57,9 @@ button.primary{color:#1c140b;background:var(--gold);border-color:var(--gold)}
 #panel .row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
 #panel h3{margin:14px 0 6px;font-size:10px;letter-spacing:.26em;color:var(--gold);font-weight:400}
 #panel .shot{width:100%;border:1px solid rgba(212,175,80,.3);display:block;margin:0 0 10px}
+#panel .chart{margin:2px 0 12px}
+#panel .chart .ct{color:var(--gold);font-size:9px;letter-spacing:.24em;margin:10px 0 4px}
+#panel .chart .ck{color:var(--dim);font-size:10px;line-height:1.55;letter-spacing:.04em;margin-top:8px}
 #panel table{width:100%;border-collapse:collapse;margin:4px 0 12px;font-size:11px;letter-spacing:.06em}
 #panel td{padding:5px 4px;border-bottom:1px solid rgba(212,175,80,.18);vertical-align:top;line-height:1.45}
 #panel td:first-child{color:var(--gold);letter-spacing:.18em;font-size:10px;white-space:nowrap;padding-right:10px}
@@ -2347,7 +2350,7 @@ const MISSIONS = {
   'hells-canyon': { n: '≈ HELLS CANYON', sub: 'Stage one: the Snake River, low and fast', site: 'hells', go: 'hangar.html?mission=hells-canyon', goLabel: 'LAUNCH FROM THE BAY',
     brief: 'Stage one. From the dam, down the Snake River through Hells Canyon on the real terrain, five hundred feet over the water. The gold gates hang at real places: a wall costs two seconds, a missed gate three. Hold J over the water to flood the engines and let go to jump the bends; fly the cyan jump gate and the gates on that bend are cleared. The first stretch below the dam is river only. After the Grande Ronde gate, follow the beacon to the pyramid on Craig Mountain and land inside the ring below ninety. A leg is never finished until you land.',
     params: [['WHERE', 'Snake River, Hells Canyon Dam to the Grande Ronde (Idaho · Oregon)'], ['TERRAIN', 'Real elevation and imagery, about 27 m'], ['PENALTIES', 'Wall +2 s · missed gate +3 s'], ['JUMPS', 'Hold J to flood, release to jump · cyan gate clears the bend'], ['FINISH', 'Land in the ring on Craig Mountain (≈1,516 m) under 90'], ['RECON', 'Fly the course untimed first, if you like']] },
-  athos: { n: '◈ MOUNT ATHOS', sub: 'A night dive on the 492 BC wreck field', site: 'athos', go: 'hangar.html?mission=mt-athos', goLabel: 'LAUNCH FROM THE BAY',
+  athos: { n: '◈ MOUNT ATHOS', sub: 'A night dive on the 492 BC wreck field', site: 'athos', chart: 'athos', go: 'hangar.html?mission=mt-athos', goLabel: 'LAUNCH FROM THE BAY',
     brief: 'A night dive, and the only one of the five who can make it is the Bishop. In 492 BC a north wind took Mardonius’ fleet onto Mount Athos as it tried to round the promontory — about three hundred ships and more than twenty thousand men. Do not expect hulls. Ancient galleys carried no ballast, so they floated off and were towed home; what is left on the slope is cargo and fittings. There is no sun down there and nothing is lit that you do not light yourself. Put the six drones out and they will take station in a ring over the field. The Emerald Tablet is in the scatter and it does not answer until a lamp is on it.',
     params: [['WHERE', 'Off Mount Athos, Chalkidiki (40.166 N 24.316 E)'], ['WHEN', 'Night'], ['CRAFT', 'The Bishop — she is the one built to go under'], ['THE FIELD', 'Amphorae, ballast stone, lead anchor stocks, a trireme ram'], ['LIGHT', 'Two ship lamps and six drones, on station 34 m up'], ['OBJECT', 'The Emerald Tablet — it answers light, it does not make it'], ['FINISH', 'Recover it and come home to the bay']] },
 };
@@ -2372,11 +2375,92 @@ function panelMap() {
   const m = MISSIONS[mission];
   pBody.appendChild(el('p', {}, m.brief));
   const t = el('table'); for (const [k, v] of m.params) t.appendChild(el('tr', {}, '<td>' + k + '</td><td>' + v + '</td>')); pBody.appendChild(t);
+  if (m.chart === 'athos') pBody.appendChild(diveChart());
   const row = el('div', { className: 'row' });
   row.appendChild(btn('▶ BRIEF ME', () => speak(m.brief)));
   row.appendChild(btn('? ASK ABOUT IT', () => goTo('instructor')));
   row.appendChild(btn('⤓ ' + m.goLabel, () => launch(mission), 'primary'));
   pBody.appendChild(row);
+}
+/* ==== THE DIVE CHART (7 Dec 2026, Ian: a map of the site, the cave entry and the underground city,
+   on the briefing table). Drawn from the SAME constants mt-athos.html builds the place out of -- the
+   heightfield, the three mouths, the city box, the cracks -- rather than traced off a screenshot, so
+   the chart cannot quietly stop agreeing with the dive. If those numbers move, move them here too.
+   Two views, because one will not do it: a PLAN, which shows that two of the three mouths are dead
+   ends and only one lands on the city; and a SECTION at true scale, which shows the thing the plan
+   cannot -- that the wreck field is 39 m down, the tablet is 83 m down, and there are 44 m of solid
+   rock in between. That gap is the whole mission. */
+function diveChart() {
+  const gh = (x, z) => -0.085 * (z + x * .35) + Math.sin(x * .031) * 3.1 + Math.cos(z * .027) * 2.7
+    + Math.sin((x + z) * .058) * 1.5 + Math.cos((x - z * .7) * .11) * .7;
+  const SURF = 46, CF = gh(34, -27) - 44, CH = 34, CX = 92, CZ0 = 26, CZ1 = -156;
+  const MOUTHS = [[34, -27, 6.4, 'A'], [-56, 54, 5.6, 'B'], [16, 48, 5.9, 'C']];
+  const CRACK = [[-34, -16], [12, -58], [-20, -104], [0, -117], [-8, 10]];
+  const TZ = CZ1 + 18, SHIP = [34, -78];
+  const G = '#d4af50', C = '#7fe6ff', D = '#9fb3c2', A = '#ffd070';
+
+  const K = 1.1, px = x => (20 + (x + 110) * K).toFixed(1), py = z => (16 + (120 - z) * K).toFixed(1);
+  let plan = '<svg viewBox="0 0 282 372" style="width:100%;height:auto" role="img">'
+    + '<title>Plan of the dive site</title>';
+  plan += '<ellipse cx="' + px(0) + '" cy="' + py(0) + '" rx="' + (86 * K).toFixed(1) + '" ry="'
+    + (107 * K).toFixed(1) + '" fill="none" stroke="' + D + '" stroke-width=".6" stroke-dasharray="3 4" opacity=".55"/>';
+  plan += '<rect x="' + px(-CX) + '" y="' + py(CZ0) + '" width="' + (2 * CX * K).toFixed(1) + '" height="'
+    + ((CZ0 - CZ1) * K).toFixed(1) + '" fill="rgba(212,175,80,.05)" stroke="' + G
+    + '" stroke-width=".7" stroke-dasharray="5 4"/>';
+  plan += '<rect x="' + px(-15) + '" y="' + py(21) + '" width="' + (30 * K).toFixed(1) + '" height="'
+    + (172 * K).toFixed(1) + '" fill="rgba(242,239,230,.07)"/>';
+  for (const sx of [-20, 20]) plan += '<line x1="' + px(sx) + '" y1="' + py(12) + '" x2="' + px(sx)
+    + '" y2="' + py(-140) + '" stroke="' + G + '" stroke-width=".5" stroke-dasharray="1 5" opacity=".8"/>';
+  plan += '<rect x="' + px(-25) + '" y="' + py(-121) + '" width="' + (50 * K).toFixed(1) + '" height="'
+    + (34 * K).toFixed(1) + '" fill="rgba(127,230,255,.10)" stroke="' + C + '" stroke-width=".7"/>';
+  plan += '<circle cx="' + px(0) + '" cy="' + py(TZ - 4.5) + '" r="2.4" fill="' + C + '"/>';
+  for (const [cx, cz] of CRACK) plan += '<circle cx="' + px(cx) + '" cy="' + py(cz) + '" r="2.6" fill="'
+    + A + '" opacity=".55"/>';
+  for (const [mx, mz, mr, nm] of MOUTHS) { const live = nm === 'A';
+    plan += '<circle cx="' + px(mx) + '" cy="' + py(mz) + '" r="' + (mr * K).toFixed(1) + '" fill="'
+      + (live ? 'rgba(127,230,255,.22)' : 'none') + '" stroke="' + (live ? C : D)
+      + '" stroke-width="' + (live ? 1.4 : .7) + '"' + (live ? '' : ' stroke-dasharray="2 3"') + '/>';
+    plan += '<text x="' + px(mx) + '" y="' + (+py(mz) + 3.6).toFixed(1) + '" text-anchor="middle" '
+      + 'style="font:7px ui-monospace,monospace;letter-spacing:.1em" fill="' + (live ? C : D) + '">' + nm + '</text>'; }
+  plan += '<rect x="' + (+px(SHIP[0]) - 4).toFixed(1) + '" y="' + (+py(SHIP[1]) - 3).toFixed(1)
+    + '" width="8" height="6" rx="1.5" fill="none" stroke="' + G + '" stroke-width=".8"/>';
+  plan += '<line x1="20" y1="356" x2="' + (20 + 50 * K).toFixed(1) + '" y2="356" stroke="' + D + '" stroke-width=".8"/>';
+  plan += '<text x="' + (24 + 50 * K).toFixed(1) + '" y="359" style="font:7px ui-monospace,monospace" fill="'
+    + D + '">50 m</text></svg>';
+
+  const J = 1.1, sx = z => (18 + (60 - z) * J).toFixed(1), sy = y => (12 + (SURF - y) * J).toFixed(1);
+  let bed = '';
+  for (let z = 60; z >= -170; z -= 5) bed += sx(z) + ' ' + sy(gh(34, z)) + ' ';
+  let sec = '<svg viewBox="0 0 350 150" style="width:100%;height:auto" role="img">'
+    + '<title>Section through mouth A</title>';
+  sec += '<polygon points="' + sx(60) + ' ' + sy(SURF) + ' ' + sx(-170) + ' ' + sy(SURF) + ' ' + bed
+    + '" fill="rgba(127,230,255,.07)"/>';
+  sec += '<polygon points="' + bed + sx(-170) + ' 140 ' + sx(60) + ' 140" fill="rgba(159,179,194,.16)"/>';
+  sec += '<rect x="' + sx(CZ0) + '" y="' + sy(CF + CH) + '" width="' + ((CZ0 - CZ1) * J).toFixed(1)
+    + '" height="' + (CH * J).toFixed(1) + '" fill="rgba(212,175,80,.07)" stroke="' + G
+    + '" stroke-width=".7" stroke-dasharray="5 4"/>';
+  for (const [, cz] of CRACK) if (cz < CZ0 && cz > CZ1)
+    sec += '<polygon points="' + sx(cz + 4) + ' ' + sy(gh(34, cz)) + ' ' + sx(cz - 4) + ' ' + sy(gh(34, cz))
+      + ' ' + sx(cz - 11) + ' ' + sy(CF) + ' ' + sx(cz + 11) + ' ' + sy(CF) + '" fill="' + A + '" opacity=".09"/>';
+  sec += '<rect x="' + sx(-23) + '" y="' + sy(gh(34, -27) + 2) + '" width="' + (9 * J).toFixed(1)
+    + '" height="' + (18 * J).toFixed(1) + '" fill="rgba(127,230,255,.25)" stroke="' + C + '" stroke-width="1"/>';
+  sec += '<rect x="' + sx(-129) + '" y="' + sy(CF + 10) + '" width="' + (18 * J).toFixed(1) + '" height="'
+    + (10 * J).toFixed(1) + '" fill="rgba(127,230,255,.12)" stroke="' + C + '" stroke-width=".7"/>';
+  sec += '<polyline points="' + bed + '" fill="none" stroke="' + D + '" stroke-width=".9" opacity=".85"/>';
+  sec += '<line x1="' + sx(60) + '" y1="' + sy(SURF) + '" x2="' + sx(-170) + '" y2="' + sy(SURF)
+    + '" stroke="' + C + '" stroke-width="1"/>';
+  const tick = (y, t) => '<line x1="' + sx(-170) + '" y1="' + sy(y) + '" x2="' + (+sx(-170) + 6).toFixed(1)
+    + '" y2="' + sy(y) + '" stroke="' + D + '" stroke-width=".6"/><text x="' + (+sx(-170) + 9).toFixed(1)
+    + '" y="' + (+sy(y) + 2.6).toFixed(1) + '" style="font:7px ui-monospace,monospace" fill="' + D + '">' + t + '</text>';
+  sec += tick(SURF, '0 m') + tick(gh(34, -27), '39 m  bed') + tick(CF + CH, '49 m  roof') + tick(CF, '83 m  floor');
+  sec += '</svg>';
+
+  const w = el('div', { className: 'chart' });
+  w.innerHTML = '<div class="ct">THE SITE FROM ABOVE</div>' + plan
+    + '<div class="ct">SECTION THROUGH MOUTH A &middot; TRUE SCALE</div>' + sec
+    + '<div class="ck">A is the only mouth that reaches the city. B and C dead-end within twenty metres. '
+    + 'Amber marks the cracks that let light down. The tablet lies in the temple at the far end of the avenue.</div>';
+  return w;
 }
 function pickMission(id) {
   mission = id; mapTab = 'missions'; const m = MISSIONS[id], s = SITES[m.site];
