@@ -2613,7 +2613,16 @@ function trilaterate(p1, p2, p3, r1, r2, r3) {
    and a slow pulse going up, because it is listening. */
 function sensorModel(n) {
   const g = new THREE.Group();
+  /* Ian, 7 Dec: "what is this" -- a white ball over the sensor. It was the board's own vortex plume,
+     left running. vortexBoardModel only TONES the glow down for a showroom model (cores to .14, flow
+     to .1); it does not switch it off, and on the board you are riding the rig drives it to idle every
+     frame through stepVortexBoard. A board set down on the bottom has nothing driving it, so it sat at
+     full, and a stack of additive cones under bloom is a white ball.
+     A parked board is a SHUT DOWN board: the cores are dark and the plume is not there at all. */
   const m = vortexBoardModel(vbChosen()); m.g.rotation.y = n * 2.1; g.add(m.g);
+  for (const C of m.cores) C.glow.visible = false;
+  for (const f of m.flow) f.visible = false;
+  m.g.position.y = -.28;                     /* and it is resting on the bed, not hovering over it */
   const col = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, 26, 7),
     new THREE.MeshBasicMaterial({ color: 0x7fe4ff, transparent: true, opacity: .26,
       depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
@@ -2633,10 +2642,17 @@ function deploy() {
   if (!riding) { say('YOU HAVE TO BE ON THE BOARD TO SET ONE DOWN'); return; }
   if (inside) { say('SET THEM ON THE SEA FLOOR, NOT DOWN A HOLE'); return; }
   if (SEN.b.length >= SMAX) { say('ALL THREE ARE DOWN'); return; }
-  const p = new THREE.Vector3(R.p.x, gh(R.p.x, R.p.z) + .5, R.p.z);
+  /* set down a couple of metres AHEAD of you, not under your feet, so the two boards do not sit
+     inside one another; and heeled over to lie along the slope it is lying on. */
+  const fw = new THREE.Vector3(Math.sin(R.yaw), 0, Math.cos(R.yaw)).multiplyScalar(2.6);
+  const px = R.p.x + fw.x, pz = R.p.z + fw.z;
+  const p = new THREE.Vector3(px, gh(px, pz) + .34, pz);
   for (const s of SEN.b) if (s.p.distanceTo(p) < 24) {
     say('TOO CLOSE TO SENSOR ' + 'I II III'.split(' ')[s.n] + ' — SPREAD THEM OUT'); return; }
-  const n = SEN.b.length, g = sensorModel(n); g.position.copy(p); SEN.art.add(g);
+  const n = SEN.b.length, g = sensorModel(n); g.position.copy(p);
+  const nx = gh(px - 1.6, pz) - gh(px + 1.6, pz), nz = gh(px, pz - 1.6) - gh(px, pz + 1.6);
+  g.rotation.set(Math.atan2(-nz, 3.2), 0, Math.atan2(nx, 3.2), 'ZXY');
+  SEN.art.add(g);
   SEN.b.push({ p, r: rangeTo(p), n, g });
   senEl().textContent = SEN.b.length + ' / ' + SMAX;
   say('SENSOR ' + 'I II III'.split(' ')[n] + ' DOWN — RANGE ' + SEN.b[n].r.toFixed(1) + ' m');
