@@ -272,10 +272,14 @@ function textSprite(text, color = '#ffd070', h = .085, depth = false) {
     x.fillStyle = 'rgba(8,10,14,.55)'; const tw = x.measureText(text).width + 30; x.fillRect((w - tw) / 2, 14, tw, hh - 28); x.fillStyle = color; x.fillText(text, w / 2, hh / 2 + 2); });
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: depth, toneMapped: false })); s.scale.set(h * cw / 96, h, 1); s.renderOrder = 5; return s;
 }
+/* the globe's own markers: the places a MISSION is flown to. Not the atlas -- that is sites.json, read
+   separately for the tour. A mission's `site` must be a key here or pickMission has no longitude to
+   turn the globe by. */
 const SITES = {
   giza:  { name: 'GIZA', lat: 29.979, lon: 31.134 },
   hells: { name: 'HELLS CANYON', lat: 45.244, lon: -116.700 },
   cape:  { name: 'THE CAPE', lat: 28.50, lon: -80.45 },
+  athos: { name: 'MOUNT ATHOS', lat: 40.166, lon: 24.316 },
 };
 const MARK = {};
 for (const [id, s] of Object.entries(SITES)) {
@@ -1405,6 +1409,9 @@ const MISSIONS = {
   'hells-canyon': { n: '≈ HELLS CANYON', sub: 'Stage one: the Snake River, low and fast', site: 'hells', go: 'hangar.html?mission=hells-canyon', goLabel: 'LAUNCH FROM THE BAY',
     brief: 'Stage one. From the dam, down the Snake River through Hells Canyon on the real terrain, five hundred feet over the water. The gold gates hang at real places: a wall costs two seconds, a missed gate three. Hold J over the water to flood the engines and let go to jump the bends; fly the cyan jump gate and the gates on that bend are cleared. The first stretch below the dam is river only. After the Grande Ronde gate, follow the beacon to the pyramid on Craig Mountain and land inside the ring below ninety. A leg is never finished until you land.',
     params: [['WHERE', 'Snake River, Hells Canyon Dam to the Grande Ronde (Idaho · Oregon)'], ['TERRAIN', 'Real elevation and imagery, about 27 m'], ['PENALTIES', 'Wall +2 s · missed gate +3 s'], ['JUMPS', 'Hold J to flood, release to jump · cyan gate clears the bend'], ['FINISH', 'Land in the ring on Craig Mountain (≈1,516 m) under 90'], ['RECON', 'Fly the course untimed first, if you like']] },
+  athos: { n: '◈ MOUNT ATHOS', sub: 'A night dive on the 492 BC wreck field', site: 'athos', go: 'hangar.html?mission=mt-athos', goLabel: 'LAUNCH FROM THE BAY',
+    brief: 'A night dive, and the only one of the five who can make it is the Bishop. In 492 BC a north wind took Mardonius’ fleet onto Mount Athos as it tried to round the promontory — about three hundred ships and more than twenty thousand men. Do not expect hulls. Ancient galleys carried no ballast, so they floated off and were towed home; what is left on the slope is cargo and fittings. There is no sun down there and nothing is lit that you do not light yourself. Put the six drones out and they will take station in a ring over the field. The Emerald Tablet is in the scatter and it does not answer until a lamp is on it.',
+    params: [['WHERE', 'Off Mount Athos, Chalkidiki (40.166 N 24.316 E)'], ['WHEN', 'Night'], ['CRAFT', 'The Bishop — she is the one built to go under'], ['THE FIELD', 'Amphorae, ballast stone, lead anchor stocks, a trireme ram'], ['LIGHT', 'Two ship lamps and six drones, on station 34 m up'], ['OBJECT', 'The Emerald Tablet — it answers light, it does not make it'], ['FINISH', 'Recover it and come home to the bay']] },
 };
 let mission = null;
 

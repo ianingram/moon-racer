@@ -2502,6 +2502,7 @@ const MISSIONS = {
   'cape':         { n: '◎  THE CAPE RING', page: 'cape.html', about: 'Off the board and down to the deck: round the ring through the gold gates, Port Canaveral to Walker\'s Cay and home. About 790 km.' },
   'globe':        { n: '▲  GIZA · THE LANE', page: 'globe.html', about: 'Leg one: up out of Giza and along the lane, 2,000 km up, to Hells Canyon.' },
   'hells-canyon': { n: '≈  HELLS CANYON', page: 'hells-canyon.html', about: 'Stage one: down the Snake River through Hells Canyon, low and fast, to the pyramid on Craig Mountain.' },
+  'mt-athos':     { n: '◈  MOUNT ATHOS', page: 'mt-athos.html', about: 'A night dive on the wreck field off Athos, where the north wind took Mardonius’ fleet in 492 BC. Put the six light drones out and find the Emerald Tablet in the scatter.' },
 };
 const misPanel = Object.assign(document.createElement('div'), { id: 'missions' });
 misPanel.style.cssText = 'position:fixed;right:18px;top:120px;z-index:5;display:none;flex-direction:column;gap:6px;min-width:300px;padding:12px;background:rgba(20,16,12,.88);border:1px solid rgba(212,175,80,.5)';
@@ -2509,7 +2510,7 @@ misPanel.innerHTML = '<div style="font:11px ui-monospace,Menlo,monospace;letter-
 const misBtn = (label, sub, fn) => { const b = document.createElement('button'); b.type = 'button'; b.style.cssText = 'text-align:left;white-space:normal;line-height:1.5';
   b.innerHTML = label + '<br><span style="font-size:10px;letter-spacing:.12em;color:#9fb3c2">' + sub + '</span>'; b.onclick = () => { misPanel.style.display = 'none'; fn(); }; misPanel.appendChild(b); };
 misBtn('◉  THE BRIEFING ROOM', 'Up the stair: the map table, the manual, the instructor, the board.', () => { location.href = 'briefing.html'; });
-misBtn('△  THE DROP SHIP LAB', 'Thrust vectoring: seven exhibits down the nave, and someone to walk you through each.', () => { location.href = 'drop-ship-lab.html'; });
+misBtn('△  THE DROP SHIP LAB', 'Thrust vectoring: eight exhibits down the nave, the last of them our own, and someone to walk you through each.', () => { location.href = 'drop-ship-lab.html'; });
 misBtn('⚙  THE ENGINE SHOP', 'Through the port door: the engines on the benches, the thrust stand and the core stand. Tune her tilt, thrust and climb.', () => { location.href = 'engine-shop.html'; });
 misBtn('✈  TEST FLIGHT', 'Learn to fly her: four gates over the Cape, and land back aboard.', () => startFlight());
 misBtn('▲  THE GIZA RACE', 'Choose your route from Giza; each flown leg starts from the bay.', () => { location.href = 'start.html'; });

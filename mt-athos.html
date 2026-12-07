@@ -1,4 +1,22 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
+<script>
+/* ==== the bay (29 Nov): every stage starts from the hangar bay. Opened directly, this page sends you to the hangar,
+   which launches you out through the bay and brings you back here with ?bay=1; the page then fades in out of the
+   cloud's white. (?nobay=1 skips it, for testing; inside a frame it never redirects.) */
+(function () {
+  var id = (location.pathname.match(/([\w-]+)\.html$/) || [])[1] || 'index', q = new URLSearchParams(location.search);
+  if (!q.has('bay') && !q.has('nobay') && window.top === window) { location.replace('hangar.html?mission=' + id + (location.search.length > 1 ? '&q=' + encodeURIComponent(location.search.slice(1)) : '')); return; }   // (its own parameters ride along and come back)
+  if (!q.has('bay')) return;
+  document.documentElement.style.background = '#f4f7fb';
+  addEventListener('DOMContentLoaded', function () {
+    var w = document.createElement('div');
+    w.style.cssText = 'position:fixed;inset:0;background:#f4f7fb;z-index:99999;pointer-events:none;transition:opacity 1.6s ease .4s';
+    document.body.appendChild(w);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { w.style.opacity = '0'; }); });
+    setTimeout(function () { w.remove(); document.documentElement.style.background = ''; }, 2400);
+  });
+})();
+</script>
 <!--
    REPO: moon-racer/mt-athos.html
    ==========================================================================
@@ -1608,7 +1626,23 @@ function recover() {
   if (ship.position.distanceTo(TABP) > 22) { say('TOO FAR — TAKE HER DOWN OVER IT'); return; }
   taken = true; TAB.visible = false;
   document.getElementById('tab').textContent = 'RECOVERED';
-  say('THE EMERALD TABLET IS ABOARD', 9);
+  say('THE EMERALD TABLET IS ABOARD', 6);
+  /* the finish card, with the way home: a leg is never over until you are back in the bay */
+  setTimeout(() => {
+    const c = document.createElement('div');
+    c.style.cssText = 'position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;' +
+      'background:rgba(1,8,12,.82);font:13px/1.7 Menlo,"DejaVu Sans Mono",monospace;color:#cfe6ef';
+    c.innerHTML = '<div style="max-width:470px;border:1px solid #2d4a58;background:rgba(2,14,20,.95);padding:24px 28px">' +
+      '<div style="color:#d4af50;letter-spacing:.24em;font-size:12px;margin-bottom:12px">THE EMERALD TABLET · RECOVERED</div>' +
+      '<p style="margin:0 0 10px">Off the rock at Mount Athos, out of a scatter that has been lying there since the ' +
+      'north wind took Mardonius\u2019 fleet onto the mountain in 492 BC \u2014 about three hundred ships and more ' +
+      'than twenty thousand men. The galleys floated off and were towed home. This did not.</p>' +
+      '<p style="margin:0 0 16px;opacity:.65;font-size:11px">Herodotus 6.44 \u00b7 depth ' +
+      (DEPTH - S.p.y).toFixed(0) + ' m \u00b7 ' + out + ' of ' + DRONES + ' drones out</p>' +
+      '<a href="hangar.html" style="color:#9fe8ff;text-decoration:none;border:1px solid #2d4a58;padding:7px 16px;' +
+      'letter-spacing:.18em;font-size:11px">\u21b5 THE HANGAR</a></div>';
+    document.body.appendChild(c);
+  }, 4200);
 }
 
 /* ==== THE LOOP */
