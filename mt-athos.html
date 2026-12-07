@@ -64,12 +64,43 @@
     background:rgba(2,11,16,.86);padding:9px 20px;letter-spacing:.14em;font-size:12px;color:#9fe8ff;opacity:0;
     transition:opacity .5s}
   #say.on{opacity:1}
+/* the finish card. This page defines no CSS variables at all -- it has its own flat palette -- so the
+   colours here are literal and match the rest of it: gold #d4af50, cyan #9fe8ff, ink #bfdfe9, the
+   #2d4a58 border and the rgba(2,11,16,.86) panel the brief and the say line already use. The first
+   version of this card was copied from the canyon and leaned on var(--gold) and friends; none of them
+   exist here, so the button came out as near-black text on a dark panel and was invisible. */
+#end{position:fixed;inset:0;z-index:9;display:none;align-items:center;justify-content:center;background:rgba(0,5,7,.66)}
+#end .card{padding:26px 30px;background:rgba(2,11,16,.94);border:1px solid #d4af50;min-width:360px;
+  display:flex;flex-direction:column;gap:10px}
+#end h2{margin:0;font-weight:400;font-size:12px;letter-spacing:.26em;color:#d4af50}
+#end .big{font-size:34px;color:#9fe8ff;letter-spacing:.06em}
+#end .row{display:flex;justify-content:space-between;gap:20px;font-size:11px;letter-spacing:.12em;color:#bfdfe9;opacity:.72}
+#end .row b{font-weight:400;color:#7fe6ff;opacity:1}
+#end .note{font-size:11px;line-height:1.6;letter-spacing:.04em;color:#bfdfe9;opacity:.6;
+  border-top:1px solid #2d4a58;padding-top:10px}
+#end .endlink{flex:1;min-height:40px;display:flex;align-items:center;justify-content:center;font-size:11px;
+  letter-spacing:.2em;color:#bfdfe9;text-decoration:none;border:1px solid #2d4a58}
+#end .endlink:hover{border-color:#d4af50;color:#d4af50}
+#end button{margin-top:6px;font:12px/1 Menlo,"DejaVu Sans Mono",monospace;letter-spacing:.2em;min-height:42px;
+  background:#d4af50;color:#0a1216;border:1px solid #d4af50;cursor:pointer}
+#end button:hover{background:#e6c56b}
 </style></head><body>
 <div id="top"><a href="index.html">MOON RACER</a><div class="b">MOUNT ATHOS · 492 BC · THE NIGHT DIVE</div></div>
 <div id="hud">DEPTH <b id="dep">—</b> m<br>DRONES <b id="dro">0 / 6</b><br>TEAM <b id="tm">3</b> &nbsp; SENSORS <b id="sen">0 / 3</b><br>SIGNAL <b id="sig">· · · · · · · · · ·</b><br>SOURCE <b id="tab">UNKNOWN</b></div>
 <div id="keys"><kbd>W</kbd><kbd>S</kbd> thrust &nbsp; <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> steer &nbsp;
   <kbd>SPACE</kbd> hold &nbsp; <kbd>L</kbd> launch &nbsp; <kbd>K</kbd> recall &nbsp; <kbd>X</kbd> board &nbsp; <kbd>B</kbd> sensor &nbsp; <kbd>F</kbd> recover &nbsp;
   <kbd>G</kbd> glow &nbsp; <kbd>N</kbd> sound &nbsp; <kbd>P</kbd> pause</div>
+<div id="end" role="dialog" aria-label="Dive result"><div class="card">
+  <h2>THE EMERALD TABLET &middot; ABOARD</h2>
+  <div class="big" id="endTime">0:00</div>
+  <div class="row">GREATEST DEPTH <b id="endDepth">&mdash;</b></div>
+  <div class="row">SENSORS SET <b id="endSen">&mdash;</b></div>
+  <div class="row">DRONES FLOWN <b id="endDro">&mdash;</b></div>
+  <div class="row">THE FIX, AGAINST THE STONE <b id="endFix">&mdash;</b></div>
+  <div class="note" id="endNote"></div>
+  <button type="button" id="again">DIVE IT AGAIN &middot; R</button>
+  <div style="display:flex;gap:8px"><a class="endlink" href="hangar.html">HANGAR</a><a class="endlink" href="briefing.html?site=athos">BRIEFING</a><a class="endlink" href="index.html">HOME</a></div>
+</div></div>
 <div id="say"></div>
 <div id="card"><h4>MOUNT ATHOS · 492 BC</h4>
   Mardonius coasted from Thasos to Acanthus and put out to round the mountain. A great north wind took
@@ -2603,11 +2634,16 @@ figureHelmet(RIDER, 'on'); RIDER.g.position.y = .14; RIDER.g.rotation.y = Math.P
 { const bl = new THREE.SpotLight(0xdff0ff, 64, 110, .62, .62, 1.3);
   bl.position.set(0, 1.5, 0); rig.add(bl); bl.target.position.set(0, .9, -30); rig.add(bl.target); }
 const R = { p: new THREE.Vector3(), yaw: 0, pitch: 0, v: 0 };
+/* the stone, once it is yours: carried on the board between your feet, still answering the light */
+const CARRY = new THREE.Group(); CARRY.visible = false; rig.add(CARRY);
+{ const sl = new THREE.Mesh(new THREE.BoxGeometry(.52, .07, .74), tabMat);
+  sl.position.set(0, .16, -.30); sl.rotation.x = -.12; CARRY.add(sl);
+  const gl = new THREE.PointLight(0x46ffc0, 9, 11, 1.8); gl.position.set(0, .34, -.30); CARRY.add(gl); }
 const RIDE = { lastV: 0, acc: 0 };
 const BISHOP = { tilt: 0 };
 let riding = false, inside = false;
 function disembark() {
-  if (taken) return;
+  if (home) return;
   if (!riding) {
     if (S.v > 4.5) { say('TOO FAST — HOLD HER STILL FIRST'); return; }
     riding = true; rig.visible = true; inside = false;
@@ -2615,7 +2651,9 @@ function disembark() {
     say('TEAM OF THREE ON THE BOARDS — NOBODY GOES INTO AN OVERHEAD ALONE', 7);
   } else {
     if (R.p.distanceTo(S.p) > 26) { say('TOO FAR FROM THE SHIP'); return; }
-    riding = false; rig.visible = false; inside = false; say('ABOARD');
+    riding = false; rig.visible = false; inside = false;
+    if (carry) { finishDive(); return; }
+    say('ABOARD');
   }
 }
 
@@ -2656,10 +2694,13 @@ addEventListener('keydown', e => { K[e.code] = true; AUD.start();
   if (e.code === 'KeyX') disembark();
   if (e.code === 'KeyG') { bloom.enabled = !bloom.enabled; }
   if (e.code === 'KeyP') paused = !paused;
+  if (e.code === 'KeyR' && home) location.reload();
   if (/^(Arrow| )/.test(e.key)) e.preventDefault(); });
+document.getElementById('again').addEventListener('click', () => location.reload());
 addEventListener('keyup', e => { K[e.code] = false; });
 addEventListener('pointerdown', () => AUD.start());
-let paused = false, found = false, taken = false;
+let paused = false, found = false, taken = false, carry = false, home = false;
+const RUN = { t: 0, deep: 0, fixErr: null };
 /* no lock on the launch: press L six times quickly and all six go, one behind the other */
 function launch() { if (out >= DRONES) return; launching = out; launchT = 0;
   const d = drone[out]; d.visible = true; d.position.copy(ship.position); d.userData.state = 'flying';
@@ -2667,13 +2708,33 @@ function launch() { if (out >= DRONES) return; launching = out; launchT = 0;
 function recall() { for (const d of drone) { d.visible = false; d.userData.state = 'stowed'; d.userData.lamp.intensity = 0; }
   out = 0; launching = -1; say('DRONES RECALLED'); }
 function recover() {
-  if (taken) return;
+  if (carry || home) return;
   const me = riding ? R.p : ship.position;
   if (!found) { say('NOTHING TO RECOVER — NOTHING IS ON THE FIELD'); return; }
   if (me.distanceTo(TABP) > 9) { say('TOO FAR — GET THE BOARD OVER IT'); return; }
-  taken = true; TAB.visible = false;
-  document.getElementById('tab').textContent = 'RECOVERED';
-  say('THE EMERALD TABLET IS ABOARD', 9);
+  /* recovering it is not the end of the dive, it is the HALFWAY point. You are forty metres under
+     the sea floor at the far end of a buried city and the thing is in your hands; the mission is
+     getting it back to the ship. So F lifts it onto the board and the exfil is the rest of it. */
+  carry = true; TAB.visible = false; CARRY.visible = true;
+  document.getElementById('tab').textContent = 'ON THE BOARD';
+  say('YOU HAVE IT — NOW GET IT OUT. BACK UP A MOUTH AND ABOARD HER', 10);
+}
+/* and the end: aboard the ship with it. */
+function finishDive() {
+  if (home) return;
+  home = true; taken = true; CARRY.visible = false;
+  document.getElementById('tab').textContent = 'ABOARD';
+  const m = Math.floor(RUN.t / 60), sec = (RUN.t % 60).toFixed(0).padStart(2, '0');
+  document.getElementById('endTime').textContent = m + ':' + sec;
+  document.getElementById('endDepth').textContent = RUN.deep.toFixed(0) + ' m';
+  document.getElementById('endSen').textContent = SEN.b.length + ' / ' + SMAX;
+  document.getElementById('endDro').textContent = out + ' / ' + DRONES;
+  document.getElementById('endFix').textContent = RUN.fixErr === null ? 'NOT TAKEN'
+    : RUN.fixErr.toFixed(2) + ' m';
+  document.getElementById('endNote').textContent = RUN.fixErr === null
+    ? 'Found by eye. Three ranges would have put you straight on it.'
+    : 'Three ranges, three spheres, two solutions — and the one under the rock was the one that counted.';
+  document.getElementById('end').style.display = 'flex';
 }
 
 /* ==== THE TEAM.  Ian, 7 Dec: a solo dive is not practical, this is a two or three person job. Right,
@@ -3108,7 +3169,7 @@ function sensorModel(n) {
 }
 
 function deploy() {
-  if (taken) return;
+  if (home) return;
   if (!riding) { say('YOU HAVE TO BE ON THE BOARD TO SET ONE DOWN'); return; }
   if (inside) { say('SET THEM ON THE SEA FLOOR, NOT DOWN A HOLE'); return; }
   /* PICKING THEM BACK UP. Without this the mission dead-ends: a bad triangle gives no fix and there
@@ -3149,7 +3210,7 @@ function solveFix() {
   const sol = trilaterate(a.p, b2.p, c.p, a.r, b2.r, c.r);
   if (!sol) { say('THE RANGES DO NOT CROSS — PRESS B TO PICK THEM UP AND SET THEM AGAIN', 9); return; }
   const P = sol[0].y < sol[1].y ? sol[0] : sol[1];     /* the one under the rock, not the one in the water */
-  SEN.fix = P;
+  SEN.fix = P; RUN.fixErr = P.distanceTo(TABP);
   const floor = gh(P.x, P.z), below = floor - P.y;
 
   /* the three range rings, drawn where each sphere cuts the depth the fix is at, and DRAPED over the
@@ -3200,7 +3261,12 @@ const CAM = new THREE.Vector3();
 const clock = new THREE.Clock(); let T = 0;
 function frame() {
   requestAnimationFrame(frame);
-  const dt = Math.min(.05, clock.getDelta()); if (paused) { composer.render(); return; }
+  /* raw is the real time since the last frame; dt is that clamped to 50 ms so one slow frame cannot
+     throw the physics across the map. The DIVE CLOCK has to run on raw, not dt -- on a machine that
+     dips under twenty frames a second the clamped one quietly runs slow, and a stopwatch that loses
+     time on a slow machine is a broken stopwatch. It still stops when you pause, because the return
+     below happens before anything is counted. */
+  const raw = clock.getDelta(), dt = Math.min(.05, raw); if (paused) { composer.render(); return; }
   T += dt; say.step(dt);
 
   const thr = (K.KeyW ? 1 : 0) - (K.KeyS ? 1 : 0);
@@ -3316,12 +3382,14 @@ function frame() {
   camera.position.lerp(CAM, Math.min(1, dt * (riding ? 3.4 : 2.2)));
   camera.lookAt(F.p.x, F.p.y + (riding ? .9 : 1.2), F.p.z);
   scene.userData.mot.position.set(Math.round(S.p.x / 420) * 420, 0, Math.round(S.p.z / 420) * 420);
-  document.getElementById('dep').textContent = (DEPTH - (riding ? R.p.y : S.p.y)).toFixed(0);
+  const dnow = DEPTH - (riding ? R.p.y : S.p.y);
+  if (!home) { RUN.t += raw; if (dnow > RUN.deep) RUN.deep = dnow; }
+  document.getElementById('dep').textContent = dnow.toFixed(0);
   composer.render();
 }
 /* the same handle craft-lab.html carries: somewhere to stand the camera from a script while
    building, and somewhere to put the board when you are testing the far end of the city */
-window.__dive = { S, R, RIDE, BISHOP, poseDbg: null, BREATH, bubs, MATE, FAUNA, LIFE, camera, scene, city, TABP, CF, CZ0, CZ1,
+window.__dive = { S, R, RUN, RIDE, BISHOP, poseDbg: null, BREATH, bubs, MATE, FAUNA, LIFE, camera, scene, city, TABP, CF, CZ0, CZ1,
   /* inside is a LATCH, so it has to be set from where the board actually is and not just asserted:
      put down on the bed it is false, dropped down a mouth it is true. */
   board(x, y, z) { riding = true; inside = y < gh(x, z) - 1.0; rig.visible = true;
