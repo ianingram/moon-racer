@@ -878,6 +878,13 @@ function fitSky() { if (!skyTex) return; const ia = skyTex.image.width / skyTex.
    the taxi lines running out through the open end to the apron and the Cape sky. Everything here is drawn once. */
 const HALL = { R: 38, L: 140, floor: -2.4 }, BAY_R = 11.3; let BAY_LIGHT = null; const NAV_LIGHTS = [];   // (29 Nov: a fifth wider, so the craft sits well inside it)
 const hall = new THREE.Group(); scene.add(hall);
+const CLANE = [], BAY_SLOTS = [];                                    // the corridor's lane lights, and the fleet's berths along it
+/* the corridor forward of the hall, and the five berths cut into its walls. Long enough to hold them
+   with wall between: five stations 16 apart, each a 9-wide opening through the lower side band. */
+const CORR = { R: 23, len: 86, z0: -70 };
+CORR.z1 = CORR.z0 - CORR.len;
+CORR.bays = [0, 1, 2, 3, 4].map(i => ({ z: CORR.z0 - 12 - i * 16, s: i % 2 ? 1 : -1 }));
+CORR.ho = 4.5; CORR.wallH = 9; CORR.depth = 14;
 const HALL_FOG = new THREE.Fog(0x6f86a0, 160, 900);
 function canvasTex(w, h, draw, rep) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); } return t; }
@@ -921,16 +928,30 @@ function canvasTex(w, h, draw, rep) { const c = document.createElement('canvas')
      Now the hall runs through. Forward of it is a narrower arched corridor with a frame at each end,
      the taxi lines carried along it, and daylight at the far end. The name comes off the dead wall and
      goes on a lit sign over the corridor mouth, which is how the engine shop's entrance is signed. */
-  const CORR = { R: 23, len: 58, z0: -L / 2 };
-  CORR.z1 = CORR.z0 - CORR.len;
   /* the throat: the ring of bulkhead left between the hall's arch and the narrower corridor */
   const throat = new THREE.Mesh(new THREE.RingGeometry(CORR.R, R, 64, 1, 0, Math.PI),
     new THREE.MeshStandardMaterial({ color: 0x2f333a, roughness: .55, metalness: .6, side: THREE.DoubleSide }));
   throat.position.set(0, floor, CORR.z0); hall.add(throat);
   /* the corridor's vault, its floor, its ribs and its lights */
-  const cv = new THREE.Mesh(new THREE.CylinderGeometry(CORR.R, CORR.R, CORR.len, 56, 1, true, Math.PI / 2, Math.PI),
-    new THREE.MeshStandardMaterial({ map: vt, color: 0x7e838c, roughness: .55, metalness: .5, side: THREE.BackSide, envMapIntensity: .35 }));
-  cv.rotation.x = Math.PI / 2; cv.position.set(0, floor, CORR.z0 - CORR.len / 2); hall.add(cv);
+  const cvm = new THREE.MeshStandardMaterial({ map: vt, color: 0x7e838c, roughness: .55, metalness: .5, side: THREE.BackSide, envMapIntensity: .35 });
+  /* The arch runs unbroken over the whole corridor; only the lower side bands are cut, where the berths
+     are. A band reaches from the floor to wallH, which is the angle acos(-wallH/R) off the top. */
+  const aTop = Math.acos(-CORR.wallH / CORR.R);                      // 113 deg: where the arch springs
+  const arch = new THREE.Mesh(new THREE.CylinderGeometry(CORR.R, CORR.R, CORR.len, 56, 1, true, aTop, 2 * (Math.PI - aTop)), cvm);
+  arch.rotation.x = Math.PI / 2; arch.position.set(0, floor, CORR.z0 - CORR.len / 2); hall.add(arch);
+  /* the lower bands, in the runs of z the berths leave free */
+  const cuts = CORR.bays.map(b => [b.s, b.z - CORR.ho, b.z + CORR.ho]);
+  for (const sd of [-1, 1]) {
+    const mine = cuts.filter(c => c[0] === sd).map(c => [c[1], c[2]]).sort((a, b) => b[1] - a[1]);
+    let za = CORR.z0;
+    const runs = [];
+    for (const [lo, hi] of mine) { if (hi < za) runs.push([hi, za]); za = lo; }
+    runs.push([CORR.z1, za]);
+    for (const [a, b] of runs) { if (b - a < 0.05) continue;
+      const th0 = sd > 0 ? Math.PI / 2 : 2 * Math.PI - aTop;
+      const seg = new THREE.Mesh(new THREE.CylinderGeometry(CORR.R, CORR.R, b - a, 10, 1, true, th0, aTop - Math.PI / 2), cvm);
+      seg.rotation.x = Math.PI / 2; seg.position.set(0, floor, (a + b) / 2); hall.add(seg); }
+  }
   const ct = canvasTex(512, 768, (x, w, h) => {
     const k = w / (2 * CORR.R);
     x.fillStyle = '#23252a'; x.fillRect(0, 0, w, h);
@@ -943,15 +964,78 @@ function canvasTex(w, h, draw, rep) { const c = document.createElement('canvas')
   });
   const cfl = new THREE.Mesh(new THREE.PlaneGeometry(2 * CORR.R, CORR.len), new THREE.MeshStandardMaterial({ map: ct, roughness: .32, metalness: .18, envMapIntensity: .55 }));
   cfl.rotation.x = -Math.PI / 2; cfl.position.set(0, floor - 0.01, CORR.z0 - CORR.len / 2); hall.add(cfl);
+  /* ==== dressing the corridor (6 Dec 2026). It read as a bare black tube. Hazard striping goes where a
+     hangar really wears it — the throat bulkhead, the edges of the traffic lane, and the door leaves —
+     and a line of lane lights runs down the middle, sequencing toward the way out, as the hall's strip
+     lights already do for the bay. */
+  const hazard = (rep) => canvasTex(256, 256, (x, ww, hh) => {
+    x.fillStyle = '#17181c'; x.fillRect(0, 0, ww, hh);
+    x.strokeStyle = '#d9a623'; x.lineWidth = ww / 5.5;
+    for (let i = -2; i < 7; i++) { x.beginPath(); x.moveTo(i * ww / 2.6, -2); x.lineTo(i * ww / 2.6 + ww, hh + 2); x.stroke(); }
+  }, rep);
+  const hzRing = hazard([7, 7]), hzRun = hazard([1, 20]), hzDoor = hazard([1, 3]);
+  throat.material = new THREE.MeshStandardMaterial({ map: hzRing, roughness: .62, metalness: .35, side: THREE.DoubleSide });
+  for (const sx of [-1, 1]) {                                        // the edges of the traffic lane
+    const e = new THREE.Mesh(new THREE.PlaneGeometry(1.9, CORR.len), new THREE.MeshStandardMaterial({ map: hzRun, roughness: .5, metalness: .25 }));
+    e.rotation.x = -Math.PI / 2; e.position.set(sx * (CORR.R - 2.4), floor + 0.015, CORR.z0 - CORR.len / 2); hall.add(e);
+  }
+  for (let z = CORR.z0 - 2.4; z >= CORR.z1 + 1.5; z -= 3.2) {        // the lane itself, between the taxi lines
+    const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 0.58, 0.14), toneMapped: false });
+    const d = new THREE.Mesh(new THREE.CircleGeometry(0.46, 16), m);
+    d.rotation.x = -Math.PI / 2; d.position.set(0, floor + 0.03, z); hall.add(d);
+    const h = new THREE.Mesh(new THREE.CircleGeometry(1.15, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 0.3, 0.06), transparent: true, opacity: .5, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    h.rotation.x = -Math.PI / 2; h.position.set(0, floor + 0.025, z); hall.add(h);
+    CLANE.push({ m, h: h.material });
+  }
   for (let z = CORR.z0 - 6; z >= CORR.z1 + 1; z -= 8) { const r = new THREE.Mesh(new THREE.TorusGeometry(CORR.R - 0.4, 0.38, 6, 48, Math.PI), steel); r.position.set(0, floor, z); hall.add(r); }
   for (const a of [-0.42, 0.42]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.22, CORR.len - 5), lamp);
     m.position.set((CORR.R - 1.2) * Math.sin(a), floor + (CORR.R - 1.2) * Math.cos(a), CORR.z0 - CORR.len / 2); m.rotation.z = -a; hall.add(m); }
   /* both ends framed, and the far doors slid back to the sides, as the stern's are */
   for (const z of [CORR.z0, CORR.z1]) { const f = new THREE.Mesh(new THREE.TorusGeometry(CORR.R - 0.5, 0.9, 8, 56, Math.PI), steel); f.position.set(0, floor, z); hall.add(f); }
-  for (const sx of [-1, 1]) { const d = new THREE.Mesh(new THREE.BoxGeometry(6, 18, 1.1), new THREE.MeshStandardMaterial({ color: 0x3a3e46, roughness: .5, metalness: .6 }));
+  for (const sx of [-1, 1]) { const d = new THREE.Mesh(new THREE.BoxGeometry(6, 18, 1.1), new THREE.MeshStandardMaterial({ map: hzDoor, roughness: .5, metalness: .55 }));
     d.position.set(sx * (CORR.R - 4.6), floor + 9, CORR.z1 - 1.1); hall.add(d); }
   const crim = new THREE.Mesh(new THREE.TorusGeometry(CORR.R + 0.9, 0.6, 8, 56, Math.PI), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 2.4, 3), toneMapped: false }));
   crim.position.set(0, floor, CORR.z1 - 0.5); hall.add(crim);
+  /* ==== THE BERTHS (6 Dec 2026). One for each of the fleet's five, cut into the corridor's lower wall,
+     alternating sides. Each craft stands nose out, her body receding into the wall, so the corridor
+     stays clear to taxi through. A recess is a box turned inside out: with BackSide the near face is
+     culled, so from the corridor you look straight into it. Her emblem goes on the wall above. */
+  const bayIn = new THREE.MeshStandardMaterial({ color: 0x24272d, roughness: .72, metalness: .4, side: THREE.BackSide });
+  for (let i = 0; i < PIECES.length; i++) {
+    const B = CORR.bays[i], sd = B.s, W = CORR.ho * 2, Hh = CORR.wallH, D = CORR.depth;
+    const cx = sd * (CORR.R + D / 2);
+    const room = new THREE.Mesh(new THREE.BoxGeometry(D, Hh, W), bayIn);
+    room.position.set(cx, floor + Hh / 2, B.z); hall.add(room);
+    /* the frame round the opening, hazard striped on its reveals, and a lamp inside */
+    const fr = new THREE.MeshStandardMaterial({ map: hzDoor, roughness: .55, metalness: .5 });
+    for (const dz of [-1, 1]) { const j = new THREE.Mesh(new THREE.BoxGeometry(1.1, Hh, 0.9), fr);
+      j.position.set(sd * (CORR.R - 0.3), floor + Hh / 2, B.z + dz * (CORR.ho + 0.45)); hall.add(j); }
+    const lint = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, W + 1.8), fr);
+    lint.position.set(sd * (CORR.R - 0.3), floor + Hh + 0.45, B.z); hall.add(lint);
+    const bl = new THREE.Mesh(new THREE.BoxGeometry(D - 3, 0.22, 0.5), lamp);
+    bl.position.set(cx, floor + Hh - 0.4, B.z); hall.add(bl);
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(W * 0.55, 24), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.22, 0.2, 0.17), transparent: true, opacity: .5, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    pool.rotation.x = -Math.PI / 2; pool.position.set(cx, floor + 0.04, B.z); hall.add(pool);
+    /* the emblem over the berth: her glyph and her name, cut in gold on a dark plate */
+    const [, glyph, nm, school] = PIECES[i];
+    const et = canvasTex(512, 256, (x, w, h) => {
+      x.fillStyle = '#12141a'; x.fillRect(0, 0, w, h);
+      x.strokeStyle = '#d4af50'; x.lineWidth = 5; x.strokeRect(8, 8, w - 16, h - 16);
+      x.textAlign = 'center'; x.fillStyle = '#d4af50';
+      x.font = '120px "Apple Symbols", "Segoe UI Symbol", "DejaVu Sans", Georgia, serif';
+      x.fillText(glyph + '\uFE0E', w / 2, h * 0.50);
+      x.font = '600 44px ui-monospace, Menlo, monospace'; x.fillText(nm, w / 2, h * 0.76);
+      x.font = '20px ui-monospace, Menlo, monospace'; x.fillStyle = '#9fb3c2'; x.fillText(school, w / 2, h * 0.91); });
+    /* The emblem hangs proud of the wall rather than on it: above the lintel the arch has already
+       curved inboard of the opening, so a plate flat on the wall there would be buried in it. This one
+       stands off like the engine shop's sign, on a pair of short drops. */
+    const em = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 3.4), new THREE.MeshBasicMaterial({ map: et, toneMapped: false, fog: false }));
+    const ex = sd * 17.6, ey = floor + Hh + 3.4;
+    em.position.set(ex, ey, B.z); em.rotation.y = -sd * Math.PI / 2; hall.add(em);
+    for (const dz of [-1, 1]) { const dr = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.2, 0.16), steel);
+      dr.position.set(ex, ey + 2.4, B.z + dz * 2.4); hall.add(dr); }
+    BAY_SLOTS.push({ x: sd * (CORR.R + 6.5), y: 2.4 + floor, z: B.z, ry: sd * Math.PI / 2 });
+  }
   /* the name, on a lit board over the corridor mouth */
   const st = canvasTex(1024, 192, (x, w, h) => {
     x.fillStyle = '#12141a'; x.fillRect(0, 0, w, h);
@@ -1653,6 +1737,14 @@ function stripLights(strobe, t) {
     S.m.color.setRGB(hot ? 4 : 0.9, hot ? 3.6 : 0.5, hot ? 2.6 : 0.12); }
 }
 stripLights(false, 0);
+/* the corridor's lane: a pair of lights running toward the way out, always, because the route is always
+   open. Slower than the bay's strobe, so the two never read as the same signal. */
+function corridorLane(t) {
+  const n = CLANE.length, run = Math.floor(t * 7) % (n + 4);
+  for (let i = 0; i < n; i++) { const L = CLANE[i], hot = i === run || i === run - 1;
+    L.m.color.setRGB(hot ? 4.6 : 0.85, hot ? 3.3 : 0.55, hot ? 1.1 : 0.13);
+    L.h.opacity = hot ? .85 : .22; }
+}
 /* the sky through the doors: a third of the painting, far out, its sea horizon just above the apron's far edge */
 let doorBoard = null;
 function doorSky(t) {
@@ -1675,7 +1767,7 @@ function doorSky(t) {
        is nearer and larger: it has to overfill the arch from inside the tube, or you see its edges. */
     const H2 = H * 1.9, W2 = W * 1.9;
     const fwd = new THREE.Mesh(new THREE.PlaneGeometry(W2, H2), new THREE.MeshBasicMaterial({ map: t2, fog: false, color: 0xb8b8b8, transparent: true }));
-    fwd.position.set(0, HALL.floor - 4 + H2 * 0.42, -HALL.L / 2 - 58 - 430); hall.add(fwd);
+    fwd.position.set(0, HALL.floor - 4 + H2 * 0.42, CORR.z1 - 430); hall.add(fwd);
     fwd.material.customProgramCacheKey = () => 'boardfade';
     fwd.material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader
       .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n  gl_FragColor.a *= smoothstep(0.0, 0.20, vMapUv.y);'); };
@@ -1782,6 +1874,20 @@ if (RTN) { const b = document.createElement('button'); b.type = 'button'; b.text
 { const b = document.createElement('button'); b.type = 'button'; b.textContent = '▶ HYPERSONIC RUN'; b.onclick = () => startRun(); bar.appendChild(b); btn.run = b; }
 { const b = document.createElement('button'); b.type = 'button'; const lab = () => { b.textContent = SND.on ? '♪ SOUND' : '♪ OFF'; b.classList.toggle('on', SND.on); };
   b.onclick = () => { SND.on = !SND.on; lab(); }; addEventListener('keydown', e => { if (e.key === 'n' || e.key === 'N') setTimeout(lab, 0); }); lab(); bar.appendChild(b); }
+/* ==== THE FLEET IN THEIR BERTHS (6 Dec 2026). Every craft but the one on the stand, whose berth stands
+   empty because she is out in the hall. Built LITE: most of each hull is inside the wall, and five more
+   full craft would cost the 2014 iMac far more than they would show. Rebuilt only when the side changes. */
+const bayFleet = new THREE.Group(); hall.add(bayFleet);
+let baySide = null;
+function fillBays(sd, nowAt) {
+  if (baySide !== sd) {
+    while (bayFleet.children.length) bayFleet.remove(bayFleet.children[0]);
+    BAY_SLOTS.forEach((S, i) => { const g = buildCraft5(PIECES[i][0], sd, SIDES[sd].hue, true);
+      g.position.set(S.x, S.y, S.z); g.rotation.y = S.ry; bayFleet.add(g); });
+    baySide = sd;
+  }
+  bayFleet.children.forEach((g, i) => { g.visible = i !== nowAt; });
+}
 function show(i) {
   if (drop || flight) return;
   at = (i + PIECES.length) % PIECES.length;
@@ -1789,6 +1895,7 @@ function show(i) {
   while (turn.children.length) turn.remove(turn.children[0]);
   const [k, g, n, school, about] = PIECES[at];
   turn.add(buildCraft5(k, side, SIDES[side].hue));
+  fillBays(side, at);
   document.getElementById('name').textContent = g + '  ' + n;
   document.getElementById('school').textContent = school + ' · ' + SIDES[side].label;
   document.getElementById('about').textContent = about;
@@ -2246,6 +2353,7 @@ const clock = new THREE.Clock(); let frames = 0, t0 = performance.now(), logged 
 function frame() {
   const dt = Math.min(.05, clock.getDelta());
   { const on = Math.sin(clock.elapsedTime * 3.2) > 0.6; for (const n of NAV_LIGHTS) n.visible = on; }
+  corridorLane(clock.elapsedTime);
   belowStep(dt);
   if (run) stepRun(dt); else {
   if (flight) { stepFlight(dt); } else if (drop) { stepDrop(dt); } else {
