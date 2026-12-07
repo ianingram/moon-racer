@@ -618,6 +618,17 @@ function king(paint) {
 
 /* rounded fender pods over the fins, as the King and Queen have them: [front, rear] for each side at |x| */
 function pods(g, paint, x, front, rear) { for (const s of [-1, 1]) for (const k of [front, rear]) mesh(loft(k, 6), paint, g).position.x = s * x; }
+/* ==== a roll cage (6 Dec 2026). The Rook's canopy rises from its cowl at about 75 degrees -- near
+   enough square at the glass that the eye gets no diagonal there at all (Ian). A brace each side runs
+   up to the canopy's upper front corner at exactly 45, tied across the front and footed through the
+   deck, so the cage gives the line the glass does not. */
+function rollcage(g, mat, x, [yLo, zLo], [yHi, zHi]) {
+  for (const s of [-1, 1]) {
+    g.add(tube([V(s * x, yLo, zLo), V(s * x * 1.03, (yLo + yHi) / 2, (zLo + zHi) / 2), V(s * x, yHi, zHi)], .055, mat));
+    g.add(tube([V(s * x, yLo + .06, zLo + .04), V(s * x, yLo - .26, zLo + .16)], .05, mat));   // the foot, through the deck
+  }
+  g.add(tube([V(-x, yHi, zHi), V(0, yHi + .07, zHi - .02), V(x, yHi, zHi)], .05, mat));        // tied across the front
+}
 /* ==== skids (6 Dec 2026). The Rook's floor was flat and bare. She is the heaviest of the five, so she
    stands on a pair at the outer edges the way a helicopter does: a straight tube each side with its toe
    curled up and a small kick at the heel, carried on arched cross-bows that spring off the belly, and a
@@ -713,6 +724,7 @@ function wedge(paint) {
   decal(g, 'INGRAM MANOR', 5.31, 1.72, .76, .105, 0.056);
   strobe(g, 3.10, 2.34); strobe(g, 5.15, 3.0);                        // the dorsal's apex, and her first merlon
   doors(g, paint, keys, cab, [-1.7, 1.2], -.22, .95, 4.95, .8, .7);   // both pillars laid well back bonnet(g, keys, [-5.4, -2.7]); belly(g, keys, { z0: -5.5, z1: 5.4, scoop: [-4.8, 1.05], thrust: [-3.6, 3.5], tx: 1.3, gear: [-1.4, 1.1, 1.35], vent: [4.6, .9] });
+  rollcage(g, M.dark, 1.35, [1.41, -2.77], [2.26, -1.92]);            // 45 deg, onto the canopy's front corner
   skids(g, keys, { x: 1.9, z0: -4.2, z1: 4.4, bows: [-2.2, 2.0] });   // bows clear of the lift posts at z -3.6 and 3.5
   return g;
 }
@@ -721,14 +733,27 @@ function streamliner(paint) {
   const g = new THREE.Group();
   const keys = [[-5.9, .9, .6, .3, 2.6, .8], [-4.8, 1.4, .78, .45, 3, .8], [-2, 1.6, .92, .5, 3, .85], [1, 1.65, 1.15, .5, 3, .9], [3.5, 1.5, 1.0, .5, 3, .9], [5.6, 1.0, .6, .4, 2.8, .85], [6.5, .5, .32, .3, 2.4, .8]];
   mesh(loft(keys), paint, g);
-  for (const s of [-1, 1]) for (const k of [[[-6.0, .1, .1, .1, 2, .6], [-5.1, .62, .7, .5, 2.4, .62], [-3.2, .72, .75, .55, 2.4, .62], [-1.4, .3, .3, .3, 2.2, .6], [-0.8, .05, .05, .05, 2, .58]],
-                                              [[0.4, .05, .05, .05, 2, .6], [1.4, .55, .6, .5, 2.4, .62], [3.4, .78, .82, .6, 2.4, .66], [5.4, .5, .55, .45, 2.4, .66], [6.2, .08, .1, .1, 2, .64]]])
-    mesh(loft(k, 6), paint, g).position.x = s * 1.7;
+  /* her forward fenders were closed blanks, and she was feeding THREE engines through one small
+     central hole. They open at .40 instead of .1 and each takes a mouth of its own, so her face has
+     three. They are her own central intake's part, not the King's fan or the Rook's portcullis: a
+     polished oval, which is what a showpiece streamliner wears. */
+  const QNP = [[-5.86, .40, .44, .34, 2.6, .61], [-5.1, .62, .7, .5, 2.4, .62], [-3.2, .72, .75, .55, 2.4, .62], [-1.4, .3, .3, .3, 2.2, .6], [-0.8, .05, .05, .05, 2, .58]];
+  const QTP = [[0.4, .05, .05, .05, 2, .6], [1.4, .55, .6, .5, 2.4, .62], [3.4, .78, .82, .6, 2.4, .66], [5.4, .5, .55, .45, 2.4, .66], [6.2, .08, .1, .1, 2, .64]];
+  for (const s of [-1, 1]) for (const k of [QNP, QTP]) mesh(loft(k, 6), paint, g).position.x = s * 1.7;
   const cab = [[-1.2, .2, .05, .05, 2, 1.6], [-.4, 1.05, .45, .05, 2.6, 1.62], [1.6, 1.15, .58, .05, 2.8, 1.7], [3.2, .8, .3, .05, 2.6, 1.7], [3.8, .2, .05, .05, 2, 1.68]]; mesh(loft(cab, 6), M.glass, g);
   const seam = smooth(keys, 4).slice(0, -1).map(([z, , t, , , y]) => V(0, y + t + .02, z)); g.add(tube(seam, 0.11, M.gold));
   for (let i = 2; i < seam.length - 1; i += 2) mesh(new THREE.SphereGeometry(.06, 8, 6), M.brass, g).position.set(.14, seam[i].y + .02, seam[i].z).clone();
   for (let i = 2; i < seam.length - 1; i += 2) for (const s of [-1, 1]) mesh(new THREE.SphereGeometry(.055, 8, 6), M.brass, g).position.set(s * .15, seam[i].y, seam[i].z);
-  intake(g, 0, .72, -5.95, .45, 1.0, 1.25); lamps(g, 1.7, .72, -6.02, .5);
+  /* the central intake was scaled 1.0 wide by 1.25 tall -- a porthole standing on end. A streamliner's
+     air entry is wide and low, so it is 1.75 by .78 now and fills her face. */
+  intake(g, 0, .70, -5.98, .45, 1.75, .78);
+  for (const s of [-1, 1]) intake(g, s * 1.7, .61, -5.95, .40, 1.45, .95);
+  lamps(g, 1.7, .72, -6.02, .5);
+  /* and the spine does not stop at the cowl. It comes down over the nose and splits the grille, the way
+     a streamliner's centre rib does, carrying its rivets with it. */
+  { const pr = [V(0, 1.40, -5.80), V(0, 1.18, -5.98), V(0, .88, -6.06), V(0, .56, -6.04), V(0, .30, -5.92)];
+    g.add(tube(pr, .085, M.gold));
+    for (const q of [pr[1], pr[2], pr[3]]) mesh(new THREE.SphereGeometry(.05, 8, 6), M.brass, g).position.set(0, q.y, q.z - .07); }
   engine(g, 0, .82, 6.45, .4, 3.6); for (const s of [-1, 1]) engine(g, s * 1.7, .64, 6.15, .26, 2.4);
   mesh(new THREE.BoxGeometry(1.6, .07, .05), glow(NEON), g).position.set(0, 1.3, 6.0);
   fins(g, paint, [2.2, .2, -4.6, 1.6, .9, -.95, .7, .7], [2.3, .2, 2.4, 2.4, 1.3, -1.2, 1.1, 1.0]);
