@@ -101,6 +101,7 @@
   <div class="row">THE FIX, AGAINST THE STONE <b id="endFix">&mdash;</b></div>
   <div class="note" id="endNote"></div>
   <button type="button" id="again">DIVE IT AGAIN &middot; R</button>
+  <div style="display:flex;gap:8px" id="endLab"></div>
   <div style="display:flex;gap:8px"><a class="endlink" href="hangar.html">HANGAR</a><a class="endlink" href="briefing.html?site=athos">BRIEFING</a><a class="endlink" href="index.html">HOME</a></div>
 </div></div>
 <div id="say"></div>
@@ -2739,6 +2740,10 @@ function finishDive() {
   document.getElementById('endNote').textContent = RUN.fixErr === null
     ? 'Found by eye. Three ranges would have put you straight on it.'
     : 'Three ranges, three spheres, two solutions — and the one under the rock was the one that counted.';
+  /* what you raised goes up to the lab, and the card says so. Only when something actually came up. */
+  document.getElementById('endLab').innerHTML = ABOARD.length
+    ? '<a class="endlink" href="archaeology-lab.html" style="border-color:#d4af50;color:#d4af50">'
+      + '&#9651;&nbsp; THE ARCHAEOLOGY LAB &middot; ' + ABOARD.length + ' TO CONSERVE</a>' : '';
   document.getElementById('end').style.display = 'flex';
 }
 
@@ -3215,6 +3220,10 @@ function stepCarriers(dt, T) {
     c.g.rotation.y = T * .5; c.g.rotation.x = Math.sin(T * .8) * .06;
     if (u >= 1) { scene.remove(c.g); CARRIERS.splice(i, 1);
       ABOARD.push(c.f);
+      /* and the lab is told. Everything you raise is written where archaeology-lab.html can read it,
+         so what is in the tanks up there is what you actually brought up, not a fixed set. */
+      try { localStorage.setItem('moonracer.finds', JSON.stringify(ABOARD.map(q =>
+        ({ id: q.id, n: q.n, d: q.d, m: q.m, state: 'raw', at: Date.now() })))); } catch (e) {}
       document.getElementById('fnd').textContent = ABOARD.length + ' / ' + FINDS.length;
       say('STOWED ABOARD — ' + c.f.n + ' · ' + ABOARD.length + ' OF ' + FINDS.length, 6); }
   }
@@ -3546,6 +3555,7 @@ function frame() {
 /* the same handle craft-lab.html carries: somewhere to stand the camera from a script while
    building, and somewhere to put the board when you are testing the far end of the city */
 window.__dive = { S, R, RUN, RIDE, BISHOP, poseDbg: null, BREATH, bubs, MATE, FAUNA, LIFE, camera, scene, city, TABP, CF, CZ0, CZ1,
+  FINDS, ABOARD, CARRIERS, sendUp, finishDive,   /* (7 Dec) so the hand-off to the archaeology lab can be driven and checked */
   /* inside is a LATCH, so it has to be set from where the board actually is and not just asserted:
      put down on the bed it is false, dropped down a mouth it is true. */
   board(x, y, z) { riding = true; inside = y < gh(x, z) - 1.0; rig.visible = true;

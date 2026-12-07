@@ -2599,6 +2599,8 @@ const misBtn = (label, sub, fn) => { const b = document.createElement('button');
   b.innerHTML = label + '<br><span style="font-size:10px;letter-spacing:.12em;color:#9fb3c2">' + sub + '</span>'; b.onclick = () => { misPanel.style.display = 'none'; fn(); }; misPanel.appendChild(b); };
 misBtn('◉  THE BRIEFING ROOM', 'Up the stair: the map table, the manual, the instructor, the board.', () => { location.href = 'briefing.html'; });
 misBtn('△  THE DROP SHIP LAB', 'Thrust vectoring: eight exhibits down the nave, the last of them our own, and someone to walk you through each.', () => { location.href = 'drop-ship-lab.html'; });
+/* (7 Dec) the far end of the Athos dive: whatever the carrier boards sent up to the Bishop is conserved here. */
+misBtn('△  THE ARCHAEOLOGY LAB', 'What you raised off the sea bed, wet and waiting: six treatment tanks, one per class of material, and the register wall.', () => { location.href = 'archaeology-lab.html'; });
 misBtn('⚙  THE ENGINE SHOP', 'Through the port door: the engines on the benches, the thrust stand and the core stand. Tune her tilt, thrust and climb.', () => { location.href = 'engine-shop.html'; });
 misBtn('✈  TEST FLIGHT', 'Learn to fly her: four gates over the Cape, and land back aboard.', () => startFlight());
 misBtn('▲  THE GIZA RACE', 'Choose your route from Giza; each flown leg starts from the bay.', () => { location.href = 'start.html'; });
