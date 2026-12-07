@@ -463,30 +463,22 @@ function badgeMat(glyph) {
     const horse = glyph === 'horse';
     /* drawn at full size in the 256 box and then set back into the roundel by a single transform, so
        the head keeps its proportions and still leaves the foot of the disc clear for the index. */
-    const put = (dx, dy, fn) => { x.save(); x.translate(dx, dy - 12);
-      x.translate(128, 128); x.scale(.78, .78); x.translate(-128, -128); fn(); x.restore(); };
-    const profile = () => { x.beginPath();
-      x.moveTo(54, 152);
-      x.bezierCurveTo(56, 128, 70, 100, 94, 78);                                // the nose up to the brow
-      x.lineTo(98, 42); x.lineTo(114, 72);                                      // the near ear
-      x.lineTo(128, 40); x.lineTo(142, 78);                                     // the off ear
-      x.bezierCurveTo(162, 88, 172, 108, 172, 128);                             // the poll into the crest
-      x.lineTo(156, 136); x.lineTo(176, 150); x.lineTo(158, 158);               // the mane, cut in steps
-      x.lineTo(178, 172); x.lineTo(160, 180); x.lineTo(180, 198);
-      x.lineTo(182, 206); x.lineTo(90, 206);                                    // the neck's foot
-      x.bezierCurveTo(98, 180, 94, 158, 80, 144);                               // up the throat to the jaw
-      x.bezierCurveTo(70, 156, 60, 158, 54, 152);                               // the jaw into the muzzle
-      x.closePath(); x.fill(); };
-    const marks = () => { x.beginPath(); x.ellipse(98, 102, 9, 7, -.30, 0, 7); x.fill();
-      x.beginPath(); x.ellipse(64, 142, 6, 4, .40, 0, 7); x.fill(); };
-    if (horse) {
-      x.fillStyle = 'rgba(0,0,0,.6)'; put(3, 4, profile);
-      x.fillStyle = gold(); put(0, 0, profile);
-      x.fillStyle = 'rgba(14,16,22,.92)'; put(0, 0, marks);                     // the eye and the nostril
-      x.font = 'bold 48px Georgia, "Times New Roman", "DejaVu Serif", serif';
-      x.textAlign = 'center'; x.textBaseline = 'middle';
-      x.fillStyle = 'rgba(0,0,0,.6)'; x.fillText('J', 131, 202);
-      x.fillStyle = gold(); x.fillText('J', 128, 198);
+    /* The Knight's emblem. Three attempts at drawing the head by hand all read as a dog, so this is
+       a real one: the Staunton knight silhouette from Openclipart ("Chess piece silhouette red
+       knight / caballo rojo" by DG-RA, openclipart.org/detail/275298), which is public domain --
+       CC0, no attribution and no share-alike, so nothing is owed on it and nothing is imposed on
+       the game. Wikimedia's standard chess set was the obvious alternative and is CC BY-SA, which
+       would have attached share-alike to whatever it touched, so it was left alone. Only the path
+       data is kept, fitted to the roundel from its measured bounds (x 271.209, y 900.596, 38.720
+       by 41.920) and filled with the fleet's own gold rather than its original red. */
+    const KD = 'm 297.92852,900.59651 c 0,0 -0.24,0.95999 -1.03999,1.43999 -0.8,0.39999 -1.43999,0.31999 -3.51998,0.08 -22.07984,-0.48 -25.91981,21.91983 -14.47989,33.27975 -0.88,0.56 -1.75999,0.95999 -2.39998,1.19999 -2.87998,1.19999 -4.15997,1.91999 -4.55997,2.63998 -0.24,0.48 -0.71999,2.79998 -0.71999,3.27998 0,0 38.71971,0 38.71971,0 0,-0.48 -0.4,-2.79998 -0.72,-3.27998 -0.39999,-0.71999 -2.23998,-1.43999 -5.11996,-2.63998 -1.83998,-0.87999 -2.71998,-1.59999 -3.83997,-2.87998 0.71999,-1.19999 1.43999,-2.63998 0.71999,-3.83997 -5.35996,-0.71999 -11.67991,-3.43997 -13.67989,-8.55994 -0.32,-0.79999 -0.48,-1.43998 -0.24,-2.39998 0.55999,-1.11999 1.51999,-0.39999 1.67999,0.24 0.15999,1.03999 0.55999,2.07998 1.27999,2.79998 0.95999,1.03999 1.27999,1.19999 2.87997,1.27999 7.59995,0.56 7.67995,0.4 10.23993,2.63998 0,0 0.87999,0.87999 1.67999,0.87999 0.95999,-0.31999 4.47996,-2.71998 4.95996,-3.83997 -1.67999,-5.19996 -5.83996,-11.19991 -9.43993,-15.91988 -1.43999,-1.43999 -2.55998,-1.35999 -0.48,-2.15998 0.96,-0.8 0.08,-1.99999 -0.39999,-2.79998 -0.56,-0.72 -1.04,-1.27999 -1.51999,-1.43999 z';
+    const KB = { x: 271.2087, y: 900.5965, w: 38.7197, h: 41.9197 }, KS = 132 / KB.h;
+    if (glyph === 'horse') {
+      const P2 = new Path2D(KD);
+      const put = (dx, dy) => { x.save(); x.translate(128 + dx, 128 + dy); x.scale(KS, KS);
+        x.translate(-(KB.x + KB.w / 2), -(KB.y + KB.h / 2)); x.fill(P2); x.restore(); };
+      x.fillStyle = 'rgba(0,0,0,.6)'; put(3, 4);
+      x.fillStyle = gold(); put(0, 0);
     } else {
       const letter = /^[A-Z]$/.test(glyph);
       x.font = letter ? 'bold 176px Georgia, "Times New Roman", "DejaVu Serif", serif'
