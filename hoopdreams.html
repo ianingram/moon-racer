@@ -320,22 +320,49 @@ const FIGURE_POSE = {
     const hnd = i => { const sw = Math.sin(ph + (i ? 0 : Math.PI)); if (carry && !i) return { p: [.335, sy - .548, .03 + sw * .07 * k], roll: .05 }; return { p: [(i ? -1 : 1) * .265, sy - .554 + Math.max(0, sw) * .06 * k, .065 + sw * .22 * k], roll: (i ? -1 : 1) * .1 }; };
     return { hips: [Math.sin(ph) * .018 * k, hy, 0], yaw: Math.sin(ph) * .09 * k, roll: -turn * .05, bend: .015 + .045 * k, twist: -Math.sin(ph) * .2 * k, head: { yaw: -turn * .3, pitch: 0 },
       feet: [f(0), f(1)], knees: [[.08, 0, 1], [-.08, 0, 1]], hands: [hnd(0), hnd(1)], elbows: [[.5, -.2, -1], [-.5, -.2, -1]] }; },
-  /* on the board: side-on, the nose to her right (−x). crouch 0 tall … 1 low; lean −1 heel edge … +1 toe edge.
-     (4 Dec) Loosened. It used to fold the spine (bend .36 + .34·crouch) instead of hinging at the hips, hold one arm
-     out as a straight bar and bury the other in the chest — both hands sat 20 cm in front of the sternum, which read
-     as crossed arms. Now the back stays long, the chest opens along the board, and the arms ride out to the sides with
-     the elbows hanging. Every hand target is kept inside the arm's reach (upper .3 + fore .27 = .57) at full crouch
-     and full lean — worst case 91% — because past it the IK straightens the arm and the stiffness comes straight
-     back. The three sine terms run on different periods so the two hands never drift in step. */
-  board(crouch = .3, lean = 0, t = 0) { const low = .2 + crouch * .24, hy = FIG.hip - low + Math.sin(t * 1.6) * .006, fy = FIG.ankle + .05;
+  /* on the board: side-on, the nose to her right (-x). crouch 0 tall ... 1 low; lean -1 heel edge ... +1 toe edge.
+     opt.trim -1 back over the tail ... +1 forward over the nose; opt.fin 0 arms riding ... 1 arms out as fins;
+     opt.swing scales the idle swing.
+     (7 Dec, Ian: "the stance is the same all the time, very uncomfortable ... should be able to stand tall and
+     lean back or forward ... arms should swing naturally, and can be used as rudders, or fins.") Three things
+     were wrong. The crouch floor was .2, so she could never straighten up -- she rode everything in the same
+     half-squat. There was no fore-and-aft axis at all: lean was the heel/toe edge and nothing leaned along the
+     board, which is the axis you actually ride. And the arms only had a few millimetres of sine on them.
+     Now: crouch 0 really stands her up (floor .04), TRIM leans her along the board -- and because she stands
+     side-on with the nose to her right, leaning along the board is a ROLL in her own frame, not a pitch, which
+     is why trim drives roll and side and not pitch. The arms counter-swing slowly when they are riding, and
+     FIN takes them out fore and aft into the flow as blades: the leading arm reaches toward the nose and the
+     trailing arm back over the tail, which is both what a boarder does and what a rudder is. An arm held out
+     in the flow does not swing, so the swing fades out as fin comes in.
+     The fin spread is deliberately CROSSED -- the leading hand comes forward across the chest and the
+     trailing hand goes back behind the hip -- rather than both reaching straight out along the board. Two
+     reasons: it is the counter-rotation a boarder actually holds, and the chase camera sits dead astern, so
+     arms extended along the board are end-on and read as no arms at all. Crossed, they show in silhouette
+     from behind, which is the view the whole mission is played from.
+     Every hand target is still kept inside the arm's reach (upper .3 + fore .27 = .57). */
+  board(crouch = .3, lean = 0, t = 0, opt = {}) {
+    const trim = Math.max(-1, Math.min(1, opt.trim || 0));
+    const fin = Math.max(0, Math.min(1, opt.fin || 0));
+    const sw = opt.swing === undefined ? 1 : opt.swing;
+    const low = .04 + crouch * .40, hy = FIG.hip - low + Math.sin(t * 1.6) * .006, fy = FIG.ankle + .05;
     const a = Math.sin(t * 1.17), b = Math.sin(t * .79 + 2.1), c = Math.sin(t * 1.93 + .7);
-    return { hips: [-.01, hy, -.06 - crouch * .04 + lean * .07], pitch: 0, yaw: -.24, roll: lean * .05,
-      bend: .2 + crouch * .22 + lean * .1, twist: -.34 - lean * .06, side: lean * .06,
-      head: { yaw: -.88 + b * .04, pitch: -.2 - crouch * .12 + a * .025 },
-      feet: [{ p: [FIG.plate, fy, .0], yaw: .16 }, { p: [-FIG.plate, fy, .0], yaw: -.32 }], knees: [[.45, 0, 1], [-.45, 0, 1]],
-      hands: [{ p: [.52 + a * .022, hy + .32 - crouch * .05 + b * .02, .08 - lean * .07 + c * .015], roll: .3, pitch: -.25, yaw: .18 },
-              { p: [-.47 + b * .024, hy + .32 - crouch * .05 + a * .02, .14 + lean * .07 + c * .016], roll: -.25, pitch: -.35, yaw: -.22 }],
-      elbows: [[.5, -1, -.35], [-.5, -1, -.3]] }; },
+    const sgA = Math.sin(t * 1.05) * .060 * sw * (1 - fin), sgB = -Math.sin(t * 1.05 + .6) * .060 * sw * (1 - fin);
+    return { hips: [-.01 - trim * .085, hy, -.06 - crouch * .04 + lean * .07],
+      pitch: 0, yaw: -.24, roll: lean * .05 - trim * .20,
+      bend: Math.max(-.08, .2 + crouch * .22 + lean * .1 + trim * .18), twist: -.34 - lean * .06,
+      side: lean * .06 + trim * .05,
+      head: { yaw: -.88 + b * .04, pitch: -.2 - crouch * .12 + a * .025 + trim * .16 },
+      feet: [{ p: [FIG.plate, fy, .0], yaw: .16 }, { p: [-FIG.plate, fy, .0], yaw: -.32 }],
+      knees: [[.45, 0, 1], [-.45, 0, 1]],
+      hands: [{ p: [.52 + fin * .10 + a * .022 * sw,
+                    hy + .32 - crouch * .05 + b * .02 * sw + sgA + fin * (.12 - lean * .16),
+                    .08 - lean * .07 + c * .015 * sw + fin * .21],
+                roll: .3 + fin * .55, pitch: -.25 - fin * .50, yaw: .18 + fin * .22 },
+              { p: [-.47 - fin * .10 + b * .024 * sw,
+                    hy + .32 - crouch * .05 + a * .02 * sw + sgB + fin * (.12 + lean * .16),
+                    .14 + lean * .07 + c * .016 * sw - fin * .25],
+                roll: -.25 - fin * .55, pitch: -.35 - fin * .50, yaw: -.22 - fin * .22 }],
+      elbows: [[.5, -1, -.35 - fin * .45], [-.5, -1, -.3 - fin * .45]] }; },
   /* at a bench: stood close, bent a little over the work, the head down, both hands forward on it and busy.
      ph sets each one working out of step with the next; reach how far forward the work is, h how high */
   work(t, ph = 0, reach = .4, h = 1.2) { const hy = FIG.hip + .012, a = Math.sin(t * 2.1 + ph) * .03, b = Math.sin(t * 1.3 + ph * 2) * .03;
