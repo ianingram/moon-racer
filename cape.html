@@ -1743,7 +1743,7 @@ function bottomY(keys, x, z) {                                       // the bell
   for (let i = 0; i <= 40; i++) { const p = onBody(S, -Math.PI / 2 + i / 40 * Math.PI / 2, 1); if (!best || Math.abs(p.x - Math.abs(x)) < Math.abs(best.x - Math.abs(x))) best = p; }
   return best.y;
 }
-function doors(g, paint, keys, cab, [z0, z1], aSill, aBelt, zt) {
+function doors(g, paint, keys, cab, [z0, z1], aSill, aBelt, zt, bRake = .2) {
   if (LITE) return;
   const N = 7;
   /* the sweep: from the top of each door's rear edge, rising over the deck and closing on the centre line at the tail fin */
@@ -1752,7 +1752,7 @@ function doors(g, paint, keys, cab, [z0, z1], aSill, aBelt, zt) {
     const pts = [];
     for (let i = 0; i <= N; i++) { const u = i / N; pts.push(at(keys, z0 + .3 * u, side(s, aSill + (aBelt - aSill) * u))); }   // the front edge, leaning back
     if (!cab) for (let i = 1; i < N; i++) pts.push(at(keys, z0 + .3 + (z1 - z0 - .5) * i / N, side(s, aBelt)));
-    for (let i = 0; i <= N; i++) { const u = i / N; pts.push(at(keys, z1 - .2 * u, side(s, aBelt + (aSill - aBelt) * u))); }  // the rear edge
+    for (let i = 0; i <= N; i++) { const u = i / N; pts.push(at(keys, z1 - bRake * u, side(s, aBelt + (aSill - aBelt) * u))); }  // the rear edge: the B pillar, bRake of lean
     for (let i = 1; i < N; i++) pts.push(at(keys, z1 - (z1 - z0) * i / N, side(s, aSill)));                             // the sill
     pts.push(pts[0].clone());
     seam(g, pts);
@@ -1899,7 +1899,10 @@ function skids(g, keys, { x, z0, z1, drop = .52, bows = [], r = .075, mat = M.da
 /* ==== ♜ the Rook: the heaviest and squarest of the family, a tower for a cabin, battlements on its roof and its tail */
 function wedge(paint) {
   const g = new THREE.Group();
-  const keys = [[-6.0, 1.9, .35, .3, 4, .6], [-5.3, 2.3, .6, .45, 5, .62], [-2.5, 2.45, .8, .5, 5, .66], [1, 2.5, .85, .5, 5, .7], [4.2, 2.45, .85, .5, 5, .74], [5.95, 2.3, .75, .45, 5, .76]];
+  /* she read as a square box from every angle (Ian), so the deck now falls away aft: 1.59 high at
+     z 4.2, 1.44 at 5.1, 1.22 at the transom -- about 12 degrees over the last 1.75. Everything hung off
+     these keys (the belly, the doors, the shoulder line, the skids) follows on its own. */
+  const keys = [[-6.0, 1.9, .35, .3, 4, .6], [-5.3, 2.3, .6, .45, 5, .62], [-2.5, 2.45, .8, .5, 5, .66], [1, 2.5, .85, .5, 5, .7], [4.2, 2.45, .85, .5, 5, .74], [5.1, 2.40, .70, .47, 5, .74], [5.95, 2.3, .50, .42, 5, .72]];
   mesh(loft(keys), paint, g);
   /* her four pods were closed eggs -- they tapered to nothing at both ends and had no mouths at all,
      while the King's all breathe. The end stations open out to .44 instead of .1 so there is a mouth
@@ -1922,7 +1925,7 @@ function wedge(paint) {
      gatehouse: a dark transom recessed between the pods with the engines set into it and a gold frame
      round it, and the battlements carried aft along the top of each rear pod to meet it. The transom
      sits just proud of the loft's end cap for the same reason the portcullis faces do. */
-  { const HW = 1.74, Y0 = .10, Y1 = 1.05, TZ = 5.98, t = .07, CY = (Y0 + Y1) / 2, HH = (Y1 - Y0) / 2;
+  { const HW = 1.70, Y0 = .22, Y1 = 1.02, TZ = 5.98, t = .07, CY = (Y0 + Y1) / 2, HH = (Y1 - Y0) / 2;
     mesh(new THREE.PlaneGeometry(HW * 2, Y1 - Y0), DUCT(), g).position.set(0, CY, TZ + .02);
     for (const [bw, bh, ox, oy] of [[HW * 2, t, 0, HH], [HW * 2, t, 0, -HH], [t, Y1 - Y0, HW, 0], [t, Y1 - Y0, -HW, 0]])
       mesh(new THREE.BoxGeometry(bw, bh, .20), DUCT(), g).position.set(ox, CY + oy, TZ - .08);
@@ -1934,7 +1937,7 @@ function wedge(paint) {
         return a + (b - a) * u; } return K[K.length - 1][5] + K[K.length - 1][2]; };
     for (const s of [-1, 1]) for (let z = 3.3; z <= 5.5; z += .55)
       mesh(new THREE.BoxGeometry(.20, .18, .26), M.gold, g).position.set(s * 2.1, topAt(z) - .05, z); }
-  lightBar(g, 4.4, 1.25, 6.0); engine(g, -1.1, .5, 6.0, .36, 3); engine(g, 1.1, .5, 6.0, .36, 3);
+  lightBar(g, 4.4, 1.14, 6.0); engine(g, -1.1, .5, 6.0, .36, 3); engine(g, 1.1, .5, 6.0, .36, 3);
   for (const x of [-1.6, -.4, .4, 1.6]) mesh(new THREE.BoxGeometry(.06, .4, 1.6), M.dark, g).position.set(x, .15, 5.2);
   fins(g, paint, [2.3, .35, -5.0, 1.7, .9, -.95, .7, .8], [2.4, .3, 2.7, 2.5, 1.3, -1.2, 1.1, 1.1]);
   blade(g, [[2.1, 1.55], [3.0, 2.35], [3.9, 2.109], [4.2, 1.55]], 0.049, paint);   // 15 deg off the apex, as the King's tail
@@ -1942,14 +1945,17 @@ function wedge(paint) {
      last two points, which a crenellated outline cannot give it -- so the outline now ends level at
      the embrasure and the rudder is that plain bay, z 5.80 to 6.15. Her last merlon is then set on the
      rudder's own pivot, so the battlement swings with it. */
-  const RFIN = [[4.9, 1.6], [5.0, 3.0], [5.3, 3.0], [5.3, 2.78], [5.55, 2.78], [5.55, 3.0], [5.8, 3.0], [5.8, 2.78], [6.15, 2.78], [6.15, 1.6]];
+  /* the root rakes with the deck now -- held level it stood clear of the hull at the stern. blade()
+     already interpolates the rudder's hinge along a sloped root, so the cut still lands true. */
+  const RFIN = [[4.9, 1.45], [5.0, 3.0], [5.3, 3.0], [5.3, 2.78], [5.55, 2.78], [5.55, 3.0], [5.8, 3.0], [5.8, 2.78], [6.15, 2.78], [6.15, 1.18]];
   blade(g, RFIN, 0.056, paint, 2, .35);
   { const sf = g.userData.surf, rd = sf[sf.length - 1];                // the pivot blade() just made, at (0, 1.6, 5.80)
-    mesh(new THREE.BoxGeometry(0.056 * 1.9, .22, .20), paint, rd.pivot).position.set(0, 2.89 - 1.6, 6.05 - 5.80); }
+    mesh(new THREE.BoxGeometry(0.056 * 1.9, .22, .20), paint, rd.pivot)
+      .position.set(0, 2.89 - rd.pivot.position.y, 6.05 - rd.pivot.position.z); }   // off the pivot, so a raked root moves it too
   badge(g, 'R', 5.50, 2.30, .82, 0.056);
   decal(g, 'INGRAM MANOR', 5.31, 1.72, .76, .105, 0.056);
   strobe(g, 3.10, 2.34); strobe(g, 5.15, 3.0);                        // the dorsal's apex, and her first merlon
-  doors(g, paint, keys, cab, [-1.7, 1.2], -.22, .95, 4.95); bonnet(g, keys, [-5.4, -2.7]); belly(g, keys, { z0: -5.5, z1: 5.4, scoop: [-4.8, 1.05], thrust: [-3.6, 3.5], tx: 1.3, gear: [-1.4, 1.1, 1.35], vent: [4.6, .9] });
+  doors(g, paint, keys, cab, [-1.7, 1.2], -.22, .95, 4.95, .6); bonnet(g, keys, [-5.4, -2.7]); belly(g, keys, { z0: -5.5, z1: 5.4, scoop: [-4.8, 1.05], thrust: [-3.6, 3.5], tx: 1.3, gear: [-1.4, 1.1, 1.35], vent: [4.6, .9] });
   skids(g, keys, { x: 1.9, z0: -4.2, z1: 4.4, bows: [-2.2, 2.0] });   // bows clear of the lift posts at z -3.6 and 3.5
   return g;
 }
