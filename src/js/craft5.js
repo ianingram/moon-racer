@@ -210,8 +210,11 @@ function inlet(g, x, y, z, R, d) {
    grille already on her nose. The dark face sits just proud of the loft's end cap, as the King's
    burner does, or the white paint of the cap shows through the bars. */
 function portcullis(g, x, y, z, R, d, hot) {
-  const W = R * 1.75, H = R * 1.35, D = .20, t = R * .11;   // frame tucked inside the pod's silhouette, not a collar on it
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(W, H), DUCT());
+  const W = R * 1.75, H = R * 1.35, D = .20, t = R * .11;
+  /* the dark face has to cover the loft's whole end cap, not just the opening: at the first cut it was
+     the size of the gate, so a ring of white paint showed round it and the gate read as propped against
+     the pod rather than set into it. Square and a little larger than the cap, which suits her. */
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(R * 2.25, R * 2.05), DUCT());
   face.position.set(x, y, z + d * .03); if (d < 0) face.rotation.y = Math.PI; g.add(face);
   for (const [bw, bh, ox, oy] of [[W, t, 0, H / 2], [W, t, 0, -H / 2], [t, H + t * 2, W / 2, 0], [t, H + t * 2, -W / 2, 0]]) {
     const w = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, D), DUCT()); w.position.set(x + ox, y + oy, z + d * D / 2); g.add(w); }
@@ -590,6 +593,24 @@ function king(paint) {
 
 /* rounded fender pods over the fins, as the King and Queen have them: [front, rear] for each side at |x| */
 function pods(g, paint, x, front, rear) { for (const s of [-1, 1]) for (const k of [front, rear]) mesh(loft(k, 6), paint, g).position.x = s * x; }
+/* ==== skids (6 Dec 2026). The Rook's floor was flat and bare. She is the heaviest of the five, so she
+   stands on a pair at the outer edges the way a helicopter does: a straight tube each side with its toe
+   curled up and a small kick at the heel, carried on arched cross-bows that spring off the belly, and a
+   gold wear shoe along the underside where she takes the ground. The bows are placed clear of the lift
+   posts -- those sit at tx either side, and a bow landing on one would grow straight through it. */
+function skids(g, keys, { x, z0, z1, drop = .52, bows = [], r = .075, mat = M.dark }) {
+  for (const s of [-1, 1]) {
+    const yb = bottomY(keys, x, (z0 + z1) / 2) - drop;
+    g.add(tube([V(s * x, yb + .40, z0 - .62), V(s * x, yb + .12, z0 - .26), V(s * x, yb, z0),
+                V(s * x, yb, z1), V(s * x, yb + .07, z1 + .22)], r, mat));
+    for (const bz of bows) {
+      const yh = bottomY(keys, x * .62, bz);
+      g.add(tube([V(s * x, yb + .02, bz), V(s * x * .99, yb + (yh - yb) * .45, bz),
+                  V(s * x * .84, yh - (yh - yb) * .10, bz), V(s * x * .62, yh + .05, bz)], r * .85, mat));
+    }
+    g.add(tube([V(s * x, yb - r * .6, z0 + .2), V(s * x, yb - r * .6, z1 - .1)], r * .5, M.gold));
+  }
+}
 /* ==== ♜ the Rook: the heaviest and squarest of the family, a tower for a cabin, battlements on its roof and its tail */
 function wedge(paint) {
   const g = new THREE.Group();
@@ -612,6 +633,22 @@ function wedge(paint) {
   for (let i = 0; i < 4; i++) for (const z of [-1.72, 1.65]) mesh(new THREE.BoxGeometry(.3, .2, .16), M.gold, g).position.set(-1.05 + i * .7, 2.58, z);
   shoulder(g, keys, .96);
   intake(g, 0, .5, -6.05, .42, 3.6, .5); lamps(g, 1.5, .8, -5.75, .9);
+  /* ==== her stern (6 Dec 2026). It was a flat white slab with two bare gold hoops on it. It is now a
+     gatehouse: a dark transom recessed between the pods with the engines set into it and a gold frame
+     round it, and the battlements carried aft along the top of each rear pod to meet it. The transom
+     sits just proud of the loft's end cap for the same reason the portcullis faces do. */
+  { const HW = 1.74, Y0 = .10, Y1 = 1.05, TZ = 5.98, t = .07, CY = (Y0 + Y1) / 2, HH = (Y1 - Y0) / 2;
+    mesh(new THREE.PlaneGeometry(HW * 2, Y1 - Y0), DUCT(), g).position.set(0, CY, TZ + .02);
+    for (const [bw, bh, ox, oy] of [[HW * 2, t, 0, HH], [HW * 2, t, 0, -HH], [t, Y1 - Y0, HW, 0], [t, Y1 - Y0, -HW, 0]])
+      mesh(new THREE.BoxGeometry(bw, bh, .20), DUCT(), g).position.set(ox, CY + oy, TZ - .08);
+    for (const [bw, bh, ox, oy] of [[HW * 2 + t * 2, t, 0, HH + t / 2], [HW * 2 + t * 2, t, 0, -HH - t / 2], [t, Y1 - Y0 + t * 2, HW + t / 2, 0], [t, Y1 - Y0 + t * 2, -HW - t / 2, 0]])
+      mesh(new THREE.BoxGeometry(bw, bh, t * 1.4), M.gold, g).position.set(ox, CY + oy, TZ + .04);
+  }
+  { const K = RTP, topAt = z => { for (let i = 0; i < K.length - 1; i++) if (z <= K[i + 1][0]) {
+        const u = (z - K[i][0]) / (K[i + 1][0] - K[i][0]), a = K[i][5] + K[i][2], b = K[i + 1][5] + K[i + 1][2];
+        return a + (b - a) * u; } return K[K.length - 1][5] + K[K.length - 1][2]; };
+    for (const s of [-1, 1]) for (let z = 3.3; z <= 5.5; z += .55)
+      mesh(new THREE.BoxGeometry(.20, .18, .26), M.gold, g).position.set(s * 2.1, topAt(z) - .05, z); }
   lightBar(g, 4.4, 1.25, 6.0); engine(g, -1.1, .5, 6.0, .36, 3); engine(g, 1.1, .5, 6.0, .36, 3);
   for (const x of [-1.6, -.4, .4, 1.6]) mesh(new THREE.BoxGeometry(.06, .4, 1.6), M.dark, g).position.set(x, .15, 5.2);
   fins(g, paint, [2.3, .35, -5.0, 1.7, .9, -.95, .7, .8], [2.4, .3, 2.7, 2.5, 1.3, -1.2, 1.1, 1.1]);
@@ -628,6 +665,7 @@ function wedge(paint) {
   decal(g, 'INGRAM MANOR', 5.31, 1.72, .76, .105, 0.056);
   strobe(g, 3.10, 2.34); strobe(g, 5.15, 3.0);                        // the dorsal's apex, and her first merlon
   doors(g, paint, keys, cab, [-1.7, 1.2], -.22, .95, 4.95); bonnet(g, keys, [-5.4, -2.7]); belly(g, keys, { z0: -5.5, z1: 5.4, scoop: [-4.8, 1.05], thrust: [-3.6, 3.5], tx: 1.3, gear: [-1.4, 1.1, 1.35], vent: [4.6, .9] });
+  skids(g, keys, { x: 1.9, z0: -4.2, z1: 4.4, bows: [-2.2, 2.0] });   // bows clear of the lift posts at z -3.6 and 3.5
   return g;
 }
 /* ==== 3 · the Streamliner */
