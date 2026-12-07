@@ -334,8 +334,15 @@ function badgeMat(glyph) {
     x.fillStyle = 'rgba(14,16,22,.92)'; x.beginPath(); x.arc(128, 128, 118, 0, Math.PI * 2); x.fill();
     x.strokeStyle = gold(); x.lineWidth = 12; x.beginPath(); x.arc(128, 128, 112, 0, Math.PI * 2); x.stroke();
     x.lineWidth = 3; x.beginPath(); x.arc(128, 128, 96, 0, Math.PI * 2); x.stroke();
-    x.font = '150px "Apple Symbols", "Segoe UI Symbol", "DejaVu Sans", Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.fillStyle = 'rgba(0,0,0,.6)'; x.fillText(glyph + '\uFE0E', 131, 141); x.fillStyle = gold(); x.fillText(glyph + '\uFE0E', 128, 137);
+    /* a plain letter, cut like the index on a playing card (Ian, 6 Dec), rather than the chess glyph:
+       K Q R B for the four that carry a crest. A letter wants a bold serif and more of the roundel
+       than a symbol does; a glyph, if one is ever passed again, still gets the symbol face. */
+    const letter = /^[A-Z]$/.test(glyph);
+    x.font = letter ? 'bold 176px Georgia, "Times New Roman", "DejaVu Serif", serif'
+                    : '150px "Apple Symbols", "Segoe UI Symbol", "DejaVu Sans", Georgia, serif';
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    const ch = letter ? glyph : glyph + '\uFE0E', by = letter ? 134 : 137;
+    x.fillStyle = 'rgba(0,0,0,.6)'; x.fillText(ch, 131, by + 4); x.fillStyle = gold(); x.fillText(ch, 128, by);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
     return new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: .04, roughness: .35, metalness: .5, emissive: 0x3a2c08, emissiveIntensity: .35, envMap: env,
       polygonOffset: true, polygonOffsetFactor: -2 });
@@ -550,7 +557,7 @@ function king(paint) {
      crest and the lettering off the panel. The outline starts at the chamfer so that the last two
      points are still the trailing edge, which is what blade() cuts the rudder from. */
   blade(g, [[5.35, 1.45], [4.2, 1.45], [5.5, 2.95], [6.15, 2.776], [6.0, 1.624]], 0.049, paint, [1, 4], .42);
-  badge(g, '♚', 5.17, 2.1, .72, 0.049);
+  badge(g, 'K', 5.17, 2.1, .72, 0.049);
   /* the house name under the crest. The rudder takes the back of the fin from z 5.58, so the fixed panel
      runs 4.33 to 5.53 at this height: 1.06 of lettering sits in it with room either side. */
   decal(g, 'INGRAM MANOR', 4.93, 1.60, 1.06, .135, 0.049);
@@ -581,7 +588,7 @@ function wedge(paint) {
   for (const x of [-1.6, -.4, .4, 1.6]) mesh(new THREE.BoxGeometry(.06, .4, 1.6), M.dark, g).position.set(x, .15, 5.2);
   fins(g, paint, [2.3, .35, -5.0, 1.7, .9, -.95, .7, .8], [2.4, .3, 2.7, 2.5, 1.3, -1.2, 1.1, 1.1]);
   blade(g, [[2.1, 1.55], [3.0, 2.35], [3.9, 2.35], [4.2, 1.55]], 0.049, paint);
-  blade(g, [[4.9, 1.6], [5.0, 3.0], [5.3, 3.0], [5.3, 2.78], [5.55, 2.78], [5.55, 3.0], [5.8, 3.0], [5.8, 2.78], [6.05, 2.78], [6.05, 3.0], [6.15, 3.0], [6.15, 1.6]], 0.056, paint, 2); badge(g, '\u265C', 5.55, 2.2, .95, 0.056);
+  blade(g, [[4.9, 1.6], [5.0, 3.0], [5.3, 3.0], [5.3, 2.78], [5.55, 2.78], [5.55, 3.0], [5.8, 3.0], [5.8, 2.78], [6.05, 2.78], [6.05, 3.0], [6.15, 3.0], [6.15, 1.6]], 0.056, paint, 2); badge(g, 'R', 5.55, 2.2, .95, 0.056);
   doors(g, paint, keys, cab, [-1.7, 1.2], -.22, .95, 4.95); bonnet(g, keys, [-5.4, -2.7]); belly(g, keys, { z0: -5.5, z1: 5.4, scoop: [-4.8, 1.05], thrust: [-3.6, 3.5], tx: 1.3, gear: [-1.4, 1.1, 1.35], vent: [4.6, .9] });
   return g;
 }
@@ -601,7 +608,7 @@ function streamliner(paint) {
   engine(g, 0, .82, 6.45, .4, 3.6); for (const s of [-1, 1]) engine(g, s * 1.7, .64, 6.15, .26, 2.4);
   mesh(new THREE.BoxGeometry(1.6, .07, .05), glow(NEON), g).position.set(0, 1.3, 6.0);
   fins(g, paint, [2.2, .2, -4.6, 1.6, .9, -.95, .7, .7], [2.3, .2, 2.4, 2.4, 1.3, -1.2, 1.1, 1.0]);
-  blade(g, [[2.5, 2.0], [3.6, 2.6], [4.1, 2.6], [4.5, 1.85]], 0.042, paint); blade(g, [[5.2, 1.3], [6.3, 2.75], [6.85, 2.7], [6.6, 1.05]], 0.045, paint, 3, .38); badge(g, '\u265B', 5.93, 1.82, .64, 0.045);
+  blade(g, [[2.5, 2.0], [3.6, 2.6], [4.1, 2.6], [4.5, 1.85]], 0.042, paint); blade(g, [[5.2, 1.3], [6.3, 2.75], [6.85, 2.7], [6.6, 1.05]], 0.045, paint, 3, .38); badge(g, 'Q', 5.93, 1.82, .64, 0.045);
   royal(g, paint, [2.3, .9, 2.0, 3.0, 6.0, 4.6, .75]);
   doors(g, paint, keys, cab, [-0.6, 2.3], -.2, 1.0, 5.25); bonnet(g, keys, [-5.0, -2.6], .45); belly(g, keys, { z0: -5.2, z1: 5.9, scoop: [-4.4, .6], thrust: [-3.3, 3.2], tx: .85, gear: [-.6, 1.8, .85], vent: [5.0, .5] });
   return g;
@@ -625,7 +632,7 @@ function bishop(paint) {
   intake(g, 0, .55, -6.15, .34, 2.6, .6); lamps(g, 1.2, .72, -5.85, .6);
   lightBar(g, 3.2, 1.15, 5.95); engine(g, 0, .62, 6.0, .42, 3.6); for (const s of [-1, 1]) engine(g, s * 1.78, .9, 6.05, .22, 2);
   fins(g, paint, [1.85, .35, -5.0, 1.6, .95, -1.0, .75, .7], [1.95, .35, 2.6, 2.4, 1.35, -1.25, 1.1, 1.0]);
-  blade(g, [[1.4, 2.45], [2.4, 2.8], [2.8, 2.75], [3.5, 1.4]], 0.035, paint); blade(g, [[4.3, 1.35], [5.8, 3.35], [6.15, 3.25], [6.05, 1.3]], 0.045, paint, 3, .3); badge(g, '\u265D', 5.26, 2.0, .8, 0.045);
+  blade(g, [[1.4, 2.45], [2.4, 2.8], [2.8, 2.75], [3.5, 1.4]], 0.035, paint); blade(g, [[4.3, 1.35], [5.8, 3.35], [6.15, 3.25], [6.05, 1.3]], 0.045, paint, 3, .3); badge(g, 'B', 5.26, 2.0, .8, 0.045);
   doors(g, paint, keys, mitre, [-1.8, 1.6], -.22, 1.0, 4.35); bonnet(g, keys, [-5.5, -2.9], .45); belly(g, keys, { z0: -5.6, z1: 5.4, scoop: [-4.8, .75], thrust: [-3.6, 3.4], tx: .95, gear: [-1.5, 1.2, 1.0], vent: [4.8, .6] });
   return g;
 }
