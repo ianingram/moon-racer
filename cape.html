@@ -1448,6 +1448,8 @@ function intake(g, x, y, z, r, sx = 1, sy = 1) {
 
    d is which way the mouth faces: -1 forward, +1 aft. The exhaust follows the F/A-18: a convergent shroud
    of overlapping flaps, the gold lip on its trailing rim, and the burner deep inside. */
+const DOORWAY = () => cached('doorway', () => new THREE.MeshStandardMaterial({ color: 0x14181c, metalness: .5,
+  roughness: .62, envMap: env, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5 }));
 const COLDPIPE = () => cached('coldpipe', () => new THREE.MeshStandardMaterial({ color: 0xbfe4f0, metalness: .92, roughness: .22, emissive: 0x16323c, envMap: env }));
 const DUCT = () => cached('duct', () => new THREE.MeshStandardMaterial({ color: 0x0c0e11, metalness: .85, roughness: .5, side: THREE.DoubleSide, envMap: env }));
 const canvasMat = (key, w, h, draw, extra = {}) => cached(key, () => {
@@ -1768,66 +1770,180 @@ function bottomY(keys, x, z) {                                       // the bell
    belt -- so setting one of them moved the seam and left the frame upright behind it. They are
    parameters now, threaded through all of it, and the defaults are the old hard-coded numbers, so no
    ship but the one that asks for a lean moves at all. */
-/* ==== the royal flush (6 Dec 2026, Ian's ask). Five cards -- 10 J Q K A, hearts for the Queen -- fanned
-   across the door panel. Each card is laid ON the hull rather than stuck flat beside it: the point and the
-   two tangents are read off the body's own section at (z, angle) and made into the card's basis, so the fan
-   follows the flank's curve. `right` is -z to starboard and +z to port, which is what makes the pips read
-   the right way round from outside on both sides and keeps the basis right-handed with the normal pointing
-   out. Each card in turn stands .0017 further off the paint, so they overlap in dealing order.
-   Only the two royals carry it (Ian, 6 Dec): hearts for the Queen, spades for the King. */
-const CARD = {};
-function cardMat(rank, suit) {
-  const key = rank + suit;
-  return CARD[key] || (CARD[key] = (() => {
-    const W = 180, H = 252, c = document.createElement('canvas'); c.width = W; c.height = H;
-    const x = c.getContext('2d'), ink = '♥♦'.includes(suit) ? '#b4202c' : '#1a1a1a';
-    const box = (p, w, h, rad) => { x.beginPath(); x.moveTo(p + rad, p); x.lineTo(p + w - rad, p);
-      x.quadraticCurveTo(p + w, p, p + w, p + rad); x.lineTo(p + w, p + h - rad);
-      x.quadraticCurveTo(p + w, p + h, p + w - rad, p + h); x.lineTo(p + rad, p + h);
-      x.quadraticCurveTo(p, p + h, p, p + h - rad); x.lineTo(p, p + rad);
-      x.quadraticCurveTo(p, p, p + rad, p); x.closePath(); };
-    box(0, W, H, 16); x.fillStyle = '#efe7d4'; x.fill();
-    box(3, W - 6, H - 6, 14); x.strokeStyle = '#43392c'; x.lineWidth = 5; x.stroke();
-    box(11, W - 22, H - 22, 9); x.strokeStyle = '#b08a2e'; x.lineWidth = 4; x.stroke();
-    x.fillStyle = ink; x.textAlign = 'center'; x.textBaseline = 'middle';
-    const corner = (cx, cy, up) => { x.save(); x.translate(cx, cy); if (!up) x.rotate(Math.PI);
-      x.font = 'bold 42px Georgia, "Times New Roman", "DejaVu Serif", serif'; x.fillText(rank, 0, -17);
-      x.font = '34px "DejaVu Sans", "Apple Symbols", sans-serif'; x.fillText(suit, 0, 19); x.restore(); };
-    corner(34, 48, true); corner(W - 34, H - 48, false);
-    x.font = '116px "DejaVu Sans", "Apple Symbols", sans-serif'; x.fillText(suit, W / 2, H / 2 + 6);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-    return new THREE.MeshStandardMaterial({ map: t, roughness: .36, metalness: .12, envMap: env,
-      polygonOffset: true, polygonOffsetFactor: -3, side: THREE.DoubleSide });
-  })());
+/* ==== the court card (6 Dec 2026). Ian: the fanned hand was campy and in the wrong place -- one card,
+   on the dorsal fin, where it reads. So it is drawn to the standard English pattern's own construction
+   instead of a font glyph on a white rectangle. Those courts descend from Pierre Marechal's Rouen cards
+   of about 1565 and went double-ended by the 1860s -- the figure cut in two and reflected over the middle
+   line -- so this is drawn once into the top half and the same paths replayed rotated half a turn, which
+   is how the real thing is made. The palette is the old woodblock-and-stencil one, flat colours inside a
+   heavy black line (vermilion red, Turkey-berry yellow, blue, black), with the indices in opposite
+   corners. Every shape is drawn here; nothing is traced from any deck. */
+const COURT = {};
+function courtMat(rank, suit) {
+  const ck = rank + suit;
+  if (COURT[ck]) return COURT[ck];
+  const W = 380, H = 532, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const x = cv.getContext('2d');
+  const INK = '#191410', RED = '#bb2630', GOLD = '#dfae3c', BLUE = '#2b5582',
+        SKIN = '#edcba6', HAIR = '#6d4a2b', GREY = '#b0b8bd', CREAM = '#f4ecd8';
+  const PIP = '♥♦'.includes(suit) ? RED : INK, king = rank === 'K', M = 190;
+
+  const round = (p, w, h, r) => { x.beginPath(); x.moveTo(p + r, p);
+    x.arcTo(p + w, p, p + w, p + h, r); x.arcTo(p + w, p + h, p, p + h, r);
+    x.arcTo(p, p + h, p, p, r); x.arcTo(p, p, p + w, p, r); x.closePath(); };
+  const ink = (fill, lw = 3) => { if (fill) { x.fillStyle = fill; x.fill(); } x.strokeStyle = INK; x.lineWidth = lw; x.lineJoin = 'round'; x.stroke(); };
+  const heart = (cx, cy, s) => { x.beginPath(); x.moveTo(cx, cy + s);
+    x.bezierCurveTo(cx - 1.4 * s, cy + .05 * s, cx - .95 * s, cy - s, cx, cy - .3 * s);
+    x.bezierCurveTo(cx + .95 * s, cy - s, cx + 1.4 * s, cy + .05 * s, cx, cy + s); x.closePath(); };
+  const spade = (cx, cy, s) => { x.beginPath(); x.moveTo(cx, cy - s);
+    x.bezierCurveTo(cx + 1.4 * s, cy - .05 * s, cx + .9 * s, cy + .8 * s, cx + .14 * s, cy + .38 * s);
+    x.lineTo(cx + .42 * s, cy + s); x.lineTo(cx - .42 * s, cy + s); x.lineTo(cx - .14 * s, cy + .38 * s);
+    x.bezierCurveTo(cx - .9 * s, cy + .8 * s, cx - 1.4 * s, cy - .05 * s, cx, cy - s); x.closePath(); };
+  const pip = (cx, cy, s) => { (suit === '♥' ? heart : spade)(cx, cy, s); x.fillStyle = PIP; x.fill(); };
+
+  round(0, W, H, 24); x.fillStyle = CREAM; x.fill();
+
+  /* one half of the card. Not a drawn figure: at this size a hand-cut court figure reads as a cartoon,
+     and the fleet's language is lacquer and gold, so the court is carried by its regalia instead -- a
+     sunburst behind a crown on a jewelled band, the suit beneath it between gold flutes, strict about
+     the centre line. The King takes five points, the Queen a three-point coronet. Drawn into the top
+     half and replayed rotated half a turn. */
+  const half = () => {
+    const tips = king ? [[-88, 98], [-44, 82], [0, 64], [44, 82], [88, 98]] : [[-74, 104], [0, 84], [74, 104]];
+    const valley = king ? 146 : 150, BW = king ? 104 : 94;
+    x.save(); x.beginPath(); x.rect(18, 18, W - 36, 168); x.clip();            // the sunburst, behind the crown only
+    x.strokeStyle = 'rgba(223,174,60,.55)'; x.lineWidth = 2.5;
+    for (let i = 0; i <= 16; i++) { const a2 = Math.PI * (1.06 + .88 * i / 16);
+      x.beginPath(); x.moveTo(M, 196); x.lineTo(M + Math.cos(a2) * 260, 196 + Math.sin(a2) * 260); x.stroke(); }
+    x.restore();
+    x.beginPath(); x.moveTo(M + tips[0][0] - 10, 186);                         // the crown
+    tips.forEach(([tx, ty], i) => { x.lineTo(M + tx, ty);
+      if (i < tips.length - 1) x.lineTo(M + (tx + tips[i + 1][0]) / 2, valley); });
+    x.lineTo(M + tips[tips.length - 1][0] + 10, 186); x.closePath(); ink(GOLD, 3.5);
+    for (const [tx, ty] of tips) { x.beginPath(); x.arc(M + tx, ty - 11, 9, 0, 7); ink(CREAM, 3); }
+    x.beginPath(); x.rect(M - BW, 180, BW * 2, 30); ink(GOLD, 3.5);            // the band
+    for (let i = -2; i <= 2; i++) { x.beginPath(); x.arc(M + i * 36, 195, 7.5, 0, 7); ink(i % 2 ? BLUE : RED, 2.5); }
+    for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) {                    // flutes bracketing the suit
+      x.beginPath(); x.rect(M + sd * (78 + i * 16) - 5, 222, 10, 38); ink(GOLD, 2.5); }
+    pip(M, 234, 24);                                                           // the suit, under the crown
+  };
+  x.save(); half(); x.restore();
+  x.save(); x.translate(W, H); x.rotate(Math.PI); half(); x.restore();
+  x.strokeStyle = INK; x.lineWidth = 3; x.beginPath(); x.moveTo(26, H / 2); x.lineTo(W - 26, H / 2); x.stroke();
+  round(11, W - 22, H - 22, 16); x.strokeStyle = INK; x.lineWidth = 4; x.stroke();
+  round(19, W - 38, H - 38, 11); x.strokeStyle = '#dfae3c'; x.lineWidth = 2; x.stroke();
+  const idx = () => { x.fillStyle = PIP; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = 'bold 56px Georgia, "Times New Roman", "DejaVu Serif", serif'; x.fillText(rank, 42, 56);
+    pip(42, 108, 18); };
+  x.save(); idx(); x.restore();
+  x.save(); x.translate(W, H); x.rotate(Math.PI); idx(); x.restore();
+
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  return COURT[ck] = new THREE.MeshStandardMaterial({ map: tex, roughness: .40, metalness: .10,
+    envMap: env, polygonOffset: true, polygonOffsetFactor: -3 });
 }
-function royalFlush(g, keys, zc, ac, suit = '♥', spread = .84, w = .30) {
+/* the card hung on a fin, one face each side, exactly as badge() hangs the crest */
+function card(g, rank, suit, z, y, w, th) {
   if (LITE) return;
-  const RANKS = ['10', 'J', 'Q', 'K', 'A'], e = .02;
-  for (const s of [-1, 1]) for (let i = 0; i < 5; i++) {
-    const u = i / 4 - .5, z = zc + u * spread, a = ac + .085 * (1 - 4 * u * u), roll = u * .95, k = 1.016 + i * .0017;
-    const P = at(keys, z, side(s, a), k);
-    const T = at(keys, z + e, side(s, a), k).sub(at(keys, z - e, side(s, a), k)).normalize().multiplyScalar(s > 0 ? -1 : 1);
-    const U = at(keys, z, side(s, a + e), k).sub(at(keys, z, side(s, a - e), k)).normalize();
-    const R = T.clone().multiplyScalar(Math.cos(roll)).addScaledVector(U, Math.sin(roll)).normalize();
-    const C = T.clone().multiplyScalar(-Math.sin(roll)).addScaledVector(U, Math.cos(roll)).normalize();
-    const m = mesh(new THREE.PlaneGeometry(w, w * 1.4), cardMat(RANKS[i], suit), g);
-    m.matrixAutoUpdate = false; m.matrix.makeBasis(R, C, R.clone().cross(C).normalize()).setPosition(P);
-    m.renderOrder = 3 + i;
+  for (const sd of [-1, 1]) { const m = mesh(new THREE.PlaneGeometry(w, w * 1.4), courtMat(rank, suit), g);
+    m.position.set(sd * (th * .95 + .016), y, z); m.rotation.y = sd * Math.PI / 2; }
+}
+/* a flat plate laid ON the hull rather than stuck beside it: the point and the two tangents are read off
+   the body's own section at (z, angle) and made into the plate's basis, so it follows the flank's curve.
+   `right` is -z to starboard and +z to port, which is what makes it read the right way round from outside
+   on both sides and keeps the basis right-handed with the normal pointing out. */
+function hullPlate(g, keys, mat, zc, ac, w, h, off) {
+  if (LITE) return;
+  const e = .02;
+  for (const s of [-1, 1]) {
+    const P = at(keys, zc, side(s, ac), 1.016); if (off) P.sub(off);
+    const T = at(keys, zc + e, side(s, ac), 1.016).sub(at(keys, zc - e, side(s, ac), 1.016)).normalize().multiplyScalar(s > 0 ? -1 : 1);
+    const U = at(keys, zc, side(s, ac + e), 1.016).sub(at(keys, zc, side(s, ac - e), 1.016)).normalize();
+    const m = mesh(new THREE.PlaneGeometry(w, h), mat, g);
+    m.matrixAutoUpdate = false; m.matrix.makeBasis(T, U, T.clone().cross(U).normalize()).setPosition(P);
+    m.renderOrder = 3;
   }
 }
-function doors(g, paint, keys, cab, [z0, z1], aSill, aBelt, zt, bRake = .2, aRake = .3) {
+/* ==== scissor doors (6 Dec 2026, Ian's ask). A Lamborghini door hinges at the TOP FRONT corner and
+   swings up about a transverse axis, so it cannot wear the saloon cut doors() draws: the front edge is
+   short and almost upright, the roof edge runs aft from the hinge, and the rear edge rakes forward as it
+   falls to the sill. The panel is a patch of the body's OWN skin -- the same sectionAt grid the hull is
+   lofted from, standing 1.4% proud -- so when it is shut you cannot see the join; a dark patch sits on
+   the hull behind it so the opening reads as an opening when it lifts. Because the hinge axis runs
+   straight across the ship, one pivot at (0, y, z) carries both doors and a single rotation.x swings
+   them. A gold tread stands out under the sill, and a gold stop and hinge barrel take the door. */
+function scissor(g, paint, keys, { z0, z1, aSill, aTop, rake = .30, bRake = .58 }) {
+  if (LITE) return null;
+  const NZ = 12, NA = 7;
+  const zAt = (u, v) => (z0 + rake * (1 - v)) + ((z1 - bRake * (1 - v)) - (z0 + rake * (1 - v))) * u;
+  const aAt = v => aSill + (aTop - aSill) * v;
+  const yh = at(keys, z0, side(1, aTop), 1.014).y, off = V(0, yh, z0);
+  const piv = new THREE.Group(); piv.position.set(0, yh, z0); g.add(piv);
+  for (const s of [-1, 1]) {
+    /* three skins: the doorway painted on the hull (it cannot be cut, so it is a dark patch standing
+       clear of the paint on a polygon offset -- at 1.0006 it z-fought the hull in a 12x7 grid of
+       speckle), then the door's own dark inner face and its outer skin, both on the pivot. */
+    for (const [k, mat, inset] of [[1.004, DOORWAY(), .042], [1.007, M.dark, .02], [1.014, paint, 0]]) {
+      const pos = [], idx = [];
+      for (let i = 0; i <= NZ; i++) for (let j = 0; j <= NA; j++) {
+        const u = inset + (1 - 2 * inset) * i / NZ, v = inset + (1 - 2 * inset) * j / NA;
+        const q = at(keys, zAt(u, v), side(s, aAt(v)), k);
+        const on = k > 1.005; pos.push(q.x, q.y - (on ? yh : 0), q.z - (on ? z0 : 0));
+      }
+      for (let i = 0; i < NZ; i++) for (let j = 0; j < NA; j++) {
+        const a0 = i * (NA + 1) + j, b0 = a0 + NA + 1;
+        if (s > 0) idx.push(a0, b0, a0 + 1, a0 + 1, b0, b0 + 1);
+        else idx.push(a0, a0 + 1, b0, a0 + 1, b0 + 1, b0);
+      }
+      const gm = new THREE.BufferGeometry();
+      gm.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      gm.setIndex(idx); gm.computeVertexNormals();
+      const m = new THREE.Mesh(gm, mat); m.material.side = THREE.DoubleSide;
+      (k > 1.005 ? piv : g).add(m);
+    }
+    const rim = [];                                                    // the door's own gold rim
+    for (let i = 0; i <= NZ; i++) rim.push(at(keys, zAt(i / NZ, 0), side(s, aSill), 1.016));
+    for (let j = 1; j <= NA; j++) rim.push(at(keys, zAt(1, j / NA), side(s, aAt(j / NA)), 1.016));
+    for (let i = NZ - 1; i >= 0; i--) rim.push(at(keys, zAt(i / NZ, 1), side(s, aTop), 1.016));
+    for (let j = NA - 1; j >= 0; j--) rim.push(at(keys, zAt(0, j / NA), side(s, aAt(j / NA)), 1.016));
+    rim.push(rim[0].clone());
+    piv.add(tube(rim.map(q => q.clone().sub(off)), .028, M.gold));
+    const edge = [];                                                   // the cut, round the panel
+    for (let i = 0; i <= NZ; i++) edge.push(at(keys, zAt(i / NZ, 0), side(s, aSill), 1.016));
+    for (let j = 1; j <= NA; j++) edge.push(at(keys, zAt(1, j / NA), side(s, aAt(j / NA)), 1.016));
+    for (let i = NZ - 1; i >= 0; i--) edge.push(at(keys, zAt(i / NZ, 1), side(s, aTop), 1.016));
+    for (let j = NA - 1; j >= 0; j--) edge.push(at(keys, zAt(0, j / NA), side(s, aAt(j / NA)), 1.016));
+    seam(g, edge, .022);
+    const zc = (zAt(0, 0) + zAt(1, 0)) / 2, sp = at(keys, zc, side(s, aSill - .26), 1.0);
+    const tread = mesh(new THREE.BoxGeometry(.40, .055, (zAt(1, 0) - zAt(0, 0)) * .74), M.gold, g);
+    tread.position.set(sp.x + s * .13, sp.y - .02, zc); tread.rotation.z = -s * .10;
+    for (let i = -2; i <= 2; i++) mesh(new THREE.BoxGeometry(.33, .022, .055), M.dark, g)
+      .position.set(sp.x + s * .13, sp.y + .012, zc + i * .34);
+    const hp = at(keys, z0, side(s, aTop), 1.0);                       // the hinge barrel and the stop
+    const bar = mesh(new THREE.CylinderGeometry(.052, .052, .34, 12), M.gold, g);
+    bar.rotation.z = Math.PI / 2; bar.position.set(hp.x + s * .05, hp.y, hp.z);
+    const stop = mesh(new THREE.BoxGeometry(.09, .13, .09), M.gold, g);
+    stop.position.set(hp.x + s * .04, hp.y - .19, hp.z + .30);
+  }
+  (g.userData.doorPivots || (g.userData.doorPivots = [])).push(piv);
+  g.userData.doorHinge = { piv, off };
+  return piv;
+}
+function doors(g, paint, keys, cab, [z0, z1], aSill, aBelt, zt, bRake = .2, aRake = .3, noSeam = false) {
   if (LITE) return;
   const N = 7;
   /* the sweep: from the top of each door's rear edge, rising over the deck and closing on the centre line at the tail fin */
   if (zt) for (const s of [-1, 1]) { const q = []; for (let i = 0; i <= 12; i++) { const u = i / 12; q.push(at(keys, z1 + (zt - z1) * u, side(s, aBelt + (Math.PI / 2 - .05 - aBelt) * u ** 1.7))); } seam(g, q, .026); }
   for (const s of [-1, 1]) {
     const pts = [];
+    if (noSeam) { if (!cab) continue; } else
     for (let i = 0; i <= N; i++) { const u = i / N; pts.push(at(keys, z0 + aRake * u, side(s, aSill + (aBelt - aSill) * u))); }   // the front edge: the A pillar
-    if (!cab) for (let i = 1; i < N; i++) pts.push(at(keys, z0 + aRake + (z1 - z0 - aRake - bRake) * i / N, side(s, aBelt)));
-    for (let i = 0; i <= N; i++) { const u = i / N; pts.push(at(keys, z1 - bRake * u, side(s, aBelt + (aSill - aBelt) * u))); }  // the rear edge: the B pillar, bRake of lean
-    for (let i = 1; i < N; i++) pts.push(at(keys, z1 - (z1 - z0) * i / N, side(s, aSill)));                             // the sill
-    pts.push(pts[0].clone());
-    seam(g, pts);
+    if (!noSeam) {
+      if (!cab) for (let i = 1; i < N; i++) pts.push(at(keys, z0 + aRake + (z1 - z0 - aRake - bRake) * i / N, side(s, aBelt)));
+      for (let i = 0; i <= N; i++) { const u = i / N; pts.push(at(keys, z1 - bRake * u, side(s, aBelt + (aSill - aBelt) * u))); }  // the rear edge: the B pillar, bRake of lean
+    }
+    if (!noSeam) { for (let i = 1; i < N; i++) pts.push(at(keys, z1 - (z1 - z0) * i / N, side(s, aSill)));               // the sill
+      pts.push(pts[0].clone()); seam(g, pts); }
     if (cab) {                                                       // the frame over the glass, to the spine
       const fr = (z, dz) => { const q = []; for (let i = 0; i <= N; i++) { const u = i / N; q.push(at(cab, z + dz * u, side(s, .1 + (Math.PI / 2 - .16) * u), 1.012)); } return q; };
       g.add(tube(fr(z0 + aRake, .35), .05, paint)); g.add(tube(fr(z1 - bRake, -.3), .05, paint));
@@ -1972,6 +2088,7 @@ function king(paint) {
   for (const x of [-1.6, -.4, .4, 1.6]) mesh(new THREE.BoxGeometry(.06, .4, 1.6), M.dark, g).position.set(x, .12, 5.2);
   fins(g, paint, [2.2, .35, -4.9, 1.7, .9, -.95, .7, .8], [2.35, .3, 2.7, 2.5, 1.3, -1.2, 1.1, 1.1]);
   blade(g, [[0.5, 2.2], [1.9, 2.95], [2.5, 2.95], [2.8, 2.2]], 0.042, paint);
+  card(g, 'K', '♠', 2.00, 2.58, .34, 0.042);
   /* The tail is cut 15 degrees at both ends of its trailing edge (Ian, 6 Dec): down from the apex at
      the top, up from the root at the bottom, 0.65 of run and 0.174 either way. The trailing edge now
      runs y 1.62 to 2.78 instead of 1.45 to 2.95, which is what stops the rudder reading as a plank.
@@ -1986,11 +2103,11 @@ function king(paint) {
   decal(g, 'INGRAM MANOR', 4.93, 1.60, 1.06, .135, 0.049);
   strobe(g, 2.20, 2.95); strobe(g, 5.56, 2.935);                       // dorsal top, and the tail fin's fixed top edge
   royal(g, paint, [2.55, 1.2, 2.8, 2.4, 4.8, 3.4, 1.5]);
-  doors(g, paint, keys, cab, [-0.9, 1.6], -.22, 1.0, 4.3); bonnet(g, keys, [-5.3, -2.6]); ornament(g, keys, 'king', -4.71);
+  doors(g, paint, keys, cab, [-0.9, 1.6], -.22, 1.0, 4.3, .2, .3, true); bonnet(g, keys, [-5.3, -2.6]); ornament(g, keys, 'king', -4.71);
+  scissor(g, paint, keys, { z0: -0.9, z1: 1.6, aSill: -.22, aTop: 1.10 });
   /* his hand sits low on the flank, not mid-panel: shoulder() lays the gold line across this door at
      y 1.216, and a fan centred on the panel runs straight through it. The clear field is the sill at
      .495 up to that line, so the cards are a little smaller and ride at y .97 with the arch. */
-  royalFlush(g, keys, .35, .07, '♠', .80, .24);
   louvres(g, keys, [-4.7, -3.35], 4, .14, .44);
   belly(g, keys, { z0: -5.4, z1: 5.3, scoop: [-4.8, .95], thrust: [-3.5, 3.4], tx: 1.2, gear: [-.8, 1.2, .95], vent: [4.5, .8] });
   return g;
@@ -2160,20 +2277,25 @@ function streamliner(paint) {
     g.add(tube(L, .028, M.gold)); }
   for (const s of [-1, 1]) mesh(new THREE.BoxGeometry(.032, .13, .9), M.gold, g).position.set(s * .60, .40, -5.72);
   engine(g, 0, .82, 6.45, .4, 3.6); for (const s of [-1, 1]) engine(g, s * 1.7, .64, 6.15, .26, 2.4);
-  mesh(new THREE.BoxGeometry(1.6, .07, .05), glow(NEON), g).position.set(0, 1.3, 6.0);
+  lightBar(g, 1.45, 1.29, 6.02);
   fins(g, paint, [2.2, .2, -4.6, 1.6, .9, -.95, .7, .7], [2.3, .2, 2.4, 2.4, 1.3, -1.2, 1.1, 1.0]);
-  blade(g, [[2.5, 2.0], [3.6, 2.6], [4.1, 2.6], [4.5, 1.85]], 0.042, paint); blade(g, [[5.2, 1.3], [6.3, 2.75], [6.85, 2.7], [6.6, 1.05]], 0.045, paint, 3, .38); badge(g, 'Q', 5.93, 1.82, .64, 0.045);
-  /* the house name, and the strobes she was missing. It does NOT go under her crest as the King's does:
-     her tail fin's root is sunk in the hull (the crown is 1.38 at z 5.8, the crest's foot 1.50), so there
-     is no clear panel beneath it -- lettering there is buried. Her dorsal is the fixed panel she has:
-     at y 2.18 the leading edge is z 3.12 and the crown never rises above 1.90, so 1.0 of lettering sits
-     clear with .11 over it and .23 under. Both strobes stand on fixed structure -- the dorsal's top edge,
+  blade(g, [[2.5, 2.0], [3.6, 2.6], [4.1, 2.6], [4.5, 1.85]], 0.042, paint); card(g, 'Q', '♥', 3.78, 2.27, .33, 0.042); blade(g, [[5.2, 1.3], [6.3, 2.75], [6.85, 2.7], [6.6, 1.05]], 0.045, paint, 3, .38); badge(g, 'Q', 5.93, 1.82, .64, 0.045);
+  /* the house name goes on her door, not on a fin: her tail fin's root is sunk in the hull so there is no
+     clear panel under the crest, and her dorsal now carries the Q. On the flank it is laid on the hull by
+     hullPlate, at the door's own centre. Both strobes stand on fixed structure -- the dorsal's top edge,
      and the tail's top edge forward of the rudder hinge at 6.47. */
-  decal(g, 'INGRAM MANOR', 3.62, 2.18, 1.0, .105, 0.042);
   strobe(g, 3.85, 2.60); strobe(g, 6.38, 2.742);
   royal(g, paint, [2.3, .9, 2.0, 3.0, 6.0, 4.6, .75]);
-  doors(g, paint, keys, cab, [-0.6, 2.3], -.2, 1.0, 5.25, .2, .85);
-  royalFlush(g, keys, .85, .42);
+  /* the King's body styling brought across, as Ian asked: his gold shoulder line the length of her
+     body, his bonnet louvres (shallower, since she is the streamliner and her crown is softer), and
+     the diffuser strakes under her tail, narrowed to her beam. */
+  shoulder(g, keys, .96);
+  louvres(g, keys, [-4.6, -3.0], 4, .13, .40);
+  for (const x of [-.90, -.30, .30, .90]) mesh(new THREE.BoxGeometry(.055, .36, 1.5), M.dark, g).position.set(x, .24, 5.1);
+  doors(g, paint, keys, cab, [-0.6, 2.3], -.2, 1.0, 5.25, .2, .85, true);
+  scissor(g, paint, keys, { z0: -0.6, z1: 2.3, aSill: -.20, aTop: 1.12, rake: .34, bRake: .62 });
+  /* her name rides ON the door, so it lifts with it */
+  { const H = g.userData.doorHinge; hullPlate(H.piv, keys, decalMat('INGRAM MANOR'), .85, .40, 1.15, .121, H.off); }
   bonnet(g, keys, [-5.0, -2.6], .45); ornament(g, keys, 'queen', -4.47); belly(g, keys, { z0: -5.2, z1: 5.9, scoop: [-4.4, .6], thrust: [-3.3, 3.2], tx: .85, gear: [-.6, 1.8, .85], vent: [5.0, .5] });
   return g;
 }
@@ -2252,7 +2374,10 @@ const build = function (cls, side, hue, lite) {
   g.userData.flames = FLAMES; FLAMES = null; thrust(g, 0.45);
   return g;
 };
-build.actuate = actuate; build.sweep = sweepCraft; build.thrust = thrust; return build;
+build.actuate = actuate; build.sweep = sweepCraft; build.thrust = thrust;
+/* k 0 shut, 1 fully up. One rotation per ship: the hinge axis runs across her, so both doors lift together. */
+build.doors = (g, k) => { for (const p of (g.userData.doorPivots || [])) p.rotation.x = -Math.max(0, Math.min(1, k)) * 1.02; };
+return build;
 })();
 const actuateCraft = buildCraft5.actuate, sweepCraft = buildCraft5.sweep;
 function stageCraft(p, key, hue, emblem, ownHull) {
