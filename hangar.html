@@ -286,13 +286,19 @@ function portcullis(g, x, y, z, R, d, hot) {
      so she has to dump and recover heat faster than the others, and each grate is a heat exchanger --
      a header top and bottom with the pipes run between them. Which way it works depends only on where
      it sits: the forward grates run cold, the aft ones carry the heat away and glow with the throttle. */
+  /* A row of bars read as a grille; raking them back would only have read as period (Ian, 6 Dec). The
+     core is one run of pipe coiled into a SQUARE spiral instead -- a coil packs far more surface into
+     the same frontal area than straight tubes do, which is the whole point for a craft that has to
+     shed heat through an opening this small, and keeping the spiral rectilinear keeps it hers rather
+     than making it ornament. Catmull rounds the corners, as a real bent pipe is radiused. */
   const FL = FLAMES || (FLAMES = flameSet(NEON)), pm = hot ? FL.pipe : COLDPIPE(), pz = z + d * (D - t);
-  for (let i = 0; i < 5; i++) {
-    const b = new THREE.Mesh(new THREE.CylinderGeometry(t * .42, t * .42, H, 8), pm);
-    b.position.set(x - W / 2 + W * (i + .5) / 5, y, pz); g.add(b); }
-  for (const oy of [H / 2, -H / 2]) {
-    const hd = new THREE.Mesh(new THREE.CylinderGeometry(t * .60, t * .60, W, 10), M.brass);
-    hd.rotation.z = Math.PI / 2; hd.position.set(x, y + oy, pz); g.add(hd); }
+  const sp = (() => { const q = []; let L = -(W / 2 - t * .7), R = W / 2 - t * .7, B = -(H / 2 - t * .7), T = H / 2 - t * .7, st = H / 8;
+    q.push([L, B]);
+    while (R - L > st * 1.6 && T - B > st * 1.6) { q.push([R, B], [R, T], [L, T]); L += st; q.push([L, B + st]); B += st; R -= st; T -= st; }
+    return q; })();
+  g.add(tube(sp.map(([a, b]) => V(x + a, y + b, pz)), t * .36, pm));
+  for (const [a, b] of [sp[0], sp[sp.length - 1]])                   // where the run enters and leaves, back into the throat
+    g.add(tube([V(x + a, y + b, pz), V(x + a, y + b, pz - d * D * .75)], t * .30, pm));
   if (hot) { const F = FLAMES || (FLAMES = flameSet(NEON));
     const n = new THREE.Mesh(new THREE.PlaneGeometry(W * .84, H * .84), F.burn);
     n.position.set(x, y, z + d * .08); if (d < 0) n.rotation.y = Math.PI; g.add(n); }
