@@ -10,7 +10,7 @@
    onto the hangar. Rooms aboard are 4.8 m to the ceiling; this is five times any of them. The word is not
    decoration: nave is Medieval Latin navis, ship, probably from the keel shape of the vaulting.
 
-   SEVEN EXHIBITS, one per fluidic thrust vectoring family, down the nave in the order the field found them, so the
+   EIGHT EXHIBITS: seven fluidic thrust vectoring families down the nave in the order the field found them, so the
    walk is a trade-off curve: shock vector buys angle and pays in thrust; throat skewing is efficient but gentle;
    the dual throats at the east end get both. The mechanism in all of them is the same underneath — an asymmetric
    pressure distribution on the nozzle walls (NASA Langley, AIAA 2003-3800).
@@ -21,12 +21,13 @@
      5 THROAT SKEWING      inject at the throat; the sonic plane tilts
      6 DUAL THROAT         a recessed cavity between two throats; separation makes a new aerodynamic throat
      7 BYPASS DUAL THROAT  the dual throat feeding itself; the largest deflection angles of the seven
+     8 THE FLEET MOUTH     ours: the case built, fixed apertures at both ends of every fairing (7 Dec 2026)
    Sources on the boards: Afridi et al., "Techniques of Fluidic Thrust Vectoring in Jet Engine Nozzles: A Review",
    Energies, 2023 (the seven families); Deere, NASA Langley AIAA 2003-3800; Flamm et al. on the Dual Throat Nozzle.
 
    PRESS E AT A PLINTH and the specialist whose subject it is walks over and explains it while the cutaway runs:
    each beat names a part, that part lights, the flow does what the beat says. Walk away and she stops and goes
-   home. Only the called exhibit animates — six of seven are still geometry at any moment, which is what keeps this
+   home. Only the called exhibit animates — seven of eight are still geometry at any moment, which is what keeps this
    affordable on a 2014 iMac.
    THREE PRESENTERS, each with a home station: the professor at the dais (the history, and the case for the far
    end), the north bay on the mechanisms, the south bay on what it buys a drop ship.
@@ -628,7 +629,7 @@ for (const s of [-1, 1]) bake(M.stone, GEO.outer, s * (R.W / 2), (R.MEZZ + 4.2) 
 { bake(M.stone, new THREE.BoxGeometry(R.W, .4, .4), 0, R.MEZZ + 4.2, R.L);
   bake(M.stone, GEO.end, 0, R.VAULT / 2, -.25); bake(M.stone, GEO.end, 0, R.VAULT / 2, R.L + .25); }
 
-/* ==== THE EXHIBITS.  Seven cutaway nozzles, half-sectioned so you see the duct, on plinths down the nave.
+/* ==== THE EXHIBITS.  Eight cutaway nozzles, half-sectioned so you see the duct, on plinths down the nave.
    Each has named parts that light as a beat names them, and a flow that does what the beat says. */
 const PARTC = { idle: 0x2a3a4a, lit: 0x7fe6ff, hot: 0xffb84a };
 const partMat = () => new THREE.MeshStandardMaterial({ color: PARTC.idle, emissive: new THREE.Color(0x101820), metalness: .5, roughness: .5 });
@@ -637,7 +638,7 @@ const PROF = {
   dual: [[.30,-.70],[.25,-.42],[.13,-.20],[.22,.02],[.145,.26],[.24,.50],[.28,.70]],
 };
 function nozzle(kind) {
-  const g = new THREE.Group(), parts = {}, dual = kind === 'dual' || kind === 'bdual';
+  const g = new THREE.Group(), parts = {}, dual = kind === 'dual' || kind === 'bdual' || kind === 'fleet';
   const prof = PROF[dual ? 'dual' : 'cd'];
   const pts = prof.map(([r, y]) => new THREE.Vector2(r, y));
   const skin = new THREE.Mesh(new THREE.LatheGeometry(pts, 28, Math.PI * .5, Math.PI), M.steel);
@@ -656,8 +657,13 @@ function nozzle(kind) {
     at('collar', new THREE.CylinderGeometry(.40, .44, .30, 20, 1, true, Math.PI * .5, Math.PI), 0, 0, .80).rotation.x = Math.PI / 2;
   const ix = kind === 'skew' ? 0 : dual ? -.20 : .30;
   at('injector', new THREE.CylinderGeometry(.035, .035, .22, 8), 0, .26, ix).rotation.x = 0;
-  if (kind === 'bypass' || kind === 'bdual') {
+  if (kind === 'bypass' || kind === 'bdual' || kind === 'fleet') {
     const duct = at('bypass', new THREE.BoxGeometry(.05, .05, .78), .17, .22, -.26); duct.rotation.y = .12; }
+  /* the eighth is ours, so it is cut away wearing what the ships wear: the fan face across the intake
+     and the gold lip round the exit, the same two the fairings carry on craft5's inlet() and jet(). */
+  if (kind === 'fleet') {
+    at('fan', new THREE.CircleGeometry(.26, 24), 0, 0, -.66).rotation.y = Math.PI;
+    const lip = mesh(new THREE.TorusGeometry(.30, .022, 8, 24), M.gold, g); lip.position.set(0, 0, .70); parts.lip = lip; }
   /* the things that only appear while she is explaining */
   const flash = (geo, mat) => { const m = mesh(geo, mat, g); m.visible = false; return m; };
   parts.shock = flash(new THREE.PlaneGeometry(.46, .40), glowMat(0xffd0a0, 2.2));
@@ -684,14 +690,14 @@ function plumeHot(nz, on) { const P = nz.userData.parts;
   if (P.cone) P.cone.material.opacity = on ? .46 : .14;
   if (P.core) P.core.material.opacity = on ? .78 : .18; }
 function partsIdle(nz) { const P = nz.userData.parts; plumeHot(nz, false);
-  for (const k of ['throat','divergent','cavity','throat2','collar','injector','bypass'])
+  for (const k of ['throat','divergent','cavity','throat2','collar','injector','bypass','fan'])
     if (P[k]) { P[k].material.color.setHex(PARTC.idle); P[k].material.emissive.setHex(0x101820); }
   for (const k of ['shock','sonic','sep','suck']) if (P[k]) P[k].visible = false;
   P.plume.rotation.x = 0; nz.userData.vec = 0; }
 function partLight(nz, name, hot) { const p = nz.userData.parts[name]; if (!p || !p.material) return;
   p.material.color.setHex(hot ? PARTC.hot : PARTC.lit); p.material.emissive.setHex(hot ? 0x5a3200 : 0x103a4a); }
 
-/* the seven, west to east — the order the field found them, so the walk is the trade-off curve */
+/* the eight, west to east — the field in the order it found them, and then ours at the end */
 const EX = [
   { n: 'SHOCK VECTOR', kind: 'shock', who: 1, sub: 'Inject downstream of the throat and a shock throws the flow over. The biggest angles of the early methods, and you pay for them in thrust.',
     src: 'Deere, NASA Langley · AIAA 2003-3800',
@@ -742,6 +748,19 @@ const EX = [
              ['What changes is the number. Of the seven families reviewed, this one gives the largest deflection angles.', 'sep'],
              ['Now think about what a drop ship actually does. She falls out of a bay, she is slow, and she has to put herself on a mark in a crosswind on ground nobody has graded.', 'plume'],
              ['Control at low speed is exactly what you cannot get from wings down there. And with a fixed aperture there are no flaps to ice up, jam, or come apart in the blast. That is the case.', 'plume'] ] },
+  /* ==== THE EIGHTH (7 Dec 2026). The hall ended on a case -- the bypass dual throat is "the one to put
+     on a drop ship" -- and the fleet has now been built to it, so the nave ends on the article instead
+     of the argument. The ships got fixed-aperture mouths at both ends of every fairing on 6 and 7 Dec
+     (craft5.js): a fan forward, a burner aft, nothing in either that moves. The numbers quoted are the
+     stations the lofts actually end on, not round figures. */
+  { n: 'THE FLEET MOUTH', kind: 'fleet', who: 2, sub: 'The case, built. Every fairing on all five now opens at both ends — a fan forward, a burner aft — on fixed apertures with nothing in them that moves.',
+    src: 'Moon Racer fleet · src/js/craft5.js, 6–7 Dec 2026',
+    beats: [ ['The seven behind you are the field. This one is the ship. It is the only exhibit in this room you can walk out of that door and put your hand on.', ''],
+             ['Every fairing on all five ends on a station that still has width, so the flat end of the loft becomes the mouth. That is the fan, across the intake.', 'fan'],
+             ['Nothing in it moves. The aperture is fixed and the steering is secondary flow bled from inside, through the duct — which is the case you were just made, one plinth back.', 'bypass'],
+             ['Same recessed cavity, same separation off the wall, same skewed sonic line. We changed nothing about the mechanism. We only built it.', 'cavity'],
+             ['The Queen is the one that showed why it mattered. She drew air at her nose and vented nowhere — in at the front and out of nothing at all. Her forward fairings boat-tail to .30 now and vent aft; the rear pair open at .32 and draw forward.', 'sep'],
+             ['The Knight had the same fault four times over and the Bishop twice. Ten mouths opened in a night, and the soot creeping forward off the hot ends is the only part of the whole business you were ever meant to notice.', 'plume'] ] },
 ];
 const PRES = [
   { name: 'THE PROFESSOR', voice: 'Sadaltager', home: [0, R.L - 3.4], face: Math.PI },
@@ -750,7 +769,10 @@ const PRES = [
 ];
 
 /* the plinths, their lit inlays and their boards */
-const PZ = i => 3.0 + i * 3.2;
+/* eight now, in a nave laid out for seven: the run closes from 3.2 to 3.1 and starts .8 further west,
+   which puts the last plinth's ring at 25.46 and clears the dais edge at 26.0. The light ring comes in
+   with it (1.34/1.48 from 1.42/1.56) so the rings still read as separate down the floor. */
+const PZ = i => 2.2 + i * 3.1;
 const boardTex = (title, sub, src, no) => canvasTex(640, 360, (x, w, h) => {
   x.fillStyle = '#0a0e14'; x.fillRect(0, 0, w, h);
   x.strokeStyle = '#d4af50'; x.lineWidth = 5; x.strokeRect(7, 7, w - 14, h - 14);
@@ -770,7 +792,7 @@ const PLINTH = [];
 EX.forEach((e, i) => {
   const z = PZ(i), g = new THREE.Group(); g.position.set(0, 0, z); scene.add(g);
   bake(M.dark, PGEO.base, 0, .51, z); bake(M.gold, PGEO.top, 0, 1.06, z);
-  const ring = mesh(new THREE.RingGeometry(1.42, 1.56, 44), glowMat(0x7fe6ff, 1.5), g);
+  const ring = mesh(new THREE.RingGeometry(1.34, 1.48, 44), glowMat(0x7fe6ff, 1.5), g);
   ring.rotation.x = -Math.PI / 2; ring.position.y = .02; ring.material.transparent = true; ring.material.opacity = .72;
   const nz = nozzle(e.kind); nz.position.set(0, 1.62, 0); nz.scale.setScalar(1.05);
   nz.rotation.y = Math.PI / 2;   /* axis across the nave, so you read the cutaway in profile as you walk past */
@@ -789,7 +811,7 @@ EX.forEach((e, i) => {
     x.fillStyle = '#ffd070'; x.font = 'bold 42px Menlo, monospace'; x.textBaseline = 'top';
     x.fillText('FLUIDIC THRUST VECTORING', 46, 40);
     x.fillStyle = '#9fb3c2'; x.font = '21px Menlo, monospace';
-    x.fillText('SEVEN WAYS TO STEER A JET WITH NOTHING THAT MOVES', 46, 98);
+    x.fillText('EIGHT WAYS TO STEER A JET WITH NOTHING THAT MOVES', 46, 98);
     x.fillStyle = '#7fe6ff'; x.font = '20px Menlo, monospace';
     ['1  SHOCK VECTOR', '2  BYPASS SHOCK', '3  COUNTERFLOW', '4  CO-FLOW', '5  THROAT SKEWING', '6  DUAL THROAT', '7  BYPASS DUAL THROAT']
       .forEach((s, i) => x.fillText(s, 46 + (i % 2) * 470, 170 + Math.floor(i / 2) * 44));

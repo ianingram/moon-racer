@@ -381,7 +381,29 @@ function actuate(g, c) {
 }
 const lightBar = (g, w, y, z, c = NEON) => { mesh(new THREE.BoxGeometry(w, .09, .06), glow(c), g).position.set(0, y, z);
   const h = mesh(new THREE.PlaneGeometry(w * 1.04, .5), plasma(c, .18), g); h.position.set(0, y, z + .04); };
-const lamps = (g, x, y, z, w) => { for (const s of [-1, 1]) mesh(new THREE.BoxGeometry(w, .07, .05), glow(0xfff2d0), g).position.set(s * x, y, z); };
+/* ==== headlights (7 Dec 2026, Ian: all craft should have headlights). lamps() drew a thin glowing bar,
+   which reads as a marker light and not as something you could put a ship down by on ground nobody has
+   graded. Each is a unit now: a gold bezel standing proud, a dark housing behind it, a hot lens, a halo
+   on the paint and a soft cone thrown forward, so it reads as lit rather than merely bright. The
+   signature is unchanged -- w was the bar's width and is the unit's diameter -- so the calls still place
+   them, with the sizes brought down to suit a round lamp where a wide bar used to sit. */
+const BEAM = o => cached('beam' + o, () => new THREE.MeshBasicMaterial({ color: 0xffe3a8, transparent: true,
+  opacity: o, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false }));
+const headlamp = (g, x, y, z, d) => {
+  const r = d * .5;
+  mesh(new THREE.TorusGeometry(r, r * .17, 10, 24), M.gold, g).position.set(x, y, z);
+  const cup = mesh(new THREE.CylinderGeometry(r * .92, r * .70, r * .9, 20, 1, true), DUCT(), g);
+  cup.rotation.x = Math.PI / 2; cup.position.set(x, y, z + r * .45);
+  const lens = mesh(new THREE.CircleGeometry(r * .86, 24), glow(0xfff4d8), g);
+  lens.position.set(x, y, z - .012); lens.rotation.y = Math.PI;
+  const halo = mesh(new THREE.CircleGeometry(r * 1.5, 24), BEAM(.30), g);
+  halo.position.set(x, y, z - .022); halo.rotation.y = Math.PI;
+  /* the thrown light is ADDITIVE and does not write depth. Built from plasma() it came out a solid grey
+     cone hanging off the nose -- it was dimming what was behind it instead of adding to it. */
+  const beam = mesh(new THREE.ConeGeometry(r * 1.7, r * 5, 16, 1, true), BEAM(.05), g);
+  beam.rotation.x = Math.PI / 2; beam.position.set(x, y, z - r * 2.5);   /* tip at the lens, widening forward */
+};
+const lamps = (g, x, y, z, w) => { for (const s of [-1, 1]) headlamp(g, s * x, y, z, w); };
 const shoulder = (g, keys, f, lo = 1, hi = 1) => { for (const s of [-1, 1]) g.add(tube(smooth(keys, 4).slice(lo, -hi).map(([z, w, t, , , y]) => V(s * w * f, y + t * 0.62, z)), 0.045, M.gold)); };
 /* ==== the nacelle details (6 Dec 2026). The pods are blisters blended into the hull, not nacelles on
    pylons: measured on sectionAt, their inboard edge lies 0.7 to 1.3 units INSIDE the body's own surface.
@@ -496,6 +518,66 @@ function badgeMat(glyph, flip) {
    rather than with ctx.letterSpacing, which Safari did not have until 17.4 and Ian's iMac will not see.
    Laid on each flank the way badge() lays the crest: the far side's plane is turned the other way, and
    the viewer is on that other side too, so the word reads the right way round from both. */
+/* ==== ground stencils (7 Dec 2026, Ian's ask). decalMat centres its text in a fixed 1024x128 canvas,
+   which is fine for one phrase of a known length and wrong for a set: a six-letter word comes out tiny
+   in the middle of a wide transparent plane, and anything past about twenty characters runs off both
+   ends. This one cuts the canvas to the text instead and hands the aspect back on the material, so the
+   caller gives a letter height and the width follows. Every word in a set then matches. */
+const STENCIL = {};
+function stencilMat(text) {
+  if (STENCIL[text]) return STENCIL[text];
+  const H = 96, pad = 24, F = 'bold 56px Menlo, "DejaVu Sans Mono", monospace', sp = 11;
+  const probe = document.createElement('canvas').getContext('2d'); probe.font = F;
+  const ch = [...text], wd = ch.map(k => probe.measureText(k).width);
+  const tot = wd.reduce((a, b) => a + b, 0) + sp * (ch.length - 1);
+  const W = Math.ceil(tot) + pad * 2;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  /* on a dark PLACARD, not straight on the paint. Gold lettering is the fleet's trim, but gold on white
+     lacquer under bloom is the same value as the paint and vanishes; and the fleet flies in two liveries,
+     so no single ink reads on both. A placard reads on either, and is what an aircraft actually wears. */
+  const rad = 14; x.beginPath();
+  x.moveTo(rad, 0); x.arcTo(W, 0, W, H, rad); x.arcTo(W, H, 0, H, rad);
+  x.arcTo(0, H, 0, 0, rad); x.arcTo(0, 0, W, 0, rad); x.closePath();
+  x.fillStyle = 'rgba(17,20,25,.86)'; x.fill();
+  x.strokeStyle = 'rgba(212,175,80,.75)'; x.lineWidth = 4; x.stroke();
+  x.font = F; x.textAlign = 'center'; x.textBaseline = 'middle';
+  const gr = x.createLinearGradient(0, 16, 0, H - 16);
+  gr.addColorStop(0, '#8a6a1e'); gr.addColorStop(.4, '#f7e3a4'); gr.addColorStop(.55, '#fff3c4'); gr.addColorStop(1, '#9a7722');
+  const run = (dx, dy, fill) => { x.fillStyle = fill; let px = pad;
+    for (let i = 0; i < ch.length; i++) { x.fillText(ch[i], px + wd[i] / 2 + dx, H / 2 + dy); px += wd[i] + sp; } };
+  run(2, 3, 'rgba(0,0,0,.45)'); run(0, 0, gr);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const m = new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: .04, roughness: .35,
+    metalness: .5, emissive: 0x3a2c08, emissiveIntensity: .3, envMap: env, polygonOffset: true, polygonOffsetFactor: -2 });
+  m.userData.aspect = W / H;
+  return STENCIL[text] = m;
+}
+/* a stencil laid ON a fairing: the pod's own section gives the point and the two tangents, so it curves
+   with the skin. Same handedness rule as hullPlate -- right is -z to starboard, +z to port -- so it reads
+   the right way round from outside on both sides. */
+function podPlate(g, keys, xoff, s, text, zc, ac, h) {
+  if (LITE) return;
+  const e = .02, pAt = (z, a) => { const q = at(keys, z, a, 1.035); return V(s * (xoff + q.x), q.y, q.z); };
+  const P = pAt(zc, ac);
+  const T = pAt(zc + e, ac).sub(pAt(zc - e, ac)).normalize().multiplyScalar(s > 0 ? -1 : 1);
+  const U = pAt(zc, ac + e).sub(pAt(zc, ac - e)).normalize();
+  const mat = stencilMat(text);
+  const m = mesh(new THREE.PlaneGeometry(h * mat.userData.aspect, h), mat, g);
+  m.matrixAutoUpdate = false; m.matrix.makeBasis(T, U, T.clone().cross(U).normalize()).setPosition(P);
+  m.renderOrder = 3;
+}
+/* INTAKE at the drawing end and EXHAUST at the burning end of every fairing, high on the outboard flank
+   where a ground crew paints them so nobody walks into the wrong end of a running engine. */
+function podMarks(g, keys, xoff, z0, z1, h = .11) {
+  for (const s of [-1, 1]) {
+    podPlate(g, keys, xoff, s, 'INTAKE',  z0 + (z1 - z0) * .13, .55, h);
+    podPlate(g, keys, xoff, s, 'EXHAUST', z1 - (z1 - z0) * .13, .55, h);
+  }
+}
+/* and the family, along the flank where you read it side on */
+function vectorMark(g, keys, xoff, zc, h = .10) {
+  for (const s of [-1, 1]) podPlate(g, keys, xoff, s, 'FLUID THRUST VECTORING', zc, .16, h);
+}
 function decalMat(text) {
   return cached('decal:' + text, () => {
     const W = 1024, H = 128, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
@@ -945,7 +1027,8 @@ function king(paint) {
   const cab = [[-1.8, .2, .05, .05, 2, 1.36], [-0.6, 1.15, .62, .05, 3, 1.4], [1.0, 1.22, .82, .05, 3.2, 1.42], [3.0, 1.15, .55, .05, 3, 1.45], [4.4, .8, .14, .05, 2.6, 1.48]]; mesh(loft(cab, 6), M.glass, g);
   mesh(loft([[-0.3, .2, .03, .03, 2, 2.2], [0.4, .9, .1, .05, 4, 2.18], [2.2, .95, .1, .05, 4, 2.16], [3.2, .2, .03, .03, 2, 1.98]], 5), paint, g);
   shoulder(g, keys, .96);
-  intake(g, 0, .5, -6.05, .42, 3.2, .55); lamps(g, 1.4, .82, -5.6, .9);
+  intake(g, 0, .5, -6.05, .42, 3.2, .55); lamps(g, 1.4, .82, -5.6, .58);
+  podMarks(g, NPOD, 1.90, -5.5, -2.2); podMarks(g, TPOD, 1.95, 2.2, 6.0); vectorMark(g, TPOD, 1.95, 4.1);
   lightBar(g, 4.1, 1.12, 6.0); engine(g, -1.0, .45, 6.0, .34, 3); engine(g, 1.0, .45, 6.0, .34, 3);
   for (const x of [-1.6, -.4, .4, 1.6]) mesh(new THREE.BoxGeometry(.06, .4, 1.6), M.dark, g).position.set(x, .12, 5.2);
   fins(g, paint, [2.2, .35, -4.9, 1.7, .9, -.95, .7, .8], [2.35, .3, 2.7, 2.5, 1.3, -1.2, 1.1, 1.1]);
@@ -1046,7 +1129,8 @@ function wedge(paint) {
   for (let i = 0; i < 5; i++) for (const s of [-1, 1]) mesh(new THREE.BoxGeometry(.18, .2, .3), M.gold, g).position.set(s * 1.4, 2.58, -1.6 + i * .76);
   for (let i = 0; i < 4; i++) for (const z of [-1.72, 1.65]) mesh(new THREE.BoxGeometry(.3, .2, .16), M.gold, g).position.set(-1.05 + i * .7, 2.58, z);
   shoulder(g, keys, .96);
-  intake(g, 0, .5, -6.05, .42, 3.6, .5); lamps(g, 1.5, .8, -5.75, .9);
+  intake(g, 0, .5, -6.05, .42, 3.6, .5); lamps(g, 1.5, .82, -5.76, .60);
+  podMarks(g, RNP, 2.1, -5.78, -2.12); podMarks(g, RTP, 2.1, 1.98, 6.08); vectorMark(g, RTP, 2.1, 4.0);
   louvres(g, keys, [-5.0, -3.6], 5, .16, .50);                       // hood vents: the heat ship sheds where the air is coldest
   /* ==== her stern (6 Dec 2026). It was a flat white slab with two bare gold hoops on it. It is now a
      gatehouse: a dark transom recessed between the pods with the engines set into it and a gold frame
@@ -1127,7 +1211,8 @@ function streamliner(paint) {
      air entry is wide and low, so it is 1.75 by .78 now and fills her face. */
   intake(g, 0, .70, -5.98, .45, 1.75, .78);
   for (const s of [-1, 1]) intake(g, s * 1.7, .61, -5.95, .40, 1.45, .95);
-  lamps(g, 1.7, .72, -6.02, .5);
+  lamps(g, 1.7, .72, -6.02, .46);
+  podMarks(g, QNP, 1.7, -5.86, -0.8); podMarks(g, QTP, 1.7, 0.4, 6.2); vectorMark(g, QTP, 1.7, 3.3);
   /* and the spine does not stop at the cowl. It comes down over the nose and splits the grille, the way
      a streamliner's centre rib does, carrying its rivets with it. */
   { const pr = [V(0, 1.40, -5.80), V(0, 1.18, -5.98), V(0, .88, -6.06), V(0, .56, -6.04), V(0, .30, -5.92)];
@@ -1203,7 +1288,8 @@ function bishop(paint) {
   g.add(tube(smooth(mitre, 4).slice(1, -1).map(([z, , t, , , y]) => V(0, y + t + .01, z)), .05, M.gold));
   const S = smooth(keys, 6).slice(4, -3); g.add(tube(S.map((k, i) => onBody(k, Math.PI * (1 - i / (S.length - 1)))), .06, M.gold));
   g.add(tube([V(-.5, 1.75, -1.3), V(-.1, 2.3, 0), V(.4, 2.05, 1.3)], .03, glow(NEON)));
-  intake(g, 0, .55, -6.15, .34, 2.6, .6); lamps(g, 1.2, .72, -5.85, .6);
+  intake(g, 0, .55, -6.15, .34, 2.6, .6); lamps(g, 1.2, .72, -5.85, .50);
+  podMarks(g, BNP, 1.78, -5.8, -2.1); podMarks(g, BTP, 1.78, 1.8, 6.05); vectorMark(g, BTP, 1.78, 3.9);
   lightBar(g, 3.2, 1.15, 5.95); engine(g, 0, .62, 6.0, .42, 3.6); for (const s of [-1, 1]) engine(g, s * 1.78, .9, 6.05, .22, 2);
   fins(g, paint, [1.85, .35, -5.0, 1.6, .95, -1.0, .75, .7], [1.95, .35, 2.6, 2.4, 1.35, -1.25, 1.1, 1.0]);
   blade(g, [[1.4, 2.45], [2.4, 2.8], [2.8, 2.75], [3.5, 1.4]], 0.035, paint); blade(g, [[4.3, 1.35], [5.8, 3.35], [6.15, 3.25], [6.05, 1.3]], 0.045, paint, 3, .3); badge(g, 'B', 5.26, 2.0, .8, 0.045);
@@ -1279,7 +1365,10 @@ function knight(paint) {
   mesh(loft(neck, 8), paint, g);
   smooth(neck, 6).slice(4, -4).forEach(([z, , t, , , y], i) => { if (i % 2) return; const h = .16 + t * .32; const b = mesh(new THREE.BoxGeometry(.05, h, .3), M.gold, g); b.position.set(0, y + t + h * .35, z); b.rotation.x = .5; });
   shoulder(g, keys, .9);
-  intake(g, 0, .62, -4.95, .3, 1.5, .7); for (const s of [-1, 1]) mesh(new THREE.BoxGeometry(.5, .07, .05), glow(0xfff2d0), g).position.set(s * 2.3, .86, -4.72);
+  intake(g, 0, .62, -4.95, .3, 1.5, .7);
+  /* his go on the fuselage nose, not the pods: the pod fronts are intakes now and a lamp would sit in one */
+  lamps(g, .34, .76, -4.93, .34);
+  podMarks(g, KNP, 2.3, -4.7, -1.5); podMarks(g, KTP, 2.4, 1.1, 4.9); vectorMark(g, KTP, 2.4, 3.0);
   lightBar(g, 1.5, 1.05, 5.05); mesh(new THREE.BoxGeometry(5.3, .07, .05), glow(NEON), g).position.set(0, .4, 5.0);
   fins(g, paint, [2.35, .3, -3.9, 1.4, .9, -.85, .7, .6], [2.5, .3, 2.0, 2.3, 1.3, -1.2, 1.1, 1.0]);
   doors(g, paint, keys, cab, [-1.6, 0.6], -.22, 1.05, 4.2); bonnet(g, keys, [-4.2, -2.4], .4); ornament(g, keys, 'knight', -4.52);
