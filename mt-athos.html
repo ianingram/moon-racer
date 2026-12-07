@@ -2952,7 +2952,7 @@ const BUBTEX = (() => {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 })();
 const bubs = [];
-for (let i = 0; i < 72; i++) {
+for (let i = 0; i < 220; i++) {
   const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: BUBTEX, transparent: true,
     depthWrite: false, opacity: .85, toneMapped: false }));
   m.visible = false; BUB.add(m); bubs.push(m);
@@ -2962,21 +2962,24 @@ const BREATH = { t: 2.2, phase: 'in' };
 function dot(work, big) {
   const port = rig.localToWorld(new THREE.Vector3(0, 1.58, .22));   /* out of the back of the helmet */
   const m = bubs[bubN = (bubN + 1) % bubs.length];
-  const r = (big ? .028 : .017) + Math.random() * (.016 + work * .014);
+  /* Ian, 7 Dec: "its coming out of the back of the helmet in more of a fizz, tiny bubbles." So they
+     are tiny -- four to twelve millimetres across, not centimetres -- and there are a great many of
+     them. That is what a demand valve actually does: it does not blow a few round bubbles, it fizzes. */
+  const r = (big ? .0052 : .0028) + Math.random() * (.0024 + work * .0026);
   m.visible = true; m.scale.setScalar(r * 2);
-  m.position.copy(port).add(new THREE.Vector3((Math.random() - .5) * .13,
-    (Math.random() - .5) * .07, (Math.random() - .5) * .13));
+  m.position.copy(port).add(new THREE.Vector3((Math.random() - .5) * .075,
+    (Math.random() - .5) * .05, (Math.random() - .5) * .075));
   m.material.opacity = .62 + Math.random() * .32;
-  m.userData = { r, vy: .70 + Math.random() * .45, life: 0,
-    max: 3.0 + Math.random() * 2.0, ph: Math.random() * 6.283, sw: .16 + Math.random() * .26 };
+  m.userData = { r, vy: .55 + Math.random() * .55, life: 0,
+    max: 2.4 + Math.random() * 1.8, ph: Math.random() * 6.283, sw: .10 + Math.random() * .22 };
 }
 /* the exhale is just a few more of them close together, not a different thing */
-function blow(work) { const n = 4 + Math.round(work * 7); for (let i = 0; i < n; i++) dot(work, i < 2); }
+function blow(work) { const n = 14 + Math.round(work * 22); for (let i = 0; i < n; i++) dot(work, i < 4); }
 function stepBreath(dt, work) {
-  /* the trail: one dot about every eighth of a second while she is on the board, a touch faster when
-     she is working. The exhale adds a few on top, so the line thickens with the breath. */
+  /* the fizz: better than thirty a second while she is on the board, faster when she is working, and
+     the exhale piles a crowd on top so the stream still pulses with the breath. */
   if (riding) { BREATH.trail = (BREATH.trail || 0) + dt;
-    const gap = .14 - work * .05;
+    const gap = .030 - work * .012;     /* a fizz: better than thirty a second */
     while (BREATH.trail > gap) { BREATH.trail -= gap; dot(work, false); } }
   BREATH.t -= dt;
   if (BREATH.t <= 0) {
