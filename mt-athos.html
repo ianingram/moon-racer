@@ -101,7 +101,7 @@
 <div id="hud">DEPTH <b id="dep">—</b> m<br>DRONES <b id="dro">0 / 6</b><br>TEAM <b id="tm">3</b> &nbsp; SENSORS <b id="sen">0 / 3</b><br>FINDS <b id="fnd">0 / 10</b><br>SIGNAL <b id="sig">· · · · · · · · · ·</b><br>SOURCE <b id="tab">UNKNOWN</b><br>SURVEY <b id="srv">0 / 9</b><br><span id="detl">DETECTOR</span> <b id="det">OFF</b></div>
 <div id="pass"></div>
 <div id="keys"><kbd>W</kbd><kbd>S</kbd> thrust &nbsp; <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> steer &nbsp;
-  <kbd>SPACE</kbd> hold &nbsp; <kbd>L</kbd> launch &nbsp; <kbd>K</kbd> recall &nbsp; <kbd>X</kbd> board &nbsp; <kbd>B</kbd> sensor &nbsp; <kbd>C</kbd> collect &nbsp; <kbd>V</kbd> sample &nbsp; <kbd>F</kbd> recover &nbsp;
+  <kbd>SPACE</kbd> hold &nbsp; <kbd>L</kbd> launch &nbsp; <kbd>K</kbd> recall &nbsp; <kbd>X</kbd> board &nbsp; <kbd>B</kbd> sensor &nbsp; <kbd>C</kbd> collect &nbsp; <kbd>V</kbd> sample &nbsp; <kbd>T</kbd> send a board &nbsp; <kbd>F</kbd> recover &nbsp;
   <kbd>G</kbd> glow &nbsp; <kbd>N</kbd> sound &nbsp; <kbd>P</kbd> pause</div>
 <div id="end" role="dialog" aria-label="Dive result"><div class="card">
   <h2>THE EMERALD TABLET &middot; ABOARD</h2>
@@ -111,6 +111,7 @@
   <div class="row">DRONES FLOWN <b id="endDro">&mdash;</b></div>
   <div class="row">TARGETS RECORDED <b id="endSrv">&mdash;</b></div>
   <div class="row">DETECTOR SIGNATURES <b id="endDet">&mdash;</b></div>
+  <div class="row">LINES FLOWN REMOTELY <b id="endRb">&mdash;</b></div>
   <div class="row">BALLAST SAMPLED <b id="endBal">&mdash;</b></div>
   <div class="row" id="endBalNote" style="display:block;opacity:.75"></div>
   <div class="row">FINDS RAISED <b id="endFnd">&mdash;</b></div>
@@ -2832,6 +2833,7 @@ addEventListener('keydown', e => { K[e.code] = true; AUD.start();
   if (e.code === 'KeyB') deploy();
   if (e.code === 'KeyC') collect();
   if (e.code === 'KeyV') sample();
+  if (e.code === 'KeyT') rbSend();
   if (e.code === 'KeyF') recover();
   if (e.code === 'KeyX') disembark();
   if (e.code === 'KeyM') { toggleChart(); return; }
@@ -2877,6 +2879,10 @@ function finishDive() {
     + (SRV.del > SRV.done ? ' \u00b7 ' + SRV.del + ' outlined' : '');
   document.getElementById('endDet').textContent = DET.hits.length
     + (DET.hits.filter(h => h.fe).length ? ' \u00b7 ' + DET.hits.filter(h => h.fe).length + ' ferrous' : '');
+  const flown = Object.keys(RB.flown).length;
+  document.getElementById('endRb').textContent = flown + ' / ' + ROUTES.length
+    + (flown ? ' \u00b7 ' + RB.hits.length + ' anomal' + (RB.hits.length === 1 ? 'y' : 'ies')
+        + ', ' + RB.sub.length + ' sub-bottom' : '');
   /* the ballast reading. One port is a fleet that topped up together; three is a coalition. */
   const bports = SAMP.ports.map(id => BSRC[id]);
   document.getElementById('endBal').textContent = SAMP.got.length
@@ -3798,7 +3804,7 @@ function frame() {
   }
 
   stepBreath(dt, Math.min(1, Math.abs(thr) * .7 + Math.abs(A.v) / 26));
-  stepMates(dt, T); stepLife(dt, T); stepCarriers(dt, T); stepOct(T); stepSurvey(dt); stepDetector(dt);
+  stepMates(dt, T); stepLife(dt, T); stepCarriers(dt, T); stepOct(T); stepSurvey(dt); stepDetector(dt); stepRBoards(dt);
   /* the finds answer a lamp, the same rule the tablet plays by: light it and it shows. */
   for (const f of FINDS) { if (f.up || (f.b && !f.seen)) continue;   /* a lamp cannot light what is buried */
     const w = f.g.position, me = riding ? R.p : ship.position;
@@ -4046,6 +4052,111 @@ function stepDetector(dt) {
   }
 }
 
+/* ==== BOARDS FLOWN REMOTELY  (8 Dec 2026, Ian) ===============================================
+   "the boards are robust, can carry a 200 pound person and gear, so it should be able to fly
+   missions remotely, with its own sensor array easily." Quite right - payload was never the
+   constraint. The Bishop carries three spares; T sends the nearest one down the canyon line you
+   are standing off, and it flies the line on its own at 2.2 m and sweeps on the way.
+
+   TWO CHANNELS, because a metal detector cannot find pottery (DMASS puts amphorae at 0 and says so):
+     - the DETECTOR head, the same 1/r^3 model the manned board uses.
+     - a SUB-BOTTOM PROFILER, which reads what is under the sediment rather than on it. Sediment
+       ponds in the low ground, so its thickness comes off the terrain itself: how far the floor
+       sits below the ground around it. Deep sediment plus a cluster of non-metal pieces is a
+       silted mound - the amphorae a detector would never ring on.
+
+   THEY MAP, THEY DO NOT IDENTIFY. A sweep gives a position, ferrous or not, and a confidence; it
+   never names a find and never uncovers a buried one. That is still yours to go and do, and it is
+   the division of labour the real work uses: acoustics find the anomaly, the diver verifies it.
+   Anomaly positions are fuzzed a couple of metres, because an anomaly is a blob and not a point. */
+const RBMAX = 3, RB = { out: [], flown: {}, hits: [], sub: [], tracks: [], spare: RBMAX };
+const ROUTES = [
+  { id: 'A',  name: 'MOUTH A',           p: CANYON[0].p },
+  { id: 'C',  name: 'MOUTH C',           p: CANYON[1].p },
+  { id: 'B',  name: 'MOUTH B',           p: CANYON[2].p },
+  { id: 'F1', name: 'THE WEST FISSURE',  p: CANYON[3].p },
+  { id: 'F2', name: 'THE EAST FISSURE',  p: CANYON[4].p },
+];
+/* sediment thickness, metres: the floor of a channel lies well below the ground around it and that
+   is where the silt collects; a shoulder or a ridge is swept bare. */
+const sedAt = (x, z) => Math.max(0, Math.min(2.4, (groundAround(x, z) - gh(x, z)) * .15));
+/* the non-metal pieces, once, so the profiler has something to ring on that the detector cannot */
+const SOFTPC = [];
+for (const o of wreck.children) { const k = o.userData.k || 'piece';
+  if (k === 'amphora' || k === 'timber' || k === 'ballast') SOFTPC.push([o.position.x, o.position.z]); }
+
+function rbMesh() {
+  const g = new THREE.Group();
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(2.3, .16, .92),
+    new THREE.MeshStandardMaterial({ color: 0x2b3238, metalness: .5, roughness: .55 }));
+  g.add(deck);
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(.13, 8, 6),
+    new THREE.MeshBasicMaterial({ color: 0x7fe6ff, toneMapped: false }));
+  lamp.position.set(1.05, .14, 0); g.add(lamp);
+  const L = new THREE.PointLight(0x9fe8ff, 7, 26); L.position.set(1.1, .3, 0); g.add(L);
+  scene.add(g); return g;
+}
+function rbSend() {
+  if (home) return;
+  if (!RB.spare) { say('NO SPARE BOARDS — THE BISHOP CARRIED THREE'); return; }
+  /* the line you are standing off: nearest unflown route head or floor to the board */
+  let best = null, bd = 1e9;
+  for (const r of ROUTES) { if (RB.flown[r.id]) continue;
+    for (const [x, z] of r.p) { const d = Math.hypot(R.p.x - x, R.p.z - z); if (d < bd) { bd = d; best = r; } } }
+  if (!best) { say('EVERY LINE HAS BEEN FLOWN'); return; }
+  RB.flown[best.id] = 1; RB.spare--;
+  const track = { id: best.id, name: best.name, pts: [] };
+  RB.tracks.push(track);
+  RB.out.push({ r: best, i: 0, u: 0, g: rbMesh(), track, t: 0 });
+  say('BOARD AWAY DOWN ' + best.name + ' — IT FLIES THE LINE ON ITS OWN AND MAPS WHAT IT PASSES', 8);
+  console.log('[moon-racer] remote board: ' + best.name + ', ' + best.p.length + ' waypoints');
+}
+function rbSweep(b, x, z, y) {
+  /* the detector head */
+  let sig = 0, fe = false, near = null;
+  for (const f of FINDS) { if (f.up) continue;
+    const m = DMASS[f.id] || 0; if (m <= 0) continue;
+    const w = f.g.position, d = Math.max(.7, Math.hypot(x - w.x, y - w.y, z - w.z));
+    const sv = m * 10 / (d * d * d);
+    if (sv > sig) { sig = sv; near = f; fe = f.m === 'iron'; } }
+  if (near && sig > .40 && !RB.hits.some(h => Math.hypot(h.x - near.g.position.x, h.z - near.g.position.z) < 9)) {
+    const jx = (RNG() - .5) * 4.4, jz = (RNG() - .5) * 4.4;   /* an anomaly is a blob, not a point */
+    RB.hits.push({ x: near.g.position.x + jx, z: near.g.position.z + jz, fe,
+      conf: Math.min(.99, sig), line: b.r.id });
+    say('REMOTE · ' + b.r.name + ' · ' + (fe ? 'FERROUS' : 'NON-FERROUS')
+      + ' ANOMALY, ' + Math.round(Math.min(.99, sig) * 100) + '% — GO AND LOOK AT IT', 7); }
+  /* the profiler */
+  const sed = sedAt(x, z);
+  b.track.pts.push({ x, z, sed });
+  if (sed > .85) {
+    let n = 0; for (const [sx, sz] of SOFTPC) if (Math.hypot(x - sx, z - sz) < 7.5) n++;
+    if (n >= 5 && !RB.sub.some(s => Math.hypot(s.x - x, s.z - z) < 14)) {
+      RB.sub.push({ x, z, sed: Math.round(sed * 10) / 10, n, line: b.r.id });
+      say('REMOTE · ' + b.r.name + ' · SUB-BOTTOM CONTACT UNDER ' + sed.toFixed(1)
+        + ' M OF SEDIMENT — NO METAL IN IT', 7); } }
+}
+function stepRBoards(dt) {
+  if (paused || home) return;
+  for (let k = RB.out.length - 1; k >= 0; k--) {
+    const b = RB.out[k], P = b.r.p;
+    const [ax, az] = P[b.i], [bx, bz] = P[b.i + 1];
+    const len = Math.hypot(bx - ax, bz - az);
+    b.u += (6.5 * dt) / Math.max(1, len);
+    if (b.u >= 1) { b.u = 0; b.i++;
+      if (b.i >= P.length - 1) {                 /* the line is flown; it holds at the far end */
+        scene.remove(b.g); RB.out.splice(k, 1);
+        say(b.r.name + ' FLOWN — ' + RB.hits.filter(h => h.line === b.r.id).length + ' ANOMALIES, '
+          + RB.sub.filter(s => s.line === b.r.id).length + ' SUB-BOTTOM CONTACTS. M FOR THE CHART.', 9);
+        continue; } }
+    const [cx, cz] = P[b.i], [dx2, dz2] = P[b.i + 1];
+    const x = cx + (dx2 - cx) * b.u, z = cz + (dz2 - cz) * b.u, y = gh(x, z) + 2.2;
+    b.g.position.set(x, y, z);
+    b.g.rotation.y = Math.atan2(dx2 - cx, dz2 - cz);
+    b.t += dt; if (b.t >= .35) { b.t = 0; rbSweep(b, x, z, y); }
+  }
+}
+
+
 const chartEl = document.getElementById('chart'), chartCv = document.getElementById('chartCv');
 let chartOn = false;
 function drawSurvey() {
@@ -4106,6 +4217,23 @@ function drawSurvey() {
     c.strokeStyle = hex; c.lineWidth = 1; c.beginPath(); c.moveTo(a + 4, b); c.lineTo(x - 3, y - 3); c.stroke();
     c.fillStyle = hex; c.fillText(nm, x, y); });
   c.textAlign = 'center';
+  /* what the remote boards flew, and what their two heads turned up. The track is drawn in the
+     thickness of the sediment under it: pale where the floor is swept bare, dark where it is deep
+     enough to be hiding something. */
+  for (const t of RB.tracks) { if (t.pts.length < 2) continue;
+    for (let i = 1; i < t.pts.length; i++) {
+      const q = t.pts[i - 1], r2 = t.pts[i], [a1, b1] = P(q.x, q.z), [a2, b2] = P(r2.x, r2.z);
+      const u = Math.min(1, r2.sed / 2.4);
+      c.strokeStyle = 'rgba(' + Math.round(180 - u * 110) + ',' + Math.round(230 - u * 130) + ',255,'
+        + (.30 + u * .5).toFixed(2) + ')';
+      c.lineWidth = 1.4 + u * 3.2; c.beginPath(); c.moveTo(a1, b1); c.lineTo(a2, b2); c.stroke(); } }
+  for (const h of RB.hits) { const [a, b] = P(h.x, h.z);
+    c.strokeStyle = h.fe ? '#ffb070' : '#9fe8ff'; c.lineWidth = 1.4; c.setLineDash([3, 3]);
+    c.beginPath(); c.arc(a, b, 7, 0, 6.3); c.stroke(); c.setLineDash([]); }
+  for (const s2 of RB.sub) { const [a, b] = P(s2.x, s2.z);
+    c.strokeStyle = '#c8a0ff'; c.lineWidth = 1.5;
+    c.beginPath(); c.arc(a, b, 6, 0, 6.3); c.stroke();
+    c.beginPath(); c.moveTo(a - 9, b + 9); c.lineTo(a + 9, b + 9); c.stroke(); }
   /* the sensors you have set, the drones on station, the ship, and you */
   for (const b2 of SEN.b) dot(b2.p.x, b2.p.z, 3.5, '#9fe8ff', '#06202c');
   for (const d of drone) if (d.userData.state === 'onstation') dot(d.position.x, d.position.z, 2.4, 'rgba(159,232,255,.7)');
@@ -4118,7 +4246,8 @@ function drawSurvey() {
   c.fillText('MOUNT ATHOS · THE WRECK FIELD · MULTIBEAM AND SIDE-SCAN', 14, 22);
   c.font = '10px Menlo, monospace'; c.fillStyle = 'rgba(230,244,250,.75)';
   c.fillText('SURVEYED BEFORE THE DIVE · ' + SCAN.M_PER_PX.toFixed(2) + ' m GRID · CONTOURS 2 m, HEAVY 10 m', 14, 38);
-  c.fillText('□ ANOMALY · ┄ OUTLINED · ● RECORDED · ○ OBJECT · + DETECTOR SIGNATURE, FE FERROUS / NM NOT · ◆ BALLAST SAMPLED', 14, W2 - 36);
+  c.fillText('□ ANOMALY · ┄ OUTLINED · ● RECORDED · ○ OBJECT · + DETECTOR SIGNATURE, FE FERROUS / NM NOT · ◆ BALLAST', 14, W2 - 36);
+  c.fillText('REMOTE BOARD: ― TRACK, THICK WHERE SEDIMENT IS DEEP · ◌ METAL ANOMALY, UNVERIFIED · ◎ SUB-BOTTOM CONTACT', 14, W2 - 50);
   c.fillText('DEPTH ' + SCAN.dmin.toFixed(0) + ' – ' + SCAN.dmax.toFixed(0) + ' m · NORTH IS UP', 14, W2 - 22);
   { const bar = 50 / SCAN.M_PER_PX * k, x0 = W2 - 14 - bar;      /* 50 m scale bar */
     c.strokeStyle = '#e6f4fa'; c.lineWidth = 2; c.beginPath(); c.moveTo(x0, W2 - 26); c.lineTo(x0 + bar, W2 - 26);
@@ -4129,7 +4258,7 @@ function toggleChart(on) { chartOn = on === undefined ? !chartOn : on;
   chartEl.style.display = chartOn ? 'flex' : 'none'; if (chartOn) drawSurvey(); }
 document.querySelector('#chart .cx').onclick = () => toggleChart(false);
 
-window.__dive = { HEAPS, BSRC, SAMP, sample, sampSave, S, R, RUN, RIDE, BISHOP, poseDbg: null, BREATH, bubs, MATE, FAUNA, LIFE, camera, scene, city, TABP, CF, CZ0, CZ1,
+window.__dive = { HEAPS, BSRC, SAMP, sample, sampSave, RB, ROUTES, rbSend, stepRBoards, sedAt, SOFTPC, S, R, RUN, RIDE, BISHOP, poseDbg: null, BREATH, bubs, MATE, FAUNA, LIFE, camera, scene, city, TABP, CF, CZ0, CZ1,
   FINDS, ABOARD, CARRIERS, sendUp, finishDive, SCAN, SRV, DET, TEND, clearance, hoverY, deployY, disembark,
   gh, ghBase, canyonCut, DEPTH, MOUTH, CRACK, CANYON, CX, groundAround,   /* so the field can be plotted from outside */
   stepSurvey, stepDetector, srvState, toggleChart, drawSurvey,   /* (7 Dec) so the hand-off to the archaeology lab can be driven and checked */
