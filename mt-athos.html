@@ -2303,12 +2303,18 @@ function canyonCut(x, z) {
 const gh = (x, z) => ghBase(x, z) - canyonCut(x, z);
 /* a hovering craft clears the ground AROUND her, not the ground directly under her: sitting in a
    canyon with forty metres under the keel is not clearance, it is being in a canyon. */
-function clearance(x, y, z) {
+function groundAround(x, z) {
   let hi = gh(x, z);
   for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4;
     const h = gh(x + Math.cos(a) * 12, z + Math.sin(a) * 12); if (h > hi) hi = h; }
-  return y - hi;
+  return hi;
 }
+const clearance = (x, y, z) => y - groundAround(x, z);
+const SAFE_HOVER = 30, DEPLOY_CLR = 12;
+/* where she should be standing off: the rule, or as high as the water allows, whichever is lower.
+   Over the shallow corner of the shelf there is not thirty metres to be had. */
+const hoverY = (x, z) => Math.min(DEPTH - 4, groundAround(x, z) + SAFE_HOVER);
+const deployY = (x, z) => groundAround(x, z) + DEPLOY_CLR;
 /* built by hand rather than from a PlaneGeometry, because the faces inside a cave mouth have to be LEFT
    OUT: a displaced plane cannot have a hole in it, and the mouths are holes you fly into. */
 { const S = 460, N = 150, g = new THREE.BufferGeometry(), pos = [], uv = [], idx = [];
@@ -2682,6 +2688,7 @@ for (const s of [-1, 1]) {
 }
 /* she comes in on a heading that crosses the field and the first mouth, so the dive opens on the work */
 const S = { p: new THREE.Vector3(34, 19, -78), yaw: 0, pitch: -.10, v: 7, hold: false };
+S.p.y = hoverY(S.p.x, S.p.z);   /* she arrives standing off, not down among it */
 
 /* ==== DISEMBARKING (Ian, 7 Dec).  The search is the caves, and the Bishop cannot go in them: the
    mouths are six metres across and she is twelve. So X puts you out of her and onto the DROP BOARD —
@@ -2704,15 +2711,39 @@ const CARRY = new THREE.Group(); CARRY.visible = false; rig.add(CARRY);
 const RIDE = { lastV: 0, acc: 0 };
 const BISHOP = { tilt: 0 };
 let riding = false, inside = false;
+/* ==== STANDING OFF AND COMING DOWN (7 Dec 2026, Ian) ======================================
+   She is a drop ship over cracked ground, so she holds a thirty-metre stand-off and does not
+   work down among it. To put the boards and the team in the water she descends to twelve metres,
+   releases, and climbs straight back to her stand-off - and she is still up there when you want
+   to come home, so you ride up to her. */
+const TEND = { mode: 'free', want: 0 };
+function release() {
+  riding = true; rig.visible = true; inside = false;
+  R.p.copy(S.p).add(new THREE.Vector3(0, -2.4, 0)); R.yaw = S.yaw; R.pitch = 0; R.v = 0;
+  say('TEAM OF THREE ON THE BOARDS — NOBODY GOES INTO AN OVERHEAD ALONE', 7);
+}
+function tendStep(dt) {
+  if (TEND.mode === 'free' || home) return;
+  S.v += (0 - S.v) * Math.min(1, dt * 3);
+  const dy = TEND.want - S.p.y, rate = (TEND.mode === 'descend' ? 8 : 7) * dt;
+  S.p.y += Math.max(-rate, Math.min(rate, dy));
+  if (Math.abs(dy) > 1.0) return;
+  if (TEND.mode === 'descend') { release(); TEND.mode = 'climb'; TEND.want = hoverY(S.p.x, S.p.z); }
+  else { TEND.mode = 'free';
+    say('SHE IS STANDING OFF AT ' + Math.round(clearance(S.p.x, S.p.y, S.p.z)) + ' m — ride up to her to come home', 7); }
+}
 function disembark() {
   if (home) return;
+  if (TEND.mode !== 'free') { say('SHE IS ' + (TEND.mode === 'descend' ? 'COMING DOWN' : 'CLIMBING OUT') + ' — WAIT'); return; }
   if (!riding) {
     if (S.v > 4.5) { say('TOO FAST — HOLD HER STILL FIRST'); return; }
-    riding = true; rig.visible = true; inside = false;
-    R.p.copy(S.p).add(new THREE.Vector3(0, -2.4, 0)); R.yaw = S.yaw; R.pitch = 0; R.v = 0;
-    say('TEAM OF THREE ON THE BOARDS — NOBODY GOES INTO AN OVERHEAD ALONE', 7);
+    const cl = clearance(S.p.x, S.p.y, S.p.z);
+    if (cl > DEPLOY_CLR + 4) {        /* she has to come down before anybody steps off */
+      TEND.mode = 'descend'; TEND.want = deployY(S.p.x, S.p.z);
+      say('COMING DOWN TO DEPLOY — ' + Math.round(cl) + ' m to ' + DEPLOY_CLR + ' m', 5); return; }
+    release(); TEND.mode = 'climb'; TEND.want = hoverY(S.p.x, S.p.z);
   } else {
-    if (R.p.distanceTo(S.p) > 26) { say('TOO FAR FROM THE SHIP'); return; }
+    { const d = R.p.distanceTo(S.p); if (d > 26) { say('TOO FAR FROM THE SHIP — ' + Math.round(d) + ' m. She is standing off; climb to her.', 6); return; } }
     riding = false; rig.visible = false; inside = false;
     if (carry) { finishDive(); return; }
     say('ABOARD');
@@ -3604,6 +3635,7 @@ function frame() {
     S.v += (0 - S.v) * Math.min(1, dt * 2.2);    /* she holds station while you are gone */
     S.p.addScaledVector(new THREE.Vector3(Math.sin(S.yaw), 0, Math.cos(S.yaw)), S.v * dt);
   } else S.p.y = Math.max(gh(S.p.x, S.p.z) + 4.5, Math.min(DEPTH - 3, S.p.y));
+  tendStep(dt);
   ship.position.copy(S.p);
   ship.rotation.set(0, S.yaw, 0); craft.rotation.set(-S.pitch, Math.PI, -S.yaw * .0 - (K.ArrowRight ? .3 : 0) + (K.ArrowLeft ? .3 : 0));
   actuateCraft(craft, { roll: 0, pitch: S.pitch, yaw: 0, flap: 0 });
@@ -3984,7 +4016,8 @@ function toggleChart(on) { chartOn = on === undefined ? !chartOn : on;
 document.querySelector('#chart .cx').onclick = () => toggleChart(false);
 
 window.__dive = { S, R, RUN, RIDE, BISHOP, poseDbg: null, BREATH, bubs, MATE, FAUNA, LIFE, camera, scene, city, TABP, CF, CZ0, CZ1,
-  FINDS, ABOARD, CARRIERS, sendUp, finishDive, SCAN, SRV, DET, stepSurvey, stepDetector, srvState, toggleChart, drawSurvey,   /* (7 Dec) so the hand-off to the archaeology lab can be driven and checked */
+  FINDS, ABOARD, CARRIERS, sendUp, finishDive, SCAN, SRV, DET, TEND, clearance, hoverY, deployY, disembark,
+  stepSurvey, stepDetector, srvState, toggleChart, drawSurvey,   /* (7 Dec) so the hand-off to the archaeology lab can be driven and checked */
   /* inside is a LATCH, so it has to be set from where the board actually is and not just asserted:
      put down on the bed it is false, dropped down a mouth it is true. */
   board(x, y, z) { riding = true; inside = y < gh(x, z) - 1.0; rig.visible = true;
