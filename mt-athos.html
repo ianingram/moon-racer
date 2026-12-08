@@ -72,6 +72,9 @@
 #chart{position:fixed;inset:0;z-index:8;display:none;align-items:center;justify-content:center;background:rgba(0,4,7,.9)}
 #chart canvas{max-width:96vw;max-height:92vh;border:1px solid rgba(212,175,80,.5)}
 #chart .cx{position:fixed;right:22px;top:18px;color:#d4af50;font:11px/1 Menlo,"DejaVu Sans Mono",monospace;letter-spacing:.22em;border:1px solid rgba(212,175,80,.5);padding:7px 11px;cursor:pointer}
+#pass{position:fixed;left:50%;bottom:116px;transform:translateX(-50%);z-index:7;display:none;background:rgba(2,11,16,.8);
+  border:1px solid rgba(127,230,255,.5);padding:7px 13px;font:11px/1.5 Menlo,"DejaVu Sans Mono",monospace;letter-spacing:.14em;color:#bfdfe9;white-space:nowrap}
+#pass b{font-weight:400;color:#7fe6ff}#pass i{font-style:normal;color:#ffd070}
 #end{position:fixed;inset:0;z-index:9;display:none;align-items:center;justify-content:center;background:rgba(0,5,7,.66)}
 #end .card{padding:26px 30px;background:rgba(2,11,16,.94);border:1px solid #d4af50;min-width:360px;
   display:flex;flex-direction:column;gap:10px}
@@ -89,7 +92,8 @@
 #end button:hover{background:#e6c56b}
 </style></head><body>
 <div id="top"><a href="index.html">MOON RACER</a><div class="b">MOUNT ATHOS · 492 BC · THE NIGHT DIVE</div></div>
-<div id="hud">DEPTH <b id="dep">—</b> m<br>DRONES <b id="dro">0 / 6</b><br>TEAM <b id="tm">3</b> &nbsp; SENSORS <b id="sen">0 / 3</b><br>FINDS <b id="fnd">0 / 10</b><br>SIGNAL <b id="sig">· · · · · · · · · ·</b><br>SOURCE <b id="tab">UNKNOWN</b></div>
+<div id="hud">DEPTH <b id="dep">—</b> m<br>DRONES <b id="dro">0 / 6</b><br>TEAM <b id="tm">3</b> &nbsp; SENSORS <b id="sen">0 / 3</b><br>FINDS <b id="fnd">0 / 10</b><br>SIGNAL <b id="sig">· · · · · · · · · ·</b><br>SOURCE <b id="tab">UNKNOWN</b><br>SURVEY <b id="srv">0 / 9</b></div>
+<div id="pass"></div>
 <div id="keys"><kbd>W</kbd><kbd>S</kbd> thrust &nbsp; <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> steer &nbsp;
   <kbd>SPACE</kbd> hold &nbsp; <kbd>L</kbd> launch &nbsp; <kbd>K</kbd> recall &nbsp; <kbd>X</kbd> board &nbsp; <kbd>B</kbd> sensor &nbsp; <kbd>C</kbd> collect &nbsp; <kbd>F</kbd> recover &nbsp;
   <kbd>G</kbd> glow &nbsp; <kbd>N</kbd> sound &nbsp; <kbd>P</kbd> pause</div>
@@ -99,6 +103,7 @@
   <div class="row">GREATEST DEPTH <b id="endDepth">&mdash;</b></div>
   <div class="row">SENSORS SET <b id="endSen">&mdash;</b></div>
   <div class="row">DRONES FLOWN <b id="endDro">&mdash;</b></div>
+  <div class="row">TARGETS PLOTTED <b id="endSrv">&mdash;</b></div>
   <div class="row">FINDS RAISED <b id="endFnd">&mdash;</b></div>
   <div class="row" id="endList" style="display:block;opacity:.75"></div>
   <div class="row">THE FIX, AGAINST THE STONE <b id="endFix">&mdash;</b></div>
@@ -2350,24 +2355,24 @@ const AMPH = [[0,0],[.13,.02],[.21,.1],[.25,.3],[.23,.56],[.15,.76],[.09,.82],[.
   .map(([r, y]) => new THREE.Vector2(r * 1.5, y * 2.1));
 const amphGeo = new THREE.LatheGeometry(AMPH, 11);
 const wreck = new THREE.Group(); scene.add(wreck);
-const put = (geo, mat, x, z, ry, rx, s = 1) => {
-  const m = new THREE.Mesh(geo, mat); m.position.set(x, gh(x, z) + .1, z);
+const put = (geo, mat, x, z, ry, rx, s = 1, k = 'piece') => {
+  const m = new THREE.Mesh(geo, mat); m.userData.k = k; m.position.set(x, gh(x, z) + .1, z);
   m.rotation.set(rx, ry, RNG() * .5 - .25); m.scale.setScalar(s); wreck.add(m); return m; };
 for (let i = 0; i < 150; i++) {                      /* the amphorae, mostly on their sides */
   const a = RNG() * Math.PI * 2, r = 8 + Math.pow(RNG(), .7) * 78;
   put(amphGeo, RNG() < .5 ? M.clay : M.clay2, Math.cos(a) * r, Math.sin(a) * r * 1.25,
-      RNG() * 6.3, Math.PI / 2 + (RNG() - .5) * .8, .8 + RNG() * .5); }
+      RNG() * 6.3, Math.PI / 2 + (RNG() - .5) * .8, .8 + RNG() * .5, 'amphora'); }
 for (let i = 0; i < 90; i++) {                       /* ballast stone, in heaps where a hull came apart */
   const a = RNG() * Math.PI * 2, r = 5 + Math.pow(RNG(), .6) * 70, cx = Math.cos(a) * r, cz = Math.sin(a) * r * 1.2;
   for (let k = 0; k < 7; k++) put(new THREE.DodecahedronGeometry(.42 + RNG() * .5, 0), M.stone,
-      cx + (RNG() - .5) * 3.4, cz + (RNG() - .5) * 3.4, RNG() * 6.3, RNG() * 6.3); }
+      cx + (RNG() - .5) * 3.4, cz + (RNG() - .5) * 3.4, RNG() * 6.3, RNG() * 6.3, 1, 'ballast'); }
 for (let i = 0; i < 16; i++) {                       /* lead anchor stocks: the fitting that does survive */
   const a = RNG() * Math.PI * 2, r = 14 + RNG() * 66;
-  put(new THREE.BoxGeometry(5.4, .5, .85), M.lead, Math.cos(a) * r, Math.sin(a) * r * 1.2, RNG() * 6.3, 0); }
+  put(new THREE.BoxGeometry(5.4, .5, .85), M.lead, Math.cos(a) * r, Math.sin(a) * r * 1.2, RNG() * 6.3, 0, 1, 'stock'); }
 for (let i = 0; i < 46; i++) {                       /* ribs and strakes, silted in */
   const a = RNG() * Math.PI * 2, r = 10 + RNG() * 74;
   put(new THREE.BoxGeometry(.4, .3, 5 + RNG() * 7), M.wood,
-      Math.cos(a) * r, Math.sin(a) * r * 1.2, RNG() * 6.3, 0); }
+      Math.cos(a) * r, Math.sin(a) * r * 1.2, RNG() * 6.3, 0, 1, 'timber'); }
 { /* the ram, from the bow of a trireme: the one piece on the field anyone would recognise */
   const ram = new THREE.Group();
   const head = new THREE.Mesh(new THREE.CylinderGeometry(.62, 1.05, 3.4, 10), M.bronze);
@@ -2376,7 +2381,7 @@ for (let i = 0; i < 46; i++) {                       /* ribs and strakes, silted
     f.position.set(-.2, dy, 0); ram.add(f); }
   const sock = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.25, 1.5, 10), M.bronze);
   sock.rotation.z = Math.PI / 2; sock.position.x = 2.2; ram.add(sock);
-  ram.position.set(-23, gh(-23, 16) + 1.0, 16); ram.rotation.y = .7; ram.rotation.z = .22; wreck.add(ram); }
+  ram.position.set(-23, gh(-23, 16) + 1.0, 16); ram.rotation.y = .7; ram.rotation.z = .22; ram.userData.k = 'ram'; wreck.add(ram); }
 
 
 /* ==== THE CITY UNDER THE FLOOR (7 Dec 2026, Ian's ask).  Cave A is not a cave any more. It is an
@@ -2739,6 +2744,7 @@ function finishDive() {
   document.getElementById('endDepth').textContent = RUN.deep.toFixed(0) + ' m';
   document.getElementById('endSen').textContent = SEN.b.length + ' / ' + SMAX;
   document.getElementById('endDro').textContent = out + ' / ' + DRONES;
+  document.getElementById('endSrv').textContent = SRV.done + ' / ' + SCAN.TARGETS.length;
   document.getElementById('endFnd').textContent = ABOARD.length + ' / ' + FINDS.length;
   document.getElementById('endList').textContent = ABOARD.length ? ABOARD.map(f => f.n).join(' · ') : '';
   document.getElementById('endFix').textContent = RUN.fixErr === null ? 'NOT TAKEN'
@@ -3023,6 +3029,11 @@ const AUD = (() => {
       puff(t, 820, 230, .055 + work * .035, 1.3, .9);
       const n = 9 + Math.round(work * 9);
       for (let i = 0; i < n; i++) blip(t + Math.random() * .75, .05 + Math.random() * .22); },
+    ping: () => { if (!ctx) return; const t = ctx.currentTime, o = ctx.createOscillator(); o.type = 'sine';
+      o.frequency.setValueAtTime(1500, t); o.frequency.exponentialRampToValueAtTime(880, t + .10);
+      const g = ctx.createGain(); g.gain.setValueAtTime(.0001, t);
+      g.gain.exponentialRampToValueAtTime(.016, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + .30);
+      o.connect(g).connect(bus); o.start(t); o.stop(t + .32); },
     mute: () => { on = !on; localStorage.setItem('moonracer.sound', on ? '1' : '0');
       if (bus) bus.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, .05); return on; } };
 })();
@@ -3576,7 +3587,7 @@ function frame() {
   }
 
   stepBreath(dt, Math.min(1, Math.abs(thr) * .7 + Math.abs(A.v) / 26));
-  stepMates(dt, T); stepLife(dt, T); stepCarriers(dt, T); stepOct(T);
+  stepMates(dt, T); stepLife(dt, T); stepCarriers(dt, T); stepOct(T); stepSurvey(dt);
   /* the finds answer a lamp, the same rule the tablet plays by: light it and it shows. */
   for (const f of FINDS) { if (f.up) continue;
     const w = f.g.position, me = riding ? R.p : ship.position;
@@ -3595,6 +3606,16 @@ function frame() {
   const dnow = DEPTH - (riding ? R.p.y : S.p.y);
   if (!home) { RUN.t += raw; if (dnow > RUN.deep) RUN.deep = dnow; }
   document.getElementById('dep').textContent = dnow.toFixed(0);
+  /* the pass readout: only while she is the one flying, and only near something worth running */
+  { const pe = document.getElementById('pass'), t = SRV.near;
+    if (!t || riding) pe.style.display = 'none';
+    else { const bed = gh(S.p.x, S.p.z), alt = S.p.y - bed, w = .45 * alt, sp = Math.abs(S.v);
+      const bad = alt < SRV.lo ? 'TOO LOW' : alt > SRV.hi ? 'TOO HIGH TO RESOLVE' : sp > SRV.vcut ? 'TOO FAST' : '';
+      pe.innerHTML = t.id + ' &middot; ' + (t.done ? '<b>PLOTTED &middot; ' + t.kind + '</b>'
+        : 'COVERAGE <b>' + Math.round(t.cov * 100) + '%</b> &middot; SWATH <b>' + (w * 2).toFixed(1)
+          + ' m</b> &middot; ALT <b>' + alt.toFixed(1) + ' m</b>' + (bad ? ' &middot; <i>' + bad + '</i>' : ''));
+      pe.style.display = 'block'; }
+    document.getElementById('srv').textContent = SRV.done + ' / ' + SCAN.TARGETS.length; }
   composer.render();
 }
 /* the same handle craft-lab.html carries: somewhere to stand the camera from a script while
@@ -3647,17 +3668,88 @@ const SCAN = (() => {
     c.fillStyle = g2; c.beginPath(); c.arc(px, pz, pr * 1.5, 0, 6.3); c.fill();
     c.strokeStyle = 'rgba(127,230,255,.85)'; c.lineWidth = 2; c.beginPath(); c.arc(px, pz, pr, 0, 6.3); c.stroke(); }
   c.restore();
-  /* the side-scan targets: anything standing proud of the bed reads as an anomaly, and on a wreck
-     field that is the cargo mounds. Clustered off the scene's own wreck group, 8 m cells. */
-  const cell = new Map();
-  for (const o of wreck.children) { const gx = Math.round(o.position.x / 8), gz = Math.round(o.position.z / 8), key = gx + ',' + gz;
-    const e = cell.get(key) || { n: 0, x: 0, z: 0 }; e.n++; e.x += o.position.x; e.z += o.position.z; cell.set(key, e); }
-  const TARGETS = [...cell.values()].filter(e => e.n >= 3).map(e => ({ x: e.x / e.n, z: e.z / e.n, n: e.n }))
-    .sort((a, b) => b.n - a.n).slice(0, 9).sort((a, b) => a.z - b.z).map((t, i) => ({ ...t, id: 'T' + (i + 1) }));
-  return { cv, PX, HS, M_PER_PX, TARGETS, dmin, dmax, px: x => (x + HS) / M_PER_PX, inside: (x, z) => Math.abs(x) < HS && Math.abs(z) < HS };
+  /* the side-scan targets: anything standing proud of the bed reads as an anomaly. Clustered PER KIND
+     off the scene's own wreck group - the first pass clustered raw density and 630 ballast stones
+     drowned out everything else, so every target came back a ballast heap. A towfish picks out
+     distinct features, and on this field that is cargo mounds, stone heaps, stocks, timber and the ram. */
+  const GRID = 7;
+  /* kind, label, cell size, the least that counts as a feature, how many to take. The cargo mounds
+     want a wide cell: 150 amphorae over an 80 m field are thin, and a real one runs about 10 m across. */
+  const SPEC = [['amphora', 'AMPHORA MOUND', 15, 5, 3], ['ballast', 'BALLAST HEAP', 9, 7, 2],
+    ['stock', 'ANCHOR STOCK', 7, 1, 1], ['timber', 'TIMBER SCATTER', 15, 3, 2], ['ram', 'A RAM, BRONZE', 7, 1, 1]];
+  /* how far a piece stands up off the bed: the MIDDLE dimension of its box, because almost everything
+     here is lying on its side. An amphora on its flank is about a metre proud; a 12 m strake is 0.4. */
+  const proudOf = o => { if (!o.geometry) return 1.6;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    const b = o.geometry.boundingBox, d = [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z].sort((p2, q) => p2 - q);
+    return d[1] * o.scale.x; };
+  const TARGETS = [];
+  for (const [kind, label, cs, minN, take] of SPEC) {
+    const mem = wreck.children.filter(o => (o.userData.k || 'piece') === kind);
+    const cells = new Map();
+    for (const o of mem) { const key = Math.round(o.position.x / cs) + ',' + Math.round(o.position.z / cs);
+      (cells.get(key) || cells.set(key, []).get(key)).push(o); }
+    [...cells.values()].filter(g2 => g2.length >= minN).sort((a, b) => b.length - a.length).slice(0, take)
+      .forEach(g2 => { let x = 0, z = 0; for (const o of g2) { x += o.position.x; z += o.position.z; }
+        x /= g2.length; z /= g2.length;
+        let sp = 0, proud = 0;
+        for (const o of g2) { sp = Math.max(sp, Math.hypot(o.position.x - x, o.position.z - z));
+          proud = Math.max(proud, proudOf(o)); }
+        TARGETS.push({ x, z, n: g2.length, kind: label, ext: Math.max(4, sp + 1.4), proud: Math.max(.5, proud) }); });
+  }
+  TARGETS.sort((a, b) => a.z - b.z).forEach((t, i) => { t.id = 'T' + (i + 1);
+    t.G = GRID; t.cell = new Uint8Array(GRID * GRID); t.cov = 0; t.done = false; });
+  return { cv, PX, HS, M_PER_PX, TARGETS, GRID, dmin, dmax, px: x => (x + HS) / M_PER_PX, inside: (x, z) => Math.abs(x) < HS && Math.abs(z) < HS };
 })();
 console.log('[moon-racer] the survey: ' + SCAN.PX + ' px over ' + (SCAN.HS * 2) + ' m, ' + SCAN.M_PER_PX.toFixed(2)
   + ' m/px, ' + SCAN.TARGETS.length + ' acoustic targets, ' + SCAN.dmin.toFixed(1) + '-' + SCAN.dmax.toFixed(1) + ' m');
+
+/* ==== THE DETAILED PASS (7 Dec 2026, Ian's call) ===========================================
+   The lawnmower is flown by the Bishop, not by the diver, because that is how it is really done:
+   the survey platform carries the multibeam and runs the lines, and the diver's eyes and camera are
+   what resolve the individual objects afterwards. So she paints swath and you read the chart.
+   Swath width goes with height off the bed - a multibeam insonifies a fan, so the higher she flies
+   the wider the strip and the coarser it is. Past about fourteen metres the returns will not resolve
+   a cargo mound at all, and too fast and the pings stop overlapping. The working band is the game. */
+const SRV = { lo: 6, hi: 14, vmax: 9, vcut: 16, t: 0, near: null, live: 0, done: 0 };
+const SWATH = (() => { const g = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 48),
+    new THREE.MeshBasicMaterial({ color: 0x7fe6ff, transparent: true, opacity: 0, side: THREE.DoubleSide,
+      depthWrite: false, toneMapped: false }));
+  g.rotation.x = -Math.PI / 2; scene.add(g); return g; })();
+function stepSurvey(dt) {
+  SWATH.material.opacity *= 1 - Math.min(1, dt * 6);
+  SRV.near = null;
+  if (riding || paused) return;                       /* she surveys; the board does not */
+  const bed = gh(S.p.x, S.p.z), alt = S.p.y - bed;
+  const sp = Math.abs(S.v), q = alt < SRV.lo || alt > SRV.hi ? 0
+    : sp <= SRV.vmax ? 1 : Math.max(0, 1 - (sp - SRV.vmax) / (SRV.vcut - SRV.vmax));
+  const w = .45 * alt;                                /* the half-swath, from her height off the bed */
+  /* the nearest unfinished target she could be working */
+  let best = null, bd = 1e9;
+  for (const t of SCAN.TARGETS) { const d = Math.hypot(S.p.x - t.x, S.p.z - t.z);
+    if (d < t.ext + 22 && d < bd) { bd = d; best = t; } }
+  SRV.near = best;
+  if (q > 0) { SWATH.position.set(S.p.x, bed + .35, S.p.z); SWATH.scale.setScalar(w);
+    SWATH.material.opacity = .34 * q;
+    SRV.t += dt; if (SRV.t > .62) { SRV.t = 0; if (AUD.ping) AUD.ping(); } }
+  if (!best || best.done || q <= 0) return;
+  /* paint the cells of its grid that fall inside the swath */
+  const G = best.G, half = best.ext, step = (half * 2) / G; let hit = 0, k = 0;
+  for (let j = 0; j < G; j++) for (let i = 0; i < G; i++, k++) {
+    if (!best.cell[k]) { const cx = best.x - half + (i + .5) * step, cz = best.z - half + (j + .5) * step;
+      if (Math.hypot(S.p.x - cx, S.p.z - cz) < w) best.cell[k] = 1; }
+    hit += best.cell[k]; }
+  const cov = hit / (G * G);
+  if (cov > best.cov) best.cov = cov;
+  if (best.cov >= .85) {
+    best.done = true; SRV.done++;
+    /* and anything of ours lying inside the footprint is now a plotted object, not a rumour */
+    let got = 0; for (const f of FINDS) if (!f.seen && Math.hypot(f.p[0] - best.x, f.p[1] - best.z) < best.ext + 1.5) { f.seen = true; got++; }
+    say(best.id + ' PLOTTED · ' + best.kind + ' · ' + (best.ext * 2).toFixed(0) + ' m across, '
+      + best.proud.toFixed(1) + ' m proud, ' + best.n + (best.n === 1 ? ' piece' : ' pieces') + (got ? ' · ' + got + ' OBJECT' + (got > 1 ? 'S' : '') + ' ON THE PLOT' : ''), 6);
+    console.log('[moon-racer] ' + best.id + ' plotted: ' + best.kind + ', ' + best.n + ' pieces');
+  }
+}
 
 const chartEl = document.getElementById('chart'), chartCv = document.getElementById('chartCv');
 let chartOn = false;
@@ -3674,9 +3766,17 @@ function drawSurvey() {
   c.strokeStyle = 'rgba(255,255,255,.3)'; c.setLineDash([5, 5]); c.lineWidth = 1.4; c.beginPath();
   CRACK.forEach(([x, z], i) => { const [a, b] = P(x, z); i ? c.lineTo(a, b) : c.moveTo(a, b); }); c.stroke(); c.setLineDash([]);
   /* the acoustic targets */
-  for (const t of SCAN.TARGETS) { const [a, b] = P(t.x, t.z);
-    c.strokeStyle = 'rgba(255,208,112,.9)'; c.lineWidth = 1.4; c.strokeRect(a - 7, b - 7, 14, 14);
-    c.fillStyle = 'rgba(255,208,112,.9)'; c.fillText(t.id, a, b - 11); }
+  for (const t of SCAN.TARGETS) { const [a, b] = P(t.x, t.z), rr = Math.max(8, t.ext / SCAN.M_PER_PX * k);
+    if (t.done) {   /* plotted: its real footprint, and what it turned out to be */
+      c.fillStyle = 'rgba(255,208,112,.16)'; c.beginPath(); c.arc(a, b, rr, 0, 6.3); c.fill();
+      c.strokeStyle = '#ffd070'; c.lineWidth = 1.8; c.beginPath(); c.arc(a, b, rr, 0, 6.3); c.stroke();
+      c.fillStyle = '#ffe6a8'; c.fillText(t.id + ' \u00b7 ' + t.kind, a, b - rr - 12);
+      c.fillStyle = 'rgba(255,230,168,.75)';
+      c.fillText((t.ext * 2).toFixed(0) + ' m \u00b7 ' + t.proud.toFixed(1) + ' m proud \u00b7 ' + t.n + (t.n === 1 ? ' pc' : ' pcs'), a, b - rr - 2);
+    } else {        /* an acoustic anomaly and nothing more, with however much of it you have run */
+      c.strokeStyle = 'rgba(255,208,112,.9)'; c.lineWidth = 1.4; c.strokeRect(a - 7, b - 7, 14, 14);
+      if (t.cov > 0) { c.fillStyle = 'rgba(255,208,112,.55)'; c.fillRect(a - 7, b + 7 - 14 * t.cov, 14, 14 * t.cov); }
+      c.fillStyle = 'rgba(255,208,112,.9)'; c.fillText(t.id + (t.cov > 0 ? ' ' + Math.round(t.cov * 100) + '%' : ''), a, b - 11); } }
   /* the mouths, named */
   MOUTH.forEach((m, i) => { const [a, b] = P(m.p.x, m.p.y); c.fillStyle = '#7fe6ff';
     c.fillText('MOUTH ' + 'ABC'[i], a, b + m.r / SCAN.M_PER_PX * k + 13); });
@@ -3707,7 +3807,7 @@ function toggleChart(on) { chartOn = on === undefined ? !chartOn : on;
 document.querySelector('#chart .cx').onclick = () => toggleChart(false);
 
 window.__dive = { S, R, RUN, RIDE, BISHOP, poseDbg: null, BREATH, bubs, MATE, FAUNA, LIFE, camera, scene, city, TABP, CF, CZ0, CZ1,
-  FINDS, ABOARD, CARRIERS, sendUp, finishDive, SCAN, toggleChart, drawSurvey,   /* (7 Dec) so the hand-off to the archaeology lab can be driven and checked */
+  FINDS, ABOARD, CARRIERS, sendUp, finishDive, SCAN, SRV, stepSurvey, toggleChart, drawSurvey,   /* (7 Dec) so the hand-off to the archaeology lab can be driven and checked */
   /* inside is a LATCH, so it has to be set from where the board actually is and not just asserted:
      put down on the bed it is false, dropped down a mouth it is true. */
   board(x, y, z) { riding = true; inside = y < gh(x, z) - 1.0; rig.visible = true;
