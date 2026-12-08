@@ -2255,11 +2255,60 @@ const BED = (() => {
 
 /* ==== THE GROUND.  The mountain's foot: a rock shelf that tips away north-east into deep water, which
    is the way the north wind drove them. Height from a few summed sines so the rock reads as rock. */
-const gh = (x, z) => {
+const ghBase = (x, z) => {
   const slope = -0.085 * (z + x * .35);
   return slope + Math.sin(x * .031) * 3.1 + Math.cos(z * .027) * 2.7
        + Math.sin((x + z) * .058) * 1.5 + Math.cos((x - z * .7) * .11) * .7;
 };
+/* ==== THE CANYONS (7 Dec 2026, Ian) =========================================================
+   The shelf on its own was a tilt with swales in it: 39 m of regional slope, 15 m of undulation,
+   a median bed angle of eight degrees. Nothing a craft could not fly over, which made the
+   Bishop's thirty-metre floor a rule with no ground under it. So the floor is cut.
+   Three channels, each running downslope and ending in one of the cave mouths - which is the way
+   round it would really happen, a channel feeding the hole rather than a hole beside a channel -
+   and two narrow fissures that only something the size of a board can get into. The buried finds
+   lie in those.
+   Each path is a polyline with a flat floor out to w, a rim at r, and a smoothstepped wall between
+   them, so a 16 m cut over 12 m of horizontal is a wall near sixty degrees. */
+const CANYON = [   /* head ends run off the field; a channel that stops dead in open ground reads as a trench */
+  { d: 16, w: 5.0, r: 17, p: [[-14, -240], [6, -150], [12, -118], [20, -86], [26, -56], [34, -30]] },  /* into MOUTH A */
+  { d: 14, w: 4.5, r: 15, p: [[-56, -150], [-30, -74], [-18, -40], [-4, -4], [6, 22], [16, 44]] },     /* into MOUTH C */
+  { d: 13, w: 4.0, r: 14, p: [[-132, -92], [-92, -22], [-84, 4], [-72, 28], [-58, 50]] },              /* into MOUTH B */
+  { d: 13, w: 2.4, r: 9.0, p: [[-40, -124], [-34, -112], [-24, -100], [-14, -92], [-8, -80]] },        /* a fissure: the spearhead is in it */
+  { d: 11, w: 2.2, r: 8.5, p: [[2, -86], [8, -74], [16, -62], [26, -52], [32, -44]] },                 /* and another: the phiale */
+];
+const segD2 = (px, pz, ax, az, bx, bz) => {               /* squared distance to a segment */
+  const vx = bx - ax, vz = bz - az, wx = px - ax, wz = pz - az, L = vx * vx + vz * vz;
+  let t = L > 0 ? (wx * vx + wz * vz) / L : 0; t = t < 0 ? 0 : t > 1 ? 1 : t;
+  const dx = wx - t * vx, dz = wz - t * vz; return dx * dx + dz * dz;
+};
+function canyonCut(x, z) {
+  let cut = 0;
+  for (let n = 0; n < CANYON.length; n++) { const C = CANYON[n], P = C.p;
+    let m2 = 1e9;
+    for (let i = 1; i < P.length; i++) { const d2 = segD2(x, z, P[i - 1][0], P[i - 1][1], P[i][0], P[i][1]);
+      if (d2 < m2) m2 = d2; }
+    if (m2 >= C.r * C.r * 2.2) continue;
+    const d = Math.sqrt(m2);
+    const wob = 1 + .34 * Math.sin(x * .075 + z * .052) + .18 * Math.sin(z * .14 - x * .031);
+    const w = C.w * wob, r = C.r * wob;
+    if (d >= r) continue;
+    const t = d <= w ? 0 : (d - w) / (r - w);
+    /* and it shallows out towards its own tail, the way a head does */
+    const e = Math.min(Math.hypot(x - P[0][0], z - P[0][1]) / 26, 1);
+    const v = C.d * (1 - t * t * (3 - 2 * t)) * (.35 + .65 * e * e * (3 - 2 * e) / 1);
+    if (v > cut) cut = v; }
+  return cut;
+}
+const gh = (x, z) => ghBase(x, z) - canyonCut(x, z);
+/* a hovering craft clears the ground AROUND her, not the ground directly under her: sitting in a
+   canyon with forty metres under the keel is not clearance, it is being in a canyon. */
+function clearance(x, y, z) {
+  let hi = gh(x, z);
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4;
+    const h = gh(x + Math.cos(a) * 12, z + Math.sin(a) * 12); if (h > hi) hi = h; }
+  return y - hi;
+}
 /* built by hand rather than from a PlaneGeometry, because the faces inside a cave mouth have to be LEFT
    OUT: a displaced plane cannot have a hole in it, and the mouths are holes you fly into. */
 { const S = 460, N = 150, g = new THREE.BufferGeometry(), pos = [], uv = [], idx = [];
@@ -2407,7 +2456,7 @@ for (let i = 0; i < 46; i++) {                       /* ribs and strakes, silted
    with a pool on the paving under each, and the cracks themselves are cut in the sea floor overhead so
    the two line up. One dim light inside so the city is readable as a shape; the board's lamp still does
    all the real work. */
-const CF = gh(34, -27) - 44;                        /* the city's floor */
+const CF = ghBase(34, -27) - 44;                        /* the city's floor */
 const CH = 34, CX = 92, CZ0 = 26, CZ1 = -156;       /* its height, half-width, and the run of it */
 const STONE = new THREE.MeshLambertMaterial({ color: 0x6f6a5c });
 const STONE2 = new THREE.MeshLambertMaterial({ color: 0x5d594d });
@@ -3658,7 +3707,7 @@ function frame() {
       de.textContent = !DET.on ? 'OUT OF RANGE'
         : '\u2588'.repeat(bars) + '\u00b7'.repeat(10 - bars) + (DET.sig > .07 ? (DET.fe > .08 ? '  FE' : '  NM') : '');
       de.style.color = DET.fe > .08 ? '#ffb070' : '#7fe6ff'; }
-    else { const cl = S.p.y - gh(S.p.x, S.p.z); dl.textContent = 'CLEARANCE';
+    else { const cl = clearance(S.p.x, S.p.y, S.p.z); dl.textContent = 'CLEARANCE';
       de.textContent = cl.toFixed(0) + ' m' + (cl < SRV.shipLo ? '  \u25bc UNSAFE' : '');
       de.style.color = cl < SRV.shipLo ? '#ffb070' : '#7fe6ff'; } }
   composer.render();
@@ -3692,12 +3741,14 @@ const SCAN = (() => {
     const l = D[k - (i > 0 ? 1 : 0)], r = D[k + (i < PX - 1 ? 1 : 0)];
     const u = D[k - (j > 0 ? PX : 0)], v = D[k + (j < PX - 1 ? PX : 0)];
     const nx = (l - r) / (2 * M_PER_PX), nz = (u - v) / (2 * M_PER_PX);
-    let sh = (nx * .57 + nz * .57 + 1.6) / 2.0; sh = Math.max(.45, Math.min(1.5, sh));
+    const nl = Math.sqrt(nx * nx + nz * nz + 1);                  /* the true surface normal */
+    const dp = (nx * .485 + 1 * .728 + nz * .485) / nl;           /* light from the north-west, 45 up */
+    let sh = .19 + 1.02 * Math.max(0, dp);
     const col = ramp(d);
     /* contours: a fine line every 2 m, a heavier one every 10 */
     const f2 = Math.abs(d / 2 - Math.round(d / 2)), f10 = Math.abs(d / 10 - Math.round(d / 10));
     const grad = Math.hypot(nx, nz) + .02;
-    const ln = Math.max(f10 < .02 / grad ? .55 : 0, f2 < .012 / grad ? .22 : 0);
+    const ln = grad > 1.15 ? 0 : Math.max(f10 < .02 / grad ? .55 : 0, f2 < .012 / grad ? .22 : 0);
     const o = k * 4;
     img.data[o]     = col[0] * sh * (1 - ln) + 10 * ln;
     img.data[o + 1] = col[1] * sh * (1 - ln) + 26 * ln;
@@ -3778,7 +3829,7 @@ const SWATH = (() => { const g = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 4
   g.rotation.x = -Math.PI / 2; scene.add(g); return g; })();
 function srvState() {                                  /* who is flying, and are they in their band */
   const me = riding ? R.p : S.p, v = Math.abs(riding ? R.v : S.v);
-  const bed = gh(me.x, me.z), alt = me.y - bed;
+  const bed = gh(me.x, me.z), alt = riding ? me.y - bed : clearance(me.x, me.y, me.z);
   const lo = riding ? SRV.boardLo : SRV.shipLo, hi = riding ? SRV.boardHi : SRV.shipHi;
   const vm = riding ? SRV.bvmax : SRV.vmax;
   const w = (riding ? 1.1 : .45) * alt;
