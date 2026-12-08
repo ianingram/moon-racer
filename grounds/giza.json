@@ -1,5 +1,8 @@
 {
- "ground": { "haze": "#cdb47a", "far": "#dccaa8" },
+ "ground": {
+  "haze": "#cdb47a",
+  "far": "#dccaa8"
+ },
  "_about": "THE GROUND MISSION at Giza, for grounds.html. Places are metres from the site's lat/lon (east, north) unless named by lat/lon. The Great Pyramid's inside is measured from its own centre and base (x east, n north, y up), after Petrie's survey (The Pyramids and Temples of Gizeh, 1883) and the summary in Wikipedia's Great Pyramid of Giza; passages are 1.05 m wide and 1.20 m high square to their slope unless noted. 30 Nov 2026.",
  "site": "giza",
  "title": "GIZA · ON THE GROUND",
@@ -566,5 +569,107 @@
  },
  "say": {
   "over": "The pyramids are ahead"
+ },
+ "geology": {
+  "_about": "What the corer pulls up, by where you are standing. -z is north, +x is east, metres from the centre of Khufu. The plateau is not one rock: the Mokattam Formation makes the terrace the pyramids stand on, it dips away to the south into the younger Maadi Formation, and three of the stones in the monuments were brought in from elsewhere. Klemm & Klemm, Provenance of the Building Stones of the Old Kingdom Pyramids of Egypt, is the standard work.",
+  "prefix": "GZ",
+  "base": {
+   "rock": "Mokattam Formation limestone",
+   "unit": "middle Eocene",
+   "prov": "The plateau itself. The terrace the pyramids stand on is a series of hard middle-Eocene limestone and dolomite beds.",
+   "far": 0
+  },
+  "zones": [
+   {
+    "id": "quarry",
+    "at": [
+     60,
+     290
+    ],
+    "r": 190,
+    "rock": "Mokattam Formation limestone, core-block bed",
+    "unit": "middle Eocene",
+    "prov": "The quarry a short distance south of Khufu that gave the core blocks. The Mokattam breaks cleanly along its bedding and is cut through by vertical joints, so it divides into blocks with hand tools and no sawing.",
+    "far": 0.3
+   },
+   {
+    "id": "casing",
+    "at": [
+     0,
+     -122
+    ],
+    "r": 34,
+    "rock": "Tura limestone",
+    "unit": "middle Eocene",
+    "prov": "Fine white casing stone, and not from this side of the river. The Tura-Masara quarries run for six kilometres of underground galleries along the east bank, about 12 km south of Cairo.",
+    "far": 17
+   },
+   {
+    "id": "basalt",
+    "at": [
+     172,
+     8
+    ],
+    "r": 48,
+    "rock": "Basalt",
+    "unit": "Oligocene flow",
+    "prov": "The floor of Khufu's funerary temple, east of the pyramid, was laid in basalt - the odd stone out on a limestone plateau.",
+    "far": 60
+   },
+   {
+    "id": "sphinx",
+    "at": [
+     348,
+     433
+    ],
+    "r": 76,
+    "rock": "Mokattam Formation limestone, Sphinx members",
+    "unit": "middle Eocene",
+    "prov": "The Sphinx is not built, it is carved - cut down into the bedrock of the plateau, through beds that differ in hardness, which is why it weathers in bands.",
+    "far": 0
+   },
+   {
+    "id": "granite",
+    "at": [
+     -563,
+     743
+    ],
+    "r": 88,
+    "rock": "Aswan granite",
+    "unit": "Precambrian",
+    "prov": "Menkaure's lowest casing courses are granite, not limestone. Around 8,000 tonnes of it came down the Nile from Aswan, more than 800 km to the south; the largest blocks in the group, over the King's Chamber, run from 25 to 80 tonnes.",
+    "far": 800
+   },
+   {
+    "id": "maadi",
+    "at": [
+     -520,
+     1120
+    ],
+    "r": 420,
+    "rock": "Maadi Formation limestone and marl",
+    "unit": "upper Eocene",
+    "prov": "South of Menkaure the Mokattam dips away and the younger, softer Maadi Formation takes over. Menkaure's pyramid sits right on the edge of the change.",
+    "far": 0
+   }
+  ],
+  "sources": [
+   [
+    "Klemm & Klemm, Provenance of the Building Stones of the Old Kingdom Pyramids of Egypt",
+    "https://gizamedia.rc.fas.harvard.edu/documents/klemm-klemm_stones_gizeh.pdf"
+   ],
+   [
+    "Travels in Geology: the pyramids of Giza (Earth magazine)",
+    "https://nautil.us/travels-in-geology-the-pyramids-of-giza-237415"
+   ],
+   [
+    "Stone quarries of ancient Egypt",
+    "https://en.wikipedia.org/wiki/Stone_quarries_of_ancient_Egypt"
+   ],
+   [
+    "Non-destructive testing of the Great Pyramid (Heritage Science)",
+    "https://link.springer.com/10.1186/s40494-020-0356-9"
+   ]
+  ]
  }
 }

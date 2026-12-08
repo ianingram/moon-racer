@@ -4170,10 +4170,35 @@ function svLineDone() {
 function svCore() {
   if (T.state !== 'foot') { talk('', 'Coring is done on foot: B to step off.', 3); return; } if (SV.mode || SV.busy) return; SV.busy = 3; SV.job = 'core'; BD.camYaw = 1.15; BD.camPitch = .22; BD.camT = -3; talk('', 'Coring the bedrock…', 3);
 }
+/* ==== WHAT THE CORER PULLS UP (7 Dec 2026) ===================================================
+   A core used to come back 'Eocene limestone' wherever you drilled it, which is a fair description
+   of the plateau and a poor description of the ground. The site's own grounds/<id>.json now carries
+   a geology block: a base rock for the terrace, and zones that override it where the ground really
+   is something else - the quarry bed south of Khufu, the surviving Tura casing on the north face,
+   the basalt temple floor to the east, the Sphinx cut down into the bedrock, Menkaure's granite
+   courses, and the Maadi Formation where the Mokattam dips away to the south.
+   A site with no geology block behaves as before. */
+function svRockAt(x, z) {
+  const GEO = (G.mission && G.mission.geology) || null;
+  if (!GEO) return { rock: 'Eocene limestone', unit: '', prov: '', far: 0, zone: null };
+  let best = null, bd = 1e9;
+  for (const q of GEO.zones || []) { const d = Math.hypot(x - q.at[0], z - q.at[1]);
+    if (d <= q.r && d < bd) { bd = d; best = q; } }
+  const b = best || GEO.base || {};
+  return { rock: b.rock || 'rock', unit: b.unit || '', prov: b.prov || '', far: b.far || 0, zone: best ? best.id : null };
+}
 function svCoreDone() {
+  const GEO = (G.mission && G.mission.geology) || null;
   const n = SV.samples.length + 1, dist = Math.hypot(BD.x - PYR.cx, BD.z - PYR.cz);
-  SV.samples.push({ id: 'GZ-' + String(n).padStart(2, '0'), x: BD.x, z: BD.z, depth: 1.0, rock: 'Eocene limestone', note: dist < PYR.half + 40 ? 'by the Great Pyramid' : Math.round(dist) + ' m from the Great Pyramid', t: svClock() });
-  chime(); talk('', SV.samples[n - 1].id + ' in the rack: a metre of Eocene limestone.', 4); svSave(); svUI(); if (n >= 3 && OBJ.samples && !OBJ.samples.done) complete('samples');
+  const r = svRockAt(BD.x, BD.z);
+  const near = dist < PYR.half + 40 ? 'by the Great Pyramid' : Math.round(dist) + ' m from the Great Pyramid';
+  SV.samples.push({ id: ((GEO && GEO.prefix) || 'S') + '-' + String(n).padStart(2, '0'),
+    x: Math.round(BD.x), z: Math.round(BD.z), depth: 1.0,
+    rock: r.rock, unit: r.unit, prov: r.prov, far: r.far, zone: r.zone, note: near, t: svClock() });
+  chime();
+  talk('', SV.samples[n - 1].id + ' in the rack: a metre of ' + r.rock.toLowerCase()
+    + (r.far ? ' — and that did not come from here.' : '.'), 5);
+  svSave(); svUI(); if (n >= 3 && OBJ.samples && !OBJ.samples.done) complete('samples');
 }
 /* F: a photograph, taken just after the next frame is drawn */
 function svPhoto() { if (T.state === 'insert' || T.state === 'inside') return; SV.snap = true; }
@@ -4338,7 +4363,7 @@ function svUI(quick) {
           h += '<p style="margin:1px 0"><span style="color:' + c + '">' + m + '</span>' + (r.soft ? '<span style="color:#8fa6b4"> ?</span>' : '') + ' · ' + esc(r.name) + ' · ' + r.d + ' m · brg ' + r.brg + '\u00b0' +
                (r.by ? '<br><small style="color:#8fa6b4">behind ' + esc(r.by.toLowerCase()) + ' at ' + r.at + ' m, ' + svFmt(r.under, 1) + ' m under its top' + (r.soft ? ' \u2014 provisional: finer than the height map reads' : '') + '</small>' : '') + '</p>'; } } } }
   if (SV.tab === 'photos') h += SV.photos.length ? '<div class="ph">' + SV.photos.map(p => '<figure><img src="' + p.img + '"><figcaption>' + p.n + ' · BRG ' + Math.round(p.brg) + '° · ' + p.t + '</figcaption></figure>').join('') + '</div>' : '<p class="d">F takes a photograph from where you look.</p>';
-  if (SV.tab === 'samples') h += SV.samples.length ? SV.samples.map(s => '<p>' + s.id + ' · ' + s.rock + ' · core ' + s.depth.toFixed(1) + ' m · ' + esc(s.note) + ' · ' + s.t + '</p>').join('') : '<p class="d">K cores the bedrock where you stand.</p>';
+  if (SV.tab === 'samples') h += SV.samples.length ? SV.samples.map(s => '<p>' + s.id + ' · ' + esc(s.rock) + (s.unit ? ' · ' + esc(s.unit) : '') + ' · core ' + s.depth.toFixed(1) + ' m · ' + esc(s.note) + ' · ' + s.t + (s.far ? ' · <b>CARRIED ' + s.far + ' km</b>' : '') + '</p>').join('') : '<p class="d">K cores the bedrock where you stand. The plateau is not one rock — drill it in different places.</p>';
   if (SV.tab === 'scan') h += SV.scans.length ? '<div id="scanHost"></div><p class="d">Seismic for the layers, resistivity for wet against dry. Water table 4–7 m (Sharafeldin et al. 2019). What lies far below is our survey’s own finding.</p>' : '<p class="d">L lays a line of geophones and electrodes ahead of you; the board thumps it.</p>';
   h += '</div><div class="ft"><span>I CLOSES</span><span class="' + (SV.synced ? 'sy' : '') + '">● ' + (SV.synced ? 'SYNCED TO SHIP' : 'NOT SYNCED') + '</span></div>';
   P.innerHTML = h; for (const b of P.querySelectorAll('.tt b')) b.onclick = () => { SV.tab = b.dataset.t; svUI(); };
@@ -4761,5 +4786,5 @@ function simulate(dt) {
   }
 }
 boot().catch(e => console.log('[moon-racer] ' + e.message));
-window.__gm = { COL, colGo, colUI, colHas, QS, qsToggle, qsAsks, qsWho, AGE, ageBuild, LT, ltWrite, ltPrompt, ltParse, tFor, tAll, TESTIMONY_CEIL, ltUI, tFirm, NET, netCalc, netSee, netK, svRound, svLineOf, SEE_NEAR, SEE_SOFT, svLift, svPack, COV, covOf, covScore, covPhoto, covUI, covToggle, covDone, skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
+window.__gm = { svRockAt, svCoreDone, COL, colGo, colUI, colHas, QS, qsToggle, qsAsks, qsWho, AGE, ageBuild, LT, ltWrite, ltPrompt, ltParse, tFor, tAll, TESTIMONY_CEIL, ltUI, tFirm, NET, netCalc, netSee, netK, svRound, svLineOf, SEE_NEAR, SEE_SOFT, svLift, svPack, COV, covOf, covScore, covPhoto, covUI, covToggle, covDone, skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
 </script></body></html>
