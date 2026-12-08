@@ -69,6 +69,9 @@
    #2d4a58 border and the rgba(2,11,16,.86) panel the brief and the say line already use. The first
    version of this card was copied from the canyon and leaned on var(--gold) and friends; none of them
    exist here, so the button came out as near-black text on a dark panel and was invisible. */
+#chart{position:fixed;inset:0;z-index:8;display:none;align-items:center;justify-content:center;background:rgba(0,4,7,.9)}
+#chart canvas{max-width:96vw;max-height:92vh;border:1px solid rgba(212,175,80,.5)}
+#chart .cx{position:fixed;right:22px;top:18px;color:#d4af50;font:11px/1 Menlo,"DejaVu Sans Mono",monospace;letter-spacing:.22em;border:1px solid rgba(212,175,80,.5);padding:7px 11px;cursor:pointer}
 #end{position:fixed;inset:0;z-index:9;display:none;align-items:center;justify-content:center;background:rgba(0,5,7,.66)}
 #end .card{padding:26px 30px;background:rgba(2,11,16,.94);border:1px solid #d4af50;min-width:360px;
   display:flex;flex-direction:column;gap:10px}
@@ -86,7 +89,7 @@
 #end button:hover{background:#e6c56b}
 </style></head><body>
 <div id="top"><a href="index.html">MOON RACER</a><div class="b">MOUNT ATHOS · 492 BC · THE NIGHT DIVE</div></div>
-<div id="hud">DEPTH <b id="dep">—</b> m<br>DRONES <b id="dro">0 / 6</b><br>TEAM <b id="tm">3</b> &nbsp; SENSORS <b id="sen">0 / 3</b><br>FINDS <b id="fnd">0 / 6</b><br>SIGNAL <b id="sig">· · · · · · · · · ·</b><br>SOURCE <b id="tab">UNKNOWN</b></div>
+<div id="hud">DEPTH <b id="dep">—</b> m<br>DRONES <b id="dro">0 / 6</b><br>TEAM <b id="tm">3</b> &nbsp; SENSORS <b id="sen">0 / 3</b><br>FINDS <b id="fnd">0 / 10</b><br>SIGNAL <b id="sig">· · · · · · · · · ·</b><br>SOURCE <b id="tab">UNKNOWN</b></div>
 <div id="keys"><kbd>W</kbd><kbd>S</kbd> thrust &nbsp; <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> steer &nbsp;
   <kbd>SPACE</kbd> hold &nbsp; <kbd>L</kbd> launch &nbsp; <kbd>K</kbd> recall &nbsp; <kbd>X</kbd> board &nbsp; <kbd>B</kbd> sensor &nbsp; <kbd>C</kbd> collect &nbsp; <kbd>F</kbd> recover &nbsp;
   <kbd>G</kbd> glow &nbsp; <kbd>N</kbd> sound &nbsp; <kbd>P</kbd> pause</div>
@@ -105,6 +108,7 @@
   <div style="display:flex;gap:8px"><a class="endlink" href="hangar.html">HANGAR</a><a class="endlink" href="briefing.html?site=athos">BRIEFING</a><a class="endlink" href="index.html">HOME</a></div>
 </div></div>
 <div id="say"></div>
+<div id="chart"><canvas id="chartCv"></canvas><div class="cx">M &middot; CLOSE</div></div>
 <div id="card"><h4>MOUNT ATHOS · 492 BC</h4>
   Mardonius coasted from Thasos to Acanthus and put out to round the mountain. A great north wind took
   the fleet onto the rocks — about three hundred ships and more than twenty thousand men. The galleys
@@ -2696,6 +2700,8 @@ addEventListener('keydown', e => { K[e.code] = true; AUD.start();
   if (e.code === 'KeyC') collect();
   if (e.code === 'KeyF') recover();
   if (e.code === 'KeyX') disembark();
+  if (e.code === 'KeyM') { toggleChart(); return; }
+  if (e.code === 'Escape' && chartOn) { toggleChart(false); return; }
   if (e.code === 'KeyG') { bloom.enabled = !bloom.enabled; }
   if (e.code === 'KeyP') paused = !paused;
   if (e.code === 'KeyR' && home) location.reload();
@@ -3576,6 +3582,8 @@ function frame() {
     const w = f.g.position, me = riding ? R.p : ship.position;
     let lit = Math.max(0, 1 - me.distanceTo(w) / 26);
     for (const d of drone) if (d.userData.state === 'onstation') lit = Math.max(lit, 1 - Math.min(1, w.distanceTo(d.position) / 62));
+    if (lit > .42 && riding) f.seen = true;   /* the sonar could not see it; a diver has, so it goes on the chart.
+                                                 Riding, not the ship: parked over the field she lit two of them for free. */
     f.halo.material.opacity = lit * .60 * (.70 + .30 * Math.sin(T * 2.1 + w.x)); }
 
   /* the chase camera, loose, as if it were on a tether behind her */
@@ -3591,8 +3599,115 @@ function frame() {
 }
 /* the same handle craft-lab.html carries: somewhere to stand the camera from a script while
    building, and somewhere to put the board when you are testing the far end of the city */
+/* ==== THE SURVEY (7 Dec 2026) ===============================================================
+   You do not arrive here blind. Before the dive the ship ran the field with a multibeam echosounder
+   and a side-scan towfish, which is how wreck sites are actually worked: the acoustics find the
+   anomalies, an ROV or a diver goes down and verifies them, and only then is anything documented
+   object by object. So the sea bed is already a chart, and what the chart cannot give you is the
+   finds - a multibeam resolves terrain, not a coin. Those appear on it as you make them.
+   The raster is rasterised from gh() itself, so the chart cannot disagree with the ground. */
+const SCAN = (() => {
+  const HS = 170, PX = 680, M_PER_PX = (HS * 2) / PX;      /* 0.5 m a pixel */
+  const cv = document.createElement('canvas'); cv.width = cv.height = PX;
+  const c = cv.getContext('2d'), img = c.createImageData(PX, PX);
+  const wx = i => -HS + i * M_PER_PX, dep = (x, z) => DEPTH - gh(x, z);
+  /* the depth ramp: pale on the shelf, dark down the slope */
+  const STOPS = [[18, 170, 212, 206], [34, 96, 170, 190], [50, 54, 122, 160], [70, 32, 80, 124], [95, 16, 44, 82]];
+  const ramp = d => { if (d <= STOPS[0][0]) return STOPS[0].slice(1);
+    for (let i = 1; i < STOPS.length; i++) if (d <= STOPS[i][0]) { const a = STOPS[i - 1], b = STOPS[i], t = (d - a[0]) / (b[0] - a[0]);
+      return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t]; }
+    return STOPS[STOPS.length - 1].slice(1); };
+  let dmin = 1e9, dmax = -1e9;
+  const D = new Float32Array(PX * PX);
+  for (let j = 0; j < PX; j++) for (let i = 0; i < PX; i++) { const d = dep(wx(i), wx(j)); D[j * PX + i] = d; if (d < dmin) dmin = d; if (d > dmax) dmax = d; }
+  for (let j = 0; j < PX; j++) for (let i = 0; i < PX; i++) {
+    const k = j * PX + i, d = D[k];
+    /* hillshade off the depth field, light from the north-west, as every survey plot is drawn */
+    const l = D[k - (i > 0 ? 1 : 0)], r = D[k + (i < PX - 1 ? 1 : 0)];
+    const u = D[k - (j > 0 ? PX : 0)], v = D[k + (j < PX - 1 ? PX : 0)];
+    const nx = (l - r) / (2 * M_PER_PX), nz = (u - v) / (2 * M_PER_PX);
+    let sh = (nx * .57 + nz * .57 + 1.6) / 2.0; sh = Math.max(.45, Math.min(1.5, sh));
+    const col = ramp(d);
+    /* contours: a fine line every 2 m, a heavier one every 10 */
+    const f2 = Math.abs(d / 2 - Math.round(d / 2)), f10 = Math.abs(d / 10 - Math.round(d / 10));
+    const grad = Math.hypot(nx, nz) + .02;
+    const ln = Math.max(f10 < .02 / grad ? .55 : 0, f2 < .012 / grad ? .22 : 0);
+    const o = k * 4;
+    img.data[o]     = col[0] * sh * (1 - ln) + 10 * ln;
+    img.data[o + 1] = col[1] * sh * (1 - ln) + 26 * ln;
+    img.data[o + 2] = col[2] * sh * (1 - ln) + 38 * ln;
+    img.data[o + 3] = 255;
+  }
+  c.putImageData(img, 0, 0);
+  /* the mouths are holes in the bed, not bathymetry: punch them out */
+  c.save(); c.globalCompositeOperation = 'source-over';
+  for (const m of MOUTH) { const px = (m.p.x + HS) / M_PER_PX, pz = (m.p.y + HS) / M_PER_PX, pr = m.r / M_PER_PX;
+    const g2 = c.createRadialGradient(px, pz, pr * .3, px, pz, pr * 1.5);
+    g2.addColorStop(0, 'rgba(2,6,10,.95)'); g2.addColorStop(1, 'rgba(2,6,10,0)');
+    c.fillStyle = g2; c.beginPath(); c.arc(px, pz, pr * 1.5, 0, 6.3); c.fill();
+    c.strokeStyle = 'rgba(127,230,255,.85)'; c.lineWidth = 2; c.beginPath(); c.arc(px, pz, pr, 0, 6.3); c.stroke(); }
+  c.restore();
+  /* the side-scan targets: anything standing proud of the bed reads as an anomaly, and on a wreck
+     field that is the cargo mounds. Clustered off the scene's own wreck group, 8 m cells. */
+  const cell = new Map();
+  for (const o of wreck.children) { const gx = Math.round(o.position.x / 8), gz = Math.round(o.position.z / 8), key = gx + ',' + gz;
+    const e = cell.get(key) || { n: 0, x: 0, z: 0 }; e.n++; e.x += o.position.x; e.z += o.position.z; cell.set(key, e); }
+  const TARGETS = [...cell.values()].filter(e => e.n >= 3).map(e => ({ x: e.x / e.n, z: e.z / e.n, n: e.n }))
+    .sort((a, b) => b.n - a.n).slice(0, 9).sort((a, b) => a.z - b.z).map((t, i) => ({ ...t, id: 'T' + (i + 1) }));
+  return { cv, PX, HS, M_PER_PX, TARGETS, dmin, dmax, px: x => (x + HS) / M_PER_PX, inside: (x, z) => Math.abs(x) < HS && Math.abs(z) < HS };
+})();
+console.log('[moon-racer] the survey: ' + SCAN.PX + ' px over ' + (SCAN.HS * 2) + ' m, ' + SCAN.M_PER_PX.toFixed(2)
+  + ' m/px, ' + SCAN.TARGETS.length + ' acoustic targets, ' + SCAN.dmin.toFixed(1) + '-' + SCAN.dmax.toFixed(1) + ' m');
+
+const chartEl = document.getElementById('chart'), chartCv = document.getElementById('chartCv');
+let chartOn = false;
+function drawSurvey() {
+  const W2 = Math.min(900, Math.floor(Math.min(innerWidth * .94, innerHeight * .9)));
+  if (chartCv.width !== W2) { chartCv.width = W2; chartCv.height = W2; }
+  const c = chartCv.getContext('2d'), k = W2 / SCAN.PX;
+  c.clearRect(0, 0, W2, W2); c.drawImage(SCAN.cv, 0, 0, W2, W2);
+  const P = (x, z) => [SCAN.px(x) * k, SCAN.px(z) * k];
+  const dot = (x, z, r, fill, stroke) => { const [a, b] = P(x, z); c.beginPath(); c.arc(a, b, r, 0, 6.3);
+    if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.strokeStyle = stroke; c.lineWidth = 1.6; c.stroke(); } };
+  c.font = '10px Menlo, monospace'; c.textAlign = 'center';
+  /* the crack line, surveyed */
+  c.strokeStyle = 'rgba(255,255,255,.3)'; c.setLineDash([5, 5]); c.lineWidth = 1.4; c.beginPath();
+  CRACK.forEach(([x, z], i) => { const [a, b] = P(x, z); i ? c.lineTo(a, b) : c.moveTo(a, b); }); c.stroke(); c.setLineDash([]);
+  /* the acoustic targets */
+  for (const t of SCAN.TARGETS) { const [a, b] = P(t.x, t.z);
+    c.strokeStyle = 'rgba(255,208,112,.9)'; c.lineWidth = 1.4; c.strokeRect(a - 7, b - 7, 14, 14);
+    c.fillStyle = 'rgba(255,208,112,.9)'; c.fillText(t.id, a, b - 11); }
+  /* the mouths, named */
+  MOUTH.forEach((m, i) => { const [a, b] = P(m.p.x, m.p.y); c.fillStyle = '#7fe6ff';
+    c.fillText('MOUTH ' + 'ABC'[i], a, b + m.r / SCAN.M_PER_PX * k + 13); });
+  /* what the survey could not give you: the finds, as you make them */
+  for (const f of FINDS) if (f.seen) { dot(f.p[0], f.p[1], 4, f.up ? '#d4af50' : 'rgba(212,175,80,.45)', '#d4af50');
+    const [a, b] = P(f.p[0], f.p[1]); c.fillStyle = '#ffe6a8'; c.fillText(f.n, a, b - 9); }
+  /* the sensors you have set, the drones on station, the ship, and you */
+  for (const b2 of SEN.b) dot(b2.p.x, b2.p.z, 3.5, '#9fe8ff', '#06202c');
+  for (const d of drone) if (d.userData.state === 'onstation') dot(d.position.x, d.position.z, 2.4, 'rgba(159,232,255,.7)');
+  dot(ship.position.x, ship.position.z, 5, 'rgba(212,175,80,.85)', '#1a1206');
+  { const [a, b] = P(S.x, S.z); c.save(); c.translate(a, b); c.rotate(-S.yaw);
+    c.fillStyle = '#fff6e0'; c.beginPath(); c.moveTo(0, -9); c.lineTo(6, 7); c.lineTo(0, 3); c.lineTo(-6, 7); c.closePath(); c.fill(); c.restore(); }
+  /* the frame: title, scale bar, depth key */
+  c.strokeStyle = 'rgba(212,175,80,.5)'; c.lineWidth = 2; c.strokeRect(1, 1, W2 - 2, W2 - 2);
+  c.textAlign = 'left'; c.font = '600 12px Menlo, monospace'; c.fillStyle = '#d4af50';
+  c.fillText('MOUNT ATHOS · THE WRECK FIELD · MULTIBEAM AND SIDE-SCAN', 14, 22);
+  c.font = '10px Menlo, monospace'; c.fillStyle = 'rgba(230,244,250,.75)';
+  c.fillText('SURVEYED BEFORE THE DIVE · ' + SCAN.M_PER_PX.toFixed(2) + ' m GRID · CONTOURS 2 m, HEAVY 10 m', 14, 38);
+  c.fillText('□ ACOUSTIC TARGET, UNVERIFIED · ○ FIND, RECORDED BY HAND · THE SONAR CANNOT SEE A COIN', 14, W2 - 36);
+  c.fillText('DEPTH ' + SCAN.dmin.toFixed(0) + ' – ' + SCAN.dmax.toFixed(0) + ' m · NORTH IS UP', 14, W2 - 22);
+  { const bar = 50 / SCAN.M_PER_PX * k, x0 = W2 - 14 - bar;      /* 50 m scale bar */
+    c.strokeStyle = '#e6f4fa'; c.lineWidth = 2; c.beginPath(); c.moveTo(x0, W2 - 26); c.lineTo(x0 + bar, W2 - 26);
+    c.moveTo(x0, W2 - 30); c.lineTo(x0, W2 - 22); c.moveTo(x0 + bar, W2 - 30); c.lineTo(x0 + bar, W2 - 22); c.stroke();
+    c.textAlign = 'center'; c.fillStyle = '#e6f4fa'; c.fillText('50 m', x0 + bar / 2, W2 - 32); }
+}
+function toggleChart(on) { chartOn = on === undefined ? !chartOn : on;
+  chartEl.style.display = chartOn ? 'flex' : 'none'; if (chartOn) drawSurvey(); }
+document.querySelector('#chart .cx').onclick = () => toggleChart(false);
+
 window.__dive = { S, R, RUN, RIDE, BISHOP, poseDbg: null, BREATH, bubs, MATE, FAUNA, LIFE, camera, scene, city, TABP, CF, CZ0, CZ1,
-  FINDS, ABOARD, CARRIERS, sendUp, finishDive,   /* (7 Dec) so the hand-off to the archaeology lab can be driven and checked */
+  FINDS, ABOARD, CARRIERS, sendUp, finishDive, SCAN, toggleChart, drawSurvey,   /* (7 Dec) so the hand-off to the archaeology lab can be driven and checked */
   /* inside is a LATCH, so it has to be set from where the board actually is and not just asserted:
      put down on the bed it is false, dropped down a mouth it is true. */
   board(x, y, z) { riding = true; inside = y < gh(x, z) - 1.0; rig.visible = true;
