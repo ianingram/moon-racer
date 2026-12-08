@@ -3121,12 +3121,16 @@ const FINDS = [
   { id: 'helmet',   n: 'CORINTHIAN HELMET', d: 'Beaten bronze, the cheekpieces crushed in. Sixth century, worn in these wars.', p: [-41, -66], m: 'bronze' },
   { id: 'amphora',  n: 'SAMIAN AMPHORA',  d: 'Intact, stopper and all. Between 525 and 480 BC by its shoulder.',             p: [6, -88], m: 'clay' },
   { id: 'stock',    n: 'LEAD ANCHOR STOCK', d: 'Ninety kilos of cast lead. The timber it was keyed into is long gone.',      p: [-62, -44], m: 'lead' },
+  /* (7 Dec) the gold. The daric is the other half of the siglos: Darius I's bimetallic pair, and it is
+     attested by 500-499 BC, so it is in circulation eight years before this fleet went onto the rocks. */
+  { id: 'daric',    n: 'GOLD DARICS',      d: 'A purse of them, spilled. The royal archer on every one, and no corrosion at all.', p: [40, -74], m: 'gold' },
 ];
 const DEN = [-41, -66];                       /* the octopus's den: three of the six are on its spoil heap */
 const FGROUP = new THREE.Group(); scene.add(FGROUP);
 const DENROCK = new THREE.MeshLambertMaterial({ color: 0x55524a });
 const findMat = { bronze: M.bronze, clay: M.clay2, lead: M.lead,
-  silver: new THREE.MeshStandardMaterial({ color: 0x9aa6ad, metalness: .85, roughness: .38 }) };
+  silver: new THREE.MeshStandardMaterial({ color: 0x9aa6ad, metalness: .85, roughness: .38 }),
+  gold:   new THREE.MeshStandardMaterial({ color: 0xc9a227, metalness: .95, roughness: .26 }) };
 
 function findModel(f) {
   const g = new THREE.Group(), mt = findMat[f.m];
@@ -3137,6 +3141,9 @@ function findModel(f) {
   else if (f.id === 'siglos') { for (let i = 0; i < 7; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .016, 12), mt);
     c.position.set((Math.random() - .5) * .22, i * .017, (Math.random() - .5) * .22);
     c.rotation.set((Math.random() - .5) * .3, Math.random() * 3, (Math.random() - .5) * .3); g.add(c); } }
+  else if (f.id === 'daric') { for (let i = 0; i < 9; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.062, .062, .014, 12), mt);
+    c.position.set((Math.random() - .5) * .34, .008 + (i % 3) * .015, (Math.random() - .5) * .34);
+    c.rotation.set((Math.random() - .5) * .5, Math.random() * 3, (Math.random() - .5) * .5); g.add(c); } }
   else if (f.id === 'heads') { for (let i = 0; i < 5; i++) { const a = new THREE.Mesh(new THREE.ConeGeometry(.045, .17, 3), mt);
     a.position.set((Math.random() - .5) * .3, .03, (Math.random() - .5) * .3);
     a.rotation.set(Math.PI / 2, Math.random() * 3, 0); g.add(a); } }

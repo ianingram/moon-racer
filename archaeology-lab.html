@@ -92,8 +92,9 @@ const M = {
   clay2:  new THREE.MeshStandardMaterial({ color: 0x8a5f42, metalness: .05, roughness: .85 }),
   lead:   new THREE.MeshStandardMaterial({ color: 0x6a6e72, metalness: .6, roughness: .62 }),
   silver: new THREE.MeshStandardMaterial({ color: 0x9aa6ad, metalness: .85, roughness: .38 }),
+  gold:   new THREE.MeshStandardMaterial({ color: 0xc9a227, metalness: .95, roughness: .26 }),
 };
-const findMat = { bronze: M.bronze, clay: M.clay2, lead: M.lead, silver: M.silver,
+const findMat = { bronze: M.bronze, clay: M.clay2, lead: M.lead, silver: M.silver, gold: M.gold,
   iron: new THREE.MeshStandardMaterial({ color: 0x4a4038, metalness: .5, roughness: .78 }) };
 
 /* ==== the room: 20 m across, 14 deep, 4.4 to the ceiling. The register wall at the far end (-z),
@@ -131,6 +132,9 @@ function findModel(f) {
   else if (f.id === 'siglos') { for (let i = 0; i < 7; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .016, 12), mt);
     c.position.set((Math.random() - .5) * .22, i * .017, (Math.random() - .5) * .22);
     c.rotation.set((Math.random() - .5) * .3, Math.random() * 3, (Math.random() - .5) * .3); g.add(c); } }
+  else if (f.id === 'daric') { for (let i = 0; i < 9; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.062, .062, .014, 12), mt);
+    c.position.set((Math.random() - .5) * .34, .008 + (i % 3) * .015, (Math.random() - .5) * .34);
+    c.rotation.set((Math.random() - .5) * .5, Math.random() * 3, (Math.random() - .5) * .5); g.add(c); } }
   else if (f.id === 'heads') { for (let i = 0; i < 5; i++) { const a = new THREE.Mesh(new THREE.ConeGeometry(.045, .17, 3), mt);
     a.position.set((Math.random() - .5) * .3, .03, (Math.random() - .5) * .3); a.rotation.set(Math.PI / 2, Math.random() * 3, 0); g.add(a); } }
   else if (f.id === 'helmet') { const b = new THREE.Mesh(new THREE.SphereGeometry(.21, 12, 10, 0, 6.3, 0, 2.0), mt);
@@ -151,11 +155,12 @@ const DESC = {
   helmet:   'A Corinthian helmet, raised from a single sheet of bronze with the cheekpieces and nasal left standing proud. Worn pushed up on the head until the line closed.',
   amphora:  'A transport amphora of the east Greek type: the shipping container of the Aegean, carrying wine or oil. The shoulder and the lip are what date it.',
   stock:    'The lead stock of a wooden anchor, cast in a mould around the timber shank. The wood is gone; the lead keeps the cast of it.',
+  daric: 'Darics: the gold of the Achaemenid empire, about 8.4 grams each and famously near-pure, struck under Darius I with the same royal archer as the silver siglos. The two together were the bimetallic standard the Persians built on the Lydian one. Two and a half thousand years in salt water and they are untouched.',
 };
 /* on the bench these are seen close to, so they are shown at the size the object really is:
    a transport amphora about 0.7 m, a sauroter 0.3, a siglos 17 mm, an anchor stock over a metre. */
-const SCALE = { amphora: .40, sauroter: .45, helmet: .60, siglos: .14, heads: .26, stock: .74 };
-const MATNAME = { bronze: 'CUPREOUS - BRONZE', clay: 'CERAMIC - FIRED CLAY', silver: 'SILVER', lead: 'LEAD', iron: 'IRON' };
+const SCALE = { amphora: .40, sauroter: .45, helmet: .60, siglos: .14, heads: .26, stock: .74, daric: .15 };
+const MATNAME = { bronze: 'CUPREOUS - BRONZE', clay: 'CERAMIC - FIRED CLAY', silver: 'SILVER', lead: 'LEAD', iron: 'IRON', gold: 'GOLD' };
 
 /* ==== the six stations. Which bath a find goes into is decided by what it is made of: the chlorides come out
    of each class of material a different way, and a wrong bath is refused at the tank. */
@@ -207,6 +212,16 @@ const ST = [
    src: [['Western Australian Museum conservation manual: wet materials', 'https://manual.museum.wa.gov.au/book/export/html/100'],
      ['Hamilton, Lead, tin and lead alloy conservation; Wood conservation (Conservation Research Laboratory, Texas A&amp;M)', 'https://nautarch.tamu.edu/wp-content/uploads/2025/04/ConservationManual.pdf']] },
 ];
+ST.push({ id: 'clean', dry: true, name: 'MECHANICAL CLEANING', sub: 'GOLD \u00b7 THE BENCH, NOT A BATH \u00b7 6 DAYS', x: W - 1.1, z: 4, takes: 'gold', days: 6,
+ p: ['Every other bench in this room is here because chloride is eating something. Gold is the exception, and it is the reason gold has been treasure for six thousand years: in the natural environment it does not corrode. A daric that went down in 492 BC comes up as a daric. There is nothing to stabilise.',
+   'So there is no tank here. There is a binocular microscope, a set of scalpels and wooden picks, and somebody\u2019s steady hand: the concretion and the sea-floor growth are taken off the surface by eye, a square millimetre at a time. The danger is not chemistry but handling. Pure gold is soft, and mishandling dents and distorts it - the damage a conservator does here is mechanical and permanent.',
+   'Two cautions, both real. Gold alloys are not gold: the copper and silver that stiffen an alloy corrode selectively out of it, and an object can be weakened from inside while the surface still looks like gold. And gold is noble, so put it in a tub touching another metal and it will not corrode - the other metal will, faster than it would have alone. That is why nothing shares a bath with it.'],
+ src: [['Selwyn, Corrosion chemistry of gilded silver and copper (AIC Objects Specialty Group)', 'https://resources.culturalheritage.org/osg-postprints/v03/selwyn/'],
+   ['Western Australian Museum conservation manual: metals, gold', 'https://manual.museum.wa.gov.au/book/export/html/101'],
+   ['Hamilton, Gold and gold alloy conservation (Conservation Research Laboratory, Texas A&amp;M)', 'https://nautarch.tamu.edu/wp-content/uploads/2025/04/ConservationManual.pdf'],
+   ['Encyclopaedia Iranica: DARIC', 'https://www.iranicaonline.org/articles/daric'],
+   ['Achaemenid coinage: darics and sigloi', 'https://en.wikipedia.org/wiki/Achaemenid_coinage']] });
+
 ST.push({ id: 'xray', xray: true, name: 'X-RADIOGRAPHY', sub: 'THE CABINET \u00b7 READING THROUGH THE CONCRETION', x: 4.3, z: 2.5,
  p: ['Everything off a sea bed comes up inside concretion: a cement-like aggregate of sand, shell and corrosion product grown round the object, and on iron it is often all that is left holding the shape. You cannot see through it and you must not simply chip at it, so the first instrument in the room is not a chisel. It is an X-ray set.',
    'The plate does three jobs. It is a road map for the de-concreting, so the scalpel never goes into the object. It reports the condition of what is inside: how much sound metal is left, and whether the metal has gone altogether and left a void in the shape of itself. And it identifies - corroded metalwork often cannot be told apart on site at all, and the conservator\u2019s plate is the first time anyone knows what was lifted. An indeterminate lump off HMS Dartmouth, wrecked in 1670, turned out on the plate to be a complete knife still in its sheath.',
@@ -228,6 +243,7 @@ const PLATE = {
   heads:    { core: 'SOUND', void: true, note: 'Five arrowheads with metal still in them, and a sixth that is not there: a three-bladed hole in the concretion where one dissolved away completely. The mould of it is perfect.' },
   helmet:   { core: 'FRAGILE', note: 'Raised from one sheet, and the plate reads the thickness: heavy at the rim and the nasal, and thinned almost to nothing over the crown where the hammer worked hardest. What metal is left there is a shell. It will not take a current.' },
   amphora:  { core: 'SOUND', note: 'Faint, because fired clay is not dense - but the fabric is legible, with the coarse inclusions of its temper showing as dark flecks, and the coil joins as faint bands. An old crack across the shoulder has been drilled and clamped: the repair is ancient, and it is brighter than the pot.' },
+  daric:    { core: 'SOUND', note: 'Bright, hard-edged and completely uncorroded - gold throws the X-rays and the flans read like cut discs. Nine of them, and the reverses are not all the same: eight carry the single oblong punch of the daric. The ninth has two incuse squares side by side, which is the older Lydian coinage out of Sardis - a croeseid, still being carried in the same purse.' },
   stock:    { core: 'SOUND', note: 'Ninety kilos of lead, and bright right through. Running the length of it is a dark square channel - the cast of the wooden shank it was poured around. The timber is gone; the lead is still holding its section.' },
 };
 const stFor = m => ST.find(s => s.takes === m);
@@ -255,10 +271,26 @@ function buildStation(s) {
   const pl = new THREE.Mesh(new THREE.BoxGeometry(1.9, .88, 1.0), M.steel); pl.position.y = .44; g.add(pl);
   g.add(edges(pl.geometry, lm(CY, .18)).translateY(.44));
   /* the tank */
+  let wt = null;   /* the tank's water, where there is a tank: the detail blocks below reach for it */
+  if (s.dry) {   /* no tank: a worktop, a microscope and a tray of tools */
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.8, .05, .94), new THREE.MeshStandardMaterial({ color: 0x20262d, metalness: .3, roughness: .7 }));
+    top.position.y = .91; g.add(top);
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(.035, .07, .46, 10), M.steel); col.position.set(-.42, 1.15, -.1); g.add(col);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(.1, .08, .3), M.steel); arm.position.set(-.42, 1.36, .03); g.add(arm);
+    const hd = new THREE.Mesh(new THREE.CylinderGeometry(.07, .05, .2, 10), M.dark); hd.position.set(-.42, 1.26, .14); hd.rotation.x = .25; g.add(hd);
+    for (const sx of [-.055, .055]) { const ey = new THREE.Mesh(new THREE.CylinderGeometry(.028, .028, .14, 8), M.dark); ey.position.set(-.42 + sx, 1.40, .2); ey.rotation.x = .6; g.add(ey); }
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.085, .016, 6, 20), new THREE.MeshBasicMaterial({ color: 0xfff2d6, toneMapped: false }));
+    ring.rotation.x = Math.PI / 2; ring.position.set(-.42, 1.13, .14); g.add(ring);
+    { const ml = new THREE.PointLight(0xfff0d0, 2.6, 2.2, 2); ml.position.set(-.42, 1.08, .14); g.add(ml); }   /* Object3D.position is read-only: set it, never assign it */
+    const trayT = new THREE.Mesh(new THREE.BoxGeometry(.42, .03, .3), M.steel); trayT.position.set(.62, .95, -.1); g.add(trayT);
+    for (let i = 0; i < 4; i++) { const sc2 = new THREE.Mesh(new THREE.CylinderGeometry(.008, .008, .22, 6), M.steel);
+      sc2.rotation.z = Math.PI / 2; sc2.rotation.y = i * .12 - .18; sc2.position.set(.62, .98, -.18 + i * .05); g.add(sc2); }
+    s.tankY = .94; s.slot = g;
+  } else {
   const tk = new THREE.Mesh(new THREE.BoxGeometry(1.6, .66, .82), M.glass); tk.position.y = .88 + .33; g.add(tk);
   g.add(edges(tk.geometry, lm(CY, .5)).translateY(.88 + .33));
-  const wt = new THREE.Mesh(new THREE.BoxGeometry(1.54, .46, .78), M.water.clone()); wt.position.y = .88 + .24; g.add(wt);
-  s.water = wt; s.tankY = .88 + .47; s.slot = g;
+  wt = new THREE.Mesh(new THREE.BoxGeometry(1.54, .46, .78), M.water.clone()); wt.position.y = .88 + .24; g.add(wt);
+  s.water = wt; s.tankY = .88 + .47; s.slot = g; }
   /* the sign on the splashback */
   sign(s.name.replace(/&amp;/g, '&'), 2.9, s.x - inward * .95, 2.05, s.z, inward > 0 ? Math.PI / 2 : -Math.PI / 2, CY);
   const lamp = new THREE.PointLight(0x9fe8ff, 3.2, 4.2, 2); lamp.position.set(s.x + inward * .5, 1.75, s.z); scene.add(lamp); s.lamp = lamp;
@@ -349,7 +381,7 @@ function radiograph(id) {
 }
 function buildXray(s) {
   const g = new THREE.Group(); g.position.set(s.x, 0, s.z); g.rotation.y = -Math.PI / 2; scene.add(g); s.g = g;
-  const bodyM = new THREE.MeshStandardMaterial({ color: 0x343d47, metalness: .7, roughness: .45 });
+  const bodyM = new THREE.MeshStandardMaterial({ color: 0x4d5864, metalness: .6, roughness: .5 });
   const bd = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.5, .95), bodyM); bd.position.y = .75; g.add(bd);
   g.add(edges(bd.geometry, lm(CY, .3)).translateY(.75));
   const dr = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.1, .07), new THREE.MeshStandardMaterial({ color: 0x272f38, metalness: .8, roughness: .35 }));
@@ -386,11 +418,12 @@ const REG = { plates: {} };
   scene.add(edges(bd.geometry, lm(GOLD, .5)).translateY(2.0).translateZ(-D + .2));
   sign('THE REGISTER', 2.6, 0, 3.45, -D + .22, 0, GOLD);
   const p = new THREE.PointLight(0xffe6b0, 4.5, 7, 2); p.position.set(0, 3.1, -D + 1.6); scene.add(p); }
-function regPlate(f, i) {
+function regPlate(f, i, n) {
+  const sp = Math.min(1.5, 8.9 / Math.max(1, n)), pw = Math.min(1.34, sp - .16);
   const cv = document.createElement('canvas'); cv.width = 268; cv.height = 380;
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.34, 1.9), new THREE.MeshBasicMaterial({ map: t, toneMapped: false }));
-  m.position.set((i - 2.5) * 1.5, 2.0, -D + .27); scene.add(m);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, pw * 1.418), new THREE.MeshBasicMaterial({ map: t, toneMapped: false }));
+  m.position.set((i - (n - 1) / 2) * sp, 2.0, -D + .27); scene.add(m);
   const P = { f, cv, t, m };
   P.draw = () => { const c = cv.getContext('2d'), done = f.state === 'done', on = done || f.state && f.state !== 'raw';
     c.fillStyle = done ? '#12201c' : '#141a21'; c.fillRect(0, 0, 268, 380);
@@ -436,6 +469,7 @@ function load() { let raw = []; try { raw = JSON.parse(localStorage.getItem(KEY)
 const daysOf = f => (f.acc || 0) + (f.state === 'bath' && f.t0 ? (Date.now() - f.t0) / 1000 / SECS_PER_DAY : 0);
 const needs = f => { const s = stFor(f.m); return s ? s.days : 30; };
 
+const BIG = { stock: 1 };   /* finds no tray will hold */
 const TRAY = [];
 function tray(i) { if (TRAY[i]) return TRAY[i];
   const g = new THREE.Group();
@@ -453,17 +487,22 @@ function placeAll() {
     if (!f.g) { f.g = findModel(f); f.g.scale.setScalar(SCALE[f.id] || .5); scene.add(f.g); f.g.rotation.y = Math.random() * 6.3; }
     f.g.visible = true;
     if (f === CARRY) { f.g.visible = false; continue; }
-    if (f.state === 'done') { const i = FINDS.filter(q => q.state === 'done').indexOf(f);
-      f.g.position.set((i - (FINDS.filter(q => q.state === 'done').length - 1) / 2) * 1.5, 1.06, -D + .62); continue; }
+    if (f.state === 'done') { const sp = Math.min(1.5, 8.9 / Math.max(1, FINDS.length)), i = FINDS.indexOf(f);
+      f.g.position.set((i - (FINDS.length - 1) / 2) * sp, 1.06, -D + .62); continue; }   /* under its own plate */
     if (f.state === 'bath') { const s = ST.find(q => q.id === f.st);
       if (s) { const inT = FINDS.filter(q => q.state === 'bath' && q.st === s.id), j = inT.indexOf(f);   /* spread along the tank: three bronzes in one bath were stacked in one spot */
-        f.g.position.set(s.x + (s.x < 0 ? .12 : -.12), s.tankY - .22, s.z + (j - (inT.length - 1) / 2) * .46); continue; } }
-    const raw = FINDS.filter(q => q.state === 'raw'), i = raw.indexOf(f);
-    const x = ST[0].x + (i - (raw.length - 1) / 2) * .78;
-    f.g.position.set(x, ST[0].tankY + .085, ST[0].z);
-    const t = tray(i); t.visible = true; t.position.set(x, ST[0].tankY, ST[0].z);
+        f.g.position.set(s.x + (s.x < 0 ? .12 : -.12), s.tankY - (s.dry ? -.03 : .22), s.z + (j - (inT.length - 1) / 2) * .46); continue; } }
+    if (BIG[f.id]) { const hv = FINDS.filter(q => q.state === 'raw' && BIG[q.id]), j = hv.indexOf(f);
+      f.g.position.set((j - (hv.length - 1) / 2) * 1.5, .40, ST[0].z); continue; }   /* too heavy and too long for a tray: the bottom shelf */
+    const raw = FINDS.filter(q => q.state === 'raw' && !BIG[q.id]), i = raw.indexOf(f);
+    /* two rows once there are more than five: seven trays will not stand in a line on a 4.4 m bench */
+    const two = raw.length > 5, per = two ? Math.ceil(raw.length / 2) : raw.length;
+    const row = two && i >= per ? 1 : 0, k = i - row * per, inRow = row ? raw.length - per : per;
+    const x = ST[0].x + (k - (inRow - 1) / 2) * .82, z = ST[0].z + (two ? (row ? .36 : -.36) : 0);
+    f.g.position.set(x, ST[0].tankY + .085, z);
+    const t = tray(i); t.visible = true; t.position.set(x, ST[0].tankY, z);
   }
-  const nraw = FINDS.filter(q => q.state === 'raw').length;
+  const nraw = FINDS.filter(q => q.state === 'raw' && !BIG[q.id]).length;
   for (let i = nraw; i < TRAY.length; i++) if (TRAY[i]) TRAY[i].visible = false;
 }
 
@@ -584,10 +623,10 @@ function putIn(s) {
   if (s.id === 'electro' && CARRY.xray && CARRY.core === 'FRAGILE')
     return say('Not with a current. The plate says ' + CARRY.n + ' is a shell \u2014 North and Pearson\u2019s rule is electrolysis only where there is a solid metal core left, and the gentle chemical bath for everything else.');
   if (s.takes !== CARRY.m) { const want = stFor(CARRY.m);
-    return say('Not this bath. ' + CARRY.n + ' is ' + (MATNAME[CARRY.m] || CARRY.m).toLowerCase() + ', and this tank is for ' +
+    return say('Not ' + (s.dry ? 'this bench' : 'this bath') + '. ' + CARRY.n + ' is ' + (MATNAME[CARRY.m] || CARRY.m).toLowerCase() + ', and this ' + (s.dry ? 'bench' : 'tank') + ' is for ' +
       s.sub.split('&middot;')[0].trim().toLowerCase() + '. It wants <b>' + (want ? want.name.replace(/&amp;/g, '&') : 'a bath this room has not got') + '</b>.'); }
   const f = CARRY; f.state = 'bath'; f.st = s.id; f.t0 = Date.now(); f.acc = f.acc || 0; setCarry(null); save();
-  say(f.n + ' is in. ' + needs(f) + ' days in ' + s.name.replace(/&amp;/g, '&') + '. The tank runs whether you are here or not.');
+  say(f.n + ' is ' + (s.dry ? 'on the bench' : 'in') + '. ' + needs(f) + ' days ' + (s.dry ? 'of handwork at ' : 'in ') + s.name.replace(/&amp;/g, '&') + '. ' + (s.dry ? 'The bench is booked' : 'The tank runs') + ' whether you are here or not.');
 }
 function stepTreat() {
   for (const f of FINDS) if (f.state === 'bath' && daysOf(f) >= needs(f)) {
@@ -643,7 +682,7 @@ function size() { renderer.setSize(innerWidth, innerHeight); composer.setSize(in
 addEventListener('resize', size); size();
 
 /* ==== go */
-load(); FINDS.forEach((f, i) => regPlate(f, i)); placeAll(); drawClock();
+load(); FINDS.forEach((f, i) => regPlate(f, i, FINDS.length)); placeAll(); drawClock();
 if (!FINDS.length) say('The lab is clean and the trays are empty. Nothing has come up from the sea bed yet — the dive is where finds are raised.', 8);
 else { const raw = FINDS.filter(f => f.state === 'raw').length, bath = FINDS.filter(f => f.state === 'bath').length;
   say(raw ? raw + ' find' + (raw > 1 ? 's' : '') + ' on the trays, wet and waiting. E at the bench.' : bath ? bath + ' tank' + (bath > 1 ? 's' : '') + ' running. E at the bench for the clock.' : 'Everything raised is conserved and on the register.', 7); }
