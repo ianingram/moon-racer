@@ -112,6 +112,7 @@
   <div class="row">TARGETS RECORDED <b id="endSrv">&mdash;</b></div>
   <div class="row">DETECTOR SIGNATURES <b id="endDet">&mdash;</b></div>
   <div class="row">LINES FLOWN REMOTELY <b id="endRb">&mdash;</b></div>
+  <div class="row" id="endRbNote" style="display:block;opacity:.75"></div>
   <div class="row">BALLAST SAMPLED <b id="endBal">&mdash;</b></div>
   <div class="row" id="endBalNote" style="display:block;opacity:.75"></div>
   <div class="row">FINDS RAISED <b id="endFnd">&mdash;</b></div>
@@ -2165,6 +2166,11 @@ const MOUTH = [
   { p: new THREE.Vector2(34, -27), r: 6.4 },
   { p: new THREE.Vector2(-56, 54), r: 5.6 },
   { p: new THREE.Vector2(16, 48),  r: 5.9 },
+  /* (8 Dec) THE FOURTH. Not one of the three the survey found: it opens in the FLOOR of the east
+     fissure, down in a trench, and it is narrow enough that only a board goes down it. At night, in
+     a canyon, nothing you carry will ever show it to you - the sub-bottom profiler on a remote board
+     is the one instrument that finds it, by the void behind it rather than by the hole itself. */
+  { p: new THREE.Vector2(4, -81), r: 4.6, hidden: true },
 ];
 const inMouth = (x, z) => { for (const m of MOUTH) if (Math.hypot(x - m.p.x, z - m.p.y) < m.r) return m; return null; };
 
@@ -2391,12 +2397,41 @@ const radA = u => u < .10 ? 7.4 - u * 22 : 5.6 + Math.sin(u * 7) * .7;
 const cvA = caveTube(CAVE_A, radA, 1.7);
 scene.add(new THREE.Mesh(cvA.geo, ROCK));
 /* the two that do not */
+const radB = u => u < .08 ? 6.4 - u * 24 : 4.4 - u * 1.4;
 const cvB = caveTube([V3(-56, gh(-56, 54) + 2, 54), V3(-56, gh(-56, 54) - 9, 53), V3(-53, gh(-56, 54) - 15, 48),
-                      V3(-49, gh(-56, 54) - 17, 44)], u => u < .08 ? 6.4 - u * 24 : 4.4 - u * 1.4, 4.1);
+                      V3(-49, gh(-56, 54) - 17, 44)], radB, 4.1);
 scene.add(new THREE.Mesh(cvB.geo, ROCK));
+const radC = u => u < .08 ? 6.7 - u * 26 : 4.6 - u * 1.5;
 const cvC = caveTube([V3(16, gh(16, 48) + 2, 48), V3(16, gh(16, 48) - 10, 50), V3(20, gh(16, 48) - 16, 56),
-                      V3(23, gh(16, 48) - 18, 61)], u => u < .08 ? 6.7 - u * 26 : 4.6 - u * 1.5, 9.3);
+                      V3(23, gh(16, 48) - 18, 61)], radC, 9.3);
 scene.add(new THREE.Mesh(cvC.geo, ROCK));
+/* ==== THE FOURTH WAY IN, and the first room of the network (8 Dec 2026, Ian) ===================
+   "this is where the various entry and exits will be to the vast underground network of caverns and
+   tunnels we will travel through later." So the fissures stop being cul-de-sacs. This one drops out
+   of the east fissure floor as a throat barely wider than a board, runs down and east, and opens
+   into a chamber. A cavern is a curve and a radius profile, so the next one is cheap. */
+const D0 = gh(4, -81);
+const CAVE_D = [V3(4, D0 + 2, -81), V3(4.5, D0 - 7, -83), V3(7, D0 - 13, -88),
+                V3(10, D0 - 16, -95), V3(13, D0 - 17.5, -104), V3(15, D0 - 18, -113)];
+/* a tight throat, then it lets go: 4.2 at the lip down to 2.9 in the passage, opening to 9.4 */
+const radD = u => u < .08 ? 4.2 - u * 14 : u < .45 ? 2.9 + u * 1.1 : 3.4 + (u - .45) * 10.9;
+const cvD = caveTube(CAVE_D, radD, 6.2);
+scene.add(new THREE.Mesh(cvD.geo, ROCK));
+/* ==== WHAT A SUB-BOTTOM PROFILER CAN ACTUALLY SEE =============================================
+   The voids, sampled off the cave curves themselves so the registry can never drift from the rock.
+   PENETRATION IS 12 m, which is the honest figure for the instrument: a sub-bottom profiler reads a
+   few metres to a few tens of metres of SEDIMENT and essentially nothing through hard rock. The four
+   tubes all sit inside that, so the head reads them.
+   THE CITY IS NOT IN THIS REGISTRY, and that is a deliberate choice rather than a consequence of the
+   12 m. Measured: the bed at Mouth A is at -8.8, the city floor at -36.8 and its ceiling at -2.8, so
+   the shell actually interpenetrates the sea floor there and is only invisible because it is drawn
+   BackSide. A profiler that read it would say "A goes somewhere" from the air and kill the search the
+   three mouths exist to be. If it should read it later, add it here - one line, and it is Ian's call. */
+const PROF_PEN = 12;
+const VOIDS = [];
+const addVoid = (cv, rad, tag) => { for (let i = 0; i <= 18; i++) { const u = i / 18;
+  const q = cv.curve.getPointAt(u); VOIDS.push({ x: q.x, y: q.y, z: q.z, r: rad(u), tag }); } };
+addVoid(cvA, radA, 'A'); addVoid(cvB, radB, 'B'); addVoid(cvC, radC, 'C'); addVoid(cvD, radD, 'D');
 /* the rim of each mouth, so the hole in the grid reads as rock and not as a missing triangle */
 for (const m of MOUTH) {
   const rim = new THREE.Mesh(new THREE.TorusGeometry(m.r * 1.05, m.r * .26, 7, 16),
@@ -2880,9 +2915,13 @@ function finishDive() {
   document.getElementById('endDet').textContent = DET.hits.length
     + (DET.hits.filter(h => h.fe).length ? ' \u00b7 ' + DET.hits.filter(h => h.fe).length + ' ferrous' : '');
   const flown = Object.keys(RB.flown).length;
+  const newWay = RB.voids.filter(w => !w.known);
   document.getElementById('endRb').textContent = flown + ' / ' + ROUTES.length
     + (flown ? ' \u00b7 ' + RB.hits.length + ' anomal' + (RB.hits.length === 1 ? 'y' : 'ies')
         + ', ' + RB.sub.length + ' sub-bottom' : '');
+  document.getElementById('endRbNote').textContent = !flown ? ''
+    : newWay.length ? 'A void under the fissure floor with no hole charted over it. The survey found three mouths; there is a fourth, and only the profiler was ever going to see it.'
+    : 'Every void the head read was a mouth already on the chart. The instrument reaches 12 m \u2014 anything deeper than that is not there as far as it is concerned.';
   /* the ballast reading. One port is a fleet that topped up together; three is a coalition. */
   const bports = SAMP.ports.map(id => BSRC[id]);
   document.getElementById('endBal').textContent = SAMP.got.length
@@ -3669,8 +3708,11 @@ function solveFix() {
   pip.position.copy(P); SEN.art.add(pip); SEN.pip = pip;
 
   /* and which hole to go down: the fix is under the rock, so the question is only which mouth */
+  /* charted mouths only. The hidden fourth has no letter, and pointing the fix at it would both
+     print "MOUTH undefined" and draw a guide line to the one thing the profiler is there to find. */
   let near = MOUTH[0], bd = 1e9;
-  for (const m of MOUTH) { const d = Math.hypot(m.p.x - P.x, m.p.y - P.z); if (d < bd) { bd = d; near = m; } }
+  for (const m of MOUTH) { if (m.hidden) continue;
+    const d = Math.hypot(m.p.x - P.x, m.p.y - P.z); if (d < bd) { bd = d; near = m; } }
   const name = 'ABC'[MOUTH.indexOf(near)];
   document.getElementById('tab').innerHTML = 'FIX &middot; ' + below.toFixed(0) + ' m DOWN';
   say('FIX — ' + P.x.toFixed(0) + ', ' + P.z.toFixed(0) + ', AND ' + below.toFixed(0) +
@@ -4069,7 +4111,7 @@ function stepDetector(dt) {
    never names a find and never uncovers a buried one. That is still yours to go and do, and it is
    the division of labour the real work uses: acoustics find the anomaly, the diver verifies it.
    Anomaly positions are fuzzed a couple of metres, because an anomaly is a blob and not a point. */
-const RBMAX = 3, RB = { out: [], flown: {}, hits: [], sub: [], tracks: [], spare: RBMAX };
+const RBMAX = 3, RB = { out: [], flown: {}, hits: [], sub: [], voids: [], tracks: [], spare: RBMAX };
 const ROUTES = [
   { id: 'A',  name: 'MOUTH A',           p: CANYON[0].p },
   { id: 'C',  name: 'MOUTH C',           p: CANYON[1].p },
@@ -4125,7 +4167,25 @@ function rbSweep(b, x, z, y) {
       conf: Math.min(.99, sig), line: b.r.id });
     say('REMOTE · ' + b.r.name + ' · ' + (fe ? 'FERROUS' : 'NON-FERROUS')
       + ' ANOMALY, ' + Math.round(Math.min(.99, sig) * 100) + '% — GO AND LOOK AT IT', 7); }
-  /* the profiler */
+  /* the profiler, channel two: what is OPEN under the floor. This is the one that finds a way in. */
+  for (const v of VOIDS) {
+    const down = gh(x, z) - v.y;                     /* how far below the bed this piece of void sits */
+    if (down < .3 || down > PROF_PEN) continue;      /* at or above the bed, or past what it reads */
+    if (Math.hypot(x - v.x, z - v.z) > v.r + 4) continue;
+    /* dedupe by PLACE, not by cave: a tube 45 m long is several contacts, and the throat of cave D
+       and its chamber are 90 m apart. Keyed by cave you would get whichever the first line crossed
+       and never the other - so the one line that flies over the actual way in would say nothing. */
+    if (RB.voids.some(w => Math.hypot(w.x - v.x, w.z - v.z) < 22)) continue;
+    const known = MOUTH.some(m => !m.hidden && Math.hypot(x - m.p.x, z - m.p.y) < m.r + 14);
+    RB.voids.push({ x: Math.round(v.x), z: Math.round(v.z), down: Math.round(down * 10) / 10,
+      r: Math.round(v.r * 10) / 10, tag: v.tag, known, line: b.r.id });
+    say(known
+      ? 'REMOTE · VOID UNDER THE FLOOR, ' + down.toFixed(1) + ' M DOWN — THAT IS THE MOUTH WE KNEW ABOUT'
+      : 'REMOTE · A VOID UNDER THE FLOOR, ' + down.toFixed(1) + ' M DOWN AND ' + (v.r * 2).toFixed(1)
+        + ' M ACROSS — AND THERE IS NO HOLE CHARTED HERE', 11);
+    console.log('[moon-racer] profiler: void ' + v.tag + (known ? ' (known mouth)' : ' — UNCHARTED')
+      + ' at ' + Math.round(v.x) + ',' + Math.round(v.z) + ', ' + down.toFixed(1) + ' m down'); }
+  /* the profiler, channel one: how deep the silt is, and what is buried in it */
   const sed = sedAt(x, z);
   b.track.pts.push({ x, z, sed });
   if (sed > .85) {
@@ -4145,8 +4205,13 @@ function stepRBoards(dt) {
     if (b.u >= 1) { b.u = 0; b.i++;
       if (b.i >= P.length - 1) {                 /* the line is flown; it holds at the far end */
         scene.remove(b.g); RB.out.splice(k, 1);
-        say(b.r.name + ' FLOWN — ' + RB.hits.filter(h => h.line === b.r.id).length + ' ANOMALIES, '
-          + RB.sub.filter(s => s.line === b.r.id).length + ' SUB-BOTTOM CONTACTS. M FOR THE CHART.', 9);
+        const nv = RB.voids.filter(w => w.line === b.r.id && !w.known).length;
+        const na = RB.hits.filter(h => h.line === b.r.id).length;
+        const ns = RB.sub.filter(s => s.line === b.r.id).length;
+        const pl = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+        say(b.r.name + ' FLOWN — ' + pl(na, 'ANOMALY', 'ANOMALIES') + ', '
+          + pl(ns, 'SUB-BOTTOM CONTACT', 'SUB-BOTTOM CONTACTS')
+          + (nv ? ', AND ' + pl(nv, 'UNCHARTED VOID', 'UNCHARTED VOIDS') : '') + '. M FOR THE CHART.', 10);
         continue; } }
     const [cx, cz] = P[b.i], [dx2, dz2] = P[b.i + 1];
     const x = cx + (dx2 - cx) * b.u, z = cz + (dz2 - cz) * b.u, y = gh(x, z) + 2.2;
@@ -4191,7 +4256,9 @@ function drawSurvey() {
       if (cv2 > 0) { c.fillStyle = 'rgba(255,208,112,.55)'; c.fillRect(a - 7, b + 7 - 14 * cv2, 14, 14 * cv2); }
       c.fillStyle = 'rgba(255,208,112,.9)'; c.fillText(t.id + (cv2 > 0 ? ' ' + Math.round(cv2 * 100) + '%' : ''), a, b - 11); } }
   /* the mouths, named */
-  MOUTH.forEach((m, i) => { const [a, b] = P(m.p.x, m.p.y); c.fillStyle = '#7fe6ff';
+  /* the three the survey charted. The fourth is hidden and carries no letter - labelling it would
+     hand the player the thing the profiler exists to find, and 'ABC'[3] is undefined besides. */
+  MOUTH.forEach((m, i) => { if (m.hidden) return; const [a, b] = P(m.p.x, m.p.y); c.fillStyle = '#7fe6ff';
     c.fillText('MOUTH ' + 'ABC'[i], a, b + m.r / SCAN.M_PER_PX * k + 13); });
   /* what the survey could not give you: the finds, as you make them */
   for (const f of FINDS) if (f.seen) { dot(f.p[0], f.p[1], 4, f.up ? '#d4af50' : 'rgba(212,175,80,.45)', '#d4af50');
@@ -4234,6 +4301,14 @@ function drawSurvey() {
     c.strokeStyle = '#c8a0ff'; c.lineWidth = 1.5;
     c.beginPath(); c.arc(a, b, 6, 0, 6.3); c.stroke();
     c.beginPath(); c.moveTo(a - 9, b + 9); c.lineTo(a + 9, b + 9); c.stroke(); }
+  for (const w of RB.voids) { const [a, b] = P(w.x, w.z);
+    c.strokeStyle = w.known ? 'rgba(200,160,255,.55)' : '#ffd24a'; c.lineWidth = w.known ? 1.4 : 2.4;
+    c.beginPath(); c.arc(a, b, 10, 0, 6.3); c.stroke();
+    if (!w.known) { c.beginPath(); c.arc(a, b, 4, 0, 6.3); c.stroke();
+      c.textAlign = 'left'; c.fillStyle = 'rgba(4,20,28,.85)';
+      const t2 = 'VOID \u00b7 NO HOLE CHARTED', w2 = c.measureText(t2).width;
+      c.fillRect(a + 11, b - 4, w2 + 6, 13); c.fillStyle = '#ffd24a'; c.fillText(t2, a + 14, b + 5);
+      c.textAlign = 'center'; } }
   /* the sensors you have set, the drones on station, the ship, and you */
   for (const b2 of SEN.b) dot(b2.p.x, b2.p.z, 3.5, '#9fe8ff', '#06202c');
   for (const d of drone) if (d.userData.state === 'onstation') dot(d.position.x, d.position.z, 2.4, 'rgba(159,232,255,.7)');
@@ -4247,7 +4322,7 @@ function drawSurvey() {
   c.font = '10px Menlo, monospace'; c.fillStyle = 'rgba(230,244,250,.75)';
   c.fillText('SURVEYED BEFORE THE DIVE · ' + SCAN.M_PER_PX.toFixed(2) + ' m GRID · CONTOURS 2 m, HEAVY 10 m', 14, 38);
   c.fillText('□ ANOMALY · ┄ OUTLINED · ● RECORDED · ○ OBJECT · + DETECTOR SIGNATURE, FE FERROUS / NM NOT · ◆ BALLAST', 14, W2 - 36);
-  c.fillText('REMOTE BOARD: ― TRACK, THICK WHERE SEDIMENT IS DEEP · ◌ METAL ANOMALY, UNVERIFIED · ◎ SUB-BOTTOM CONTACT', 14, W2 - 50);
+  c.fillText('REMOTE BOARD: ― TRACK, THICK WHERE SEDIMENT IS DEEP · ◌ METAL ANOMALY, UNVERIFIED · ◎ SUB-BOTTOM · ○ VOID', 14, W2 - 50);
   c.fillText('DEPTH ' + SCAN.dmin.toFixed(0) + ' – ' + SCAN.dmax.toFixed(0) + ' m · NORTH IS UP', 14, W2 - 22);
   { const bar = 50 / SCAN.M_PER_PX * k, x0 = W2 - 14 - bar;      /* 50 m scale bar */
     c.strokeStyle = '#e6f4fa'; c.lineWidth = 2; c.beginPath(); c.moveTo(x0, W2 - 26); c.lineTo(x0 + bar, W2 - 26);
@@ -4258,7 +4333,7 @@ function toggleChart(on) { chartOn = on === undefined ? !chartOn : on;
   chartEl.style.display = chartOn ? 'flex' : 'none'; if (chartOn) drawSurvey(); }
 document.querySelector('#chart .cx').onclick = () => toggleChart(false);
 
-window.__dive = { HEAPS, BSRC, SAMP, sample, sampSave, RB, ROUTES, rbSend, stepRBoards, sedAt, SOFTPC, S, R, RUN, RIDE, BISHOP, poseDbg: null, BREATH, bubs, MATE, FAUNA, LIFE, camera, scene, city, TABP, CF, CZ0, CZ1,
+window.__dive = { HEAPS, BSRC, SAMP, sample, sampSave, RB, ROUTES, rbSend, stepRBoards, sedAt, SOFTPC, VOIDS, PROF_PEN, cvD, CAVE_D, S, R, RUN, RIDE, BISHOP, poseDbg: null, BREATH, bubs, MATE, FAUNA, LIFE, camera, scene, city, TABP, CF, CZ0, CZ1,
   FINDS, ABOARD, CARRIERS, sendUp, finishDive, SCAN, SRV, DET, TEND, clearance, hoverY, deployY, disembark,
   gh, ghBase, canyonCut, DEPTH, MOUTH, CRACK, CANYON, CX, groundAround,   /* so the field can be plotted from outside */
   stepSurvey, stepDetector, srvState, toggleChart, drawSurvey,   /* (7 Dec) so the hand-off to the archaeology lab can be driven and checked */
