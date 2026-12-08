@@ -193,8 +193,8 @@
   "mt-athos.html": {
    "g": "site",
    "s": "BUILT",
-   "w": "The night dive on the 492 BC wreck field. The deepest mission in the game.",
-   "x": "Yields both: objects to the treatment stations, and ballast samples to the materials bench (V on the board, 90 heaps across six sources)."
+   "w": "The night dive on the 492 BC wreck field. The deepest mission in the game, and the way into the caves under the bed.",
+   "x": "Yields objects to the treatment stations and ballast samples to the materials bench (V on the board; 90 heaps over six sources, sameness is the signal). T sends one of three spare boards down a canyon line on its own, carrying a metal detector and a sub-bottom profiler: it maps anomalies and sediment but never identifies a find or uncovers a buried one. The profiler reads voids to 12 m, which is how you find the FOURTH mouth — narrow, unlettered, in the east fissure floor. T over a found mouth flies the bore and returns a long section. Mouths A/B/C are wide and stay yours to swim, so 'only one of them goes anywhere' is still the search."
   },
   "grounds.html": {
    "g": "site",
@@ -260,7 +260,17 @@
   },
   {
    "w": "Athos is not ready:true",
-   "d": "It has a ground scan and the deepest mission in the game, but no briefing: no photos, numbers, debates or sources in sites.json.",
+   "d": "It has a ground scan, the deepest mission in the game and now the cave survey, but no briefing: no photos, numbers, debates or sources in sites.json. Everything else about Athos is further along than its atlas entry admits.",
+   "p": 3
+  },
+  {
+   "w": "The caverns are empty rooms",
+   "d": "The fourth mouth, a mapped 50 m passage and a chamber at the end of it all exist and nothing happens when you fly down there. The city under Mouth A is the only furnished space below the bed. caveTube makes another cavern a curve and a radius profile, so content is cheap; consequence is the part that is not written. Picked up 8 Dec, left here deliberately.",
+   "p": 2
+  },
+  {
+   "w": "Remote sweeps are Athos-only",
+   "d": "The remote-board survey (routes, two-channel sweep, void reading, long sections) lives inside mt-athos.html and leans on its FINDS, DMASS and gh(). grounds.html has its own board and its own terrain function, so putting sweeps on a land site means lifting the code across, not calling it. Giza wants it most: a huge plateau walked on foot, and it now has a geology block.",
    "p": 3
   }
  ]
