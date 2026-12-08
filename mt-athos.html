@@ -103,7 +103,7 @@
   <div class="row">GREATEST DEPTH <b id="endDepth">&mdash;</b></div>
   <div class="row">SENSORS SET <b id="endSen">&mdash;</b></div>
   <div class="row">DRONES FLOWN <b id="endDro">&mdash;</b></div>
-  <div class="row">TARGETS PLOTTED <b id="endSrv">&mdash;</b></div>
+  <div class="row">TARGETS RECORDED <b id="endSrv">&mdash;</b></div>
   <div class="row">FINDS RAISED <b id="endFnd">&mdash;</b></div>
   <div class="row" id="endList" style="display:block;opacity:.75"></div>
   <div class="row">THE FIX, AGAINST THE STONE <b id="endFix">&mdash;</b></div>
@@ -2744,7 +2744,8 @@ function finishDive() {
   document.getElementById('endDepth').textContent = RUN.deep.toFixed(0) + ' m';
   document.getElementById('endSen').textContent = SEN.b.length + ' / ' + SMAX;
   document.getElementById('endDro').textContent = out + ' / ' + DRONES;
-  document.getElementById('endSrv').textContent = SRV.done + ' / ' + SCAN.TARGETS.length;
+  document.getElementById('endSrv').textContent = SRV.done + ' / ' + SCAN.TARGETS.length
+    + (SRV.del > SRV.done ? ' \u00b7 ' + SRV.del + ' outlined' : '');
   document.getElementById('endFnd').textContent = ABOARD.length + ' / ' + FINDS.length;
   document.getElementById('endList').textContent = ABOARD.length ? ABOARD.map(f => f.n).join(' · ') : '';
   document.getElementById('endFix').textContent = RUN.fixErr === null ? 'NOT TAKEN'
@@ -3608,14 +3609,17 @@ function frame() {
   document.getElementById('dep').textContent = dnow.toFixed(0);
   /* the pass readout: only while she is the one flying, and only near something worth running */
   { const pe = document.getElementById('pass'), t = SRV.near;
-    if (!t || riding) pe.style.display = 'none';
-    else { const bed = gh(S.p.x, S.p.z), alt = S.p.y - bed, w = .45 * alt, sp = Math.abs(S.v);
-      const bad = alt < SRV.lo ? 'TOO LOW' : alt > SRV.hi ? 'TOO HIGH TO RESOLVE' : sp > SRV.vcut ? 'TOO FAST' : '';
-      pe.innerHTML = t.id + ' &middot; ' + (t.done ? '<b>PLOTTED &middot; ' + t.kind + '</b>'
-        : 'COVERAGE <b>' + Math.round(t.cov * 100) + '%</b> &middot; SWATH <b>' + (w * 2).toFixed(1)
-          + ' m</b> &middot; ALT <b>' + alt.toFixed(1) + ' m</b>' + (bad ? ' &middot; <i>' + bad + '</i>' : ''));
+    if (!t) pe.style.display = 'none';
+    else { const st = srvState(), who = st.board ? 'BOARD' : 'BISHOP';
+      const stageDone = st.board ? t.done : t.del, cov = st.board ? t.covB : t.covA;
+      pe.innerHTML = t.id + ' &middot; ' + who + ' &middot; ' + (t.done ? '<b>RECORDED &middot; ' + t.kind + '</b>'
+        : stageDone ? '<b>OUTLINED</b> &middot; take the board down over it'
+        : (st.board ? 'RECORD ' : 'OUTLINE ') + '<b>' + Math.round(cov * 100) + '%</b> &middot; SWATH <b>'
+          + (st.w * 2).toFixed(1) + ' m</b> &middot; ALT <b>' + st.alt.toFixed(1) + ' m</b>'
+          + (st.bad ? ' &middot; <i>' + st.bad + '</i>' : ''));
       pe.style.display = 'block'; }
-    document.getElementById('srv').textContent = SRV.done + ' / ' + SCAN.TARGETS.length; }
+    document.getElementById('srv').textContent = SRV.done + ' / ' + SCAN.TARGETS.length
+      + (SRV.del > SRV.done ? ' (' + SRV.del + ' OUTLINED)' : ''); }
   composer.render();
 }
 /* the same handle craft-lab.html carries: somewhere to stand the camera from a script while
@@ -3698,56 +3702,86 @@ const SCAN = (() => {
         TARGETS.push({ x, z, n: g2.length, kind: label, ext: Math.max(4, sp + 1.4), proud: Math.max(.5, proud) }); });
   }
   TARGETS.sort((a, b) => a.z - b.z).forEach((t, i) => { t.id = 'T' + (i + 1);
-    t.G = GRID; t.cell = new Uint8Array(GRID * GRID); t.cov = 0; t.done = false; });
+    t.G = GRID; t.cA = new Uint8Array(GRID * GRID); t.cB = new Uint8Array(GRID * GRID);
+    t.covA = 0; t.covB = 0; t.del = false; t.done = false; });
   return { cv, PX, HS, M_PER_PX, TARGETS, GRID, dmin, dmax, px: x => (x + HS) / M_PER_PX, inside: (x, z) => Math.abs(x) < HS && Math.abs(z) < HS };
 })();
 console.log('[moon-racer] the survey: ' + SCAN.PX + ' px over ' + (SCAN.HS * 2) + ' m, ' + SCAN.M_PER_PX.toFixed(2)
   + ' m/px, ' + SCAN.TARGETS.length + ' acoustic targets, ' + SCAN.dmin.toFixed(1) + '-' + SCAN.dmax.toFixed(1) + ' m');
 
-/* ==== THE DETAILED PASS (7 Dec 2026, Ian's call) ===========================================
-   The lawnmower is flown by the Bishop, not by the diver, because that is how it is really done:
-   the survey platform carries the multibeam and runs the lines, and the diver's eyes and camera are
-   what resolve the individual objects afterwards. So she paints swath and you read the chart.
-   Swath width goes with height off the bed - a multibeam insonifies a fan, so the higher she flies
-   the wider the strip and the coarser it is. Past about fourteen metres the returns will not resolve
-   a cargo mound at all, and too fast and the pings stop overlapping. The working band is the game. */
-const SRV = { lo: 6, hi: 14, vmax: 9, vcut: 16, t: 0, near: null, live: 0, done: 0 };
+/* ==== THE TWO PASSES (7 Dec 2026, Ian's call, then his correction) ==========================
+   First version had the Bishop doing the detailed work at fourteen metres, and Ian asked the
+   obvious question: at that height, wouldn't the board do better? It would, and that is exactly
+   why survey AUVs exist. A vehicle flying close to the bottom - under five metres - gets
+   centimetre-level resolution, with the steady speed, constant altitude and small pitch and roll
+   that a big platform cannot hold. The two-stage shape is the real one, and it has a name:
+   the wide gear finds and delineates the anomaly, then you REACQUIRE it with the small vehicle
+   flying low, and that pass is what builds the high-resolution model of the target.
+
+   So they do different jobs, and each is the right tool for its own:
+
+   THE BISHOP - hull multibeam. A fan, so her swath is set by how high she flies: half-swath is
+     0.45 of her altitude. High is wide and fast, low is narrow and slow, and past thirty metres
+     the returns are too coarse to delineate anything. Her product is the OUTLINE: how big it is
+     and how far it stands off the bed. She cannot tell you what it is.
+   THE BOARD - side-scan and camera, flown low. A side-scan images far out to either side rather
+     than straight down, so the swath is wide even at two metres: half-swath 1.1 of altitude. But
+     resolution is what the altitude buys, so she must be under five metres or there is no record.
+     Her product is the OBJECTS: what the mound is made of, and anything of ours lying in it. */
+const SRV = { shipLo: 10, shipHi: 30, boardLo: 1.2, boardHi: 5, vmax: 9, bvmax: 11, vcut: 17,
+  t: 0, near: null, done: 0, del: 0 };
 const SWATH = (() => { const g = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 48),
     new THREE.MeshBasicMaterial({ color: 0x7fe6ff, transparent: true, opacity: 0, side: THREE.DoubleSide,
       depthWrite: false, toneMapped: false }));
   g.rotation.x = -Math.PI / 2; scene.add(g); return g; })();
+function srvState() {                                  /* who is flying, and are they in their band */
+  const me = riding ? R.p : S.p, v = Math.abs(riding ? R.v : S.v);
+  const bed = gh(me.x, me.z), alt = me.y - bed;
+  const lo = riding ? SRV.boardLo : SRV.shipLo, hi = riding ? SRV.boardHi : SRV.shipHi;
+  const vm = riding ? SRV.bvmax : SRV.vmax;
+  const w = (riding ? 1.1 : .45) * alt;
+  const q = alt < lo || alt > hi ? 0 : v <= vm ? 1 : Math.max(0, 1 - (v - vm) / (SRV.vcut - vm));
+  const bad = alt < lo ? 'TOO LOW' : alt > hi ? (riding ? 'TOO HIGH TO RECORD' : 'TOO HIGH TO RESOLVE')
+    : v > SRV.vcut ? 'TOO FAST' : '';
+  return { me, bed, alt, w, q, bad, board: riding };
+}
 function stepSurvey(dt) {
   SWATH.material.opacity *= 1 - Math.min(1, dt * 6);
   SRV.near = null;
-  if (riding || paused) return;                       /* she surveys; the board does not */
-  const bed = gh(S.p.x, S.p.z), alt = S.p.y - bed;
-  const sp = Math.abs(S.v), q = alt < SRV.lo || alt > SRV.hi ? 0
-    : sp <= SRV.vmax ? 1 : Math.max(0, 1 - (sp - SRV.vmax) / (SRV.vcut - SRV.vmax));
-  const w = .45 * alt;                                /* the half-swath, from her height off the bed */
-  /* the nearest unfinished target she could be working */
+  if (paused) return;
+  const st = srvState();
   let best = null, bd = 1e9;
-  for (const t of SCAN.TARGETS) { const d = Math.hypot(S.p.x - t.x, S.p.z - t.z);
+  for (const t of SCAN.TARGETS) { const d = Math.hypot(st.me.x - t.x, st.me.z - t.z);
     if (d < t.ext + 22 && d < bd) { bd = d; best = t; } }
   SRV.near = best;
-  if (q > 0) { SWATH.position.set(S.p.x, bed + .35, S.p.z); SWATH.scale.setScalar(w);
-    SWATH.material.opacity = .34 * q;
-    SRV.t += dt; if (SRV.t > .62) { SRV.t = 0; if (AUD.ping) AUD.ping(); } }
-  if (!best || best.done || q <= 0) return;
-  /* paint the cells of its grid that fall inside the swath */
-  const G = best.G, half = best.ext, step = (half * 2) / G; let hit = 0, k = 0;
+  if (st.q > 0) { SWATH.position.set(st.me.x, st.bed + .35, st.me.z); SWATH.scale.setScalar(st.w);
+    SWATH.material.opacity = (st.board ? .26 : .34) * st.q;
+    SRV.t += dt; if (SRV.t > (st.board ? .34 : .62)) { SRV.t = 0; if (AUD.ping) AUD.ping(); } }
+  if (!best || st.q <= 0) return;
+  const stage = st.board ? 'B' : 'A';
+  if (stage === 'A' && best.del) return;                 /* she has nothing left to add to it */
+  if (stage === 'B' && best.done) return;
+  const G = best.G, half = best.ext, step = (half * 2) / G, grid = stage === 'A' ? best.cA : best.cB;
+  let hit = 0, k = 0;
   for (let j = 0; j < G; j++) for (let i = 0; i < G; i++, k++) {
-    if (!best.cell[k]) { const cx = best.x - half + (i + .5) * step, cz = best.z - half + (j + .5) * step;
-      if (Math.hypot(S.p.x - cx, S.p.z - cz) < w) best.cell[k] = 1; }
-    hit += best.cell[k]; }
+    if (!grid[k]) { const cx = best.x - half + (i + .5) * step, cz = best.z - half + (j + .5) * step;
+      if (Math.hypot(st.me.x - cx, st.me.z - cz) < st.w) grid[k] = 1; }
+    hit += grid[k]; }
   const cov = hit / (G * G);
-  if (cov > best.cov) best.cov = cov;
-  if (best.cov >= .85) {
-    best.done = true; SRV.done++;
-    /* and anything of ours lying inside the footprint is now a plotted object, not a rumour */
+  if (stage === 'A') { if (cov > best.covA) best.covA = cov;
+    if (best.covA >= .85) { best.del = true; SRV.del++;
+      say(best.id + ' OUTLINED · ' + (best.ext * 2).toFixed(0) + ' m across, ' + best.proud.toFixed(1)
+        + ' m proud. The multibeam will not tell you what it is — take the board down over it.', 7);
+      console.log('[moon-racer] ' + best.id + ' outlined by the Bishop'); }
+    return; }
+  if (cov > best.covB) best.covB = cov;
+  if (best.covB >= .85) {
+    best.done = true; SRV.done++; if (!best.del) { best.del = true; SRV.del++; }
     let got = 0; for (const f of FINDS) if (!f.seen && Math.hypot(f.p[0] - best.x, f.p[1] - best.z) < best.ext + 1.5) { f.seen = true; got++; }
-    say(best.id + ' PLOTTED · ' + best.kind + ' · ' + (best.ext * 2).toFixed(0) + ' m across, '
-      + best.proud.toFixed(1) + ' m proud, ' + best.n + (best.n === 1 ? ' piece' : ' pieces') + (got ? ' · ' + got + ' OBJECT' + (got > 1 ? 'S' : '') + ' ON THE PLOT' : ''), 6);
-    console.log('[moon-racer] ' + best.id + ' plotted: ' + best.kind + ', ' + best.n + ' pieces');
+    say(best.id + ' RECORDED · ' + best.kind + ' · ' + (best.ext * 2).toFixed(0) + ' m across, '
+      + best.proud.toFixed(1) + ' m proud, ' + best.n + (best.n === 1 ? ' piece' : ' pieces')
+      + (got ? ' · ' + got + ' OBJECT' + (got > 1 ? 'S' : '') + ' ON THE PLOT' : ''), 7);
+    console.log('[moon-racer] ' + best.id + ' recorded: ' + best.kind + ', ' + best.n + ' pieces');
   }
 }
 
@@ -3767,7 +3801,13 @@ function drawSurvey() {
   CRACK.forEach(([x, z], i) => { const [a, b] = P(x, z); i ? c.lineTo(a, b) : c.moveTo(a, b); }); c.stroke(); c.setLineDash([]);
   /* the acoustic targets */
   for (const t of SCAN.TARGETS) { const [a, b] = P(t.x, t.z), rr = Math.max(8, t.ext / SCAN.M_PER_PX * k);
-    if (t.done) {   /* plotted: its real footprint, and what it turned out to be */
+    if (t.del && !t.done) {   /* outlined by the Bishop: the shape and the height, and no more */
+      c.setLineDash([4, 4]); c.strokeStyle = 'rgba(255,208,112,.8)'; c.lineWidth = 1.5;
+      c.beginPath(); c.arc(a, b, rr, 0, 6.3); c.stroke(); c.setLineDash([]);
+      c.fillStyle = 'rgba(255,230,168,.9)'; c.fillText(t.id + ' \u00b7 OUTLINED', a, b - rr - 12);
+      c.fillStyle = 'rgba(255,230,168,.7)';
+      c.fillText((t.ext * 2).toFixed(0) + ' m \u00b7 ' + t.proud.toFixed(1) + ' m proud \u00b7 CONTENTS UNKNOWN', a, b - rr - 2);
+    } else if (t.done) {   /* reacquired by the board: what it turned out to be */
       c.fillStyle = 'rgba(255,208,112,.16)'; c.beginPath(); c.arc(a, b, rr, 0, 6.3); c.fill();
       c.strokeStyle = '#ffd070'; c.lineWidth = 1.8; c.beginPath(); c.arc(a, b, rr, 0, 6.3); c.stroke();
       c.fillStyle = '#ffe6a8'; c.fillText(t.id + ' \u00b7 ' + t.kind, a, b - rr - 12);
@@ -3775,8 +3815,9 @@ function drawSurvey() {
       c.fillText((t.ext * 2).toFixed(0) + ' m \u00b7 ' + t.proud.toFixed(1) + ' m proud \u00b7 ' + t.n + (t.n === 1 ? ' pc' : ' pcs'), a, b - rr - 2);
     } else {        /* an acoustic anomaly and nothing more, with however much of it you have run */
       c.strokeStyle = 'rgba(255,208,112,.9)'; c.lineWidth = 1.4; c.strokeRect(a - 7, b - 7, 14, 14);
-      if (t.cov > 0) { c.fillStyle = 'rgba(255,208,112,.55)'; c.fillRect(a - 7, b + 7 - 14 * t.cov, 14, 14 * t.cov); }
-      c.fillStyle = 'rgba(255,208,112,.9)'; c.fillText(t.id + (t.cov > 0 ? ' ' + Math.round(t.cov * 100) + '%' : ''), a, b - 11); } }
+      const cv2 = Math.max(t.covA, t.covB);
+      if (cv2 > 0) { c.fillStyle = 'rgba(255,208,112,.55)'; c.fillRect(a - 7, b + 7 - 14 * cv2, 14, 14 * cv2); }
+      c.fillStyle = 'rgba(255,208,112,.9)'; c.fillText(t.id + (cv2 > 0 ? ' ' + Math.round(cv2 * 100) + '%' : ''), a, b - 11); } }
   /* the mouths, named */
   MOUTH.forEach((m, i) => { const [a, b] = P(m.p.x, m.p.y); c.fillStyle = '#7fe6ff';
     c.fillText('MOUTH ' + 'ABC'[i], a, b + m.r / SCAN.M_PER_PX * k + 13); });
@@ -3795,7 +3836,7 @@ function drawSurvey() {
   c.fillText('MOUNT ATHOS · THE WRECK FIELD · MULTIBEAM AND SIDE-SCAN', 14, 22);
   c.font = '10px Menlo, monospace'; c.fillStyle = 'rgba(230,244,250,.75)';
   c.fillText('SURVEYED BEFORE THE DIVE · ' + SCAN.M_PER_PX.toFixed(2) + ' m GRID · CONTOURS 2 m, HEAVY 10 m', 14, 38);
-  c.fillText('□ ACOUSTIC TARGET, UNVERIFIED · ○ FIND, RECORDED BY HAND · THE SONAR CANNOT SEE A COIN', 14, W2 - 36);
+  c.fillText('□ ANOMALY · ┄ OUTLINED BY THE BISHOP · ● RECORDED BY THE BOARD, UNDER 5 m · ○ OBJECT', 14, W2 - 36);
   c.fillText('DEPTH ' + SCAN.dmin.toFixed(0) + ' – ' + SCAN.dmax.toFixed(0) + ' m · NORTH IS UP', 14, W2 - 22);
   { const bar = 50 / SCAN.M_PER_PX * k, x0 = W2 - 14 - bar;      /* 50 m scale bar */
     c.strokeStyle = '#e6f4fa'; c.lineWidth = 2; c.beginPath(); c.moveTo(x0, W2 - 26); c.lineTo(x0 + bar, W2 - 26);
@@ -3807,7 +3848,7 @@ function toggleChart(on) { chartOn = on === undefined ? !chartOn : on;
 document.querySelector('#chart .cx').onclick = () => toggleChart(false);
 
 window.__dive = { S, R, RUN, RIDE, BISHOP, poseDbg: null, BREATH, bubs, MATE, FAUNA, LIFE, camera, scene, city, TABP, CF, CZ0, CZ1,
-  FINDS, ABOARD, CARRIERS, sendUp, finishDive, SCAN, SRV, stepSurvey, toggleChart, drawSurvey,   /* (7 Dec) so the hand-off to the archaeology lab can be driven and checked */
+  FINDS, ABOARD, CARRIERS, sendUp, finishDive, SCAN, SRV, stepSurvey, srvState, toggleChart, drawSurvey,   /* (7 Dec) so the hand-off to the archaeology lab can be driven and checked */
   /* inside is a LATCH, so it has to be set from where the board actually is and not just asserted:
      put down on the bed it is false, dropped down a mouth it is true. */
   board(x, y, z) { riding = true; inside = y < gh(x, z) - 1.0; rig.visible = true;
