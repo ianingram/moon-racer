@@ -50,7 +50,7 @@ canvas{display:block}
 <div id="top"><a href="index.html">MOON RACER</a><div>THE ARCHAEOLOGY LAB &middot; AMENTI STUDIOS AIRSHIP &middot; DECK 3</div></div>
 <button id="back">&#8690; THE LIFT</button>
 <div id="clock"></div>
-<div id="help">DRAG TO LOOK &middot; W A S D WALK &middot; &larr;&rarr; TURN<br>E AT THE BENCH: THE TRAYS &middot; E AT THE CABINET: X-RAY WHAT YOU CARRY &middot; E AT A TANK<br>G GLOW &middot; ESC CLOSES</div>
+<div id="help">DRAG TO LOOK &middot; W A S D WALK &middot; &larr;&rarr; TURN<br>E AT THE BENCH: THE TRAYS &middot; E AT THE CABINET: X-RAY &middot; E AT THE ANALYSIS BENCH: THE CORES &middot; E AT A TANK<br>G GLOW &middot; ESC CLOSES</div>
 <div id="carry"></div><div id="prompt"></div><div id="say"></div>
 <div id="card"></div><div id="lift"></div>
 <div id="lines"></div><div id="load">THE ARCHAEOLOGY LAB</div>
@@ -257,6 +257,15 @@ const ST = [
    src: [['Western Australian Museum conservation manual: wet materials', 'https://manual.museum.wa.gov.au/book/export/html/100'],
      ['Hamilton, Lead, tin and lead alloy conservation; Wood conservation (Conservation Research Laboratory, Texas A&amp;M)', 'https://nautarch.tamu.edu/wp-content/uploads/2025/04/ConservationManual.pdf']] },
 ];
+ST.push({ id: 'petro', bench2: true, name: 'MATERIALS ANALYSIS', sub: 'CORES AND SAMPLES · WHAT IT IS AND WHERE IT CAME FROM', x: -4.3, z: 2.5,
+ p: ['Everything else in this room is here because something is being destroyed. A rock core is not being destroyed. It came out of the ground a week ago and it will be the same in a thousand years, so there is nothing to stabilise and no clock running. What a sample needs is reading.',
+   'Three instruments on one bench. A slice of the core is ground down to thirty microns - thin enough for light to pass through the crystals - and read under a polarising microscope, where each mineral turns its own colours between crossed polars and the rock gives up its name. A hand lens and a drop of acid for the carbonates. And a fluorescence head, which fires X-rays at the surface and reads the ones the atoms throw back, each element at its own energy, so you get the composition without cutting anything at all.',
+   'The question is almost never what the stone is. It is where it came from. A building stone has a quarry, quarries have fingerprints, and matching one to the other is how you learn that a people with copper tools and no wheel moved eight thousand tonnes of granite eight hundred kilometres down a river.'],
+ src: [['Klemm &amp; Klemm, Provenance of the Building Stones of the Old Kingdom Pyramids of Egypt', 'https://gizamedia.rc.fas.harvard.edu/documents/klemm-klemm_stones_gizeh.pdf'],
+   ['Travels in Geology: the pyramids of Giza', 'https://nautil.us/travels-in-geology-the-pyramids-of-giza-237415'],
+   ['Stone quarries of ancient Egypt', 'https://en.wikipedia.org/wiki/Stone_quarries_of_ancient_Egypt'],
+   ['Non-destructive testing of the Great Pyramid (Heritage Science)', 'https://link.springer.com/10.1186/s40494-020-0356-9']] });
+
 const accepts = (s, m) => Array.isArray(s.takes) ? s.takes.indexOf(m) >= 0 : s.takes === m;
 ST.push({ id: 'clean', dry: true, name: 'MECHANICAL CLEANING', sub: 'GOLD \u00b7 THE BENCH, NOT A BATH \u00b7 6 DAYS', x: W - 1.1, z: 4, takes: 'gold', days: 6,
  p: ['Every other bench in this room is here because chloride is eating something. Gold is the exception, and it is the reason gold has been treasure for six thousand years: in the natural environment it does not corrode. A daric that went down in 492 BC comes up as a daric. There is nothing to stabilise.',
@@ -461,7 +470,53 @@ function buildXray(s) {
   /* the label goes on the cabinet itself: a sign plate out in front of the lightbox hid the plate entirely */
   sign('X-RADIOGRAPHY', 1.1, s.x - .49, 1.42, s.z, -Math.PI / 2, CY);
 }
-for (const s of ST) s.bench ? buildBench(s) : s.xray ? buildXray(s) : buildStation(s);
+/* the analysis bench: a polarising microscope, a tray of thin sections, the fluorescence head */
+const PETRO = { t: 0, on: null, rack: [] };
+function buildPetro(s) {
+  const g = new THREE.Group(); g.position.set(s.x, 0, s.z); g.rotation.y = Math.PI / 2; scene.add(g); s.g = g;
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.9, .88, 1.0), M.steel); body.position.y = .44; g.add(body);
+  g.add(edges(body.geometry, lm(CY, .28)).translateY(.44));
+  const top = new THREE.Mesh(new THREE.BoxGeometry(2.0, .05, 1.06), new THREE.MeshStandardMaterial({ color: 0x1b2026, metalness: .3, roughness: .7 }));
+  top.position.y = .91; g.add(top);
+  /* the polarising microscope: a stage that turns, which is the whole point of it */
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(.04, .08, .56, 10), M.steel); col.position.set(-.5, 1.2, -.12); g.add(col);
+  const stage = new THREE.Mesh(new THREE.CylinderGeometry(.15, .15, .022, 24), M.dark); stage.position.set(-.5, 1.1, .04); g.add(stage); PETRO.stage = stage;
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(.045, .055, .30, 12), M.dark); tube.position.set(-.5, 1.40, .04); tube.rotation.x = .22; g.add(tube);
+  const eye = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .10, 10), M.dark); eye.position.set(-.5, 1.56, .10); eye.rotation.x = .5; g.add(eye);
+  const lamp = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .04, 12), new THREE.MeshBasicMaterial({ color: 0xfff3dc, toneMapped: false }));
+  lamp.position.set(-.5, 1.03, .04); g.add(lamp);
+  { const pl = new THREE.PointLight(0xfff0d0, 2.0, 1.8, 2); pl.position.set(-.5, 1.06, .04); g.add(pl); }
+  /* the slide tray */
+  const tray = new THREE.Mesh(new THREE.BoxGeometry(.5, .025, .34), M.steel); tray.position.set(.18, .945, -.16); g.add(tray);
+  for (let i = 0; i < 6; i++) { const sl = new THREE.Mesh(new THREE.BoxGeometry(.05, .006, .11),
+      new THREE.MeshPhysicalMaterial({ color: 0xcfe4ea, metalness: 0, roughness: .08, transparent: true, opacity: .6 }));
+    sl.position.set(-.02 + i * .075, .962, -.16); g.add(sl); }
+  /* the fluorescence head on its arm */
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(.06, .34, .06), M.steel); arm.position.set(.78, 1.08, -.1); g.add(arm);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(.2, .14, .16), M.dark); head.position.set(.70, 1.21, -.02); head.rotation.z = -.3; g.add(head);
+  const win = new THREE.Mesh(new THREE.CircleGeometry(.035, 14), new THREE.MeshBasicMaterial({ color: 0x3a1a1a, toneMapped: false }));
+  win.position.set(.66, 1.13, -.02); win.rotation.x = -Math.PI / 2; g.add(win); PETRO.win = win;
+  PETRO.beam = new THREE.PointLight(0xff5a4a, 0, 1.6, 2); PETRO.beam.position.set(.66, 1.06, -.02); g.add(PETRO.beam);
+  /* the cores that have come in, standing in a rack on the end of the bench */
+  PETRO.rackAt = new THREE.Group(); PETRO.rackAt.position.set(0, 0, 0); g.add(PETRO.rackAt);
+  sign('MATERIALS ANALYSIS', 1.4, s.x + .52, 1.42, s.z, Math.PI / 2, CY);
+  s.tankY = .94; s.slot = g;
+}
+const ROCKCOL = { 'Tura limestone': 0xe6e0cf, 'Basalt': 0x2e3136, 'Aswan granite': 0xa4705e,
+  'Mokattam Formation limestone': 0xc9bc9a, 'Mokattam Formation limestone, core-block bed': 0xc3b28c,
+  'Mokattam Formation limestone, Sphinx members': 0xccbb92, 'Maadi Formation limestone and marl': 0xbfae8e };
+function drawRack() {
+  const g = PETRO.rackAt; while (g.children.length) { const c = g.children.pop(); if (c.geometry) c.geometry.dispose(); }
+  CORES.forEach((c, i) => {
+    const col = ROCKCOL[c.rock] || 0xb9ac8e;
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(.028, .028, .16, 12),
+      new THREE.MeshStandardMaterial({ color: col, metalness: c.rock === 'Aswan granite' ? .25 : .05, roughness: .85 }));
+    m.position.set(-.76 + (i % 8) * .09, 1.02, .30 + Math.floor(i / 8) * .11); g.add(m);
+    if (c.analysed) { const r = new THREE.Mesh(new THREE.TorusGeometry(.036, .005, 6, 16),
+        new THREE.MeshBasicMaterial({ color: GOLD.clone().multiplyScalar(1.4), toneMapped: false }));
+      r.rotation.x = Math.PI / 2; r.position.set(m.position.x, .945, m.position.z); g.add(r); } });
+}
+for (const s of ST) s.bench ? buildBench(s) : s.xray ? buildXray(s) : s.bench2 ? buildPetro(s) : buildStation(s);
 
 /* ==== the register wall: one plate per find, dark until it is conserved, then lit and written up */
 const REG = { plates: {} };
@@ -511,7 +566,15 @@ function wrap(c, text, x, y, w, lh, maxY) { const ws = String(text).split(' '); 
 
 /* ==== what came up. The dive writes localStorage['moonracer.finds'] as each carrier board stows a find
    aboard the Bishop; the lab reads it and adds its own state. Nothing here invents a find. */
-const KEY = 'moonracer.finds', SECS_PER_DAY = 0.6;   /* a lab day every 0.6 s, awake or away */
+const KEY = 'moonracer.finds', FKEY = 'moonracer.findings', SECS_PER_DAY = 0.6;
+/* Two stores, because two different things come through this room. A dive lifts OBJECTS and they
+   need conserving - chloride is eating them and the clock matters. A ground survey brings back
+   SAMPLES, and nothing is eating a rock core: what it needs is reading. So the samples go to a
+   bench rather than a bath, and the answer is provenance, not stability. */
+let SURV = null, CORES = [];
+const loadCores = () => { try { SURV = JSON.parse(localStorage.getItem(FKEY) || 'null'); } catch (e) { SURV = null; }
+  CORES = (SURV && SURV.samples) ? SURV.samples : []; };
+const saveCores = () => { try { if (SURV) { SURV.samples = CORES; localStorage.setItem(FKEY, JSON.stringify(SURV)); } } catch (e) {} };   /* a lab day every 0.6 s, awake or away */
 let FINDS = [];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(FINDS.map(f =>
   ({ id: f.id, n: f.n, d: f.d, m: f.m, state: f.state, at: f.at, st: f.st, t0: f.t0, acc: f.acc,
@@ -612,6 +675,9 @@ function openRegister() {
         (f.xray ? '<p class="d" style="color:#8fb8c8">WHAT THE PLATE SHOWED \u00b7 ' + esc(f.core || '') + ' \u2014 ' + esc(f.plate || '') + '</p>' : '<p class="d" style="color:#5d6e7a">No plate was ever taken of this one.</p>') +
         (f.voidCast ? '<p class="d" style="color:#d4af50">A resin cast was taken from the void in the concretion.</p>' : '') + '</div>').join('')
       : '<p class="d">Nothing conserved yet. A plate lights here as each find comes out of its bath.</p>') +
+    (CORES.length ? '<h3>SAMPLES \u00b7 ' + CORES.filter(c => c.analysed).length + ' OF ' + CORES.length + ' READ</h3>'
+      + CORES.map(c => '<div class="rw"><div class="h"><b>' + esc(c.id) + '</b><span>' + (c.analysed ? esc(c.rock) : 'UNREAD') + '</span></div>'
+        + (c.analysed ? '<p>' + esc(c.prov || '') + '</p>' + (c.far ? '<p class="g">CARRIED ' + c.far + ' km</p>' : '') : '') + '</div>').join('') : '') +
     '<h3>AND WHAT DID NOT COME UP</h3><p>No iron. On a wreck of this date that is worth writing down: iron fittings were used, and iron is the first thing the sea takes. The alkaline sulphite tank stands ready for the day one comes up.</p>' +
     '<h3>THE SITE</h3><p>The Persian Wars Shipwreck Survey has worked this coast of the Athos peninsula since 2015, looking for the fleets lost off Mount Athos — Herodotus puts a Persian fleet on these rocks in 492 BC. The finds in this room are of that world: Achaemenid silver and arrowheads, Greek bronze and east Greek transport jars.</p>' +
     '<div class="src"><a href="https://www.archaeology.wiki/blog/2017/02/08/persian-wars-shipwreck-survey/" target="_blank" rel="noopener">Archaeology &amp; Arts: the Persian Wars Shipwreck Survey</a></div>' +
@@ -637,7 +703,8 @@ const LAB = { day: 0 };
 const saveClock = () => { try { localStorage.setItem('moonracer.labclock', JSON.stringify({ d: LAB.day, t: Date.now() })); } catch (e) {} };
 const clockEl = document.getElementById('clock');
 function drawClock() { const bath = FINDS.filter(f => f.state === 'bath'), done = FINDS.filter(f => f.state === 'done').length;
-  clockEl.innerHTML = 'LAB DAY <b>' + Math.floor(LAB.day) + '</b><br>IN TREATMENT <b>' + bath.length + '</b><br>CONSERVED <b>' + done + ' / ' + FINDS.length + '</b>'; }
+  clockEl.innerHTML = 'LAB DAY <b>' + Math.floor(LAB.day) + '</b><br>IN TREATMENT <b>' + bath.length + '</b><br>CONSERVED <b>' + done + ' / ' + FINDS.length + '</b>'
+    + (CORES.length ? '<br>SAMPLES READ <b>' + CORES.filter(c => c.analysed).length + ' / ' + CORES.length + '</b>' : ''); }
 
 function expose(f) {
   if (XR.on) return; XR.on = true; XR.t = 0; XR.f = f;
@@ -664,10 +731,55 @@ function castVoid(f) {
   say('Drilled through the concretion, filled with resin, and the shell dissolved off it. The arrowhead itself is gone; what is on the bench is the cast the sea took of it, and it is as good a record of the shape as the metal would have been.', 12);
   log('resin cast taken from the void in ' + f.n);
 }
+/* reading a core: the stage turns, the fluorescence head fires, and the answer is provenance.
+   Fast, deliberately - conservation waits on chemistry, analysis waits on nobody. */
+function analyse(c) {
+  if (PETRO.on) return say('The bench is busy.');
+  PETRO.on = c; PETRO.t = 0;
+  say('Cutting a section of ' + c.id + ' and running the head over it…', 4);
+}
+function stepPetro(dt) {
+  PETRO.beam.intensity *= 1 - Math.min(1, dt * 5);
+  if (!PETRO.on) return;
+  PETRO.t += dt;
+  PETRO.stage.rotation.y += dt * 2.2;
+  PETRO.beam.intensity = 2.4 + Math.sin(PETRO.t * 14) * 1.4;
+  PETRO.win.material.color.setRGB(.9, .25 + Math.sin(PETRO.t * 14) * .12, .2);
+  if (PETRO.t < 3.2) return;
+  const c = PETRO.on; PETRO.on = null;
+  PETRO.beam.intensity = 0; PETRO.win.material.color.setHex(0x3a1a1a);
+  c.analysed = true; saveCores(); drawRack();
+  say('<b>' + esc(c.id) + ' · ' + esc(c.rock).toUpperCase() + '</b>' + (c.unit ? ' · ' + esc(c.unit) : '')
+    + '<br>' + esc(c.prov || '') + (c.far ? '<br><b>Carried ' + c.far + ' km to get here.</b>' : ''), 13);
+  log('analysed ' + c.id + ': ' + c.rock);
+}
+function openPetro() {
+  const done = CORES.filter(c => c.analysed).length;
+  let body = ST.find(q => q.id === 'petro').p.map(x => '<p>' + x + '</p>').join('');
+  if (!CORES.length) body += '<h3>THE RACK</h3><p class="d">Empty. Nothing has come back from a survey. Cores are taken on the ground with K, and they come here with everything else the field tablet records.</p>'
+    + '<div><button class="go" id="cGo">GO TO THE GROUND ▸</button><button id="cX">CLOSE</button></div>';
+  else { body += '<h3>IN THE RACK · ' + done + ' OF ' + CORES.length + ' READ</h3>'
+    + CORES.map(c => '<div class="rw"><div class="h"><b>' + esc(c.id) + '</b><span>'
+        + (c.analysed ? esc(c.rock).toUpperCase() : 'UNREAD') + '</span></div>'
+      + '<p class="d">core ' + (c.depth || 1).toFixed(1) + ' m · ' + esc(c.note || '') + '</p>'
+      + (c.analysed ? '<p>' + esc(c.prov || '') + '</p>'
+          + (c.far ? '<p class="g">CARRIED ' + c.far + ' km</p>' : '<p class="d">Local to the site.</p>')
+        : '<div><button data-run="' + esc(c.id) + '">READ IT</button></div>') + '</div>').join('')
+    + '<div><button id="cReg">THE REGISTER</button><button id="cX">CLOSE</button></div>'; }
+  cardEl.innerHTML = '<div class="in"><h1>MATERIALS ANALYSIS</h1><h2>'
+    + (SURV ? 'FROM THE SURVEY AT ' + esc(String(SURV.site || '').toUpperCase()) : 'NOTHING IN FROM THE FIELD')
+    + '</h2>' + body + '</div>';
+  open(cardEl); document.getElementById('cX').onclick = shut;
+  const gb = document.getElementById('cGo'); if (gb) gb.onclick = () => go('grounds.html?site=giza');
+  const rg = document.getElementById('cReg'); if (rg) rg.onclick = openRegister;
+  cardEl.querySelectorAll('button[data-run]').forEach(b => b.onclick = () => {
+    const c = CORES.find(q => q.id === b.dataset.run); shut(); analyse(c); });
+}
 function putIn(s) {
   if (!CARRY) { const held = FINDS.filter(f => f.state === 'bath' && f.st === s.id);
     if (held.length) { const f = held[0], d = daysOf(f), n = needs(f);
       say(f.n + ' has had ' + Math.floor(d) + ' of its ' + n + ' days. ' + (d < n * .5 ? 'Leave it.' : 'Nearly.')); } return openStation(s); }
+  if (s.bench2) return openPetro();
   if (s.xray) { if (XR.on) return say('The set is live. Wait for the exposure.');
     if (CARRY.xray) { if (PLATE[CARRY.id] && PLATE[CARRY.id].void && !CARRY.voidCast) return castVoid(CARRY);
       radiograph(CARRY.id); return say('Already plated. ' + esc(CARRY.plate || ''), 10); }
@@ -692,7 +804,7 @@ function stepTreat() {
 /* ==== walking */
 const CAM = { x: 0, z: D - 2.2, yaw: 0, pitch: .02 }, K = {};   /* out of the lift, facing the length of the room */
 const SOLID = [[-2.3, 1.7, 2.3, 3.3]];                                  /* the bench */
-for (const s of ST) if (!s.bench) SOLID.push(s.xray ? [s.x - .55, s.z - .75, s.x + .55, s.z + .75] : [s.x - .6, s.z - 1.0, s.x + .6, s.z + 1.0]);
+for (const s of ST) if (!s.bench) SOLID.push(s.xray || s.bench2 ? [s.x - .55, s.z - .75, s.x + .55, s.z + .75] : [s.x - .6, s.z - 1.0, s.x + .6, s.z + 1.0]);
 SOLID.push([-4.7, -D + .25, 4.7, -D + 1.0]);                            /* the shelf under the register */
 const hits = (x, z) => { const r = .34; if (Math.abs(x) > W - .5 || Math.abs(z) > D - .5) return true;
   for (const [a, b, c, d] of SOLID) if (x > a - r && x < c + r && z > b - r && z < d + r) return true; return false; };
@@ -717,6 +829,7 @@ function stepCam(dt) {
 }
 function use() { if (cardEl.style.display === 'flex' || liftEl.style.display === 'flex') return;
   if (!near) return; if (near === 'lift') return openLift(); if (near === 'reg') return openRegister();
+  if (near.bench2) return openPetro();
   if (near.bench) { if (CARRY) { CARRY.state = 'raw'; const f = CARRY; setCarry(null); save(); return say(f.n + ' back on the tray.'); } return openBench(); }
   return putIn(near); }
 addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey) return; K[e.code] = true;
@@ -735,8 +848,9 @@ function size() { renderer.setSize(innerWidth, innerHeight); composer.setSize(in
 addEventListener('resize', size); size();
 
 /* ==== go */
-load(); FINDS.forEach((f, i) => regPlate(f, i, FINDS.length)); placeAll(); drawClock();
-if (!FINDS.length) say('The lab is clean and the trays are empty. Nothing has come up from the sea bed yet — the dive is where finds are raised.', 8);
+load(); loadCores(); drawRack(); FINDS.forEach((f, i) => regPlate(f, i, FINDS.length)); placeAll(); drawClock();
+if (!FINDS.length && CORES.length) say(CORES.length + ' core' + (CORES.length > 1 ? 's' : '') + ' in from the field, waiting to be read. E at the analysis bench.', 7);
+else if (!FINDS.length) say('The lab is clean and the trays are empty. Nothing has come up from the sea bed yet — the dive is where finds are raised.', 8);
 else { const raw = FINDS.filter(f => f.state === 'raw').length, bath = FINDS.filter(f => f.state === 'bath').length;
   say(raw ? raw + ' find' + (raw > 1 ? 's' : '') + ' on the trays, wet and waiting. E at the bench.' : bath ? bath + ' tank' + (bath > 1 ? 's' : '') + ' running. E at the bench for the clock.' : 'Everything raised is conserved and on the register.', 7); }
 log('the archaeology lab: ' + FINDS.length + ' finds read, ' + FINDS.filter(f => f.state === 'done').length + ' conserved, lab day ' + Math.floor(LAB.day));
@@ -746,7 +860,7 @@ function loop(now) { requestAnimationFrame(loop);
   const raw = (now - last) / 1000, dt = Math.min(.1, raw); last = now;
   T += dt; LAB.day += raw / SECS_PER_DAY;
   stepCam(cardEl.style.display === 'flex' || liftEl.style.display === 'flex' ? 0 : dt);
-  for (const f of ANIM) f(T); stepXray(dt);
+  for (const f of ANIM) f(T); stepXray(dt); stepPetro(dt);
   stepTreat(); if ((ck += dt) > .5) { ck = 0; drawClock(); }
   if (CARRY && CARRY.g) { CARRY.g.visible = true; CARRY.g.position.set(CAM.x - Math.sin(CAM.yaw) * .85, 1.12, CAM.z - Math.cos(CAM.yaw) * .85); CARRY.g.rotation.y = -CAM.yaw; }
   if (sayT > 0 && (sayT -= dt) <= 0) sayEl.style.display = 'none';
@@ -755,7 +869,7 @@ function loop(now) { requestAnimationFrame(loop);
   fr++; fT += dt; if (fT > 4 && fN < 4) { log('archaeology lab ' + (fr / fT).toFixed(1) + ' fps'); fr = 0; fT = 0; fN++; } }
 requestAnimationFrame(loop);
 addEventListener('beforeunload', saveClock);
-window.__lab = { THREE, scene, camera, CAM, ST, FINDS, LAB, use, putIn, setCarry, openBench, openRegister, openStation, placeAll, save, load, daysOf, needs, stepTreat,
+window.__lab = { THREE, scene, camera, CAM, ST, FINDS, LAB, CORES, PETRO, analyse, openPetro, loadCores, use, putIn, setCarry, openBench, openRegister, openStation, placeAll, save, load, daysOf, needs, stepTreat,
   finish: () => { for (const f of FINDS) if (f.state === 'bath') f.acc = needs(f); stepTreat(); },
   carry: id => setCarry(FINDS.find(f => f.id === id)) };
 </script>
