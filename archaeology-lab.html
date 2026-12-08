@@ -260,7 +260,7 @@ const ST = [
 ST.push({ id: 'petro', bench2: true, name: 'MATERIALS ANALYSIS', sub: 'CORES AND SAMPLES · WHAT IT IS AND WHERE IT CAME FROM', x: -4.3, z: 2.5,
  p: ['Everything else in this room is here because something is being destroyed. A rock core is not being destroyed. It came out of the ground a week ago and it will be the same in a thousand years, so there is nothing to stabilise and no clock running. What a sample needs is reading.',
    'Three instruments on one bench. A slice of the core is ground down to thirty microns - thin enough for light to pass through the crystals - and read under a polarising microscope, where each mineral turns its own colours between crossed polars and the rock gives up its name. A hand lens and a drop of acid for the carbonates. And a fluorescence head, which fires X-rays at the surface and reads the ones the atoms throw back, each element at its own energy, so you get the composition without cutting anything at all.',
-   'The question is almost never what the stone is. It is where it came from. A building stone has a quarry, quarries have fingerprints, and matching one to the other is how you learn that a people with copper tools and no wheel moved eight thousand tonnes of granite eight hundred kilometres down a river.'],
+   'The question is almost never what the stone is. It is where it came from. A building stone has a quarry, quarries have fingerprints, and matching one to the other is how you learn {EXAMPLE}'],
  src: [['Klemm &amp; Klemm, Provenance of the Building Stones of the Old Kingdom Pyramids of Egypt', 'https://gizamedia.rc.fas.harvard.edu/documents/klemm-klemm_stones_gizeh.pdf'],
    ['Travels in Geology: the pyramids of Giza', 'https://nautil.us/travels-in-geology-the-pyramids-of-giza-237415'],
    ['Stone quarries of ancient Egypt', 'https://en.wikipedia.org/wiki/Stone_quarries_of_ancient_Egypt'],
@@ -504,13 +504,24 @@ function buildPetro(s) {
 }
 const ROCKCOL = { 'Tura limestone': 0xe6e0cf, 'Basalt': 0x2e3136, 'Aswan granite': 0xa4705e,
   'Mokattam Formation limestone': 0xc9bc9a, 'Mokattam Formation limestone, core-block bed': 0xc3b28c,
-  'Mokattam Formation limestone, Sphinx members': 0xccbb92, 'Maadi Formation limestone and marl': 0xbfae8e };
+  'Mokattam Formation limestone, Sphinx members': 0xccbb92, 'Maadi Formation limestone and marl': 0xbfae8e,
+  /* Stonehenge */
+  'Seaford Chalk Formation': 0xeeeade, 'Old Red Sandstone': 0xa3604a, 'Sarsen silcrete': 0xbbb3a2,
+  'Spotted dolerite': 0x4c5663, 'Rhyolite': 0x8a7d78,
+  /* Goebekli Tepe */
+  'Firat Formation limestone': 0xd2c6a6, 'Firat Formation limestone, enclosure floor': 0xcdc19f,
+  'Firat Formation limestone, pillar bed': 0xd7ccac,
+  'Archaeological fill over Firat Formation limestone': 0x8d7a5e,
+  /* Athens */
+  'Athens Schist': 0x9c6a57, 'Acropolis limestone': 0xd8d2c2,
+  'Pentelic marble': 0xf2f0e8, 'Eleusinian limestone': 0x3a3c40 };
+const SHINY = { 'Aswan granite': .25, 'Pentelic marble': .18, 'Spotted dolerite': .2 };
 function drawRack() {
   const g = PETRO.rackAt; while (g.children.length) { const c = g.children.pop(); if (c.geometry) c.geometry.dispose(); }
   CORES.forEach((c, i) => {
     const col = ROCKCOL[c.rock] || 0xb9ac8e;
     const m = new THREE.Mesh(new THREE.CylinderGeometry(.028, .028, .16, 12),
-      new THREE.MeshStandardMaterial({ color: col, metalness: c.rock === 'Aswan granite' ? .25 : .05, roughness: .85 }));
+      new THREE.MeshStandardMaterial({ color: col, metalness: SHINY[c.rock] || .05, roughness: SHINY[c.rock] ? .62 : .85 }));
     m.position.set(-.76 + (i % 8) * .09, 1.02, .30 + Math.floor(i / 8) * .11); g.add(m);
     if (c.analysed) { const r = new THREE.Mesh(new THREE.TorusGeometry(.036, .005, 6, 16),
         new THREE.MeshBasicMaterial({ color: GOLD.clone().multiplyScalar(1.4), toneMapped: false }));
@@ -640,7 +651,7 @@ function openStation(s) {
     return '<div class="rw"><div class="h"><b>' + esc(f.n) + '</b><span>' + Math.floor(d) + ' / ' + n + ' DAYS</span></div>' +
       '<div class="bar"><i style="width:' + (k * 100).toFixed(1) + '%"></i></div></div>'; }).join('');
   cardEl.innerHTML = '<div class="in"><h1>' + s.name + '</h1><h2>' + s.sub + '</h2>' +
-    s.p.map(p => '<p>' + p + '</p>').join('') +
+    s.p.map(p => '<p>' + p.replace('{EXAMPLE}', provEx()) + '</p>').join('') +
     (held.length ? '<h3>IN THIS TANK</h3>' + rows : '') +
     '<h3>HOW WE KNOW</h3><div class="src">' + s.src.map(([t, u]) => '<a href="' + u + '" target="_blank" rel="noopener">' + t + '</a>').join('') + '</div>' +
     '<div><button id="cX">CLOSE</button></div></div>';
@@ -753,9 +764,18 @@ function stepPetro(dt) {
     + '<br>' + esc(c.prov || '') + (c.far ? '<br><b>Carried ' + c.far + ' km to get here.</b>' : ''), 13);
   log('analysed ' + c.id + ': ' + c.rock);
 }
+/* The last line of the bench's panel names a real piece of provenance work, chosen by the site the
+   cores came from - the granite reads oddly at Stonehenge, where the long haul is the Altar Stone. */
+const PROVEX = {
+  giza: 'that a people with copper tools and no wheel moved eight thousand tonnes of granite eight hundred kilometres down a river.',
+  stonehenge: 'that the six-tonne block lying at the heart of Stonehenge was not Welsh at all, but came from the far north-east of Scotland, more than 750 km away.',
+  gobekli: 'that the fifty-tonne pillars of Goebekli Tepe were cut from a bed about three hundred metres from where they were raised.',
+  athens: 'that twenty-two thousand tonnes of marble came to the Acropolis from one mountain nineteen kilometres away.'
+};
+const provEx = () => PROVEX[(SURV && SURV.site) || ''] || PROVEX.giza;
 function openPetro() {
   const done = CORES.filter(c => c.analysed).length;
-  let body = ST.find(q => q.id === 'petro').p.map(x => '<p>' + x + '</p>').join('');
+  let body = ST.find(q => q.id === 'petro').p.map(x => '<p>' + x.replace('{EXAMPLE}', provEx()) + '</p>').join('');
   if (!CORES.length) body += '<h3>THE RACK</h3><p class="d">Empty. Nothing has come back from a survey. Cores are taken on the ground with K, and they come here with everything else the field tablet records.</p>'
     + '<div><button class="go" id="cGo">GO TO THE GROUND ▸</button><button id="cX">CLOSE</button></div>';
   else { body += '<h3>IN THE RACK · ' + done + ' OF ' + CORES.length + ' READ</h3>'
@@ -770,7 +790,7 @@ function openPetro() {
     + (SURV ? 'FROM THE SURVEY AT ' + esc(String(SURV.site || '').toUpperCase()) : 'NOTHING IN FROM THE FIELD')
     + '</h2>' + body + '</div>';
   open(cardEl); document.getElementById('cX').onclick = shut;
-  const gb = document.getElementById('cGo'); if (gb) gb.onclick = () => go('grounds.html?site=giza');
+  const gb = document.getElementById('cGo'); if (gb) gb.onclick = () => go('grounds.html?site=' + ((SURV && SURV.site) || 'giza'));
   const rg = document.getElementById('cReg'); if (rg) rg.onclick = openRegister;
   cardEl.querySelectorAll('button[data-run]').forEach(b => b.onclick = () => {
     const c = CORES.find(q => q.id === b.dataset.run); shut(); analyse(c); });

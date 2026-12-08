@@ -4177,12 +4177,16 @@ function svCore() {
    is something else - the quarry bed south of Khufu, the surviving Tura casing on the north face,
    the basalt temple floor to the east, the Sphinx cut down into the bedrock, Menkaure's granite
    courses, and the Maadi Formation where the Mokattam dips away to the south.
+   A zone's `at` is [east, north] in metres, like every other `at` in a mission file - it goes
+   through EN() here, so do not write it as [x, z]. Nearest centre wins, so a small zone may sit
+   inside a large one. `datum` names what a sample's distance is measured from. `far` is how many
+   km the stone travelled to get there; 0 means it is the ground you are standing on.
    A site with no geology block behaves as before. */
 function svRockAt(x, z) {
   const GEO = (G.mission && G.mission.geology) || null;
   if (!GEO) return { rock: 'Eocene limestone', unit: '', prov: '', far: 0, zone: null };
   let best = null, bd = 1e9;
-  for (const q of GEO.zones || []) { const d = Math.hypot(x - q.at[0], z - q.at[1]);
+  for (const q of GEO.zones || []) { const [qx, qz] = EN(q.at), d = Math.hypot(x - qx, z - qz);
     if (d <= q.r && d < bd) { bd = d; best = q; } }
   const b = best || GEO.base || {};
   return { rock: b.rock || 'rock', unit: b.unit || '', prov: b.prov || '', far: b.far || 0, zone: best ? best.id : null };
@@ -4191,7 +4195,8 @@ function svCoreDone() {
   const GEO = (G.mission && G.mission.geology) || null;
   const n = SV.samples.length + 1, dist = Math.hypot(BD.x - PYR.cx, BD.z - PYR.cz);
   const r = svRockAt(BD.x, BD.z);
-  const near = dist < PYR.half + 40 ? 'by the Great Pyramid' : Math.round(dist) + ' m from the Great Pyramid';
+  const datum = (GEO && GEO.datum) || 'the monument';
+  const near = dist < PYR.half + 40 ? 'by ' + datum : Math.round(dist) + ' m from ' + datum;
   SV.samples.push({ id: ((GEO && GEO.prefix) || 'S') + '-' + String(n).padStart(2, '0'),
     x: Math.round(BD.x), z: Math.round(BD.z), depth: 1.0,
     rock: r.rock, unit: r.unit, prov: r.prov, far: r.far, zone: r.zone, note: near, t: svClock() });

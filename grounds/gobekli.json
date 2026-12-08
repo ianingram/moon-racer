@@ -301,6 +301,11 @@
    "r": 10,
    "up": 3,
    "note": "Left in the quarry at the edge of the western plateau: a T-pillar about 7 m long and 1.5 m thick, the largest found at the site. Raised, it would have weighed about 50 tonnes. The limestone here lies in banks 0.6 to 1.5 m thick split by fault lines, so the masons only had to cut round a piece, not under it; this one was probably given up for a crack, or for being too big (DAI)."
+  },
+  {
+   "id": "samples",
+   "title": "Core the ground in three places",
+   "note": "Core the quarry bed, an enclosure floor and the mound. Two of the three will be the same rock, and the third will not be rock at all."
   }
  ],
  "sources": [
@@ -337,5 +342,54 @@
   "model": "gobekli-main",
   "inset": 0.97,
   "band": 0.6
+ },
+ "geology": {
+  "_about": "What the corer pulls up, by where you are standing. `at` is [east, north] in metres from the middle of the mound, as everywhere else in this file. Goebekli Tepe is the opposite of Stonehenge: the T-pillars were cut from the plateau they stand on, a few hundred metres from where they were raised, and an unfinished one still lies in its bed in the quarry. Kahraman & co. (Geoheritage, 2022) are the first to publish the site's stone geology: the pillars from Early Miocene Firat Formation limestone, the filling stones from the thinly bedded Eocene Gaziantep Formation, both marine units of the Midyat Group laid down on the northern edge of the Arabian platform. The Gaziantep beds are not placed as a zone because no outcrop position for them is published. There is basalt on a plateau to the south-west, likewise unplaced for want of a sourced distance.",
+  "prefix": "GT",
+  "datum": "the main excavation",
+  "base": {
+   "rock": "Firat Formation limestone",
+   "unit": "early Miocene",
+   "prov": "The limestone plateau of the Germus range, about 770 m above the sea, with the Harran plain below to the south. Soft enough to carve with stone and bone tools, hard enough to stand for eleven thousand years.",
+   "far": 0
+  },
+  "zones": [
+   {
+    "id": "fill",
+    "at": [
+     6,
+     46
+    ],
+    "r": 74,
+    "rock": "Archaeological fill over Firat Formation limestone",
+    "unit": "Pre-Pottery Neolithic over early Miocene",
+    "prov": "The mound itself is not rock. A metre of core here is deposit: the enclosures were deliberately backfilled with rubble, bone and knapping debris, and that is what buried the pillars and kept them standing.",
+    "far": 0
+   },
+   {
+    "id": "floor",
+    "at": [
+     11.0,
+     -42.5
+    ],
+    "r": 15,
+    "rock": "Firat Formation limestone, enclosure floor",
+    "unit": "early Miocene",
+    "prov": "Enclosure D's floor is the bedrock of the plateau, smoothed flat, with sockets cut into it to hold the central pair upright. The builders dug down to this and then worked the ground itself.",
+    "far": 0
+   },
+   {
+    "id": "quarry",
+    "at": [
+     -210,
+     -150
+    ],
+    "r": 60,
+    "rock": "Firat Formation limestone, pillar bed",
+    "unit": "early Miocene",
+    "prov": "The quarry on the western plateau, where an unfinished T-pillar still lies in the bed it was being cut from. The whole journey from bed to circle was about 300 m - no rafts, no rivers, no 200 km.",
+    "far": 0.3
+   }
+  ]
  }
 }

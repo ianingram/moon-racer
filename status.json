@@ -8,55 +8,260 @@
   "TOOL": "A workbench for building the game, not a place a player goes."
  },
  "spine": [
-  { "n": "The race", "steps": ["index.html", "start.html", "hangar.html", "globe.html", "hangar.html", "hells-canyon.html"],
-    "state": "ONE ROUTE OF SEVERAL", "note": "Giza to Hells Canyon is built end to end. The other routes on the start screen say they are not built yet, so this is the whole race." },
-  { "n": "The ship", "steps": ["hangar.html", "drum.html", "briefing.html", "cockpit.html", "quarters.html"],
-    "state": "WALKABLE", "note": "Eight stops on the ship tour (tour.js), four decks, and the rooms off them. You reach it from the race, or by opening any room directly." },
-  { "n": "The expedition", "steps": ["briefing.html", "hangar.html", "mt-athos.html", "archaeology-lab.html"],
-    "state": "COMPLETE, ONCE", "note": "Athos only. Survey the field, plot a target, find and raise it, X-ray it, treat it, put it on the register. No other site writes a find." }
+  {
+   "n": "The race",
+   "steps": [
+    "index.html",
+    "start.html",
+    "hangar.html",
+    "globe.html",
+    "hangar.html",
+    "hells-canyon.html"
+   ],
+   "state": "ONE ROUTE OF SEVERAL",
+   "note": "Giza to Hells Canyon is built end to end. The other routes on the start screen say they are not built yet, so this is the whole race."
+  },
+  {
+   "n": "The ship",
+   "steps": [
+    "hangar.html",
+    "drum.html",
+    "briefing.html",
+    "cockpit.html",
+    "quarters.html"
+   ],
+   "state": "WALKABLE",
+   "note": "Eight stops on the ship tour (tour.js), four decks, and the rooms off them. You reach it from the race, or by opening any room directly."
+  },
+  {
+   "n": "The expedition",
+   "steps": [
+    "briefing.html",
+    "hangar.html",
+    "mt-athos.html",
+    "archaeology-lab.html"
+   ],
+   "state": "COMPLETE, ONCE",
+   "note": "Athos only. Survey the field, plot a target, find and raise it, X-ray it, treat it, put it on the register. No other site writes a find."
+  }
  ],
  "pages": {
-  "index.html":           { "g": "front", "s": "EARLY", "w": "The fleet at Giza under the beacon. The front door.", "x": "Offers exactly one link, to start.html. Everything else in the game is behind the race." },
-  "start.html":           { "g": "race",  "s": "EARLY", "w": "Choose the route out of Giza, compared by what lies under them.", "x": "Only the Hells Canyon route leads anywhere." },
-  "globe.html":           { "g": "race",  "s": "EARLY", "w": "Leg one: the orbital lane, Giza to Hells Canyon.", "x": "" },
-  "hells-canyon.html":    { "g": "race",  "s": "EARLY", "w": "Stage one: the Snake River on real terrain, gates, jumps, land at the pyramid.", "x": "" },
-  "cape.html":            { "g": "race",  "s": "BUILT", "w": "The Cape Ring: the fleet of five against rivals. Framed inside Amenti's chess game.", "x": "Built, not hand-edited — python3 src/assemble.py writes it." },
-  "landing-zone.html":    { "g": "race",  "s": "THIN",  "w": "The landing field design: pyramid, gold ring, six runways.", "x": "Nothing links to it." },
-
-  "hangar.html":          { "g": "ship",  "s": "BUILT", "w": "The belly of the airship: the fleet on the stand, the bay, missions, test flight, the drop.", "x": "The forward doors are shut. Whether the bow should really open is undecided." },
-  "drum.html":            { "g": "ship",  "s": "BUILT", "w": "Four decks hung under the envelope, ridden on the board. The lift, the Spiral, the eleven department rooms.", "x": "Corridor berth emblems still use chess glyphs rather than card indices." },
-  "briefing.html":        { "g": "ship",  "s": "BUILT", "w": "The map table, the tour, the manual, the instructor, the chess board, the trophies.", "x": "Mission briefs are written into the page rather than driven from sites.json." },
-  "cockpit.html":         { "g": "ship",  "s": "EARLY", "w": "Fly the airship between sites. The globe, set course, the approach.", "x": "Untouched since 5 Dec." },
-  "quarters.html":        { "g": "ship",  "s": "BUILT", "w": "The captain's suite on deck 4: desk, findings, bookcase, photo wall, lounge.", "x": "" },
-  "cabin.html":           { "g": "ship",  "s": "BUILT", "w": "Your cabin, 4-08, crew country.", "x": "" },
-  "skydeck.html":         { "g": "ship",  "s": "BUILT", "w": "The officers' mess on top of the envelope.", "x": "" },
-  "observation.html":     { "g": "ship",  "s": "EARLY", "w": "A glass gallery under the keel.", "x": "Untouched since 4 Dec." },
-  "engineering.html":     { "g": "ship",  "s": "EARLY", "w": "The engineering bay: the Amenti ecosystem, department by department.", "x": "Untouched since 4 Dec." },
-  "engine-shop.html":     { "g": "ship",  "s": "BUILT", "w": "The engine shop beside the bay.", "x": "" },
-  "outfitter.html":       { "g": "ship",  "s": "BUILT", "w": "The ship's store on the ring deck.", "x": "" },
-  "halodeck.html":        { "g": "ship",  "s": "BUILT", "w": "Walk a site's survey data at scale.", "x": "Only Stonehenge is wired in." },
-  "survey.html":          { "g": "ship",  "s": "BUILT", "w": "How we see the Earth: eight instrument stations round a globe, each sourced.", "x": "Small but complete." },
-  "archaeology-lab.html": { "g": "ship",  "s": "BUILT", "w": "Conservation: the X-ray cabinet, six treatment stations, the register wall.", "x": "Reads any find by material. Only Athos writes finds." },
-  "drop-ship-lab.html":   { "g": "ship",  "s": "BUILT", "w": "Thrust vectoring: eight exhibits down the nave.", "x": "" },
-  "hoopdreams.html":      { "g": "ship",  "s": "BUILT", "w": "The shooting booth.", "x": "Nothing links to it. A finished room nobody can reach." },
-  "manual.html":          { "g": "ship",  "s": "EARLY", "w": "The pilot's manual: the race, the controls, fuel, heat, the stardust engine.", "x": "Untouched since 4 Dec." },
-  "console.html":         { "g": "ship",  "s": "THIN",  "w": "A cockpit console design mockup.", "x": "Nothing links to it. A mockup, not a room." },
-
-  "mt-athos.html":        { "g": "site",  "s": "BUILT", "w": "The night dive on the 492 BC wreck field. The deepest mission in the game.", "x": "" },
-  "grounds.html":         { "g": "site",  "s": "BUILT", "w": "On the ground at a site, by drop ship and board. Reads grounds/<id>.json.", "x": "Four missions written. None of them yields a find." },
-
-  "craft-lab.html":       { "g": "tool",  "s": "TOOL",  "w": "The five craft by themselves against the sky, to look at and tune.", "x": "" },
-  "board-lab.html":       { "g": "tool",  "s": "TOOL",  "w": "The drop board by itself.", "x": "" },
-  "figure-lab.html":      { "g": "tool",  "s": "TOOL",  "w": "The rider by himself, to pose and tune.", "x": "Nothing links to it, which is correct for a workbench." },
-  "status.html":          { "g": "tool",  "s": "TOOL",  "w": "This page. What is finished, measured live from the repo.", "x": "Deliberately not linked from anywhere \u2014 open it directly." }
+  "index.html": {
+   "g": "front",
+   "s": "EARLY",
+   "w": "The fleet at Giza under the beacon. The front door.",
+   "x": "Offers exactly one link, to start.html. Everything else in the game is behind the race."
+  },
+  "start.html": {
+   "g": "race",
+   "s": "EARLY",
+   "w": "Choose the route out of Giza, compared by what lies under them.",
+   "x": "Only the Hells Canyon route leads anywhere."
+  },
+  "globe.html": {
+   "g": "race",
+   "s": "EARLY",
+   "w": "Leg one: the orbital lane, Giza to Hells Canyon.",
+   "x": ""
+  },
+  "hells-canyon.html": {
+   "g": "race",
+   "s": "EARLY",
+   "w": "Stage one: the Snake River on real terrain, gates, jumps, land at the pyramid.",
+   "x": ""
+  },
+  "cape.html": {
+   "g": "race",
+   "s": "BUILT",
+   "w": "The Cape Ring: the fleet of five against rivals. Framed inside Amenti's chess game.",
+   "x": "Built, not hand-edited — python3 src/assemble.py writes it."
+  },
+  "landing-zone.html": {
+   "g": "race",
+   "s": "THIN",
+   "w": "The landing field design: pyramid, gold ring, six runways.",
+   "x": "Nothing links to it."
+  },
+  "hangar.html": {
+   "g": "ship",
+   "s": "BUILT",
+   "w": "The belly of the airship: the fleet on the stand, the bay, missions, test flight, the drop.",
+   "x": "The forward doors are shut. Whether the bow should really open is undecided."
+  },
+  "drum.html": {
+   "g": "ship",
+   "s": "BUILT",
+   "w": "Four decks hung under the envelope, ridden on the board. The lift, the Spiral, the eleven department rooms.",
+   "x": "Corridor berth emblems still use chess glyphs rather than card indices."
+  },
+  "briefing.html": {
+   "g": "ship",
+   "s": "BUILT",
+   "w": "The map table, the tour, the manual, the instructor, the chess board, the trophies.",
+   "x": "Mission briefs are written into the page rather than driven from sites.json."
+  },
+  "cockpit.html": {
+   "g": "ship",
+   "s": "EARLY",
+   "w": "Fly the airship between sites. The globe, set course, the approach.",
+   "x": "Untouched since 5 Dec."
+  },
+  "quarters.html": {
+   "g": "ship",
+   "s": "BUILT",
+   "w": "The captain's suite on deck 4: desk, findings, bookcase, photo wall, lounge.",
+   "x": ""
+  },
+  "cabin.html": {
+   "g": "ship",
+   "s": "BUILT",
+   "w": "Your cabin, 4-08, crew country.",
+   "x": ""
+  },
+  "skydeck.html": {
+   "g": "ship",
+   "s": "BUILT",
+   "w": "The officers' mess on top of the envelope.",
+   "x": ""
+  },
+  "observation.html": {
+   "g": "ship",
+   "s": "EARLY",
+   "w": "A glass gallery under the keel.",
+   "x": "Untouched since 4 Dec."
+  },
+  "engineering.html": {
+   "g": "ship",
+   "s": "EARLY",
+   "w": "The engineering bay: the Amenti ecosystem, department by department.",
+   "x": "Untouched since 4 Dec."
+  },
+  "engine-shop.html": {
+   "g": "ship",
+   "s": "BUILT",
+   "w": "The engine shop beside the bay.",
+   "x": ""
+  },
+  "outfitter.html": {
+   "g": "ship",
+   "s": "BUILT",
+   "w": "The ship's store on the ring deck.",
+   "x": ""
+  },
+  "halodeck.html": {
+   "g": "ship",
+   "s": "BUILT",
+   "w": "Walk a site's survey data at scale.",
+   "x": "Only Stonehenge is wired in."
+  },
+  "survey.html": {
+   "g": "ship",
+   "s": "BUILT",
+   "w": "How we see the Earth: eight instrument stations round a globe, each sourced.",
+   "x": "Small but complete."
+  },
+  "archaeology-lab.html": {
+   "g": "ship",
+   "s": "BUILT",
+   "w": "Conservation: the X-ray cabinet, six treatment stations, the register wall. Materials analysis: the polarising bench reads cores from any site.",
+   "x": "Reads any find by material and any core by site. Only Athos writes objects; the four ground missions write cores."
+  },
+  "drop-ship-lab.html": {
+   "g": "ship",
+   "s": "BUILT",
+   "w": "Thrust vectoring: eight exhibits down the nave.",
+   "x": ""
+  },
+  "hoopdreams.html": {
+   "g": "ship",
+   "s": "BUILT",
+   "w": "The shooting booth.",
+   "x": "Nothing links to it. A finished room nobody can reach."
+  },
+  "manual.html": {
+   "g": "ship",
+   "s": "EARLY",
+   "w": "The pilot's manual: the race, the controls, fuel, heat, the stardust engine.",
+   "x": "Untouched since 4 Dec."
+  },
+  "console.html": {
+   "g": "ship",
+   "s": "THIN",
+   "w": "A cockpit console design mockup.",
+   "x": "Nothing links to it. A mockup, not a room."
+  },
+  "mt-athos.html": {
+   "g": "site",
+   "s": "BUILT",
+   "w": "The night dive on the 492 BC wreck field. The deepest mission in the game.",
+   "x": ""
+  },
+  "grounds.html": {
+   "g": "site",
+   "s": "BUILT",
+   "w": "On the ground at a site, by drop ship and board. Reads grounds/<id>.json.",
+   "x": "Four missions written. All four now yield rock cores to the materials bench (geology blocks in grounds/<id>.json). None yields an object for conservation."
+  },
+  "craft-lab.html": {
+   "g": "tool",
+   "s": "TOOL",
+   "w": "The five craft by themselves against the sky, to look at and tune.",
+   "x": ""
+  },
+  "board-lab.html": {
+   "g": "tool",
+   "s": "TOOL",
+   "w": "The drop board by itself.",
+   "x": ""
+  },
+  "figure-lab.html": {
+   "g": "tool",
+   "s": "TOOL",
+   "w": "The rider by himself, to pose and tune.",
+   "x": "Nothing links to it, which is correct for a workbench."
+  },
+  "status.html": {
+   "g": "tool",
+   "s": "TOOL",
+   "w": "This page. What is finished, measured live from the repo.",
+   "x": "Deliberately not linked from anywhere — open it directly."
+  }
  },
  "gaps": [
-  { "w": "No ground mission yields a find", "d": "giza, athens, gobekli and stonehenge have 9 to 12 objectives each and write nothing to moonracer.finds. The archaeology lab routes purely by material and would take them untouched. This is the cheapest thing that would make the conservation chain serve the whole game instead of one dive.", "p": 1 },
-  { "w": "Fifteen of eighteen sites are not briefed", "d": "Only giza, gobekli and stonehenge are ready:true. The rest have ground scans and a stub entry. The game calls itself a tour of the world's ancient megalithic sites.", "p": 2 },
-  { "w": "The race is one leg", "d": "start.html offers several routes; only Giza to Hells Canyon is built. The other half of the title is the thinnest part of the game.", "p": 2 },
-  { "w": "Four pages nothing links to", "d": "console.html and figure-lab.html are workbenches and that is fine. hoopdreams.html is a finished room a player cannot reach, and landing-zone.html is a design with no door.", "p": 3 },
-  { "w": "The Rook's leftovers", "d": "Rear canopy glass is still vertical on a raked deck, and gear-bay outlines are scribed on a belly that now stands on skids.", "p": 3 },
-  { "w": "Does the bow open?", "d": "The hangar corridor's forward doorway is shut. To open it the corridor has to move forward to the hull, or a shaft has to be cut — the hull is r 56 at that station and runs to z -340. Undecided.", "p": 3 },
-  { "w": "Athos is not ready:true", "d": "It has a ground scan and the deepest mission in the game, but no briefing: no photos, numbers, debates or sources in sites.json.", "p": 3 }
+  {
+   "w": "No ground mission yields an object",
+   "d": "Half of this closed on 7 Dec: giza, athens, gobekli and stonehenge now carry geology blocks, the corer reads the rock where you stand, and the cores go to the lab's materials bench through moonracer.findings. What still does not happen is an object - nothing on the ground can be lifted, so moonracer.finds and the six treatment stations are still fed by the Athos dive alone.",
+   "p": 2
+  },
+  {
+   "w": "Fifteen of eighteen sites are not briefed",
+   "d": "Only giza, gobekli and stonehenge are ready:true. The rest have ground scans and a stub entry. The game calls itself a tour of the world's ancient megalithic sites.",
+   "p": 2
+  },
+  {
+   "w": "The race is one leg",
+   "d": "start.html offers several routes; only Giza to Hells Canyon is built. The other half of the title is the thinnest part of the game.",
+   "p": 2
+  },
+  {
+   "w": "Four pages nothing links to",
+   "d": "console.html and figure-lab.html are workbenches and that is fine. hoopdreams.html is a finished room a player cannot reach, and landing-zone.html is a design with no door.",
+   "p": 3
+  },
+  {
+   "w": "The Rook's leftovers",
+   "d": "Rear canopy glass is still vertical on a raked deck, and gear-bay outlines are scribed on a belly that now stands on skids.",
+   "p": 3
+  },
+  {
+   "w": "Does the bow open?",
+   "d": "The hangar corridor's forward doorway is shut. To open it the corridor has to move forward to the hull, or a shaft has to be cut — the hull is r 56 at that station and runs to z -340. Undecided.",
+   "p": 3
+  },
+  {
+   "w": "Athos is not ready:true",
+   "d": "It has a ground scan and the deepest mission in the game, but no briefing: no photos, numbers, debates or sources in sites.json.",
+   "p": 3
+  }
  ]
 }

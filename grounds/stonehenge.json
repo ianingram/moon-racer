@@ -174,6 +174,11 @@
    "note": "Older than the stones: a long enclosure of bank and ditch dug between 3630 and 3375 BC, about 2.8 km long and 100 to 150 m wide, 700 m north of Stonehenge. Its name is Latin for racecourse; the antiquarians who found it took it for a Roman one."
   },
   {
+   "id": "samples",
+   "title": "Core the ground in three places",
+   "note": "Three kinds of stone stand here and only one of them is local. The chalk is under your feet; the sarsens came 25 km, the bluestones 225. Core beside the stones, not between them."
+  },
+  {
    "id": "sunrise",
    "title": "Back at the centre: watch the midsummer sunrise (photograph it: F)",
    "mark": "MIDSUMMER SUNRISE",
@@ -1055,5 +1060,114 @@
    "ground": false,
    "sectors": 3
   }
- ]
+ ],
+ "geology": {
+  "_about": "What the corer pulls up, by where you are standing. `at` is [east, north] in metres from the middle of the stone circle, as everywhere else in this file. Stonehenge is the best provenance story in archaeology: three kinds of stone from three distances, settled by geochemistry only in the last few years. The sarsens were traced to West Woods by Nash et al. 2020 (Science Advances); the bluestones to Carn Goedog and Craig Rhos-y-felin in the Preseli Hills by Parker Pearson, Bevins and Ixer; and the Altar Stone to the Orcadian Basin of north-east Scotland by Clarke et al. 2024 (Nature) - which de-classified it as a bluestone altogether. The stones' places within the circle are indicative arcs on the 50 degree axis, not surveyed; the Heel Stone, the Avenue and the Cursus are at the figures used elsewhere in this file. Ground investigations for the A303 tunnel found over 20 m of phosphatic chalk here, the thickest known, which is not placed as a zone because its extent is not published as a map.",
+  "prefix": "SH",
+  "datum": "the stone circle",
+  "base": {
+   "rock": "Seaford Chalk Formation",
+   "unit": "Late Cretaceous",
+   "prov": "Salisbury Plain. The bank and ditch were dug in this chalk with antler picks, and the Aubrey Holes cut into it; it is the one material here that nobody carried.",
+   "far": 0
+  },
+  "zones": [
+   {
+    "id": "altar",
+    "at": [
+     -4,
+     -4
+    ],
+    "r": 3,
+    "rock": "Old Red Sandstone",
+    "unit": "Devonian",
+    "prov": "The Altar Stone, Stone 80: six tonnes of sandstone lying flat at the foot of the Great Trilithon. For two centuries it was taken for Welsh. The ages and chemistry of its minerals match the Orcadian Basin of north-east Scotland - at least 750 km away, probably brought by sea.",
+    "far": 750
+   },
+   {
+    "id": "trilithon",
+    "at": [
+     -9,
+     -8
+    ],
+    "r": 5,
+    "rock": "Sarsen silcrete",
+    "unit": "Palaeogene duricrust",
+    "prov": "The Great Trilithon: the two tallest uprights on the site. Sarsen is not a quarried rock but a silcrete - sand cemented into a hard crust by silica near the old land surface, then left in blocks as the ground around it wore away.",
+    "far": 25
+   },
+   {
+    "id": "sarsen",
+    "at": [
+     12.6,
+     10.6
+    ],
+    "r": 6,
+    "rock": "Sarsen silcrete",
+    "unit": "Palaeogene duricrust",
+    "prov": "The outer sarsen circle on the north-east, by the entrance. The chemistry of fifty of the fifty-two surviving sarsens matches one source: West Woods on the Marlborough Downs, about 25 km north.",
+    "far": 25
+   },
+   {
+    "id": "bluestone",
+    "at": [
+     7.4,
+     -8.8
+    ],
+    "r": 5,
+    "rock": "Spotted dolerite",
+    "unit": "Ordovician intrusion",
+    "prov": "A bluestone of the inner settings: dolerite speckled with pale feldspar, traced to the outcrop of Carn Goedog in the Preseli Hills of west Wales, about 225 km west. Not one of these stones grew within sight of here.",
+    "far": 225
+   },
+   {
+    "id": "rhyolite",
+    "at": [
+     -10,
+     5.8
+    ],
+    "r": 5,
+    "rock": "Rhyolite",
+    "unit": "Ordovician lava",
+    "prov": "The other Preseli stone: rhyolite matched to Craig Rhos-y-felin, a crag a few kilometres from Carn Goedog, where the sockets left by removed pillars have been excavated.",
+    "far": 230
+   },
+   {
+    "id": "heel",
+    "at": [
+     59.3,
+     49.8
+    ],
+    "r": 6,
+    "rock": "Sarsen silcrete",
+    "unit": "Palaeogene duricrust",
+    "prov": "Under the Heel Stone, which stands outside the circle on the solstice axis and was never dressed. The sourcing study sampled a core from Stone 58, not this one, so its own crag is not individually established.",
+    "far": 25
+   },
+   {
+    "id": "avenue",
+    "at": [
+     229.8,
+     192.8
+    ],
+    "r": 30,
+    "rock": "Seaford Chalk Formation",
+    "unit": "Late Cretaceous",
+    "prov": "The Avenue's banks and ditches, cut in chalk. Beneath them run periglacial stripes - natural grooves in the chalk, already pointing at the midsummer sunrise before anyone built anything here.",
+    "far": 0
+   },
+   {
+    "id": "cursus",
+    "at": [
+     0,
+     760
+    ],
+    "r": 70,
+    "rock": "Seaford Chalk Formation",
+    "unit": "Late Cretaceous",
+    "prov": "The Cursus, a chalk-cut enclosure nearly three kilometres long running east to west, older than the stone settings.",
+    "far": 0
+   }
+  ]
+ }
 }

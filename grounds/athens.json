@@ -231,6 +231,11 @@
    "title": "Survey the citadel: cover every part from the ground"
   },
   {
+   "id": "samples",
+   "title": "Core the rock in three places",
+   "note": "The citadel is Jurassic limestone sitting on younger schist - a nappe, thrust over the top and left behind. Core the rock, the Parthenon's floor, and the ground down in the Agora."
+  },
+  {
    "id": "photos",
    "title": "Photograph the rock from the Agora, as the city saw it (F)"
   }
@@ -364,5 +369,66 @@
    "Acropolis of Athens",
    "https://archaeologymag.com/encyclopedia/acropolis-of-athens/"
   ]
- ]
+ ],
+ "geology": {
+  "_about": "What the corer pulls up, by where you are standing. `at` is [east, north] in metres from the site's lat/lon, as everywhere else in this file, and the zones are placed on the same positions and radii as this mission's `parts`. The Acropolis is a klippe: a slab of Late Jurassic limestone that was thrust over the younger Athens Schist and then left standing as the rest of the sheet eroded away, which is why a rock 30 million years older sits on top of a rock 30 million years younger. The temples on it are not local: Pentelic marble came from Mount Pentelikon, the dark frieze of the Erechtheion from Eleusis, and the foundations from Piraeus. Figures from the Acropolis Museum, the British Geological survey literature on the Athens klippe, and the published accounts of the Periclean programme listed under sources.",
+  "prefix": "AT",
+  "datum": "the Parthenon",
+  "base": {
+   "rock": "Athens Schist",
+   "unit": "Late Cretaceous",
+   "prov": "The lower city, the Agora and the slopes: a soft reddish schist whose sediments were laid down in a river delta about 72 million years ago. Where it meets the limestone above it there are springs and karst caves - which is why the citadel had water.",
+   "far": 0
+  },
+  "zones": [
+   {
+    "id": "rock",
+    "at": [
+     -30,
+     0
+    ],
+    "r": 150,
+    "rock": "Acropolis limestone",
+    "unit": "Late Jurassic",
+    "prov": "The rock of the citadel, also called Tourkovounia limestone. It is about 30 million years older than the schist beneath it: compression drove it over the top as a nappe, and erosion of that sheet left the Acropolis, Lykabettos and the Areopagus standing as separate hills.",
+    "far": 0
+   },
+   {
+    "id": "parthenon",
+    "at": [
+     43,
+     -19
+    ],
+    "r": 36,
+    "rock": "Pentelic marble",
+    "unit": "",
+    "prov": "22,000 tonnes of it, more than any Greek temple had used, from Mount Pentelikon about 19 km to the north-east. White and fine-grained, with traces of iron that have oxidised over the centuries to the honey colour the stone takes at sunrise. Under it lie the Piraeus limestone foundations of the Older Parthenon, which the Persians burned in 480 BC.",
+    "far": 19
+   },
+   {
+    "id": "erechtheion",
+    "at": [
+     5,
+     25
+    ],
+    "r": 13,
+    "rock": "Eleusinian limestone",
+    "unit": "",
+    "prov": "The Erechtheion's frieze is dark grey limestone from Eleusis, about 18 km west, with the figures carved separately in white marble and pinned onto it - a relief in two colours. The building itself is Pentelic marble and its foundations are Piraeus stone, so three quarries meet in one temple.",
+    "far": 18
+   },
+   {
+    "id": "propylaea",
+    "at": [
+     -110,
+     5
+    ],
+    "r": 20,
+    "rock": "Eleusinian limestone",
+    "unit": "",
+    "prov": "Mnesikles faced the gateway in Pentelic marble but set the orthostates and the step courses in the dark Eleusinian limestone, a band of near-black against the white as you come through.",
+    "far": 18
+   }
+  ]
+ }
 }

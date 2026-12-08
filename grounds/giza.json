@@ -571,7 +571,7 @@
   "over": "The pyramids are ahead"
  },
  "geology": {
-  "_about": "What the corer pulls up, by where you are standing. -z is north, +x is east, metres from the centre of Khufu. The plateau is not one rock: the Mokattam Formation makes the terrace the pyramids stand on, it dips away to the south into the younger Maadi Formation, and three of the stones in the monuments were brought in from elsewhere. Klemm & Klemm, Provenance of the Building Stones of the Old Kingdom Pyramids of Egypt, is the standard work.",
+  "_about": "What the corer pulls up, by where you are standing. metres east and north from the centre of Khufu. The plateau is not one rock: the Mokattam Formation makes the terrace the pyramids stand on, it dips away to the south into the younger Maadi Formation, and three of the stones in the monuments were brought in from elsewhere. Klemm & Klemm, Provenance of the Building Stones of the Old Kingdom Pyramids of Egypt, is the standard work.",
   "prefix": "GZ",
   "base": {
    "rock": "Mokattam Formation limestone",
@@ -584,7 +584,7 @@
     "id": "quarry",
     "at": [
      60,
-     290
+     -290
     ],
     "r": 190,
     "rock": "Mokattam Formation limestone, core-block bed",
@@ -596,7 +596,7 @@
     "id": "casing",
     "at": [
      0,
-     -122
+     122
     ],
     "r": 34,
     "rock": "Tura limestone",
@@ -608,7 +608,7 @@
     "id": "basalt",
     "at": [
      172,
-     8
+     -8
     ],
     "r": 48,
     "rock": "Basalt",
@@ -620,7 +620,7 @@
     "id": "sphinx",
     "at": [
      348,
-     433
+     -433
     ],
     "r": 76,
     "rock": "Mokattam Formation limestone, Sphinx members",
@@ -632,7 +632,7 @@
     "id": "granite",
     "at": [
      -563,
-     743
+     -743
     ],
     "r": 88,
     "rock": "Aswan granite",
@@ -644,7 +644,7 @@
     "id": "maadi",
     "at": [
      -520,
-     1120
+     -1120
     ],
     "r": 420,
     "rock": "Maadi Formation limestone and marl",
@@ -670,6 +670,7 @@
     "Non-destructive testing of the Great Pyramid (Heritage Science)",
     "https://link.springer.com/10.1186/s40494-020-0356-9"
    ]
-  ]
+  ],
+  "datum": "the Great Pyramid"
  }
 }
