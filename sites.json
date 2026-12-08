@@ -1129,8 +1129,23 @@
      "https://en.wikipedia.org/wiki/First_Persian_invasion_of_Greece"
     ]
    ],
-   "ground": [],
-   "orbit": 2800
+   "ground": [
+    {
+     "file": "sites/athos/seabed.jpg",
+     "bounds": [
+      40.16715,
+      40.16485,
+      24.314495,
+      24.317505
+     ]
+    }
+   ],
+   "orbit": 2800,
+   "chart": {
+    "file": "sites/athos/seabed-chart.png",
+    "title": "Mount Athos · the wreck field",
+    "note": "Multibeam echosounder and side-scan, run before the dive. 0.15 m grid, contours 2 m and heavy 10 m, 33–65 m. Channels and fissures, the three cave mouths, the acoustic targets and the finds."
+   }
   },
   {
    "id": "sacsayhuaman",
