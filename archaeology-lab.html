@@ -133,6 +133,18 @@ function findModel(f) {
   else if (f.id === 'siglos') { for (let i = 0; i < 7; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .016, 12), mt);
     c.position.set((Math.random() - .5) * .22, i * .017, (Math.random() - .5) * .22);
     c.rotation.set((Math.random() - .5) * .3, Math.random() * 3, (Math.random() - .5) * .3); g.add(c); } }
+  else if (f.id === 'aichme') {   /* a leaf blade and its socket, corroded into one lump */
+    const bl = new THREE.Mesh(new THREE.OctahedronGeometry(.17, 0), mt);
+    bl.scale.set(1.0, .34, 2.4); bl.position.set(0, .06, .16); g.add(bl);
+    const sk = new THREE.Mesh(new THREE.CylinderGeometry(.062, .048, .20, 8), mt);
+    sk.rotation.x = Math.PI / 2; sk.position.set(0, .06, -.30); g.add(sk);
+    const cr = new THREE.Mesh(new THREE.DodecahedronGeometry(.13, 0), mt);
+    cr.position.set(.05, .04, -.12); cr.scale.set(1.3, .6, 1.5); g.add(cr); }
+  else if (f.id === 'phiale') {   /* a shallow bowl with the boss in the middle of it */
+    const bw = new THREE.Mesh(new THREE.SphereGeometry(.21, 20, 10, 0, 6.3, Math.PI * .62, Math.PI * .38), mt);
+    bw.position.y = .11; g.add(bw);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(.20, .009, 6, 26), mt); rim.rotation.x = Math.PI / 2; rim.position.y = .114; g.add(rim);
+    const om = new THREE.Mesh(new THREE.SphereGeometry(.045, 10, 8), mt); om.position.y = .035; g.add(om); }
   else if (f.id === 'horse') {   /* a Geometric-style votive horse: bar body, stick legs, arched neck */
     const bd = new THREE.Mesh(new THREE.CylinderGeometry(.052, .052, .30, 8), mt); bd.rotation.z = Math.PI / 2; bd.position.y = .20; g.add(bd);
     for (const [lx, lz] of [[.11, .05], [.11, -.05], [-.11, .05], [-.11, -.05]]) {
@@ -185,12 +197,14 @@ const DESC = {
   horse: 'A votive horse, cast solid and barely a hand long - the commonest small bronze of the Greek world, left in thousands at Olympia and Delphi. Except that it is not bronze. The fluorescence reads zinc in the alloy, and deliberate brass is not supposed to exist yet: the Romans made it at scale from the first century BC. A few Anatolian pieces of the early first millennium are now read as intentional, and Asia Minor is exactly where this fleet came from. The Greeks called the yellow metal oreichalkos, mountain copper.',
   dial:  'A polos: a hemispherical bowl of gold with a gnomon standing at its pole, so that the pin\u2019s shadow runs round the inside of the bowl as the sun crosses. Herodotus says flatly that the Greeks had the polos, the gnomon and the twelve parts of the day from the Babylonians. The bowl carries a meridian and three seasonal curves and nothing else - no numbered hours, because at this date nobody is numbering them.',
   case:  'A gold casket, corroded shut, and the plate was taken before anyone tried the lid. Inside it, lying on its side, is an armlet with confronted griffin terminals - the Achaemenid court style, the same form as the Oxus Treasure armlets and the ones the guards wear on the reliefs at Susa. The cells along the terminals are empty. Xenophon says armlets were gifts of honour at the Persian court.',
+  aichme: 'The iron head of a hoplite spear - the aichme, a leaf-shaped blade on a tapered socket. The dory carried an iron head at one end and a bronze butt-spike at the other, and the bronze is what survives: this came up as a concretion the shape of a leaf, with almost no metal left inside it. It is the other half of the sauroter two trays along.',
+  phiale: 'A phiale: the shallow handleless bowl used for pouring a libation, with the omphalos boss in the middle for the thumb. Silver, raised from sheet, and face down in the silt, which is why it is barely corroded.',
   daric: 'Darics: the gold of the Achaemenid empire, about 8.4 grams each and famously near-pure, struck under Darius I with the same royal archer as the silver siglos. The two together were the bimetallic standard the Persians built on the Lydian one. Two and a half thousand years in salt water and they are untouched.',
 };
 /* on the bench these are seen close to, so they are shown at the size the object really is:
    a transport amphora about 0.7 m, a sauroter 0.3, a siglos 17 mm, an anchor stock over a metre. */
 const SCALE = { amphora: .40, sauroter: .45, helmet: .60, siglos: .14, heads: .26, stock: .74, daric: .15,
-  horse: .52, dial: .62, case: .58 };
+  horse: .52, dial: .62, case: .58, aichme: .70, phiale: .64 };
 const MATNAME = { bronze: 'CUPREOUS - BRONZE', clay: 'CERAMIC - FIRED CLAY', silver: 'SILVER', lead: 'LEAD', iron: 'IRON', gold: 'GOLD', brass: 'CUPREOUS - BRASS' };
 
 /* ==== the six stations. Which bath a find goes into is decided by what it is made of: the chlorides come out
@@ -278,6 +292,8 @@ const PLATE = {
   horse:    { core: 'SOUND', note: 'Cast solid, not hollow - no core, no armature, just metal all the way through, with a line of porosity up one hind leg where the mould filled badly. The fluorescence head on the same bench reads the alloy while the plate is developing, and it comes back with zinc in it.' },
   dial:     { core: 'SOUND', note: 'An even bright shell of constant thickness, which means it was raised from sheet and not cast. The gnomon socket is drilled clean through the pole of the bowl and the pin is a separate piece, still seated. No engraved hour lines anywhere on the plate.' },
   case:     { core: 'SOUND', note: 'This is why you plate a sealed container before you open it. The casket is corroded shut, and inside, lying on its side, is a hinged armlet with confronted griffin heads. The cells along both terminals read as empty voids - either the inlays are gone, or they are glass and the rays pass straight through them. Do not force the lid.' },
+  aichme:   { core: 'FRAGILE', note: 'Almost nothing left. The plate reads a thin bright ghost of a blade inside a much larger grey mass, and in places the metal has gone entirely and the concretion is holding a void in the shape of the edge. There is no sound core to put a current through. Chloride all the way in.' },
+  phiale:   { core: 'SOUND', note: 'Thin and even - raised from one sheet, not cast, and you can see where the hammer thinned it towards the rim. The omphalos reads as a bright dome. Barely any corrosion: lying face down in the silt kept the oxygen off it.' },
   daric:    { core: 'SOUND', note: 'Bright, hard-edged and completely uncorroded - gold throws the X-rays and the flans read like cut discs. Nine of them, and the reverses are not all the same: eight carry the single oblong punch of the daric. The ninth has two incuse squares side by side, which is the older Lydian coinage out of Sardis - a croeseid, still being carried in the same purse.' },
   stock:    { core: 'SOUND', note: 'Ninety kilos of lead, and bright right through. Running the length of it is a dark square channel - the cast of the wooden shank it was poured around. The timber is gone; the lead is still holding its section.' },
 };

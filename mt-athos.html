@@ -92,7 +92,7 @@
 #end button:hover{background:#e6c56b}
 </style></head><body>
 <div id="top"><a href="index.html">MOON RACER</a><div class="b">MOUNT ATHOS · 492 BC · THE NIGHT DIVE</div></div>
-<div id="hud">DEPTH <b id="dep">—</b> m<br>DRONES <b id="dro">0 / 6</b><br>TEAM <b id="tm">3</b> &nbsp; SENSORS <b id="sen">0 / 3</b><br>FINDS <b id="fnd">0 / 10</b><br>SIGNAL <b id="sig">· · · · · · · · · ·</b><br>SOURCE <b id="tab">UNKNOWN</b><br>SURVEY <b id="srv">0 / 9</b></div>
+<div id="hud">DEPTH <b id="dep">—</b> m<br>DRONES <b id="dro">0 / 6</b><br>TEAM <b id="tm">3</b> &nbsp; SENSORS <b id="sen">0 / 3</b><br>FINDS <b id="fnd">0 / 10</b><br>SIGNAL <b id="sig">· · · · · · · · · ·</b><br>SOURCE <b id="tab">UNKNOWN</b><br>SURVEY <b id="srv">0 / 9</b><br><span id="detl">DETECTOR</span> <b id="det">OFF</b></div>
 <div id="pass"></div>
 <div id="keys"><kbd>W</kbd><kbd>S</kbd> thrust &nbsp; <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> steer &nbsp;
   <kbd>SPACE</kbd> hold &nbsp; <kbd>L</kbd> launch &nbsp; <kbd>K</kbd> recall &nbsp; <kbd>X</kbd> board &nbsp; <kbd>B</kbd> sensor &nbsp; <kbd>C</kbd> collect &nbsp; <kbd>F</kbd> recover &nbsp;
@@ -104,6 +104,7 @@
   <div class="row">SENSORS SET <b id="endSen">&mdash;</b></div>
   <div class="row">DRONES FLOWN <b id="endDro">&mdash;</b></div>
   <div class="row">TARGETS RECORDED <b id="endSrv">&mdash;</b></div>
+  <div class="row">DETECTOR SIGNATURES <b id="endDet">&mdash;</b></div>
   <div class="row">FINDS RAISED <b id="endFnd">&mdash;</b></div>
   <div class="row" id="endList" style="display:block;opacity:.75"></div>
   <div class="row">THE FIX, AGAINST THE STONE <b id="endFix">&mdash;</b></div>
@@ -2746,6 +2747,8 @@ function finishDive() {
   document.getElementById('endDro').textContent = out + ' / ' + DRONES;
   document.getElementById('endSrv').textContent = SRV.done + ' / ' + SCAN.TARGETS.length
     + (SRV.del > SRV.done ? ' \u00b7 ' + SRV.del + ' outlined' : '');
+  document.getElementById('endDet').textContent = DET.hits.length
+    + (DET.hits.filter(h => h.fe).length ? ' \u00b7 ' + DET.hits.filter(h => h.fe).length + ' ferrous' : '');
   document.getElementById('endFnd').textContent = ABOARD.length + ' / ' + FINDS.length;
   document.getElementById('endList').textContent = ABOARD.length ? ABOARD.map(f => f.n).join(' · ') : '';
   document.getElementById('endFix').textContent = RUN.fixErr === null ? 'NOT TAKEN'
@@ -3030,6 +3033,14 @@ const AUD = (() => {
       puff(t, 820, 230, .055 + work * .035, 1.3, .9);
       const n = 9 + Math.round(work * 9);
       for (let i = 0; i < n; i++) blip(t + Math.random() * .75, .05 + Math.random() * .22); },
+    det: (sig, fe) => { if (!ctx) return; const t = ctx.currentTime, o = ctx.createOscillator();
+      o.type = fe ? 'square' : 'sine';                 /* iron reads harsher on the ferrous channel */
+      const f0 = (fe ? 320 : 620) + sig * (fe ? 420 : 900);
+      o.frequency.setValueAtTime(f0, t);
+      const g = ctx.createGain(); g.gain.setValueAtTime(.0001, t);
+      g.gain.exponentialRampToValueAtTime(.006 + sig * .016, t + .005);
+      g.gain.exponentialRampToValueAtTime(.0001, t + .07);
+      o.connect(g).connect(bus); o.start(t); o.stop(t + .09); },
     ping: () => { if (!ctx) return; const t = ctx.currentTime, o = ctx.createOscillator(); o.type = 'sine';
       o.frequency.setValueAtTime(1500, t); o.frequency.exponentialRampToValueAtTime(880, t + .10);
       const g = ctx.createGain(); g.gain.setValueAtTime(.0001, t);
@@ -3145,6 +3156,12 @@ const FINDS = [
   { id: 'horse',    n: 'BRASS HORSE',       d: 'A little cast horse, hand-sized, and the wrong colour for bronze: too yellow.',      p: [-30, -92], m: 'brass' },
   { id: 'dial',     n: 'GOLD SUNDIAL',      d: 'A shallow gold bowl with a pin standing in it. A shadow instrument, and not a Greek one.', p: [18, -40], m: 'gold' },
   { id: 'case',     n: 'GOLDEN JEWEL CASE', d: 'A gold casket the size of two fists, lid down and corroded shut. Something shifts inside it.', p: [-52, -18], m: 'gold' },
+  /* (7 Dec, Ian) BURIED. No lamp will ever show these: they are under the sediment, down in the
+     low ground, and the only thing that finds them is the board's detector head at close range.
+     The spearhead is the other half of the sauroter already on the trays - a hoplite dory carried
+     an iron head and a bronze butt-spike, and the bronze is what survives. */
+  { id: 'aichme',   n: 'IRON SPEARHEAD',   d: 'A lump of concretion the shape of a leaf. Ferrous, and barely metal any more.', p: [-24, -100], m: 'iron', b: true },
+  { id: 'phiale',   n: 'SILVER PHIALE',    d: 'A shallow libation bowl, silver, face down and silted over. No iron in it at all.', p: [16, -62], m: 'silver', b: true },
 ];
 const DEN = [-41, -66];                       /* the octopus's den: three of the six are on its spoil heap */
 const FGROUP = new THREE.Group(); scene.add(FGROUP);
@@ -3152,7 +3169,8 @@ const DENROCK = new THREE.MeshLambertMaterial({ color: 0x55524a });
 const findMat = { bronze: M.bronze, clay: M.clay2, lead: M.lead,
   silver: new THREE.MeshStandardMaterial({ color: 0x9aa6ad, metalness: .85, roughness: .38 }),
   gold:   new THREE.MeshStandardMaterial({ color: 0xc9a227, metalness: .95, roughness: .26 }),
-  brass:  new THREE.MeshStandardMaterial({ color: 0x7e6420, metalness: .88, roughness: .40 }) };
+  brass:  new THREE.MeshStandardMaterial({ color: 0x7e6420, metalness: .88, roughness: .40 }),
+  iron:   new THREE.MeshStandardMaterial({ color: 0x4a4038, metalness: .35, roughness: .88 }) };
 
 function findModel(f) {
   const g = new THREE.Group(), mt = findMat[f.m];
@@ -3163,6 +3181,18 @@ function findModel(f) {
   else if (f.id === 'siglos') { for (let i = 0; i < 7; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .016, 12), mt);
     c.position.set((Math.random() - .5) * .22, i * .017, (Math.random() - .5) * .22);
     c.rotation.set((Math.random() - .5) * .3, Math.random() * 3, (Math.random() - .5) * .3); g.add(c); } }
+  else if (f.id === 'aichme') {   /* a leaf blade and its socket, corroded into one lump */
+    const bl = new THREE.Mesh(new THREE.OctahedronGeometry(.17, 0), mt);
+    bl.scale.set(1.0, .34, 2.4); bl.position.set(0, .06, .16); g.add(bl);
+    const sk = new THREE.Mesh(new THREE.CylinderGeometry(.062, .048, .20, 8), mt);
+    sk.rotation.x = Math.PI / 2; sk.position.set(0, .06, -.30); g.add(sk);
+    const cr = new THREE.Mesh(new THREE.DodecahedronGeometry(.13, 0), mt);
+    cr.position.set(.05, .04, -.12); cr.scale.set(1.3, .6, 1.5); g.add(cr); }
+  else if (f.id === 'phiale') {   /* a shallow bowl with the boss in the middle of it */
+    const bw = new THREE.Mesh(new THREE.SphereGeometry(.21, 20, 10, 0, 6.3, Math.PI * .62, Math.PI * .38), mt);
+    bw.position.y = .11; g.add(bw);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(.20, .009, 6, 26), mt); rim.rotation.x = Math.PI / 2; rim.position.y = .114; g.add(rim);
+    const om = new THREE.Mesh(new THREE.SphereGeometry(.045, 10, 8), mt); om.position.y = .035; g.add(om); }
   else if (f.id === 'horse') {   /* a Geometric-style votive horse: bar body, stick legs, arched neck */
     const bd = new THREE.Mesh(new THREE.CylinderGeometry(.052, .052, .30, 8), mt); bd.rotation.z = Math.PI / 2; bd.position.y = .20; g.add(bd);
     for (const [lx, lz] of [[.11, .05], [.11, -.05], [-.11, .05], [-.11, -.05]]) {
@@ -3223,6 +3253,7 @@ for (const f of FINDS) {
   const halo = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), findGlow.clone());
   halo.rotation.x = -Math.PI / 2; halo.position.y = .02; g.add(halo);
   FGROUP.add(g); f.g = g; f.halo = halo; f.up = false;
+  if (f.b) { g.position.y -= .30; g.visible = false; halo.visible = false; }   /* under the sediment */
 }
 /* the den: a lip of rock with the spoil heap in front of it, and the tenant at home */
 { const [dx, dz] = DEN, dy = gh(dx, dz);
@@ -3288,7 +3319,7 @@ function collect() {
   if (home) return;
   if (!riding) { say('YOU HAVE TO BE ON THE BOARD'); return; }
   let best = null, bd = 6.5;
-  for (const f of FINDS) { if (f.up) continue;
+  for (const f of FINDS) { if (f.up || (f.b && !f.seen)) continue;
     const d = f.g.getWorldPosition(new THREE.Vector3()).distanceTo(R.p);
     if (d < bd) { bd = d; best = f; } }
   if (!best) { say('NOTHING WITHIN REACH — PUT A LAMP ON THE SHINGLE AND LOOK', 5); return; }
@@ -3588,9 +3619,9 @@ function frame() {
   }
 
   stepBreath(dt, Math.min(1, Math.abs(thr) * .7 + Math.abs(A.v) / 26));
-  stepMates(dt, T); stepLife(dt, T); stepCarriers(dt, T); stepOct(T); stepSurvey(dt);
+  stepMates(dt, T); stepLife(dt, T); stepCarriers(dt, T); stepOct(T); stepSurvey(dt); stepDetector(dt);
   /* the finds answer a lamp, the same rule the tablet plays by: light it and it shows. */
-  for (const f of FINDS) { if (f.up) continue;
+  for (const f of FINDS) { if (f.up || (f.b && !f.seen)) continue;   /* a lamp cannot light what is buried */
     const w = f.g.position, me = riding ? R.p : ship.position;
     let lit = Math.max(0, 1 - me.distanceTo(w) / 26);
     for (const d of drone) if (d.userData.state === 'onstation') lit = Math.max(lit, 1 - Math.min(1, w.distanceTo(d.position) / 62));
@@ -3619,7 +3650,17 @@ function frame() {
           + (st.bad ? ' &middot; <i>' + st.bad + '</i>' : ''));
       pe.style.display = 'block'; }
     document.getElementById('srv').textContent = SRV.done + ' / ' + SCAN.TARGETS.length
-      + (SRV.del > SRV.done ? ' (' + SRV.del + ' OUTLINED)' : ''); }
+      + (SRV.del > SRV.done ? ' (' + SRV.del + ' OUTLINED)' : '');
+    /* on the board it is the detector; off it, the thing she must not go below */
+    const dl = document.getElementById('detl'), de = document.getElementById('det');
+    if (riding) { dl.textContent = 'DETECTOR';
+      const bars = Math.round(DET.sig * 10);
+      de.textContent = !DET.on ? 'OUT OF RANGE'
+        : '\u2588'.repeat(bars) + '\u00b7'.repeat(10 - bars) + (DET.sig > .07 ? (DET.fe > .08 ? '  FE' : '  NM') : '');
+      de.style.color = DET.fe > .08 ? '#ffb070' : '#7fe6ff'; }
+    else { const cl = S.p.y - gh(S.p.x, S.p.z); dl.textContent = 'CLEARANCE';
+      de.textContent = cl.toFixed(0) + ' m' + (cl < SRV.shipLo ? '  \u25bc UNSAFE' : '');
+      de.style.color = cl < SRV.shipLo ? '#ffb070' : '#7fe6ff'; } }
   composer.render();
 }
 /* the same handle craft-lab.html carries: somewhere to stand the camera from a script while
@@ -3721,14 +3762,15 @@ console.log('[moon-racer] the survey: ' + SCAN.PX + ' px over ' + (SCAN.HS * 2) 
    So they do different jobs, and each is the right tool for its own:
 
    THE BISHOP - hull multibeam. A fan, so her swath is set by how high she flies: half-swath is
-     0.45 of her altitude. High is wide and fast, low is narrow and slow, and past thirty metres
-     the returns are too coarse to delineate anything. Her product is the OUTLINE: how big it is
-     and how far it stands off the bed. She cannot tell you what it is.
+     0.45 of her altitude. But she is a drop ship and the floor here is cracked and holed, so she
+     keeps THIRTY METRES of clearance and does not go lower - which over the shallowest corner of
+     the shelf means she cannot work it at all, because there is not thirty metres of water there.
+     Her product is the OUTLINE: how big it is and how far it stands off the bed. Not what it is.
    THE BOARD - side-scan and camera, flown low. A side-scan images far out to either side rather
      than straight down, so the swath is wide even at two metres: half-swath 1.1 of altitude. But
      resolution is what the altitude buys, so she must be under five metres or there is no record.
      Her product is the OBJECTS: what the mound is made of, and anything of ours lying in it. */
-const SRV = { shipLo: 10, shipHi: 30, boardLo: 1.2, boardHi: 5, vmax: 9, bvmax: 11, vcut: 17,
+const SRV = { shipLo: 30, shipHi: 60, boardLo: 1.2, boardHi: 5, vmax: 9, bvmax: 11, vcut: 17,
   t: 0, near: null, done: 0, del: 0 };
 const SWATH = (() => { const g = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 48),
     new THREE.MeshBasicMaterial({ color: 0x7fe6ff, transparent: true, opacity: 0, side: THREE.DoubleSide,
@@ -3741,7 +3783,7 @@ function srvState() {                                  /* who is flying, and are
   const vm = riding ? SRV.bvmax : SRV.vmax;
   const w = (riding ? 1.1 : .45) * alt;
   const q = alt < lo || alt > hi ? 0 : v <= vm ? 1 : Math.max(0, 1 - (v - vm) / (SRV.vcut - vm));
-  const bad = alt < lo ? 'TOO LOW' : alt > hi ? (riding ? 'TOO HIGH TO RECORD' : 'TOO HIGH TO RESOLVE')
+  const bad = alt < lo ? (riding ? 'TOO LOW' : 'BELOW SAFE HOVER \u00b7 30 m') : alt > hi ? (riding ? 'TOO HIGH TO RECORD' : 'TOO HIGH TO RESOLVE')
     : v > SRV.vcut ? 'TOO FAST' : '';
   return { me, bed, alt, w, q, bad, board: riding };
 }
@@ -3785,6 +3827,44 @@ function stepSurvey(dt) {
   }
 }
 
+/* ==== THE DETECTOR HEAD (7 Dec 2026, Ian) ==================================================
+   The board carries what the ship cannot use: a detector head, which only works at arm's length
+   and is therefore exactly the instrument for a vehicle that can go down into a crack. Two
+   channels, which is the real distinction - a magnetometer reads FERROUS mass, and a pulse coil
+   reads any conductive metal but only very close. So iron rings on both and bronze, silver, gold
+   and lead on one, and fired clay rings on neither, because a detector finds metal and nothing else.
+   Signal falls off as a dipole, 1/r cubed, so it is a game of getting the head down on the thing.
+   And what it is really for is the buried: two objects on this field are under the sediment and
+   no lamp will ever show them. */
+const DMASS = { sauroter: 1.2, siglos: .5, heads: .6, helmet: 2.0, amphora: 0, stock: 6.0,
+  daric: .5, horse: 1.0, dial: .8, case: 1.5, aichme: 1.0, phiale: .9 };
+const DET = { on: false, sig: 0, fe: 0, t: 0, near: null, hits: [], alt: 0 };
+function stepDetector(dt) {
+  DET.on = false;
+  if (!riding || paused || home) { DET.sig += (0 - DET.sig) * Math.min(1, dt * 6); DET.near = null; return; }
+  DET.alt = R.p.y - gh(R.p.x, R.p.z);
+  if (DET.alt > 4.2) { DET.sig += (0 - DET.sig) * Math.min(1, dt * 6); DET.fe = 0; DET.near = null; return; }
+  DET.on = true;
+  let sig = 0, fe = 0, near = null;
+  for (const f of FINDS) { if (f.up) continue;
+    const m = DMASS[f.id] || 0; if (m <= 0) continue;          /* pottery is not metal */
+    const w = f.g.position, d = Math.max(.7, Math.hypot(R.p.x - w.x, R.p.y - w.y, R.p.z - w.z));
+    const sv = m * 10 / (d * d * d);
+    if (sv > sig) { sig = sv; near = f; }
+    if (f.m === 'iron' && sv > fe) fe = sv; }
+  DET.sig = Math.min(1, sig); DET.fe = Math.min(1, fe); DET.near = near;
+  if (DET.sig > .07) { DET.t += dt;
+    if (DET.t > Math.max(.07, .46 - DET.sig * .40)) { DET.t = 0; if (AUD.det) AUD.det(DET.sig, DET.fe > .08); } }
+  if (near && DET.sig > .45 && !near.seen) {
+    near.seen = true;
+    if (near.b) { near.g.visible = true; near.halo.visible = true; near.g.position.y += .30; }
+    DET.hits.push({ x: near.g.position.x, z: near.g.position.z, fe: near.m === 'iron', n: near.n });
+    say('A SIGNATURE · ' + (near.m === 'iron' ? 'FERROUS' : 'NON-FERROUS') + ' · '
+      + near.n + (near.b ? ' — it was under the sediment; nothing would have shown it.' : ''), 8);
+    console.log('[moon-racer] detector: ' + near.n + (near.m === 'iron' ? ' (ferrous)' : ' (non-ferrous)'));
+  }
+}
+
 const chartEl = document.getElementById('chart'), chartCv = document.getElementById('chartCv');
 let chartOn = false;
 function drawSurvey() {
@@ -3824,6 +3904,11 @@ function drawSurvey() {
   /* what the survey could not give you: the finds, as you make them */
   for (const f of FINDS) if (f.seen) { dot(f.p[0], f.p[1], 4, f.up ? '#d4af50' : 'rgba(212,175,80,.45)', '#d4af50');
     const [a, b] = P(f.p[0], f.p[1]); c.fillStyle = '#ffe6a8'; c.fillText(f.n, a, b - 9); }
+  /* what the detector head turned up, mapped where it rang */
+  for (const h of DET.hits) { const [a, b] = P(h.x, h.z);
+    c.strokeStyle = h.fe ? '#ffb070' : '#9fe8ff'; c.lineWidth = 1.6;
+    c.beginPath(); c.moveTo(a - 6, b); c.lineTo(a + 6, b); c.moveTo(a, b - 6); c.lineTo(a, b + 6); c.stroke();
+    c.fillStyle = h.fe ? '#ffb070' : '#9fe8ff'; c.fillText(h.fe ? 'FE' : 'NM', a + 14, b + 3); }
   /* the sensors you have set, the drones on station, the ship, and you */
   for (const b2 of SEN.b) dot(b2.p.x, b2.p.z, 3.5, '#9fe8ff', '#06202c');
   for (const d of drone) if (d.userData.state === 'onstation') dot(d.position.x, d.position.z, 2.4, 'rgba(159,232,255,.7)');
@@ -3836,7 +3921,7 @@ function drawSurvey() {
   c.fillText('MOUNT ATHOS · THE WRECK FIELD · MULTIBEAM AND SIDE-SCAN', 14, 22);
   c.font = '10px Menlo, monospace'; c.fillStyle = 'rgba(230,244,250,.75)';
   c.fillText('SURVEYED BEFORE THE DIVE · ' + SCAN.M_PER_PX.toFixed(2) + ' m GRID · CONTOURS 2 m, HEAVY 10 m', 14, 38);
-  c.fillText('□ ANOMALY · ┄ OUTLINED BY THE BISHOP · ● RECORDED BY THE BOARD, UNDER 5 m · ○ OBJECT', 14, W2 - 36);
+  c.fillText('□ ANOMALY · ┄ OUTLINED · ● RECORDED · ○ OBJECT · + DETECTOR SIGNATURE, FE FERROUS / NM NOT', 14, W2 - 36);
   c.fillText('DEPTH ' + SCAN.dmin.toFixed(0) + ' – ' + SCAN.dmax.toFixed(0) + ' m · NORTH IS UP', 14, W2 - 22);
   { const bar = 50 / SCAN.M_PER_PX * k, x0 = W2 - 14 - bar;      /* 50 m scale bar */
     c.strokeStyle = '#e6f4fa'; c.lineWidth = 2; c.beginPath(); c.moveTo(x0, W2 - 26); c.lineTo(x0 + bar, W2 - 26);
@@ -3848,7 +3933,7 @@ function toggleChart(on) { chartOn = on === undefined ? !chartOn : on;
 document.querySelector('#chart .cx').onclick = () => toggleChart(false);
 
 window.__dive = { S, R, RUN, RIDE, BISHOP, poseDbg: null, BREATH, bubs, MATE, FAUNA, LIFE, camera, scene, city, TABP, CF, CZ0, CZ1,
-  FINDS, ABOARD, CARRIERS, sendUp, finishDive, SCAN, SRV, stepSurvey, srvState, toggleChart, drawSurvey,   /* (7 Dec) so the hand-off to the archaeology lab can be driven and checked */
+  FINDS, ABOARD, CARRIERS, sendUp, finishDive, SCAN, SRV, DET, stepSurvey, stepDetector, srvState, toggleChart, drawSurvey,   /* (7 Dec) so the hand-off to the archaeology lab can be driven and checked */
   /* inside is a LATCH, so it has to be set from where the board actually is and not just asserted:
      put down on the bed it is false, dropped down a mouth it is true. */
   board(x, y, z) { riding = true; inside = y < gh(x, z) - 1.0; rig.visible = true;
