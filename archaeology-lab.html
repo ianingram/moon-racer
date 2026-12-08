@@ -93,8 +93,9 @@ const M = {
   lead:   new THREE.MeshStandardMaterial({ color: 0x6a6e72, metalness: .6, roughness: .62 }),
   silver: new THREE.MeshStandardMaterial({ color: 0x9aa6ad, metalness: .85, roughness: .38 }),
   gold:   new THREE.MeshStandardMaterial({ color: 0xc9a227, metalness: .95, roughness: .26 }),
+  brass:  new THREE.MeshStandardMaterial({ color: 0x7e6420, metalness: .88, roughness: .40 }),
 };
-const findMat = { bronze: M.bronze, clay: M.clay2, lead: M.lead, silver: M.silver, gold: M.gold,
+const findMat = { bronze: M.bronze, clay: M.clay2, lead: M.lead, silver: M.silver, gold: M.gold, brass: M.brass,
   iron: new THREE.MeshStandardMaterial({ color: 0x4a4038, metalness: .5, roughness: .78 }) };
 
 /* ==== the room: 20 m across, 14 deep, 4.4 to the ceiling. The register wall at the far end (-z),
@@ -132,6 +133,32 @@ function findModel(f) {
   else if (f.id === 'siglos') { for (let i = 0; i < 7; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .016, 12), mt);
     c.position.set((Math.random() - .5) * .22, i * .017, (Math.random() - .5) * .22);
     c.rotation.set((Math.random() - .5) * .3, Math.random() * 3, (Math.random() - .5) * .3); g.add(c); } }
+  else if (f.id === 'horse') {   /* a Geometric-style votive horse: bar body, stick legs, arched neck */
+    const bd = new THREE.Mesh(new THREE.CylinderGeometry(.052, .052, .30, 8), mt); bd.rotation.z = Math.PI / 2; bd.position.y = .20; g.add(bd);
+    for (const [lx, lz] of [[.11, .05], [.11, -.05], [-.11, .05], [-.11, -.05]]) {
+      const l = new THREE.Mesh(new THREE.CylinderGeometry(.019, .013, .20, 6), mt); l.position.set(lx, .10, lz); g.add(l); }
+    const nk = new THREE.Mesh(new THREE.CylinderGeometry(.030, .044, .20, 8), mt); nk.position.set(.155, .30, 0); nk.rotation.z = -.42; g.add(nk);
+    const hd = new THREE.Mesh(new THREE.BoxGeometry(.11, .05, .045), mt); hd.position.set(.235, .375, 0); hd.rotation.z = -.18; g.add(hd);
+    for (const ez of [-.018, .018]) { const e = new THREE.Mesh(new THREE.ConeGeometry(.013, .04, 5), mt); e.position.set(.20, .41, ez); g.add(e); }
+    const mn = new THREE.Mesh(new THREE.BoxGeometry(.015, .11, .045), mt); mn.position.set(.135, .33, 0); mn.rotation.z = -.42; g.add(mn);
+    const tl = new THREE.Mesh(new THREE.CylinderGeometry(.013, .024, .16, 6), mt); tl.position.set(-.165, .23, 0); tl.rotation.z = .55; g.add(tl);
+    const pl = new THREE.Mesh(new THREE.BoxGeometry(.30, .018, .13), mt); pl.position.y = .006; g.add(pl); }
+  else if (f.id === 'dial') {   /* a polos: the hemispherical bowl Herodotus names, with its gnomon */
+    const bw = new THREE.Mesh(new THREE.SphereGeometry(.16, 20, 12, 0, 6.3, Math.PI / 2, Math.PI / 2), mt);
+    bw.position.y = .17; g.add(bw);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(.16, .011, 6, 28), mt); rim.rotation.x = Math.PI / 2; rim.position.y = .17; g.add(rim);
+    const ft = new THREE.Mesh(new THREE.CylinderGeometry(.075, .095, .035, 14), mt); ft.position.y = .017; g.add(ft);
+    const gn = new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, .15, 6), mt); gn.position.set(0, .115, 0); g.add(gn);
+    const bb = new THREE.Mesh(new THREE.SphereGeometry(.014, 8, 6), mt); bb.position.y = .185; g.add(bb); }
+  else if (f.id === 'case') {   /* a casket, corroded shut: lid, hinge, clasp */
+    const bx = new THREE.Mesh(new THREE.BoxGeometry(.30, .11, .19), mt); bx.position.y = .055; g.add(bx);
+    const ld = new THREE.Mesh(new THREE.CylinderGeometry(.095, .095, .30, 14, 1, false, 0, Math.PI), mt);
+    ld.rotation.z = Math.PI / 2; ld.scale.set(1, 1, .62); ld.position.y = .11; g.add(ld);
+    for (const hx of [-.09, .09]) { const h = new THREE.Mesh(new THREE.CylinderGeometry(.013, .013, .05, 8), mt);
+      h.rotation.z = Math.PI / 2; h.position.set(hx, .112, -.093); g.add(h); }
+    const cl = new THREE.Mesh(new THREE.BoxGeometry(.05, .055, .018), mt); cl.position.set(0, .10, .10); g.add(cl);
+    for (const fz of [-.08, .08]) for (const fx of [-.13, .13]) {
+      const ft2 = new THREE.Mesh(new THREE.SphereGeometry(.016, 8, 6), mt); ft2.position.set(fx, .004, fz); g.add(ft2); } }
   else if (f.id === 'daric') { for (let i = 0; i < 9; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.062, .062, .014, 12), mt);
     c.position.set((Math.random() - .5) * .34, .008 + (i % 3) * .015, (Math.random() - .5) * .34);
     c.rotation.set((Math.random() - .5) * .5, Math.random() * 3, (Math.random() - .5) * .5); g.add(c); } }
@@ -155,12 +182,16 @@ const DESC = {
   helmet:   'A Corinthian helmet, raised from a single sheet of bronze with the cheekpieces and nasal left standing proud. Worn pushed up on the head until the line closed.',
   amphora:  'A transport amphora of the east Greek type: the shipping container of the Aegean, carrying wine or oil. The shoulder and the lip are what date it.',
   stock:    'The lead stock of a wooden anchor, cast in a mould around the timber shank. The wood is gone; the lead keeps the cast of it.',
+  horse: 'A votive horse, cast solid and barely a hand long - the commonest small bronze of the Greek world, left in thousands at Olympia and Delphi. Except that it is not bronze. The fluorescence reads zinc in the alloy, and deliberate brass is not supposed to exist yet: the Romans made it at scale from the first century BC. A few Anatolian pieces of the early first millennium are now read as intentional, and Asia Minor is exactly where this fleet came from. The Greeks called the yellow metal oreichalkos, mountain copper.',
+  dial:  'A polos: a hemispherical bowl of gold with a gnomon standing at its pole, so that the pin\u2019s shadow runs round the inside of the bowl as the sun crosses. Herodotus says flatly that the Greeks had the polos, the gnomon and the twelve parts of the day from the Babylonians. The bowl carries a meridian and three seasonal curves and nothing else - no numbered hours, because at this date nobody is numbering them.',
+  case:  'A gold casket, corroded shut, and the plate was taken before anyone tried the lid. Inside it, lying on its side, is an armlet with confronted griffin terminals - the Achaemenid court style, the same form as the Oxus Treasure armlets and the ones the guards wear on the reliefs at Susa. The cells along the terminals are empty. Xenophon says armlets were gifts of honour at the Persian court.',
   daric: 'Darics: the gold of the Achaemenid empire, about 8.4 grams each and famously near-pure, struck under Darius I with the same royal archer as the silver siglos. The two together were the bimetallic standard the Persians built on the Lydian one. Two and a half thousand years in salt water and they are untouched.',
 };
 /* on the bench these are seen close to, so they are shown at the size the object really is:
    a transport amphora about 0.7 m, a sauroter 0.3, a siglos 17 mm, an anchor stock over a metre. */
-const SCALE = { amphora: .40, sauroter: .45, helmet: .60, siglos: .14, heads: .26, stock: .74, daric: .15 };
-const MATNAME = { bronze: 'CUPREOUS - BRONZE', clay: 'CERAMIC - FIRED CLAY', silver: 'SILVER', lead: 'LEAD', iron: 'IRON', gold: 'GOLD' };
+const SCALE = { amphora: .40, sauroter: .45, helmet: .60, siglos: .14, heads: .26, stock: .74, daric: .15,
+  horse: .52, dial: .62, case: .58 };
+const MATNAME = { bronze: 'CUPREOUS - BRONZE', clay: 'CERAMIC - FIRED CLAY', silver: 'SILVER', lead: 'LEAD', iron: 'IRON', gold: 'GOLD', brass: 'CUPREOUS - BRASS' };
 
 /* ==== the six stations. Which bath a find goes into is decided by what it is made of: the chlorides come out
    of each class of material a different way, and a wrong bath is refused at the tank. */
@@ -180,7 +211,7 @@ const ST = [
    src: [['Hamilton, Conservation of pottery (Conservation Research Laboratory, Texas A&amp;M)', 'https://nautarch.tamu.edu/wp-content/uploads/2025/04/ConservationManual.pdf'],
      ['Conservation and restoration of shipwreck artifacts', 'https://en.wikipedia.org/wiki/Conservation_and_restoration_of_shipwreck_artifacts']] },
 
- { id: 'sesqui', name: 'SODIUM SESQUICARBONATE', sub: 'CUPREOUS METAL &middot; BRONZE DISEASE &middot; 45 DAYS', x: -W + 1.1, z: 0, takes: 'bronze', days: 45,
+ { id: 'sesqui', name: 'SODIUM SESQUICARBONATE', sub: 'CUPREOUS METAL &middot; BRONZE DISEASE &middot; 45 DAYS', x: -W + 1.1, z: 0, takes: ['bronze', 'brass'], days: 45,
    p: ['A green patina on bronze is usually its armour. Bronze disease is not: it is cuprous chloride - the mineral nantokite, CuCl - lying dormant in the corrosion layers against what metal is left, and in damp air it cycles, eating the metal and erupting as a pale green powder that flakes away and takes the surface with it. It spreads by contact from one object to another, and it is not reversible.',
      'The treatment is to get the chloride out. The object is cleaned down mechanically, then soaked in a 5% solution of sodium sesquicarbonate - equal parts sodium bicarbonate and sodium carbonate - at about pH 10, the bath changed as it loads up with chloride. Sodium carbonate alone is gentler on the patina and slower.',
      'What is left is then stabilised, traditionally with benzotriazole, which blocks the remaining chloride off from the metal. BTA works and is unpleasant: toxic, and a suspected carcinogen, which is why the search for a replacement is still an active field.'],
@@ -212,6 +243,7 @@ const ST = [
    src: [['Western Australian Museum conservation manual: wet materials', 'https://manual.museum.wa.gov.au/book/export/html/100'],
      ['Hamilton, Lead, tin and lead alloy conservation; Wood conservation (Conservation Research Laboratory, Texas A&amp;M)', 'https://nautarch.tamu.edu/wp-content/uploads/2025/04/ConservationManual.pdf']] },
 ];
+const accepts = (s, m) => Array.isArray(s.takes) ? s.takes.indexOf(m) >= 0 : s.takes === m;
 ST.push({ id: 'clean', dry: true, name: 'MECHANICAL CLEANING', sub: 'GOLD \u00b7 THE BENCH, NOT A BATH \u00b7 6 DAYS', x: W - 1.1, z: 4, takes: 'gold', days: 6,
  p: ['Every other bench in this room is here because chloride is eating something. Gold is the exception, and it is the reason gold has been treasure for six thousand years: in the natural environment it does not corrode. A daric that went down in 492 BC comes up as a daric. There is nothing to stabilise.',
    'So there is no tank here. There is a binocular microscope, a set of scalpels and wooden picks, and somebody\u2019s steady hand: the concretion and the sea-floor growth are taken off the surface by eye, a square millimetre at a time. The danger is not chemistry but handling. Pure gold is soft, and mishandling dents and distorts it - the damage a conservator does here is mechanical and permanent.',
@@ -243,10 +275,13 @@ const PLATE = {
   heads:    { core: 'SOUND', void: true, note: 'Five arrowheads with metal still in them, and a sixth that is not there: a three-bladed hole in the concretion where one dissolved away completely. The mould of it is perfect.' },
   helmet:   { core: 'FRAGILE', note: 'Raised from one sheet, and the plate reads the thickness: heavy at the rim and the nasal, and thinned almost to nothing over the crown where the hammer worked hardest. What metal is left there is a shell. It will not take a current.' },
   amphora:  { core: 'SOUND', note: 'Faint, because fired clay is not dense - but the fabric is legible, with the coarse inclusions of its temper showing as dark flecks, and the coil joins as faint bands. An old crack across the shoulder has been drilled and clamped: the repair is ancient, and it is brighter than the pot.' },
+  horse:    { core: 'SOUND', note: 'Cast solid, not hollow - no core, no armature, just metal all the way through, with a line of porosity up one hind leg where the mould filled badly. The fluorescence head on the same bench reads the alloy while the plate is developing, and it comes back with zinc in it.' },
+  dial:     { core: 'SOUND', note: 'An even bright shell of constant thickness, which means it was raised from sheet and not cast. The gnomon socket is drilled clean through the pole of the bowl and the pin is a separate piece, still seated. No engraved hour lines anywhere on the plate.' },
+  case:     { core: 'SOUND', note: 'This is why you plate a sealed container before you open it. The casket is corroded shut, and inside, lying on its side, is a hinged armlet with confronted griffin heads. The cells along both terminals read as empty voids - either the inlays are gone, or they are glass and the rays pass straight through them. Do not force the lid.' },
   daric:    { core: 'SOUND', note: 'Bright, hard-edged and completely uncorroded - gold throws the X-rays and the flans read like cut discs. Nine of them, and the reverses are not all the same: eight carry the single oblong punch of the daric. The ninth has two incuse squares side by side, which is the older Lydian coinage out of Sardis - a croeseid, still being carried in the same purse.' },
   stock:    { core: 'SOUND', note: 'Ninety kilos of lead, and bright right through. Running the length of it is a dark square channel - the cast of the wooden shank it was poured around. The timber is gone; the lead is still holding its section.' },
 };
-const stFor = m => ST.find(s => s.takes === m);
+const stFor = m => ST.find(s => accepts(s, m));
 
 /* ==== the benches. Every station is the same piece of furniture: a steel plinth against the splashback,
    a glass tank on it, a sign over it, and whatever that treatment actually needs standing in the tank. */
@@ -433,21 +468,23 @@ function regPlate(f, i, n) {
     c.font = '11px ui-monospace,Menlo,monospace'; c.fillStyle = done ? '#9fe8ff' : '#49565f';
     c.fillText(MATNAME[f.m] || String(f.m).toUpperCase(), 134, 96);
     c.fillStyle = done ? '#cfe4ec' : '#3d4851'; c.font = '11px ui-monospace,Menlo,monospace';
-    const n2 = wrap(c, done ? (DESC[f.id] || f.d || '') : on ? 'IN TREATMENT' : 'AWAITING TREATMENT', 134, 128, 228, 15);
+    const n2 = wrap(c, done ? (DESC[f.id] || f.d || '') : on ? 'IN TREATMENT' : 'AWAITING TREATMENT', 134, 128, 228, 15, 300);
     if (f.xray) { let y2 = 128 + n2 * 15 + 14;
       c.fillStyle = done ? '#9fe8ff' : '#49565f'; c.font = '600 10px ui-monospace,Menlo,monospace';
       c.fillText('PLATE \u00b7 ' + (f.core || ''), 134, y2); y2 += 15;
       c.fillStyle = done ? '#9fb3c2' : '#3d4851'; c.font = '10px ui-monospace,Menlo,monospace';
-      y2 += wrap(c, f.plate || '', 134, y2, 228, 13) * 13;
+      /* the first sentence only, and never past the CONSERVED line */
+      y2 += wrap(c, String(f.plate || '').split('. ')[0] + '.', 134, y2, 228, 13, 322) * 13;
       if (f.voidCast) { c.fillStyle = '#d4af50'; c.font = '600 10px ui-monospace,Menlo,monospace'; c.fillText('RESIN CAST FROM THE VOID', 134, y2 + 6); } }
     if (done) { c.fillStyle = '#d4af50'; c.font = '600 11px ui-monospace,Menlo,monospace'; c.fillText('CONSERVED', 134, 352); }
     t.needsUpdate = true; };
   P.draw(); REG.plates[f.id] = P; return P;
 }
-function wrap(c, text, x, y, w, lh) { const ws = String(text).split(' '); let line = '', n = 0;
+function wrap(c, text, x, y, w, lh, maxY) { const ws = String(text).split(' '); let line = '', n = 0;
+  const put = t => { const yy = y + n * lh; if (maxY && yy > maxY) return false; c.fillText(t, x, yy); n++; return true; };
   for (const word of ws) { const tst = line ? line + ' ' + word : word;
-    if (c.measureText(tst).width > w && line) { c.fillText(line, x, y + n * lh); n++; line = word; } else line = tst; }
-  if (line) c.fillText(line, x, y + n * lh); return n + 1; }
+    if (c.measureText(tst).width > w && line) { if (!put(line)) return n; line = word; } else line = tst; }
+  if (line) put(line); return n; }
 
 /* ==== the lift, in the near wall */
 { const fm = new THREE.MeshBasicMaterial({ color: GOLD.clone().multiplyScalar(1.1), toneMapped: false });
@@ -622,7 +659,7 @@ function putIn(s) {
   if (s.bench) { const f = CARRY; f.state = 'raw'; setCarry(null); save(); return say('Back on the tray.'); }
   if (s.id === 'electro' && CARRY.xray && CARRY.core === 'FRAGILE')
     return say('Not with a current. The plate says ' + CARRY.n + ' is a shell \u2014 North and Pearson\u2019s rule is electrolysis only where there is a solid metal core left, and the gentle chemical bath for everything else.');
-  if (s.takes !== CARRY.m) { const want = stFor(CARRY.m);
+  if (!accepts(s, CARRY.m)) { const want = stFor(CARRY.m);
     return say('Not ' + (s.dry ? 'this bench' : 'this bath') + '. ' + CARRY.n + ' is ' + (MATNAME[CARRY.m] || CARRY.m).toLowerCase() + ', and this ' + (s.dry ? 'bench' : 'tank') + ' is for ' +
       s.sub.split('&middot;')[0].trim().toLowerCase() + '. It wants <b>' + (want ? want.name.replace(/&amp;/g, '&') : 'a bath this room has not got') + '</b>.'); }
   const f = CARRY; f.state = 'bath'; f.st = s.id; f.t0 = Date.now(); f.acc = f.acc || 0; setCarry(null); save();
@@ -658,7 +695,7 @@ function stepCam(dt) {
   if (CAM.z > D - 1.7 && Math.abs(CAM.x) < 1.6) near = 'lift';
   const t = !near ? '' : near === 'reg' ? 'E · THE REGISTER' : near === 'lift' ? 'E · THE LIFT'
     : CARRY && near.xray ? (CARRY.xray && PLATE[CARRY.id] && PLATE[CARRY.id].void && !CARRY.voidCast ? 'E · CAST THE VOID' : CARRY.xray ? 'E · THE PLATE AGAIN' : 'E · X-RAY ' + CARRY.n)
-    : CARRY && !near.bench && near.takes === CARRY.m ? 'E · PUT ' + CARRY.n + ' IN'
+    : CARRY && !near.bench && accepts(near, CARRY.m) ? 'E · PUT ' + CARRY.n + ' IN'
     : 'E · ' + near.name.replace(/&amp;/g, '&');
   if (promptEl.textContent !== t) { promptEl.textContent = t; promptEl.style.display = t ? 'block' : 'none'; }
 }
