@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<!--
+   REPO: moon-racer/status.html
+   ==========================================================================
+   MOON RACER — WHAT IS FINISHED (7 Dec 2026)
+   ==========================================================================
+   Twenty-nine pages at wildly different depths, and nothing told you which
+   were done. This does.
+
+   It has two halves, deliberately.
+
+   The MEASURED half is read live out of the repo every time the page opens:
+   sites.json, grounds/*.json, models.json, departments.json, and the size of
+   every page. It cannot go stale, and it cannot flatter anything. RUN THE
+   LINK SCAN fetches every page and builds the link graph, which is what finds
+   rooms nobody can reach.
+
+   The JUDGED half is status.json: one line per page saying what it is and how
+   far along, plus the known gaps. That part is hand-kept and WILL go stale —
+   it carries a date, and the rule is that a page marked BUILT that is not
+   costs more than having no page at all.
+   ==========================================================================
+-->
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moon Racer — What Is Finished</title>
+<style>
+:root{--ink:#f2efe6;--dim:#9fb3c2;--gold:#d4af50;--brass:#ffd070;--cyan:#7fe6ff;--bg:#07090c;--panel:#0d1218}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.6 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em}
+a{color:var(--cyan);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:1180px;margin:0 auto;padding:26px 20px 90px}
+header{border-bottom:1px solid rgba(212,175,80,.4);padding-bottom:14px;margin-bottom:26px;display:flex;flex-wrap:wrap;gap:12px;align-items:baseline}
+h1{margin:0;font-size:19px;font-weight:400;letter-spacing:.3em;color:var(--gold)}
+header .sub{color:var(--dim);font-size:10.5px;letter-spacing:.2em}
+header .r{margin-left:auto;color:var(--dim);font-size:10.5px;letter-spacing:.16em;text-align:right}
+h2{margin:34px 0 4px;font-size:12px;font-weight:400;letter-spacing:.26em;color:var(--brass)}
+h2 em{font-style:normal;color:#5f7280;letter-spacing:.14em;font-size:10px;margin-left:10px}
+.lede{color:var(--dim);font-size:11.5px;margin:0 0 14px;max-width:72ch;line-height:1.7}
+.card{background:var(--panel);border:1px solid rgba(127,230,255,.14);padding:13px 15px;margin:8px 0}
+.num{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px}
+.num div{background:var(--panel);border:1px solid rgba(127,230,255,.16);padding:9px 13px;min-width:116px}
+.num b{display:block;color:var(--cyan);font-size:21px;font-weight:400;letter-spacing:.02em}
+.num span{color:var(--dim);font-size:9.5px;letter-spacing:.16em}
+table{border-collapse:collapse;width:100%;margin:6px 0 2px}
+th{text-align:left;color:#6f8694;font-size:9.5px;letter-spacing:.18em;font-weight:400;padding:6px 9px;border-bottom:1px solid rgba(127,230,255,.16)}
+td{padding:7px 9px;border-bottom:1px solid rgba(127,230,255,.07);vertical-align:top}
+tr:hover td{background:rgba(127,230,255,.035)}
+td.w{color:var(--dim);font-size:11.5px}
+td.x{color:#8a7a52;font-size:11px}
+td.n{color:#6f8694;font-size:11px;white-space:nowrap;text-align:right}
+.chip{display:inline-block;padding:2px 7px;font-size:9.5px;letter-spacing:.14em;border:1px solid;white-space:nowrap}
+.BUILT{color:#8ae6b0;border-color:rgba(138,230,176,.5)}
+.EARLY{color:#ffd070;border-color:rgba(255,208,112,.45)}
+.THIN{color:#ff9f7a;border-color:rgba(255,159,122,.45)}
+.TOOL{color:#9fb3c2;border-color:rgba(159,179,194,.35)}
+.OK{color:#8ae6b0;border-color:rgba(138,230,176,.5)}
+.NO{color:#ff9f7a;border-color:rgba(255,159,122,.45)}
+.spine{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:7px 0 4px}
+.spine code{background:rgba(127,230,255,.08);border:1px solid rgba(127,230,255,.18);padding:3px 7px;font-size:11px;color:var(--ink)}
+.spine i{font-style:normal;color:#50626f}
+.gap{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid rgba(127,230,255,.07)}
+.gap .p{flex:0 0 26px;height:26px;line-height:24px;text-align:center;border:1px solid rgba(255,208,112,.5);color:var(--brass);font-size:11px}
+.gap b{display:block;font-weight:400;color:var(--ink);letter-spacing:.1em;margin-bottom:3px}
+.gap p{margin:0;color:var(--dim);font-size:11.5px;line-height:1.65;max-width:92ch}
+button{background:none;border:1px solid rgba(212,175,80,.5);color:var(--ink);font:11px ui-monospace,Menlo,monospace;letter-spacing:.16em;padding:8px 13px;cursor:pointer}
+button:hover{border-color:var(--brass);color:var(--brass)}button:disabled{opacity:.4;cursor:default}
+.note{color:#5f7280;font-size:10.5px;letter-spacing:.1em;margin:7px 0 0}
+footer{margin-top:40px;padding-top:14px;border-top:1px solid rgba(127,230,255,.14);color:#5f7280;font-size:10.5px;line-height:1.8}
+</style>
+</head><body>
+<div class="wrap">
+<header>
+  <h1>WHAT IS FINISHED</h1>
+  <div class="sub">MOON RACER</div>
+  <div class="r" id="hdr">reading the repo&hellip;</div>
+</header>
+
+<p class="lede">Two halves. Everything with a number in it is <b>measured</b> — read out of the repo
+every time this page opens, so it cannot go stale and cannot flatter anything. Everything in prose is
+<b>judged</b>, kept by hand in <a href="status.json">status.json</a>, and will go stale; it carries a date.</p>
+
+<div class="num" id="nums"></div>
+
+<h2>THE SPINE <em>WHAT A PLAYER CAN ACTUALLY WALK, END TO END</em></h2>
+<div id="spine"></div>
+
+<h2>THE WORLD <em>MEASURED FROM sites.json AND grounds/</em></h2>
+<p class="lede">A site is <b>briefed</b> when sites.json marks it ready — photos, numbers, debates and
+sources. <b>Scanned</b> means it has ground imagery. <b>On the ground</b> means a mission exists in
+grounds/. <b>Finds</b> means that mission yields something the archaeology lab can take.</p>
+<table id="sites"><thead><tr><th>SITE</th><th>KIND</th><th>BRIEFED</th><th>SCANNED</th><th>ON THE GROUND</th><th>FINDS</th></tr></thead><tbody></tbody></table>
+
+<h2>THE PAGES <em>SIZE IS MEASURED; THE LINE AND THE STATE ARE JUDGED</em></h2>
+<div style="margin:10px 0"><button id="scan">RUN THE LINK SCAN</button>
+  <span class="note" id="scanNote">fetches all 29 pages and builds the link graph &mdash; it is what finds rooms nobody can reach</span></div>
+<table id="pages"><thead><tr><th>PAGE</th><th>STATE</th><th>WHAT IT IS</th><th>WHAT IS MISSING</th><th>SIZE</th><th>LINKS IN</th></tr></thead><tbody></tbody></table>
+
+<h2>THE GAPS <em>JUDGED, IN ORDER</em></h2>
+<div id="gaps"></div>
+
+<footer>
+  <div>The measured half is read live from this repo. The judged half is <a href="status.json">status.json</a>, last kept <b id="kept">&mdash;</b>.</div>
+  <div>If a page here is marked BUILT and is not, fix the line rather than leaving it &mdash; a status page that lies is worse than none.</div>
+</footer>
+</div>
+
+<script>
+const LIVE = 'https://ianingram.github.io/moon-racer/';
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
+async function getJSON(f) { try { const r = await fetch(f + '?v=' + Date.now(), { cache: 'no-store' }); if (r.ok) return await r.json(); } catch (e) {}
+  const r = await fetch(LIVE + f); return r.json(); }
+const kb = n => n >= 1024 * 1024 ? (n / 1048576).toFixed(1) + ' MB' : Math.round(n / 1024) + ' KB';
+
+let ST = null, SITES = [], GR = {}, SIZES = {}, INBOUND = {};
+
+async function boot() {
+  ST = await getJSON('status.json');
+  document.getElementById('kept').textContent = ST.updated;
+  const sj = await getJSON('sites.json'); SITES = sj.sites || [];
+  const ids = [...new Set(SITES.map(s => s.id))];
+  await Promise.all(ids.map(async id => { try { GR[id] = await getJSON('grounds/' + id + '.json'); } catch (e) {} }));
+  let models = { models: [] }, deps = { departments: [] };
+  try { models = await getJSON('models.json'); } catch (e) {}
+  try { deps = await getJSON('departments.json'); } catch (e) {}
+
+  /* ---- the measured counts */
+  const pages = Object.keys(ST.pages);
+  const briefed = SITES.filter(s => s.ready).length;
+  const onGround = Object.keys(GR).length;
+  const withFinds = Object.values(GR).filter(g => (g.finds || []).length).length;
+  const built = pages.filter(p => ST.pages[p].s === 'BUILT').length;
+  const N = document.getElementById('nums');
+  const add = (v, l) => N.appendChild(el('div', '', '<b>' + v + '</b><span>' + l + '</span>'));
+  add(pages.length, 'PAGES');
+  add(built + ' / ' + pages.length, 'MARKED BUILT');
+  add(SITES.length, 'SITES IN THE ATLAS');
+  add(briefed + ' / ' + SITES.length, 'FULLY BRIEFED');
+  add(onGround, 'GROUND MISSIONS');
+  add(withFinds + ' / ' + onGround, 'THAT YIELD A FIND');
+  add((models.models || []).filter(m => m.status === 'ok').length + ' / ' + (models.models || []).length, 'STRUCTURES');
+  add((deps.departments || []).length, 'DEPARTMENT ROOMS');
+
+  /* ---- the spine */
+  const S = document.getElementById('spine');
+  for (const r of ST.spine) {
+    const c = el('div', 'card');
+    const row = el('div', 'spine');
+    row.appendChild(el('b', '', esc(r.n).toUpperCase() + '&nbsp;&nbsp;'));
+    r.steps.forEach((s, i) => { if (i) row.appendChild(el('i', '', '&rarr;'));
+      row.appendChild(el('code', '', '<a href="' + esc(s) + '">' + esc(s) + '</a>')); });
+    row.appendChild(el('span', 'chip ' + (/COMPLETE|WALKABLE/.test(r.state) ? 'OK' : 'NO'), esc(r.state)));
+    c.appendChild(row); c.appendChild(el('p', 'lede', esc(r.note))); c.style.margin = '10px 0'; S.appendChild(c);
+  }
+
+  /* ---- the world */
+  const tb = document.querySelector('#sites tbody');
+  for (const s of SITES) {
+    const g = GR[s.id], obj = g ? (g.objectives || []).length : 0, fnd = g ? (g.finds || []).length : 0;
+    const chip = (ok, yes, no) => '<span class="chip ' + (ok ? 'OK' : 'NO') + '">' + (ok ? yes : no) + '</span>';
+    const r = el('tr', '', '<td>' + esc(s.name) + '</td><td class="w">' + esc(s.kind || '') + '</td>'
+      + '<td>' + chip(!!s.ready, 'BRIEFED', 'stub') + '</td>'
+      + '<td>' + chip((s.ground || []).length > 0, (s.ground || []).length + ' layer' + ((s.ground || []).length === 1 ? '' : 's'), 'none') + '</td>'
+      + '<td>' + (g ? chip(true, obj + ' objectives', '') : '<span class="chip NO">none</span>') + '</td>'
+      + '<td>' + (g ? chip(fnd > 0, fnd + '', 'none') : '<span class="chip NO">&mdash;</span>') + '</td>');
+    tb.appendChild(r);
+  }
+
+  /* ---- the pages */
+  drawPages();
+  Promise.all(Object.keys(ST.pages).map(async p => {
+    try { const r = await fetch(p + '?v=' + Date.now(), { cache: 'no-store', method: 'GET' });
+      SIZES[p] = (await r.blob()).size; } catch (e) {} })).then(drawPages);
+
+  /* ---- the gaps */
+  const G = document.getElementById('gaps');
+  for (const g of ST.gaps.slice().sort((a, b) => a.p - b.p)) {
+    const d = el('div', 'gap');
+    d.appendChild(el('div', 'p', String(g.p)));
+    const t = el('div'); t.appendChild(el('b', '', esc(g.w))); t.appendChild(el('p', '', esc(g.d)));
+    d.appendChild(t); G.appendChild(d);
+  }
+  document.getElementById('hdr').innerHTML = 'read live from the repo &middot; ' + new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+}
+
+function drawPages() {
+  const GRP = { front: 'THE FRONT DOOR', race: 'THE RACE', ship: 'THE SHIP', site: 'THE SITES', tool: 'WORKBENCHES' };
+  const tb = document.querySelector('#pages tbody'); tb.innerHTML = '';
+  for (const key of ['front', 'race', 'ship', 'site', 'tool']) {
+    const rows = Object.entries(ST.pages).filter(([, v]) => v.g === key)
+      .sort((a, b) => (SIZES[b[0]] || 0) - (SIZES[a[0]] || 0));
+    if (!rows.length) continue;
+    tb.appendChild(el('tr', '', '<td colspan="6" style="padding-top:16px;color:#6f8694;font-size:9.5px;letter-spacing:.2em;border:0">' + GRP[key] + '</td>'));
+    for (const [p, v] of rows) {
+      const inn = INBOUND[p];
+      const link = inn === undefined ? '<span style="color:#50626f">&mdash;</span>'
+        : inn === 0 ? '<span class="chip NO">ORPHAN</span>' : inn;
+      tb.appendChild(el('tr', '', '<td><a href="' + esc(p) + '">' + esc(p) + '</a></td>'
+        + '<td><span class="chip ' + v.s + '">' + v.s + '</span></td>'
+        + '<td class="w">' + esc(v.w) + '</td><td class="x">' + esc(v.x || '') + '</td>'
+        + '<td class="n">' + (SIZES[p] ? kb(SIZES[p]) : '&hellip;') + '</td>'
+        + '<td class="n">' + link + '</td>'));
+    }
+  }
+}
+
+/* ---- the link scan: fetch every page and see who points at whom */
+document.getElementById('scan').onclick = async function () {
+  const b = this; b.disabled = true;
+  const note = document.getElementById('scanNote');
+  const pages = Object.keys(ST.pages), inb = {}; pages.forEach(p => inb[p] = 0);
+  const txt = {};
+  let done = 0;
+  for (let i = 0; i < pages.length; i += 5) {
+    await Promise.all(pages.slice(i, i + 5).map(async p => {
+      try { const r = await fetch(p + '?v=' + Date.now(), { cache: 'no-store' }); txt[p] = await r.text(); } catch (e) { txt[p] = ''; }
+      note.textContent = 'scanning … ' + (++done) + ' / ' + pages.length; }));
+  }
+  try { const r = await fetch('tour.js?v=' + Date.now(), { cache: 'no-store' }); txt['tour.js'] = await r.text(); } catch (e) {}
+  const re = /['"]([a-z0-9][a-z0-9-]*\.html)(?:[?#][^'"]*)?['"]/g;
+  for (const from in txt) { let m;
+    while ((m = re.exec(txt[from]))) if (inb[m[1]] !== undefined && m[1] !== from) inb[m[1]]++; }
+  INBOUND = inb; drawPages();
+  const orph = pages.filter(p => !inb[p]);
+  note.innerHTML = 'scanned ' + pages.length + ' pages. '
+    + (orph.length ? '<b style="color:#ff9f7a">' + orph.length + ' orphan' + (orph.length === 1 ? '' : 's') + ': ' + orph.join(', ') + '</b>' : 'nothing is orphaned.');
+};
+
+boot().catch(e => { document.getElementById('hdr').textContent = 'could not read the repo: ' + e.message; });
+</script>
+</body></html>
