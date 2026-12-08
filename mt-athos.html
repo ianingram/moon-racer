@@ -26,6 +26,12 @@
      survives off Athos is therefore CARGO AND FITTINGS scattered over a rock
      slope: amphorae, ballast stone, lead anchor stocks, bronze, broken timber
      half silted in. No hulls standing on their keels.   (weaponsandwarfare.com)
+     (8 Dec) But a fleet moving an army is not all galleys. Herodotus counts the
+     light galleys together with "the great transports for horses" (7.97), and
+     those are sailing vessels: they carried ballast, and they went down with it.
+     The 630 stones on this slope are theirs. Ballast is loaded in port and left
+     where the ship sinks, so it is the one thing here that says where a hull
+     came FROM — see THE BALLAST below.
 
    NIGHT. There is no sun in this scene and nothing is lit that you do not light
    yourself. The Bishop carries two spot lamps on her own headlights, and SIX
@@ -95,7 +101,7 @@
 <div id="hud">DEPTH <b id="dep">—</b> m<br>DRONES <b id="dro">0 / 6</b><br>TEAM <b id="tm">3</b> &nbsp; SENSORS <b id="sen">0 / 3</b><br>FINDS <b id="fnd">0 / 10</b><br>SIGNAL <b id="sig">· · · · · · · · · ·</b><br>SOURCE <b id="tab">UNKNOWN</b><br>SURVEY <b id="srv">0 / 9</b><br><span id="detl">DETECTOR</span> <b id="det">OFF</b></div>
 <div id="pass"></div>
 <div id="keys"><kbd>W</kbd><kbd>S</kbd> thrust &nbsp; <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> steer &nbsp;
-  <kbd>SPACE</kbd> hold &nbsp; <kbd>L</kbd> launch &nbsp; <kbd>K</kbd> recall &nbsp; <kbd>X</kbd> board &nbsp; <kbd>B</kbd> sensor &nbsp; <kbd>C</kbd> collect &nbsp; <kbd>F</kbd> recover &nbsp;
+  <kbd>SPACE</kbd> hold &nbsp; <kbd>L</kbd> launch &nbsp; <kbd>K</kbd> recall &nbsp; <kbd>X</kbd> board &nbsp; <kbd>B</kbd> sensor &nbsp; <kbd>C</kbd> collect &nbsp; <kbd>V</kbd> sample &nbsp; <kbd>F</kbd> recover &nbsp;
   <kbd>G</kbd> glow &nbsp; <kbd>N</kbd> sound &nbsp; <kbd>P</kbd> pause</div>
 <div id="end" role="dialog" aria-label="Dive result"><div class="card">
   <h2>THE EMERALD TABLET &middot; ABOARD</h2>
@@ -105,6 +111,8 @@
   <div class="row">DRONES FLOWN <b id="endDro">&mdash;</b></div>
   <div class="row">TARGETS RECORDED <b id="endSrv">&mdash;</b></div>
   <div class="row">DETECTOR SIGNATURES <b id="endDet">&mdash;</b></div>
+  <div class="row">BALLAST SAMPLED <b id="endBal">&mdash;</b></div>
+  <div class="row" id="endBalNote" style="display:block;opacity:.75"></div>
   <div class="row">FINDS RAISED <b id="endFnd">&mdash;</b></div>
   <div class="row" id="endList" style="display:block;opacity:.75"></div>
   <div class="row">THE FIX, AGAINST THE STONE <b id="endFix">&mdash;</b></div>
@@ -118,8 +126,10 @@
 <div id="card"><h4>MOUNT ATHOS · 492 BC</h4>
   Mardonius coasted from Thasos to Acanthus and put out to round the mountain. A great north wind took
   the fleet onto the rocks — about three hundred ships and more than twenty thousand men. The galleys
-  carried no ballast and floated off; what is left is cargo and fittings down the slope.
-  <div class="s">Herodotus 6.44, Godley tr. · Perseus · Livius</div></div>
+  carried no ballast and floated off; what is left is cargo and fittings down the slope. But an army
+  moves with transports and store ships, and those did carry stone — it is still lying in heaps where
+  their hulls came apart. Ballast is loaded in port, so each heap says where one ship had last been.
+  <div class="s">Herodotus 6.44 and 7.97, Godley tr. · Perseus · Livius</div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -2418,9 +2428,46 @@ for (let i = 0; i < 150; i++) {                      /* the amphorae, mostly on 
   const a = RNG() * Math.PI * 2, r = 8 + Math.pow(RNG(), .7) * 78;
   put(amphGeo, RNG() < .5 ? M.clay : M.clay2, Math.cos(a) * r, Math.sin(a) * r * 1.25,
       RNG() * 6.3, Math.PI / 2 + (RNG() - .5) * .8, .8 + RNG() * .5, 'amphora'); }
+/* ==== THE BALLAST, AND WHERE EACH SHIP LOADED IT  (8 Dec 2026) ===============================
+   The galleys carried no ballast. The army's transports and store ships did, and it is their stone
+   lying here. Ballast is loaded in port and dumped where the ship goes down, so it is the one thing
+   on this sea bed that points at where a ship came FROM - and the method is real: at the Akko Tower
+   Wreck petrography and biostratigraphy showed the stone was not of local origin at all, and on the
+   Roman ship Ilovik-Parzine 1 the homogeneity of the ballast is what argued it was permanent ballast
+   loaded at the home port. So the puzzle here runs backwards from the land sites: at Giza every core
+   is a different rock and that is the story. Here SAMENESS is the signal. Most of these ships topped
+   up at Thasos, the fleet's last port before Acanthus, and read as one. The ones that did not are
+   carrying the stone of their own coast, and that is how you learn this was a coalition fleet.
+   Distances are great-circle from 40.166 N 24.316 E. Nothing here claims a heap PROVES a contingent:
+   real provenance work proposes candidates and rules them out, and the bench says 'consistent with'. */
+const BSRC = {
+  thasos: { id: 'thasos', rock: 'Thasian marble', unit: 'Rhodope Massif, metamorphic', far: 60, col: 0xcdc7b6,
+    port: 'Thasos', prov: 'White calcitic marble, coarse-crystalline, from the Aliki quarries on the south coast of Thasos - worked from the Archaic period, right at the water, where blocks went straight from the quarry face onto a waiting ship. Thasos is where this fleet came from before it coasted to Acanthus, so a hold full of it means a ship that topped up at the last port.' },
+  ionia: { id: 'ionia', rock: 'Mica schist with marble', unit: 'Menderes Massif', far: 390, col: 0x8d8b84,
+    port: 'the Ionian coast', prov: 'Silvery mica schist banded with marble - the basement of Samos and the Ionian seaboard, on the western edge of the Menderes Massif. Ionia furnished a hundred ships to the royal fleet, Greeks sailing under a Persian admiral.' },
+  cyprus: { id: 'cyprus', rock: 'Serpentinite', unit: 'Late Cretaceous ophiolite', far: 950, col: 0x4e6353,
+    port: 'Cyprus', prov: 'Green-black serpentinite, slick and soapy, veined with chrysotile: a piece of ocean floor from the Troodos massif. There is nothing remotely like it in the Aegean, so this stone cannot have been picked up anywhere on the voyage. Cyprus furnished a hundred and fifty ships.' },
+  phoenicia: { id: 'phoenicia', rock: 'Chouf Sandstone', unit: 'Early Cretaceous', far: 1226, col: 0xa98b63,
+    port: 'the Phoenician coast', prov: 'A brown, well-sorted sandstone that is almost nothing but quartz grains - the Grès de Base of the Lebanese coast, the one clastic bed in a country otherwise made of limestone. The Phoenicians were the backbone of the royal navy and the best seamen in it.' },
+  egypt: { id: 'egypt', rock: 'Mokattam Formation limestone', unit: 'middle Eocene', far: 1308, col: 0xc9bc9a,
+    port: 'the Nile valley', prov: 'Cream-yellow nummulitic limestone off the Mokattam beds of the Nile valley - the same formation the Giza plateau is cut from. A ship ballasted at an Egyptian river port and never emptied her hold the whole way to Thrace.' },
+  local: { id: 'local', rock: 'Biotite gneiss', unit: 'Serbo-Macedonian Massif', far: 0, col: 0x6d6a5e,
+    port: null, prov: 'Banded biotite gneiss - the basement of the Athos peninsula itself, shed off the cliffs above. This is not ballast. It is the mountain that sank them, and it is the control every other sample in the rack is read against.' }
+};
+/* its own generator, so the scene's RNG stream and every piece's position are untouched */
+const BRNG = (s => () => (s = s * 16807 % 2147483647) / 2147483647)(492);
+const BDEAL = [];
+[['thasos', 38], ['ionia', 16], ['cyprus', 12], ['phoenicia', 12], ['egypt', 10], ['local', 2]]
+  .forEach(([id, n]) => { for (let q = 0; q < n; q++) BDEAL.push(id); });
+for (let i = BDEAL.length - 1; i > 0; i--) { const j = Math.floor(BRNG() * (i + 1));
+  const t = BDEAL[i]; BDEAL[i] = BDEAL[j]; BDEAL[j] = t; }
+for (const k in BSRC) M['b_' + k] = new THREE.MeshLambertMaterial({ color: BSRC[k].col });
+const HEAPS = [];
 for (let i = 0; i < 90; i++) {                       /* ballast stone, in heaps where a hull came apart */
   const a = RNG() * Math.PI * 2, r = 5 + Math.pow(RNG(), .6) * 70, cx = Math.cos(a) * r, cz = Math.sin(a) * r * 1.2;
-  for (let k = 0; k < 7; k++) put(new THREE.DodecahedronGeometry(.42 + RNG() * .5, 0), M.stone,
+  const src = BSRC[BDEAL[i]];
+  HEAPS.push({ i, x: cx, z: cz, src, done: false });
+  for (let k = 0; k < 7; k++) put(new THREE.DodecahedronGeometry(.42 + RNG() * .5, 0), M['b_' + src.id],
       cx + (RNG() - .5) * 3.4, cz + (RNG() - .5) * 3.4, RNG() * 6.3, RNG() * 6.3, 1, 'ballast'); }
 for (let i = 0; i < 16; i++) {                       /* lead anchor stocks: the fitting that does survive */
   const a = RNG() * Math.PI * 2, r = 14 + RNG() * 66;
@@ -2784,6 +2831,7 @@ addEventListener('keydown', e => { K[e.code] = true; AUD.start();
   if (e.code === 'KeyL') launch(); if (e.code === 'KeyK') recall();
   if (e.code === 'KeyB') deploy();
   if (e.code === 'KeyC') collect();
+  if (e.code === 'KeyV') sample();
   if (e.code === 'KeyF') recover();
   if (e.code === 'KeyX') disembark();
   if (e.code === 'KeyM') { toggleChart(); return; }
@@ -2829,6 +2877,17 @@ function finishDive() {
     + (SRV.del > SRV.done ? ' \u00b7 ' + SRV.del + ' outlined' : '');
   document.getElementById('endDet').textContent = DET.hits.length
     + (DET.hits.filter(h => h.fe).length ? ' \u00b7 ' + DET.hits.filter(h => h.fe).length + ' ferrous' : '');
+  /* the ballast reading. One port is a fleet that topped up together; three is a coalition. */
+  const bports = SAMP.ports.map(id => BSRC[id]);
+  document.getElementById('endBal').textContent = SAMP.got.length
+    + (SAMP.got.length ? ' \u00b7 ' + bports.length + ' loading port' + (bports.length === 1 ? '' : 's') : '');
+  document.getElementById('endBalNote').textContent =
+    !SAMP.got.length ? 'No stone sampled. The heaps are the only thing down here that says where a ship came from.'
+    : SAMP.got.length < 3 ? 'Too few to read. One heap is a ship; it takes several to be a fleet.'
+    : bports.length <= 1 ? 'All of one stone, and it is the last port they all lay in. Consistent with a fleet that ballasted together \u2014 or with too small a sample.'
+    : bports.length === 2 ? 'Two sources. Someone in this convoy did not load where the rest did.'
+    : 'Stone from ' + bports.length + ' coasts in one wreck field: '
+      + bports.map(b => b.port).join(', ') + '. Ships that never emptied their holds, sailing under one king.';
   document.getElementById('endFnd').textContent = ABOARD.length + ' / ' + FINDS.length;
   document.getElementById('endList').textContent = ABOARD.length ? ABOARD.map(f => f.n).join(' · ') : '';
   document.getElementById('endFix').textContent = RUN.fixErr === null ? 'NOT TAKEN'
@@ -3405,6 +3464,45 @@ function collect() {
   if (!best) { say('NOTHING WITHIN REACH — PUT A LAMP ON THE SHINGLE AND LOOK', 5); return; }
   sendUp(best);
   say(best.n + ' — ON A BOARD AND AWAY. ' + best.d, 9);
+}
+
+/* ==== SAMPLING THE BALLAST (V).  Close range off the board, one sample to a heap. Out of reach of
+   any heap it takes the sea bed instead, which is the control. Everything goes to the same store the
+   ground missions write, so the lab's materials bench reads an Athos rack with no change at all. */
+const SAMP = { got: [], ports: [], said: {} };
+const sampDatum = 'the wreck field';
+function sampSave() {
+  try { localStorage.setItem('moonracer.findings', JSON.stringify(
+    { site: 'athos', datum: sampDatum, samples: SAMP.got })); } catch (e) {}
+}
+function sampClock() { const m = Math.floor(RUN.t / 60), c = (RUN.t % 60).toFixed(0).padStart(2, '0');
+  return m + ':' + c; }
+function sample() {
+  if (home) return;
+  if (!riding) { say('SAMPLING IS DONE FROM THE BOARD — X TO GET BACK ON'); return; }
+  let best = null, bd = 6.0;
+  for (const h of HEAPS) { if (h.done) continue;
+    const d = Math.hypot(R.p.x - h.x, R.p.z - h.z); if (d < bd) { bd = d; best = h; } }
+  const src = best ? best.src : BSRC.local;
+  if (best) best.done = true;
+  const x = Math.round(best ? best.x : R.p.x), z = Math.round(best ? best.z : R.p.z);
+  const dist = Math.round(Math.hypot(x, z));
+  const n = SAMP.got.length + 1;
+  SAMP.got.push({ id: 'MA-' + String(n).padStart(2, '0'), x, z, depth: best ? 0.3 : 1.0,
+    rock: src.rock, unit: src.unit, prov: src.prov, far: src.far, zone: src.id,
+    note: (best ? 'ballast, heap ' + (best.i + 1) + ', ' : 'sea bed, ')
+      + (dist < 6 ? 'at the centre of ' + sampDatum : dist + ' m from the centre of ' + sampDatum),
+    t: sampClock() });
+  sampSave();
+  if (src.port && SAMP.ports.indexOf(src.id) < 0) SAMP.ports.push(src.id);
+  say(SAMP.got[n - 1].id + ' IN THE RACK — ' + src.rock.toUpperCase()
+    + (best ? '' : ' · THE SEA BED ITSELF'), 7);
+  /* the two moments worth a word: the first stone that did not come from Thasos, and the third port */
+  if (src.port && src.id !== 'thasos' && !SAMP.said[src.id]) { SAMP.said[src.id] = 1;
+    setTimeout(() => say('THAT ONE IS NOT THASIAN — IT IS CONSISTENT WITH ' + src.port.toUpperCase()
+      + ', ' + src.far + ' KM OFF. SHE NEVER EMPTIED HER HOLD.', 9), 7200); }
+  if (SAMP.ports.length === 3 && !SAMP.said.fleet) { SAMP.said.fleet = 1;
+    setTimeout(() => say('THREE LOADING PORTS IN ONE WRECK FIELD. THIS WAS NOT ONE CITY\u2019S FLEET.', 9), 14500); }
 }
 
 /* ==== THE SIGNAL, AND THREE BOARDS TO FIND IT BY.  Ian, 7 Dec: the tablet gives off a faint signal,
@@ -3992,6 +4090,22 @@ function drawSurvey() {
     c.strokeStyle = h.fe ? '#ffb070' : '#9fe8ff'; c.lineWidth = 1.6;
     c.beginPath(); c.moveTo(a - 6, b); c.lineTo(a + 6, b); c.moveTo(a, b - 6); c.lineTo(a, b + 6); c.stroke();
     c.fillStyle = h.fe ? '#ffb070' : '#9fe8ff'; c.fillText(h.fe ? 'FE' : 'NM', a + 14, b + 3); }
+  /* every heap you have sampled, in the colour of the stone that came up. The coast is named ONCE
+     per source, on the first heap of it you took - labelling all ninety buried the mouths. */
+  const seenSrc = {};
+  for (const h of HEAPS) { if (!h.done) continue; const [a, b] = P(h.x, h.z);
+    const hex = '#' + h.src.col.toString(16).padStart(6, '0');
+    c.fillStyle = hex; c.strokeStyle = '#06202c'; c.lineWidth = 1.2;
+    c.beginPath(); c.moveTo(a, b - 5); c.lineTo(a + 5, b); c.lineTo(a, b + 5); c.lineTo(a - 5, b);
+    c.closePath(); c.fill(); c.stroke();
+    if (h.src.port && !seenSrc[h.src.id]) { seenSrc[h.src.id] = [a, b, hex, h.src.port.toUpperCase()]; } }
+  c.textAlign = 'left';   /* the chart body draws centred; these are pinned to the left of their box */
+  Object.keys(seenSrc).forEach((k, i) => { const [a, b, hex, nm] = seenSrc[k];
+    const w = c.measureText(nm).width, x = a + 9, y = b + 3 + (i % 2 ? 11 : -1);
+    c.fillStyle = 'rgba(4,20,28,.82)'; c.fillRect(x - 3, y - 9, w + 6, 13);
+    c.strokeStyle = hex; c.lineWidth = 1; c.beginPath(); c.moveTo(a + 4, b); c.lineTo(x - 3, y - 3); c.stroke();
+    c.fillStyle = hex; c.fillText(nm, x, y); });
+  c.textAlign = 'center';
   /* the sensors you have set, the drones on station, the ship, and you */
   for (const b2 of SEN.b) dot(b2.p.x, b2.p.z, 3.5, '#9fe8ff', '#06202c');
   for (const d of drone) if (d.userData.state === 'onstation') dot(d.position.x, d.position.z, 2.4, 'rgba(159,232,255,.7)');
@@ -4004,7 +4118,7 @@ function drawSurvey() {
   c.fillText('MOUNT ATHOS · THE WRECK FIELD · MULTIBEAM AND SIDE-SCAN', 14, 22);
   c.font = '10px Menlo, monospace'; c.fillStyle = 'rgba(230,244,250,.75)';
   c.fillText('SURVEYED BEFORE THE DIVE · ' + SCAN.M_PER_PX.toFixed(2) + ' m GRID · CONTOURS 2 m, HEAVY 10 m', 14, 38);
-  c.fillText('□ ANOMALY · ┄ OUTLINED · ● RECORDED · ○ OBJECT · + DETECTOR SIGNATURE, FE FERROUS / NM NOT', 14, W2 - 36);
+  c.fillText('□ ANOMALY · ┄ OUTLINED · ● RECORDED · ○ OBJECT · + DETECTOR SIGNATURE, FE FERROUS / NM NOT · ◆ BALLAST SAMPLED', 14, W2 - 36);
   c.fillText('DEPTH ' + SCAN.dmin.toFixed(0) + ' – ' + SCAN.dmax.toFixed(0) + ' m · NORTH IS UP', 14, W2 - 22);
   { const bar = 50 / SCAN.M_PER_PX * k, x0 = W2 - 14 - bar;      /* 50 m scale bar */
     c.strokeStyle = '#e6f4fa'; c.lineWidth = 2; c.beginPath(); c.moveTo(x0, W2 - 26); c.lineTo(x0 + bar, W2 - 26);
@@ -4015,7 +4129,7 @@ function toggleChart(on) { chartOn = on === undefined ? !chartOn : on;
   chartEl.style.display = chartOn ? 'flex' : 'none'; if (chartOn) drawSurvey(); }
 document.querySelector('#chart .cx').onclick = () => toggleChart(false);
 
-window.__dive = { S, R, RUN, RIDE, BISHOP, poseDbg: null, BREATH, bubs, MATE, FAUNA, LIFE, camera, scene, city, TABP, CF, CZ0, CZ1,
+window.__dive = { HEAPS, BSRC, SAMP, sample, sampSave, S, R, RUN, RIDE, BISHOP, poseDbg: null, BREATH, bubs, MATE, FAUNA, LIFE, camera, scene, city, TABP, CF, CZ0, CZ1,
   FINDS, ABOARD, CARRIERS, sendUp, finishDive, SCAN, SRV, DET, TEND, clearance, hoverY, deployY, disembark,
   gh, ghBase, canyonCut, DEPTH, MOUTH, CRACK, CANYON, CX, groundAround,   /* so the field can be plotted from outside */
   stepSurvey, stepDetector, srvState, toggleChart, drawSurvey,   /* (7 Dec) so the hand-off to the archaeology lab can be driven and checked */

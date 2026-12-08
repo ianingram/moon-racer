@@ -514,8 +514,13 @@ const ROCKCOL = { 'Tura limestone': 0xe6e0cf, 'Basalt': 0x2e3136, 'Aswan granite
   'Archaeological fill over Firat Formation limestone': 0x8d7a5e,
   /* Athens */
   'Athens Schist': 0x9c6a57, 'Acropolis limestone': 0xd8d2c2,
-  'Pentelic marble': 0xf2f0e8, 'Eleusinian limestone': 0x3a3c40 };
-const SHINY = { 'Aswan granite': .25, 'Pentelic marble': .18, 'Spotted dolerite': .2 };
+  'Pentelic marble': 0xf2f0e8, 'Eleusinian limestone': 0x3a3c40,
+  /* Mount Athos: ballast, which is the one rock in this rack that was loaded rather than quarried.
+     Mokattam limestone is already above - an Egyptian transport and the Giza plateau are the same bed. */
+  'Thasian marble': 0xe8e3d4, 'Mica schist with marble': 0x8d8b84, 'Serpentinite': 0x4e6353,
+  'Chouf Sandstone': 0xa98b63, 'Biotite gneiss': 0x6d6a5e };
+const SHINY = { 'Aswan granite': .25, 'Pentelic marble': .18, 'Spotted dolerite': .2,
+  'Thasian marble': .18, 'Serpentinite': .22 };
 function drawRack() {
   const g = PETRO.rackAt; while (g.children.length) { const c = g.children.pop(); if (c.geometry) c.geometry.dispose(); }
   CORES.forEach((c, i) => {
@@ -770,7 +775,8 @@ const PROVEX = {
   giza: 'that a people with copper tools and no wheel moved eight thousand tonnes of granite eight hundred kilometres down a river.',
   stonehenge: 'that the six-tonne block lying at the heart of Stonehenge was not Welsh at all, but came from the far north-east of Scotland, more than 750 km away.',
   gobekli: 'that the fifty-tonne pillars of Goebekli Tepe were cut from a bed about three hundred metres from where they were raised.',
-  athens: 'that twenty-two thousand tonnes of marble came to the Acropolis from one mountain nineteen kilometres away.'
+  athens: 'that twenty-two thousand tonnes of marble came to the Acropolis from one mountain nineteen kilometres away.',
+  athos: 'which coast a wrecked ship had last loaded in, from the stone left in her hold - because ballast is picked up in port and dropped where she goes down.'
 };
 const provEx = () => PROVEX[(SURV && SURV.site) || ''] || PROVEX.giza;
 function openPetro() {

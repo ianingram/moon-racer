@@ -164,7 +164,7 @@
    "g": "ship",
    "s": "BUILT",
    "w": "Conservation: the X-ray cabinet, six treatment stations, the register wall. Materials analysis: the polarising bench reads cores from any site.",
-   "x": "Reads any find by material and any core by site. Only Athos writes objects; the four ground missions write cores."
+   "x": "Reads any find by material and any core by site. Fed by the Athos dive (objects and ballast) and by the four ground missions (cores)."
   },
   "drop-ship-lab.html": {
    "g": "ship",
@@ -194,7 +194,7 @@
    "g": "site",
    "s": "BUILT",
    "w": "The night dive on the 492 BC wreck field. The deepest mission in the game.",
-   "x": ""
+   "x": "Yields both: objects to the treatment stations, and ballast samples to the materials bench (V on the board, 90 heaps across six sources)."
   },
   "grounds.html": {
    "g": "site",
