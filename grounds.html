@@ -358,7 +358,7 @@ function cityGround(mat) {
       .replace('#include <map_fragment>', `#include <map_fragment>
         { float dc = length(vWp - cameraPosition), near = 1.0 - smoothstep(30.0, 700.0, dc);
           float g1 = texture2D(sand, vWp.xz / 9.0).r - 0.6, g2 = texture2D(sand, vWp.xz / 90.0 + 0.3).b - 0.5;
-          vec3 street = vec3(0.075, 0.078, 0.085) * (1.0 + 0.35 * g1 + 0.25 * g2);
+          vec3 street = vec3(0.21, 0.21, 0.205) * (1.0 + 0.35 * g1 + 0.25 * g2);
           diffuseColor.rgb = mix(diffuseColor.rgb * 1.08, street, near * 0.75); }`); };
   mat.customProgramCacheKey = () => 'city-ground'; return mat;
 }
@@ -1178,6 +1178,41 @@ function stepScreens() {
   for (const s of SCR.list) { const k = s.pool[(Math.floor((T.clock + s.j * 3.7) / 9) + s.j) % s.pool.length], t = s.tex[k.k]; if (!t || s.cur === k.k) continue;
     const c = t.clone(); c.needsUpdate = true; const ia = k.a; if (ia > s.asp) { c.repeat.set(s.asp / ia, 1); c.offset.set((1 - s.asp / ia) / 2, 0); } else { c.repeat.set(1, ia / s.asp); c.offset.set(0, (1 - ia / s.asp) / 2); }
     if (s.m.map) s.m.map.dispose(); s.m.map = c; s.m.needsUpdate = true; s.cur = k.k; }
+}
+/* ==== THE STREETS' PAINT (15 Dec 2026, grounds/<id>.json streets): the roadways round the race at their lanes' width in
+   asphalt, the broken white lane lines, the double yellows, and every crossing as New York's high-visibility bars, all
+   from OpenStreetMap (grounds/nyc/streets.json, built in the sandbox). Laid as thin ribbons a hand's breadth over the
+   scan, each vertex on the ground under it, long runs cut every eight metres so they follow the grade. */
+function buildStreets(J) {
+  const A = { road: { pos: [], idx: [] }, white: { pos: [], idx: [] }, yellow: { pos: [], idx: [] } };
+  const quad = (B, a, b, c, d) => { const v = B.pos.length / 3; B.pos.push(...a, ...b, ...c, ...d); B.idx.push(v, v + 2, v + 1, v, v + 3, v + 2); };
+  const at = (x, z, lift) => [x, groundY(x, z) + lift, z];
+  /* one ribbon down a polyline (east, north), w wide, lift above the ground; dash = [on, off] metres or none */
+  function ribbon(B, pts, w, lift, dash) {
+    const P = []; for (let i = 0; i < pts.length - 1; i++) { const [ax, an] = pts[i], [bx, bn] = pts[i + 1], L = Math.hypot(bx - ax, bn - an), n = Math.max(1, Math.ceil(L / 8));
+      for (let k = 0; k < n; k++) P.push([ax + (bx - ax) * k / n, -(an + (bn - an) * k / n)]); }
+    const l = pts[pts.length - 1]; P.push([l[0], -l[1]]);
+    let run = 0;
+    for (let i = 0; i < P.length - 1; i++) { const [x0, z0] = P[i], [x1, z1] = P[i + 1], L = Math.hypot(x1 - x0, z1 - z0); if (L < .01) continue;
+      const px = -(z1 - z0) / L * w / 2, pz = (x1 - x0) / L * w / 2;
+      if (!dash) quad(B, at(x0 - px, z0 - pz, lift), at(x0 + px, z0 + pz, lift), at(x1 + px, z1 + pz, lift), at(x1 - px, z1 - pz, lift));
+      else { const per = dash[0] + dash[1]; let s = 0;
+        while (s < L) { const ph = (run + s) % per, on = ph < dash[0], step = Math.min(L - s, on ? dash[0] - ph : per - ph);
+          if (on) { const t0 = s / L, t1 = (s + step) / L, xa = x0 + (x1 - x0) * t0, za = z0 + (z1 - z0) * t0, xb = x0 + (x1 - x0) * t1, zb = z0 + (z1 - z0) * t1;
+            quad(B, at(xa - px, za - pz, lift), at(xa + px, za + pz, lift), at(xb + px, zb + pz, lift), at(xb - px, zb - pz, lift)); }
+          s += Math.max(step, .01); } }
+      run += L; }
+  }
+  for (const r of J.road) ribbon(A.road, r.p, r.w, .1);
+  for (const p of J.dash) ribbon(A.white, p, .13, .15, [3, 9]);       /* ten feet of paint, thirty feet of gap */
+  for (const p of J.yellow) ribbon(A.yellow, p, .12, .15);
+  for (const [cx, cn, ux, un] of J.bars) { const x = cx, z = -cn, ax = ux * .3, az = -un * .3, bx = -az / .3 * 1.8, bz = ax / .3 * 1.8;   /* 0.6 m along the crossing, 3.6 m across it */
+    quad(A.white, at(x - ax - bx, z - az - bz, .15), at(x - ax + bx, z - az + bz, .15), at(x + ax + bx, z + az + bz, .15), at(x + ax - bx, z + az - bz, .15)); }
+  const mats = { road: 0x2a2c30, white: 0xe9e8e1, yellow: 0xe6b52a };
+  for (const k in A) { const B = A[k]; if (!B.idx.length) continue;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.pos, 3)); g.setIndex(B.idx); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, shadowed(new THREE.MeshLambertMaterial({ color: mats[k], side: THREE.DoubleSide }))); m.frustumCulled = false; m.renderOrder = k === 'road' ? 0 : 1; scene.add(m); }
+  console.log('[moon-racer] the streets: ' + J.road.length + ' roadways, ' + J.dash.length + ' lane lines, ' + J.yellow.length + ' yellows, ' + J.bars.length + ' crossing bars');
 }
 /* the Shooting Booth: Hoop Dreams' own, opened over the mission on the court in Times Square (hoopdreams1, same site),
    which tells this page every time the count changes */
@@ -4967,6 +5002,7 @@ async function boot() {
   if (G.mission.city) { try { await buildCity(G.mission.city); } catch (e) { console.log('[moon-racer] no city (' + e.message + ')'); } }
   if (!AGE.want) buildProps();
   if (G.mission.water != null) buildWater(G.mission.water);
+  if (G.mission.streets) { try { buildStreets(await loadJSON(G.mission.streets)); } catch (e) { console.log('[moon-racer] no street paint (' + e.message + ')'); } }
   if (G.mission.gates) buildGates(G.mission.gates);
   if (G.mission.court) buildCourt(G.mission.court);
   if (G.mission.redSteps && G.mission.redSteps.p) buildRedSteps(G.mission.redSteps);
