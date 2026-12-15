@@ -1061,28 +1061,61 @@ const cityH = (x, z) => CITY.fine && x > CITY.fine.x0 && z > CITY.fine.z0 && x <
 function cityTop(x, z, r) { let h = gridAt(CITY.coarse, x, z); for (let a = 0; a < 8; a++) { const q = a * Math.PI / 4; h = Math.max(h, gridAt(CITY.coarse, x + Math.cos(q) * r, z + Math.sin(q) * r)); } return h; }
 /* the nearest open street to a place inside a building (null if none within 90 m) */
 function cityFree(x, z) { if (!cityH(x, z)) return [x, z]; for (let d = 3; d <= 90; d += 3) for (let a = 0; a < 16; a++) { const q = a * Math.PI / 8, px = x + Math.cos(q) * d, pz = z + Math.sin(q) * d; if (!cityH(px, pz)) return [px, pz]; } return null; }
+/* the street floor of a Midtown building, drawn: a granite plinth, shop glass in dark bronze frames with the shop's own
+   light inside and a door every few bays, a sign band above with an awning or a lit name, a cornice under the first floor.
+   Three of them, a building wearing one. The picture is 12 m of wall by 4.6 m. */
+function shopfrontTex(variant) {
+  return canvasTex(1024, 392, (q, w, h) => { let sd = 77 + variant * 31; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    const frame = ['#2b2620', '#1d2228', '#3a3330'][variant], sign = ['#14181d', '#5b1f1a', '#1f2a1f'][variant], stone = ['#8d8478', '#6f6a64', '#9a9184'][variant];
+    q.fillStyle = stone; q.fillRect(0, 0, w, h);
+    const bays = [4, 5, 3][variant], bw = w / bays;
+    for (let b = 0; b < bays; b++) { const x0 = b * bw + bw * .06, x1 = (b + 1) * bw - bw * .06, door = (b + variant) % 3 === 1;
+      /* the glass: dark, a warm light inside, the street reflected in the upper part */
+      const g = q.createLinearGradient(0, h * .2, 0, h * .9); g.addColorStop(0, '#3c4652'); g.addColorStop(.45, '#20262d'); g.addColorStop(1, '#4a3a28'); q.fillStyle = g; q.fillRect(x0, h * .22, x1 - x0, h * .7);
+      q.fillStyle = 'rgba(255,214,150,' + (.18 + rnd() * .22) + ')'; q.fillRect(x0 + (x1 - x0) * .1, h * .55, (x1 - x0) * .8, h * .3);
+      q.fillStyle = 'rgba(255,255,255,.08)'; q.beginPath(); q.moveTo(x0, h * .22); q.lineTo(x0 + (x1 - x0) * .35, h * .22); q.lineTo(x0, h * .6); q.fill();
+      q.fillStyle = frame; q.fillRect(x0 - 4, h * .2, 8, h * .72); q.fillRect(x1 - 4, h * .2, 8, h * .72); q.fillRect(x0, h * .2, x1 - x0, 7); q.fillRect(x0, h * .5, x1 - x0, 5);
+      if (door) { const dx = (x0 + x1) / 2 - bw * .14; q.fillStyle = frame; q.fillRect(dx - 6, h * .38, bw * .28 + 12, h * .54); q.fillStyle = '#1a1e22'; q.fillRect(dx, h * .41, bw * .28, h * .51); q.fillStyle = '#c9a86a'; q.fillRect(dx + bw * .13, h * .62, 4, 30); }
+      else for (let m = 1; m < 3; m++) { q.fillStyle = frame; q.fillRect(x0 + (x1 - x0) * m / 3 - 3, h * .5, 6, h * .42); } }
+    /* the sign band and the cornice; the plinth at the foot */
+    q.fillStyle = sign; q.fillRect(0, h * .04, w, h * .15); q.fillStyle = 'rgba(0,0,0,.35)'; q.fillRect(0, h * .19, w, 4);
+    if (variant === 1) for (let b = 0; b < bays; b++) { q.fillStyle = b % 2 ? '#7d2a22' : '#2a3a5a'; q.beginPath(); q.moveTo(b * bw + 10, h * .19); q.lineTo((b + 1) * bw - 10, h * .19); q.lineTo((b + 1) * bw - 30, h * .3); q.lineTo(b * bw + 30, h * .3); q.fill(); }
+    else { q.fillStyle = variant ? '#f3e6c4' : '#e9eef4'; q.font = '600 ' + Math.round(h * .085) + 'px Georgia, serif'; q.textAlign = 'center'; q.textBaseline = 'middle';
+      const names = [['DELI', 'PHARMACY', 'SHOES', 'COFFEE'], [], ['BOOKS', 'TICKETS', 'PIZZA']][variant]; for (let b = 0; b < bays; b++) if (names[b]) q.fillText(names[b], (b + .5) * bw, h * .115); }
+    q.fillStyle = 'rgba(255,255,255,.12)'; q.fillRect(0, 0, w, h * .04);
+    q.fillStyle = '#4a4640'; q.fillRect(0, h * .92, w, h * .08); q.fillStyle = 'rgba(0,0,0,.25)'; q.fillRect(0, h * .92, w, 3); });
+}
 async function buildCity(C) {
   const J = await loadJSON(C.file), skins = J.skins, R = G.region;
   CITY.fine = cityGrid(R.x[0], -R.n[1], R.x[1], -R.n[0], 2);
   { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const r of J.p) for (let k = 2; k < r.length; k += 2) { x0 = Math.min(x0, r[k]); x1 = Math.max(x1, r[k]); z0 = Math.min(z0, -r[k + 1]); z1 = Math.max(z1, -r[k + 1]); }
     CITY.coarse = cityGrid(x0 - 20, z0 - 20, x1 + 20, z1 + 20, 10); }
-  const S = skins.map(() => ({ pos: [], nrm: [], uv: [], idx: [] })), RF = { pos: [], idx: [] }, F = CITY.fine;
+  const S = skins.map(() => ({ pos: [], nrm: [], uv: [], idx: [] })), RF = { pos: [], idx: [] }, F = CITY.fine, SF = [0, 1, 2].map(() => ({ pos: [], nrm: [], uv: [], idx: [] }));
+  const SHOP = 4.6, SHOPW = 12;   /* the street floor: 4.6 m of shopfront, one picture per 12 m of wall */
+  const wall = (B, ax, az, bx, bz, ya0, yb0, ya1, yb1, u0, u1, va0, vb0, va1, vb1, nx, nz) => { const v0 = B.pos.length / 3;
+    B.pos.push(ax, ya0, az, bx, yb0, bz, bx, yb1, bz, ax, ya1, az); for (let q = 0; q < 4; q++) B.nrm.push(nx, 0, nz);
+    B.uv.push(u0, va0, u1, vb0, u1, vb1, u0, va1); B.idx.push(v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 3); };
   for (const r of J.p) {
     const sk = r[0], h = r[1], n = (r.length - 2) / 2, xs = new Float32Array(n), zs = new Float32Array(n);
     let base = Infinity, cx = 0, cz = 0;
     for (let k = 0; k < n; k++) { xs[k] = r[2 + k * 2]; zs[k] = -r[3 + k * 2]; cx += xs[k]; cz += zs[k]; }
     cx /= n; cz /= n; for (let k = 0; k < n; k++) base = Math.min(base, groundY(xs[k], zs[k]));
-    const top = groundY(cx, cz) + h; base -= 1.5;
+    const top = groundY(cx, cz) + h;
     gridFill(CITY.coarse, xs, zs, h);
     if (cx > F.x0 - 200 && cz > F.z0 - 200 && cx < F.x0 + F.nx * F.cell + 200 && cz < F.z0 + F.nz * F.cell + 200) gridFill(F, xs, zs, h);
-    const [tw, th] = C.tiles[skins[sk]] || [20, 20], B = S[sk]; let run = (hash(cx, cz, 5) * 997) % tw;
+    /* (15 Dec, Ian: the ground floors looked buried) each wall stands on the street under each of its corners: its floors are
+       counted up from the sidewalk, so the skin's first floor meets the pavement whole, and near the race the street floor
+       is a shopfront: glass, doors, a sign band, a granite plinth at the foot */
+    const [tw, th] = C.tiles[skins[sk]] || [20, 20], B = S[sk], shops = cx > F.x0 && cz > F.z0 && cx < F.x0 + F.nx * F.cell && cz < F.z0 + F.nz * F.cell && h > SHOP + 2;
+    let run = (hash(cx, cz, 5) * 997) % tw, srun = (hash(cx, cz, 9) * 997) % SHOPW; const SB = SF[Math.floor(hash(cx, cz, 13) * 3) % 3];
     for (let k = 0; k < n; k++) { const k2 = (k + 1) % n, ax = xs[k], az = zs[k], bx = xs[k2], bz = zs[k2], L = Math.hypot(bx - ax, bz - az); if (L < .05) continue;
       /* footprints run counter-clockwise in (east, north), so the outside is on the right of a → b: (dn, −de), which is (−dz, dx) here */
-      const nx = -(bz - az) / L, nz = (bx - ax) / L, v0 = B.pos.length / 3;
-      B.pos.push(ax, base, az, bx, base, bz, bx, top, bz, ax, top, az);
-      for (let q = 0; q < 4; q++) B.nrm.push(nx, 0, nz);
-      B.uv.push(run / tw, (base - top) / th, (run + L) / tw, (base - top) / th, (run + L) / tw, 0, run / tw, 0);
-      B.idx.push(v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 3); run += L; }
+      const nx = -(bz - az) / L, nz = (bx - ax) / L, ga = groundY(ax, az), gb = groundY(bx, bz), foot = .35;
+      if (shops) {
+        wall(SB, ax, az, bx, bz, ga - foot, gb - foot, ga + SHOP, gb + SHOP, srun / SHOPW, (srun + L) / SHOPW, -foot / SHOP, -foot / SHOP, 1, 1, nx, nz);
+        wall(B, ax, az, bx, bz, ga + SHOP, gb + SHOP, top, top, run / tw, (run + L) / tw, 0, 0, (top - ga - SHOP) / th, (top - gb - SHOP) / th, nx, nz);
+      } else wall(B, ax, az, bx, bz, ga - foot, gb - foot, top, top, run / tw, (run + L) / tw, -foot / th, -foot / th, (top - ga) / th, (top - gb) / th, nx, nz);
+      run += L; srun += L; }
     { const contour = []; for (let k = 0; k < n; k++) contour.push(new THREE.Vector2(xs[k], zs[k]));
       const tri = THREE.ShapeUtils.triangulateShape(contour, []), v0 = RF.pos.length / 3;
       for (let k = 0; k < n; k++) RF.pos.push(xs[k], top, zs[k]);
@@ -1093,6 +1126,10 @@ async function buildCity(C) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(B.nrm, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(B.uv, 2)); g.setIndex(B.idx);
     const m = shadowed(new THREE.MeshLambertMaterial({ color: 0xffffff })), mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; scene.add(mesh); CITY.mats.push(m);
     loadTex(C.fac + name + '.webp', t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; m.map = t; m.needsUpdate = true; }); });
+  SF.forEach((B, i) => { if (!B.idx.length) return;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(B.nrm, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(B.uv, 2)); g.setIndex(B.idx);
+    const t = shopfrontTex(i); t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 8;
+    const mesh = new THREE.Mesh(g, shadowed(new THREE.MeshLambertMaterial({ map: t }))); mesh.frustumCulled = false; scene.add(mesh); });
   { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(RF.pos, 3)); g.setIndex(RF.idx); g.computeVertexNormals();
     const m = new THREE.Mesh(g, shadowed(new THREE.MeshLambertMaterial({ color: 0x6f7276, side: THREE.DoubleSide }))); m.frustumCulled = false; scene.add(m); }
   CITY.on = true;
@@ -1167,28 +1204,35 @@ function buildRedSteps(r) {
 const SCR = { list: [], t: 0 };
 function buildScreens(list, ads, dir) {
   const tex = {}; for (const a of ads) loadTex(dir + a.k + '.jpg', t => { tex[a.k] = t; });
+  /* (15 Dec, Ian: believable) each screen is an LED cabinet hung on a real wall of the city model: a dark steel box half a
+     metre deep, the picture set in it behind a thin bezel, a row of bracket ends top and bottom where it is fixed to the
+     building; the picture's own light (not the sun's) is what you see */
+  const steel = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: .55, metalness: .5 }), DEP = .55, BZ = .28;
   for (const [i, s] of list.entries()) { const [ax, az] = EN(s.a), [bx, bz] = EN(s.b), L = Math.hypot(bx - ax, bz - az); if (L < 1) continue;
-    const nx = -(bz - az) / L, nz = (bx - ax) / L, o = .55, gy = groundY((ax + bx) / 2, (az + bz) / 2), asp = L / (s.y1 - s.y0);
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute([ax + nx * o, gy + s.y0, az + nz * o, bx + nx * o, gy + s.y0, bz + nz * o, bx + nx * o, gy + s.y1, bz + nz * o, ax + nx * o, gy + s.y1, az + nz * o], 3));
-    geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); geo.setIndex([0, 1, 2, 0, 2, 3]);
-    const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.05, 1.05, 1.05), toneMapped: false, side: THREE.DoubleSide }), mesh = new THREE.Mesh(geo, m); scene.add(mesh);
+    const nx = -(bz - az) / L, nz = (bx - ax) / L, gy = Math.min(groundY(ax, az), groundY(bx, bz)), H = s.y1 - s.y0, asp = (L - 2 * BZ) / (H - 2 * BZ);
+    const g = new THREE.Group(); g.position.set((ax + bx) / 2 + nx * (DEP / 2 + .05), gy + (s.y0 + s.y1) / 2, (az + bz) / 2 + nz * (DEP / 2 + .05)); g.rotation.y = Math.atan2(nx, nz); scene.add(g);
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(L, H, DEP), steel));
+    for (const yy of [H / 2 + .12, -H / 2 - .12]) for (let x = -L / 2 + 1; x <= L / 2 - 1; x += 3) { const br = new THREE.Mesh(new THREE.BoxGeometry(.18, .24, DEP + .1), steel); br.position.set(x, yy, -.05); g.add(br); }
+    const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.02, 1.02, 1.02), toneMapped: false }), pic = new THREE.Mesh(new THREE.PlaneGeometry(L - 2 * BZ, H - 2 * BZ), m);
+    pic.position.z = DEP / 2 + .01; g.add(pic);
     const pool = ads.filter(a => Math.abs(Math.log(a.a / asp)) < .62); SCR.list.push({ m, asp, pool: pool.length ? pool : ads, j: i, tex, cur: null }); }
 }
 function stepScreens() {
   for (const s of SCR.list) { const k = s.pool[(Math.floor((T.clock + s.j * 3.7) / 9) + s.j) % s.pool.length], t = s.tex[k.k]; if (!t || s.cur === k.k) continue;
     const c = t.clone(); c.needsUpdate = true; const ia = k.a; if (ia > s.asp) { c.repeat.set(s.asp / ia, 1); c.offset.set((1 - s.asp / ia) / 2, 0); } else { c.repeat.set(1, ia / s.asp); c.offset.set(0, (1 - ia / s.asp) / 2); }
-    if (s.m.map) s.m.map.dispose(); s.m.map = c; s.m.needsUpdate = true; s.cur = k.k; }
+    if (s.m.map) s.m.map.dispose(); s.m.map = c; const gain = k.lum ? clamp(62 / k.lum, 1, 1.9) : 1; s.m.color.setScalar(1.02 * gain);   /* a dark picture (Amenti's black granite) turned up, as a screen would be */
+    s.m.needsUpdate = true; s.cur = k.k; }
 }
 /* ==== THE STREETS' PAINT (15 Dec 2026, grounds/<id>.json streets): the roadways round the race at their lanes' width in
    asphalt, the broken white lane lines, the double yellows, and every crossing as New York's high-visibility bars, all
    from OpenStreetMap (grounds/nyc/streets.json, built in the sandbox). Laid as thin ribbons a hand's breadth over the
    scan, each vertex on the ground under it, long runs cut every eight metres so they follow the grade. */
 function buildStreets(J) {
-  const A = { road: { pos: [], idx: [] }, white: { pos: [], idx: [] }, yellow: { pos: [], idx: [] } };
+  const A = { road: { pos: [], idx: [] }, curb: { pos: [], idx: [] }, white: { pos: [], idx: [] }, yellow: { pos: [], idx: [] } };
   const quad = (B, a, b, c, d) => { const v = B.pos.length / 3; B.pos.push(...a, ...b, ...c, ...d); B.idx.push(v, v + 2, v + 1, v, v + 3, v + 2); };
   const at = (x, z, lift) => [x, groundY(x, z) + lift, z];
   /* one ribbon down a polyline (east, north), w wide, lift above the ground; dash = [on, off] metres or none */
-  function ribbon(B, pts, w, lift, dash) {
+  function ribbon(B, pts, w, lift, dash, curb) {
     const P = []; for (let i = 0; i < pts.length - 1; i++) { const [ax, an] = pts[i], [bx, bn] = pts[i + 1], L = Math.hypot(bx - ax, bn - an), n = Math.max(1, Math.ceil(L / 8));
       for (let k = 0; k < n; k++) P.push([ax + (bx - ax) * k / n, -(an + (bn - an) * k / n)]); }
     const l = pts[pts.length - 1]; P.push([l[0], -l[1]]);
@@ -1201,14 +1245,16 @@ function buildStreets(J) {
           if (on) { const t0 = s / L, t1 = (s + step) / L, xa = x0 + (x1 - x0) * t0, za = z0 + (z1 - z0) * t0, xb = x0 + (x1 - x0) * t1, zb = z0 + (z1 - z0) * t1;
             quad(B, at(xa - px, za - pz, lift), at(xa + px, za + pz, lift), at(xb + px, zb + pz, lift), at(xb - px, zb - pz, lift)); }
           s += Math.max(step, .01); } }
+      if (curb) for (const sd of [-1, 1]) { const k0 = sd * (1 - .3 / w * 2), k1 = sd * (1 + .1 / w * 2);   /* the kerb: a band of pale granite along each edge */
+        quad(curb, at(x0 + px * k0, z0 + pz * k0, lift + .05), at(x0 + px * k1, z0 + pz * k1, lift + .05), at(x1 + px * k1, z1 + pz * k1, lift + .05), at(x1 + px * k0, z1 + pz * k0, lift + .05)); }
       run += L; }
   }
-  for (const r of J.road) ribbon(A.road, r.p, r.w, .1);
+  for (const r of J.road) ribbon(A.road, r.p, r.w, .1, null, A.curb);
   for (const p of J.dash) ribbon(A.white, p, .13, .15, [3, 9]);       /* ten feet of paint, thirty feet of gap */
   for (const p of J.yellow) ribbon(A.yellow, p, .12, .15);
   for (const [cx, cn, ux, un] of J.bars) { const x = cx, z = -cn, ax = ux * .3, az = -un * .3, bx = -az / .3 * 1.8, bz = ax / .3 * 1.8;   /* 0.6 m along the crossing, 3.6 m across it */
     quad(A.white, at(x - ax - bx, z - az - bz, .15), at(x - ax + bx, z - az + bz, .15), at(x + ax + bx, z + az + bz, .15), at(x + ax - bx, z + az - bz, .15)); }
-  const mats = { road: 0x2a2c30, white: 0xe9e8e1, yellow: 0xe6b52a };
+  const mats = { curb: 0xa9a59c, road: 0x2a2c30, white: 0xe9e8e1, yellow: 0xe6b52a };
   for (const k in A) { const B = A[k]; if (!B.idx.length) continue;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.pos, 3)); g.setIndex(B.idx); g.computeVertexNormals();
     const m = new THREE.Mesh(g, shadowed(new THREE.MeshLambertMaterial({ color: mats[k], side: THREE.DoubleSide }))); m.frustumCulled = false; m.renderOrder = k === 'road' ? 0 : 1; scene.add(m); }
@@ -5048,5 +5094,5 @@ function simulate(dt) {
   }
 }
 boot().catch(e => console.log('[moon-racer] ' + e.message));
-window.__gm = { BD, T, DSS, RACE, CITY, OBJ, complete, openBooth, cityH, svRockAt, svCoreDone, COL, colGo, colUI, colHas, QS, qsToggle, qsAsks, qsWho, AGE, ageBuild, LT, ltWrite, ltPrompt, ltParse, tFor, tAll, TESTIMONY_CEIL, ltUI, tFirm, NET, netCalc, netSee, netK, svRound, svLineOf, SEE_NEAR, SEE_SOFT, svLift, svPack, COV, covOf, covScore, covPhoto, covUI, covToggle, covDone, skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
+window.__gm = { BD, T, DSS, SCR, RACE, CITY, OBJ, complete, openBooth, cityH, svRockAt, svCoreDone, COL, colGo, colUI, colHas, QS, qsToggle, qsAsks, qsWho, AGE, ageBuild, LT, ltWrite, ltPrompt, ltParse, tFor, tAll, TESTIMONY_CEIL, ltUI, tFirm, NET, netCalc, netSee, netK, svRound, svLineOf, SEE_NEAR, SEE_SOFT, svLift, svPack, COV, covOf, covScore, covPhoto, covUI, covToggle, covDone, skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
 </script></body></html>
