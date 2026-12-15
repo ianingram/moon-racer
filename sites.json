@@ -1051,6 +1051,89 @@
    }
   },
   {
+   "id": "nyc",
+   "name": "TIMES SQUARE",
+   "place": "Manhattan, New York City",
+   "region": "NORTH AMERICA",
+   "lat": 40.758902,
+   "lon": -73.985101,
+   "elev": 17,
+   "focus": [
+    40.726,
+    -74.012
+   ],
+   "glyph": "★",
+   "kind": "city crossroads",
+   "age": "named 1904",
+   "line": "The bowtie of Broadway and Seventh Avenue from 42nd to 47th Street, renamed from Longacre Square in April 1904 for The New York Times.",
+   "brief": [
+    "Formerly Longacre Square, after London's carriage district, it was renamed Times Square on 8 April 1904, when The New York Times moved into its new tower on 42nd Street, now One Times Square.",
+    "Together with Duffy Square it is a bowtie-shaped plaza five blocks long, between 42nd and 47th Streets, where Broadway crosses Seventh Avenue. The New Year's Eve ball drop is held here.",
+    "The TKTS booth for same-day Broadway tickets has been on the square since 1973; its stepped red roof is now a grandstand. Broadway through the bowtie became a pedestrian plaza, made permanent in 2010.",
+    "Moon Racer's court stands where the square is widest, between 46th and 47th Streets just south of the Red Steps. The buildings are New York City's own 3-D Building Model, from its 2014 aerial survey."
+   ],
+   "sources": [
+    [
+     "Times Square — Wikipedia",
+     "https://en.wikipedia.org/wiki/Times_Square"
+    ],
+    [
+     "Times Square Alliance — History",
+     "https://www.timessquarenyc.org/history-of-times-square"
+    ],
+    [
+     "NPR — A Century of Spectacle at Times Square (2004)",
+     "https://www.npr.org/2004/04/09/1831608/a-century-of-spectacle-at-times-square"
+    ],
+    [
+     "NYC 3-D Building Model (NYC OTI, NYC Open Data)",
+     "https://data.cityofnewyork.us/d/tnru-abg2"
+    ]
+   ],
+   "ready": true,
+   "sky": {
+    "file": "sites/nyc/sky.jpg",
+    "sunAz": 215,
+    "sunEl": 30
+   },
+   "ashore": "grounds/nyc.json",
+   "ground": [
+    {
+     "file": "sites/nyc/wide.jpg",
+     "bounds": [
+      41.508577,
+      39.909736,
+      -74.882812,
+      -72.773438
+     ]
+    },
+    {
+     "file": "sites/nyc/near.jpg",
+     "bounds": [
+      40.84706,
+      40.580585,
+      -74.179688,
+      -73.828125
+     ],
+     "height": "sites/nyc/near-h.png",
+     "hmin": -99.7,
+     "hmax": 125.0
+    },
+    {
+     "file": "sites/nyc/close.jpg",
+     "bounds": [
+      40.797177,
+      40.663973,
+      -74.091797,
+      -73.916016
+     ],
+     "height": "sites/nyc/close-h.png",
+     "hmin": -100.0,
+     "hmax": 80.3
+    }
+   ]
+  },
+  {
    "id": "hells",
    "name": "HELLS CANYON",
    "place": "Idaho · Oregon, USA",

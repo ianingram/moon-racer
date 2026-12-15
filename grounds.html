@@ -82,6 +82,10 @@ button.primary{color:#1c140b;background:var(--gold);border-color:var(--gold)}
 #card h1{margin:0 0 6px;font-size:18px;letter-spacing:.26em;color:var(--brass);font-weight:600}
 #card p{letter-spacing:.05em;line-height:1.6}
 #card .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#booth{position:fixed;inset:0;z-index:20;background:#05070c;display:flex;flex-direction:column}
+#booth .bar{display:flex;align-items:center;gap:14px;padding:8px 14px;border-bottom:1px solid rgba(212,175,80,.4);color:var(--brass);font-size:11px;letter-spacing:.2em}
+#booth .bar b{font-weight:600;flex:1}#booth .bar span{color:#7dffb0}
+#booth iframe{flex:1;border:0;width:100%;background:#020617}
 #nogl{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:20px}
 #reticle{position:fixed;left:50%;top:50%;z-index:3;display:none;pointer-events:none}
 #reticle:before,#reticle:after{content:'';position:absolute;background:var(--cyan);box-shadow:0 0 6px var(--cyan)}
@@ -218,6 +222,7 @@ function scanMin(lat, lon, r) {
 /* the scan is thirty metres a sample at best; under that the ground is given its own small relief (low swells ninety
    and thirty-five metres across, fading out at the zone's edge), which the board rides and the light picks out */
 function relief(x, z) {
+  if (G.mission.ground && G.mission.ground.city) return 0;   /* (15 Dec) a city's streets are its own level */
   const R = G.region, e = Math.min(x - R.x[0], R.x[1] - x, z + R.n[1], -R.n[0] - z); if (e <= 0) return 0;
   return ((fbm(x / 90, z / 90, 61, 4096, 2) - .47) * 4.2 + (vnoise(x / 35, z / 35, 67, 4096) - .5) * 1.3) * Math.min(1, e / 220);
 }
@@ -308,6 +313,7 @@ function shadowed(mat) { const prev = mat.onBeforeCompile, sand = !!mat.userData
   mat.customProgramCacheKey = () => 'cs-' + (sand ? 'sand' : 'plain'); return mat; }
 function sandDetail(mat) {
   mat.userData.sand = true;
+  if (G.mission.ground && G.mission.ground.city) return cityGround(mat);
   mat.onBeforeCompile = sh => {
     sh.uniforms.uHole = { value: SURF.hole }; sh.uniforms.sand = { value: SAND }; sh.uniforms.uField = { value: new THREE.Vector3(...((G.mission.ground && G.mission.ground.field) || [64, 150, 0])) }; sh.uniforms.uTint = { value: new THREE.Vector3(...((G.mission.ground && G.mission.ground.tint) || [1, 1, 1])) };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp, vWn;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz; vWn = normalize(mat3(modelMatrix) * objectNormal);');
@@ -342,6 +348,19 @@ function sandDetail(mat) {
           normal = normalize(normal + (viewMatrix * vec4(h0 - hx, 0.0, h0 - hz, 0.0)).xyz * 0.9); }`);
   };
   return mat;
+}
+/* (15 Dec) the ground of a city: the satellite picture for what is where, and close to the eye the street itself,
+   asphalt and paving in its own grain (the picture is ten metres a pixel: a blur at the board's height) */
+function cityGround(mat) {
+  mat.onBeforeCompile = sh => { sh.uniforms.sand = { value: SAND };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; uniform sampler2D sand;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        { float dc = length(vWp - cameraPosition), near = 1.0 - smoothstep(30.0, 700.0, dc);
+          float g1 = texture2D(sand, vWp.xz / 9.0).r - 0.6, g2 = texture2D(sand, vWp.xz / 90.0 + 0.3).b - 0.5;
+          vec3 street = vec3(0.075, 0.078, 0.085) * (1.0 + 0.35 * g1 + 0.25 * g2);
+          diffuseColor.rgb = mix(diffuseColor.rgb * 1.08, street, near * 0.75); }`); };
+  mat.customProgramCacheKey = () => 'city-ground'; return mat;
 }
 const GROUND = { near: null, far: null, base: null };
 function buildGround() {
@@ -995,6 +1014,16 @@ function buildProps() {
       const lm = new THREE.MeshStandardMaterial({ color: 0x4f6e2e, roughness: .85, flatShading: true });
       for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, r = i ? h * .22 : 0, b = new THREE.Mesh(new THREE.IcosahedronGeometry(h * (i ? .2 : .26), 1), lm); b.position.set(Math.cos(a) * r, h * (.62 + (i % 3) * .07), Math.sin(a) * r); g.add(b); }
       G.solids.push({ x, z, hx: .5, hz: .5, h, name: p.name || 'The tree' }); }
+    else if (p.kind === 'liberty') { const [x, z] = EN(p.at), g = new THREE.Group(); g.position.set(x, groundY(x, z) + (p.base || 46.7), z); g.rotation.y = -(p.face || 125) * D2R; scene.add(g);   /* (15 Dec) Liberty Enlightening the World, in copper on the city model's pedestal: 46 m from heel to torch; drawn simply, for the view from the harbour */
+      const cu = new THREE.MeshStandardMaterial({ color: 0x6fa08c, roughness: .62, metalness: .15 }), prof = [[0, 0], [4.6, 0], [4.3, 6], [3.8, 16], [3.5, 24], [3.4, 28], [2.4, 29.6], [1.1, 30.4], [0, 30.6]].map(([r, y]) => new THREE.Vector2(r, y));
+      const robe = new THREE.Mesh(new THREE.LatheGeometry(prof, 20), cu); robe.scale.set(1, 1, .8); g.add(robe);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(2.1, 16, 12), cu); head.position.set(0, 32.2, .2); g.add(head);
+      for (let i = 0; i < 7; i++) { const a = (i - 3) * .42, ray = new THREE.Mesh(new THREE.ConeGeometry(.28, 2.8, 5), cu); ray.position.set(Math.sin(a) * 2.2, 33.4 + Math.cos(a) * 1.2, Math.cos(a) * .9 + .4); ray.rotation.set(.5 * Math.cos(a), 0, -a * .9); g.add(ray); }
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(.75, 1.05, 12.5, 10), cu); arm.position.set(2.9, 34.5, 0); arm.rotation.z = -.16; g.add(arm);
+      const torch = new THREE.Mesh(new THREE.CylinderGeometry(.9, .55, 3.2, 10), cu); torch.position.set(3.9, 42.2, 0); g.add(torch);
+      const flame = new THREE.Mesh(new THREE.ConeGeometry(.9, 2.4, 12), glowMat(0xffc860, 1.6)); flame.position.set(3.9, 44.9, 0); g.add(flame);
+      const tab = new THREE.Mesh(new THREE.BoxGeometry(2.4, 4.2, .6), cu); tab.position.set(-3.2, 21, 1.2); tab.rotation.set(.25, .2, .35); g.add(tab); }
+    else if (p.kind === 'ball') { const [x, z] = EN(p.at), b = new THREE.Mesh(new THREE.SphereGeometry(1.9, 20, 14), glowMat(0xfff4d8, 1.5)); b.position.set(x, groundY(x, z) + (CITY.on ? cityH(x, z) : 110) + (p.up || 9), z); scene.add(b); }   /* (15 Dec) the New Year's Eve ball on One Times Square */
     else if (p.kind === 'banks') { const [x0, z0] = EN(p.from), [x1, z1] = EN(p.to), L = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / L, uz = (z1 - z0) / L, n = Math.max(2, Math.round(L / 8));
       for (const s of [-1, 1]) { const pos = [], idx = [];
         for (let i = 0; i <= n; i++) { const cx = x0 + ux * L * i / n - uz * s * p.gap / 2, cz = z0 + uz * L * i / n + ux * s * p.gap / 2;
@@ -1004,6 +1033,168 @@ function buildProps() {
         const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0x8fa262, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 })); scene.add(m); (G.props ||= []).push(m); } }
   }
 }
+/* ==== THE CITY (15 Dec 2026, grounds/<id>.json city: { file, fac, tiles }). Times Square's mission is the first ashore in a
+   city, and a city is its buildings. grounds/nyc/city.json is New York City's own 3-D Building Model (NYC Office of
+   Technology and Innovation, LoD2 CityGML from the 2014 aerial survey), cut in the sandbox into columns: every roof of
+   a tower is a column from the ground up to that roof, so the setbacks stand where they stand; lower and farther
+   buildings are single blocks. Each column is [skin, height, e0, n0, e1, n1, …], its footprint counter-clockwise in
+   metres east and north of the site. The walls wear the Hoop Dreams facade photographs (Gemini, cropped to whole bays
+   and floors so they tile), laid in metres: a skin covers `tiles[skin]` metres of wall, carried on round each corner.
+   Two height grids are kept from the same footprints: a fine one (2 m) over the zone, for the board, the camera and the
+   fall, and a coarse one (10 m) over everything, so the drop ship is never flown into a tower. */
+const CITY = { on: false, fine: null, coarse: null };
+function cityGrid(x0, z0, x1, z1, cell) { const nx = Math.ceil((x1 - x0) / cell), nz = Math.ceil((z1 - z0) / cell); return { x0, z0, cell, nx, nz, a: new Uint8Array(nx * nz) }; }
+function gridAt(g, x, z) { if (!g) return 0; const i = Math.floor((x - g.x0) / g.cell), j = Math.floor((z - g.z0) / g.cell); if (i < 0 || j < 0 || i >= g.nx || j >= g.nz) return 0; return g.a[j * g.nx + i] * 2; }
+/* the footprint into a grid: each cell whose middle is inside takes the column's height (in two-metre steps) */
+function gridFill(g, xs, zs, h) {
+  let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; for (let k = 0; k < xs.length; k++) { a = Math.min(a, xs[k]); b = Math.max(b, xs[k]); c = Math.min(c, zs[k]); d = Math.max(d, zs[k]); }
+  const i0 = Math.max(0, Math.floor((a - g.x0) / g.cell)), i1 = Math.min(g.nx - 1, Math.floor((b - g.x0) / g.cell)), j0 = Math.max(0, Math.floor((c - g.z0) / g.cell)), j1 = Math.min(g.nz - 1, Math.floor((d - g.z0) / g.cell));
+  if (i1 < i0 || j1 < j0) return; const v = Math.min(255, Math.ceil(h / 2)), n = xs.length;
+  for (let j = j0; j <= j1; j++) { const pz = g.z0 + (j + .5) * g.cell;
+    for (let i = i0; i <= i1; i++) { const px = g.x0 + (i + .5) * g.cell; let o = false;
+      for (let p = 0, q = n - 1; p < n; q = p++) if ((zs[p] > pz) !== (zs[q] > pz) && px < (xs[q] - xs[p]) * (pz - zs[p]) / (zs[q] - zs[p]) + xs[p]) o = !o;
+      if (o) { const k = j * g.nx + i; if (v > g.a[k]) g.a[k] = v; } } }
+}
+/* what stands at a place: the fine grid in the zone, the coarse one elsewhere (metres above the street, 0 for none) */
+const cityH = (x, z) => CITY.fine && x > CITY.fine.x0 && z > CITY.fine.z0 && x < CITY.fine.x0 + CITY.fine.nx * CITY.fine.cell && z < CITY.fine.z0 + CITY.fine.nz * CITY.fine.cell ? gridAt(CITY.fine, x, z) : gridAt(CITY.coarse, x, z);
+/* the tallest thing within r metres, for the drop ship's floor */
+function cityTop(x, z, r) { let h = gridAt(CITY.coarse, x, z); for (let a = 0; a < 8; a++) { const q = a * Math.PI / 4; h = Math.max(h, gridAt(CITY.coarse, x + Math.cos(q) * r, z + Math.sin(q) * r)); } return h; }
+/* the nearest open street to a place inside a building (null if none within 90 m) */
+function cityFree(x, z) { if (!cityH(x, z)) return [x, z]; for (let d = 3; d <= 90; d += 3) for (let a = 0; a < 16; a++) { const q = a * Math.PI / 8, px = x + Math.cos(q) * d, pz = z + Math.sin(q) * d; if (!cityH(px, pz)) return [px, pz]; } return null; }
+async function buildCity(C) {
+  const J = await loadJSON(C.file), skins = J.skins, R = G.region;
+  CITY.fine = cityGrid(R.x[0], -R.n[1], R.x[1], -R.n[0], 2);
+  { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const r of J.p) for (let k = 2; k < r.length; k += 2) { x0 = Math.min(x0, r[k]); x1 = Math.max(x1, r[k]); z0 = Math.min(z0, -r[k + 1]); z1 = Math.max(z1, -r[k + 1]); }
+    CITY.coarse = cityGrid(x0 - 20, z0 - 20, x1 + 20, z1 + 20, 10); }
+  const S = skins.map(() => ({ pos: [], nrm: [], uv: [], idx: [] })), RF = { pos: [], idx: [] }, F = CITY.fine;
+  for (const r of J.p) {
+    const sk = r[0], h = r[1], n = (r.length - 2) / 2, xs = new Float32Array(n), zs = new Float32Array(n);
+    let base = Infinity, cx = 0, cz = 0;
+    for (let k = 0; k < n; k++) { xs[k] = r[2 + k * 2]; zs[k] = -r[3 + k * 2]; cx += xs[k]; cz += zs[k]; }
+    cx /= n; cz /= n; for (let k = 0; k < n; k++) base = Math.min(base, groundY(xs[k], zs[k]));
+    const top = groundY(cx, cz) + h; base -= 1.5;
+    gridFill(CITY.coarse, xs, zs, h);
+    if (cx > F.x0 - 200 && cz > F.z0 - 200 && cx < F.x0 + F.nx * F.cell + 200 && cz < F.z0 + F.nz * F.cell + 200) gridFill(F, xs, zs, h);
+    const [tw, th] = C.tiles[skins[sk]] || [20, 20], B = S[sk]; let run = (hash(cx, cz, 5) * 997) % tw;
+    for (let k = 0; k < n; k++) { const k2 = (k + 1) % n, ax = xs[k], az = zs[k], bx = xs[k2], bz = zs[k2], L = Math.hypot(bx - ax, bz - az); if (L < .05) continue;
+      /* footprints run counter-clockwise in (east, north), so the outside is on the right of a → b: (dn, −de), which is (−dz, dx) here */
+      const nx = -(bz - az) / L, nz = (bx - ax) / L, v0 = B.pos.length / 3;
+      B.pos.push(ax, base, az, bx, base, bz, bx, top, bz, ax, top, az);
+      for (let q = 0; q < 4; q++) B.nrm.push(nx, 0, nz);
+      B.uv.push(run / tw, (base - top) / th, (run + L) / tw, (base - top) / th, (run + L) / tw, 0, run / tw, 0);
+      B.idx.push(v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 3); run += L; }
+    { const contour = []; for (let k = 0; k < n; k++) contour.push(new THREE.Vector2(xs[k], zs[k]));
+      const tri = THREE.ShapeUtils.triangulateShape(contour, []), v0 = RF.pos.length / 3;
+      for (let k = 0; k < n; k++) RF.pos.push(xs[k], top, zs[k]);
+      for (const t of tri) RF.idx.push(v0 + t[0], v0 + t[1], v0 + t[2]); }
+  }
+  CITY.mats = [];
+  skins.forEach((name, i) => { const B = S[i]; if (!B.idx.length) return;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(B.nrm, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(B.uv, 2)); g.setIndex(B.idx);
+    const m = shadowed(new THREE.MeshLambertMaterial({ color: 0xffffff })), mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; scene.add(mesh); CITY.mats.push(m);
+    loadTex(C.fac + name + '.webp', t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; m.map = t; m.needsUpdate = true; }); });
+  { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(RF.pos, 3)); g.setIndex(RF.idx); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, shadowed(new THREE.MeshLambertMaterial({ color: 0x6f7276, side: THREE.DoubleSide }))); m.frustumCulled = false; scene.add(m); }
+  CITY.on = true;
+  console.log('[moon-racer] the city: ' + J.p.length + ' columns, ' + S.reduce((s, B) => s + B.idx.length / 6, 0) + ' walls');
+}
+/* the harbour and the rivers: one sheet of water at the mission's sea level, over the scan's own riverbed */
+function buildWater(level) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(120000, 120000), new THREE.MeshStandardMaterial({ color: 0x23394a, roughness: .26, metalness: .12, envMapIntensity: .7 }));
+  m.rotation.x = -Math.PI / 2; m.position.y = level - G.elev; scene.add(m); G.water = m;
+}
+/* the race through the canyons (grounds/<id>.json gates): gold rings at the street crossings, flown in order on the
+   board, the clock running from the landing; the last one finishes the race */
+const RACE = { gates: [], next: 0, t0: null, done: false };
+function buildGates(list) {
+  const mat = glowMat(0xd4af50, 1.35), dim = new THREE.MeshBasicMaterial({ color: 0xd4af50, transparent: true, opacity: .25 });
+  list.forEach((gt, i) => { const [x, z] = EN(gt.at), nx = list[i + 1] ? EN(list[i + 1].at) : EN(G.mission.court ? G.mission.court.at : gt.at), pv = list[i - 1] ? EN(list[i - 1].at) : EN(G.mission.dz);
+    const dx = (nx[0] - pv[0]), dz = (nx[1] - pv[1]), ring = new THREE.Mesh(new THREE.TorusGeometry(5, .32, 12, 56), i ? dim : mat);
+    ring.position.set(x, groundY(x, z) + 4.6, z); ring.rotation.y = Math.atan2(dx, dz); scene.add(ring); RACE.gates.push({ ...gt, x, z, ring }); });
+  RACE.mat = mat; RACE.dim = dim;
+}
+function stepRace() {
+  if (RACE.done || !RACE.gates.length || T.state !== 'ride') return;
+  const g = RACE.gates[RACE.next]; if (!g) return;
+  if (RACE.t0 === null) RACE.t0 = T.clock;
+  if (Math.hypot(BD.x - g.x, BD.z - g.z) < 7.5) {
+    g.ring.visible = false; RACE.next++; chime(); whoosh(.3);
+    const nx = RACE.gates[RACE.next];
+    if (nx) { nx.ring.material = RACE.mat; talk(CP, 'Gate ' + RACE.next + ', ' + g.name + '. ' + (RACE.next === 6 ? 'Hard right, down Seventh Avenue.' : 'Next, ' + nx.name + '.'), 3); }
+    else { RACE.done = true; RACE.time = T.clock - RACE.t0; const o = OBJ.race; if (o) o.note = 'Every gate, in ' + clockStr(RACE.time) + '.'; complete('race');
+      talk(CP, 'Last gate, ' + clockStr(RACE.time) + ' from the river. The court is in the square on your right, between 46th and 47th. Set down on it.', 8); } }
+}
+const clockStr = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+/* the court in the square (grounds/<id>.json court: { at, az }): an NBA court, 28.65 × 15.24 m, laid down the
+   middle of the bowtie, with its two baskets; the same colours as Hoop Dreams' Times Square court */
+function buildCourt(c) {
+  const [x, z] = EN(c.at), y = groundY(x, z), L = 28.65, W = 15.24, g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = -(c.az || 0) * D2R; scene.add(g);
+  const tex = canvasTex(560, 1024, (q, w, h) => { const s = h / (L + 2), X = v => w / 2 + v * s, Y = v => h / 2 + v * s;
+    q.fillStyle = '#2a2f36'; q.fillRect(0, 0, w, h); q.fillStyle = '#1d2b4a'; q.fillRect(X(-W / 2), Y(-L / 2), W * s, L * s);
+    q.strokeStyle = 'rgba(255,255,255,.96)'; q.lineWidth = Math.max(2, .05 * s);
+    q.save(); q.lineWidth = .127 * s; q.strokeRect(X(-W / 2) - .38 * s, Y(-L / 2) - .38 * s, (W + .76) * s, (L + .76) * s); q.restore();   /* the wide white border, 10 in out */
+    q.strokeRect(X(-W / 2), Y(-L / 2), W * s, L * s); q.beginPath(); q.moveTo(X(-W / 2), Y(0)); q.lineTo(X(W / 2), Y(0)); q.stroke();
+    q.beginPath(); q.arc(X(0), Y(0), 1.83 * s, 0, Math.PI * 2); q.stroke();
+    for (const sd of [-1, 1]) { const bl = sd * L / 2, rim = bl - sd * 1.575;
+      q.fillStyle = '#d2491f'; q.fillRect(X(-2.44), Math.min(Y(bl), Y(bl - sd * 5.8)), 4.88 * s, 5.8 * s); q.strokeRect(X(-2.44), Math.min(Y(bl), Y(bl - sd * 5.8)), 4.88 * s, 5.8 * s);
+      q.beginPath(); q.arc(X(0), Y(bl - sd * 5.8), 1.83 * s, sd > 0 ? Math.PI : 0, sd > 0 ? Math.PI * 2 : Math.PI, false); q.stroke();
+      /* the three: straight down the corners, then the arc 7.24 m round the rim */
+      const dy = Math.sqrt(7.24 * 7.24 - 6.6 * 6.6), t1 = Math.atan2(-sd * dy, 6.6), t2 = Math.atan2(-sd * dy, -6.6);
+      q.beginPath(); q.moveTo(X(-6.6), Y(bl)); q.lineTo(X(-6.6), Y(rim - sd * dy)); q.arc(X(0), Y(rim), 7.24 * s, t2, t1, sd < 0); q.lineTo(X(6.6), Y(bl)); q.stroke(); } });
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(W + 2, L + 2), new THREE.MeshLambertMaterial({ map: tex, polygonOffset: true, polygonOffsetFactor: -4 })); plane.rotation.x = -Math.PI / 2; plane.position.y = .04; g.add(plane);
+  const steel = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: .5, metalness: .6 }), glass = new THREE.MeshStandardMaterial({ color: 0xe9f2ff, transparent: true, opacity: .35, roughness: .1 }), orange = new THREE.MeshStandardMaterial({ color: 0xf26a1b, roughness: .4, metalness: .3 });
+  for (const sd of [-1, 1]) { const bl = sd * L / 2;
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(.11, .13, 3.4, 12), steel); pole.position.set(0, 1.7, bl + sd * 1.15); g.add(pole);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(.12, .12, 1.2), steel); arm.position.set(0, 3.35, bl + sd * .6); g.add(arm);
+    const board = new THREE.Mesh(new THREE.BoxGeometry(1.83, 1.07, .04), glass); board.position.set(0, 3.43, bl - sd * 1.22); g.add(board);
+    const frame = new THREE.Mesh(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.83, 1.07, .04)), new THREE.LineBasicMaterial({ color: 0xffffff })); frame.position.copy(board.position); g.add(frame);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(.23, .012, 8, 32), orange); rim.rotation.x = Math.PI / 2; rim.position.set(0, 3.05, bl - sd * 1.575); g.add(rim);
+    const net = new THREE.Mesh(new THREE.CylinderGeometry(.23, .15, .42, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: .7 })); net.position.set(0, 2.84, bl - sd * 1.575); g.add(net); }
+  G.court = { x, z, az: (c.az || 0) * D2R };
+}
+/* the TKTS Red Steps (grounds/<id>.json redSteps: { p, top, steps, az }): red glass steps rising north over the booth */
+function buildRedSteps(r) {
+  const A = (r.az || 0) * D2R, al = [Math.sin(A), Math.cos(A)], along = q => q[0] * al[0] + q[1] * al[1], a0 = Math.min(...r.p.map(along)), a1 = Math.max(...r.p.map(along));
+  const north = (poly, cut) => { const out = []; for (let k = 0; k < poly.length; k++) { const p = poly[k], q = poly[(k + 1) % poly.length], ip = along(p) >= cut, iq = along(q) >= cut; if (ip) out.push(p); if (ip !== iq) { const t = (cut - along(p)) / (along(q) - along(p)); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } } return out; };
+  const mat = new THREE.MeshStandardMaterial({ color: 0xc1272d, emissive: 0x4a080c, roughness: .25, metalness: .1 }), N = r.steps || 10, c = r.p.reduce((m, q) => [m[0] + q[0] / r.p.length, m[1] + q[1] / r.p.length], [0, 0]), y = groundY(...EN(c));
+  for (let k = 0; k < N; k++) { const p = north(r.p, a0 + (a1 - a0) * (k / N) * .92); if (p.length < 3) continue;
+    const sh = new THREE.Shape(p.map(q => new THREE.Vector2(q[0], q[1]))), h = r.top * (k + 1) / N, geo = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false });
+    const m = new THREE.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; m.position.y = y; scene.add(m);
+    const xs = p.map(q => q[0]), zs = p.map(q => -q[1]); if (CITY.fine) gridFill(CITY.fine, xs, zs, 2); }
+}
+/* the screens round the square (grounds/<id>.json screens and ads): each a picture from the mission's invented
+   advertising, chosen for its shape, turning over every nine seconds */
+const SCR = { list: [], t: 0 };
+function buildScreens(list, ads, dir) {
+  const tex = {}; for (const a of ads) loadTex(dir + a.k + '.jpg', t => { tex[a.k] = t; });
+  for (const [i, s] of list.entries()) { const [ax, az] = EN(s.a), [bx, bz] = EN(s.b), L = Math.hypot(bx - ax, bz - az); if (L < 1) continue;
+    const nx = -(bz - az) / L, nz = (bx - ax) / L, o = .55, gy = groundY((ax + bx) / 2, (az + bz) / 2), asp = L / (s.y1 - s.y0);
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute([ax + nx * o, gy + s.y0, az + nz * o, bx + nx * o, gy + s.y0, bz + nz * o, bx + nx * o, gy + s.y1, bz + nz * o, ax + nx * o, gy + s.y1, az + nz * o], 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); geo.setIndex([0, 1, 2, 0, 2, 3]);
+    const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.05, 1.05, 1.05), toneMapped: false, side: THREE.DoubleSide }), mesh = new THREE.Mesh(geo, m); scene.add(mesh);
+    const pool = ads.filter(a => Math.abs(Math.log(a.a / asp)) < .62); SCR.list.push({ m, asp, pool: pool.length ? pool : ads, j: i, tex, cur: null }); }
+}
+function stepScreens() {
+  for (const s of SCR.list) { const k = s.pool[(Math.floor((T.clock + s.j * 3.7) / 9) + s.j) % s.pool.length], t = s.tex[k.k]; if (!t || s.cur === k.k) continue;
+    const c = t.clone(); c.needsUpdate = true; const ia = k.a; if (ia > s.asp) { c.repeat.set(s.asp / ia, 1); c.offset.set((1 - s.asp / ia) / 2, 0); } else { c.repeat.set(1, ia / s.asp); c.offset.set(0, (1 - ia / s.asp) / 2); }
+    if (s.m.map) s.m.map.dispose(); s.m.map = c; s.m.needsUpdate = true; s.cur = k.k; }
+}
+/* the Shooting Booth: Hoop Dreams' own, opened over the mission on the court in Times Square (hoopdreams1, same site),
+   which tells this page every time the count changes */
+const BOOTH = { el: null, makes: 0, open: false };
+function openBooth() {
+  if (BOOTH.open) return; BOOTH.open = true; T.paused = true; setPrompt(null);
+  const url = (location.hostname === 'ianingram.github.io' ? '/hoopdreams1/' : 'https://ianingram.github.io/hoopdreams1/') + '?booth=tsqNorth&embed=1';
+  const el = document.createElement('div'); el.id = 'booth';
+  el.innerHTML = '<div class="bar"><b>HOOP DREAMS · THE SHOOTING BOOTH · TIMES SQUARE</b><span id="boothN">MAKE THREE</span><button type="button">⤺ BACK TO THE BOARD</button></div><iframe allow="autoplay" src="' + url + '"></iframe>';
+  el.querySelector('button').onclick = closeBooth; document.body.appendChild(el); BOOTH.el = el; boothCount();
+  talk(CP, 'Board parked by the court. Go and shoot some. Three makes and we call it.', 5);
+}
+function closeBooth() { if (!BOOTH.open) return; BOOTH.open = false; BOOTH.el.remove(); T.paused = false; sayBox.style.display = 'none'; window.focus();
+  if (OBJ.hoops && OBJ.hoops.done) talk(CP, 'Nice shooting. Pickup is coming down into the square.', 6); }
+function boothCount() { const e = document.getElementById('boothN'); if (e) e.textContent = BOOTH.makes >= 3 ? '✓ ' + BOOTH.makes + ' MADE · MISSION DONE' : BOOTH.makes + ' OF 3 MADE'; }
+addEventListener('message', e => { const d = e.data; if (!d || d.hoopdreams !== 'stats') return; BOOTH.makes = d.makes || 0; boothCount();
+  if (BOOTH.makes >= 3 && OBJ.hoops && !OBJ.hoops.done) { OBJ.hoops.note = BOOTH.makes + ' made of ' + d.att + ' in the Shooting Booth.'; complete('hoops'); } });
 /* ==== THE GREAT PYRAMID'S DOOR on the outside: found on the model's own north face (a ray from the north at the
    entrance's height) and darkened; the foot of the face below it is where you step off and climb. */
 const PYR = { cx: 0, cz: 0, base: 0, half: 115, door: null, foot: null, inside: null };
@@ -3596,7 +3787,8 @@ let DS, BOARD;
 const DSS = { pos: new THREE.Vector3(), yaw: 0, v: 50, alt: 6096 };   /* twenty thousand feet over the zone */
 function startInsert() {
   const [ax, az] = EN(G.mission.approach), [dx, dz] = EN(G.mission.dz);
-  DSS.pos.set(ax, groundY(dx, dz) + DSS.alt, az); DSS.yaw = Math.atan2(dx - ax, -(dz - az)); DSS.v = 55;
+  DSS.pos.set(ax, groundY(dx, dz) + (G.mission.startAlt || DSS.alt), az); DSS.yaw = Math.atan2(dx - ax, -(dz - az)); DSS.v = 55;
+  if (G.mission.say && G.mission.say.open) { talk(CP, G.mission.say.open, 12); return; }   /* (15 Dec) a mission that starts low, cruising in */
   talk(CP, 'Out of the bay and clear of the airship. I am Lieutenant Mercer, your co-pilot, and I have the aircraft. ' + ((G.mission.say && G.mission.say.over) || 'The site is ahead') + ', twenty thousand feet below us. Take her whenever you like, any flight key: dive her down and fly the site. Or sit back, and I will run you in for the drop from here.', 10);
 }
 function dsForward() { return new THREE.Vector3(Math.sin(DSS.yaw), 0, -Math.cos(DSS.yaw)); }
@@ -3606,13 +3798,16 @@ function stepDropShip(dt) {
   else if (T.state === 'insert') { if (KC.KeyW || KC.KeyS || KC.KeyA || KC.KeyD || KC.ArrowLeft || KC.ArrowRight || KC.ArrowUp || KC.ArrowDown) takeControl();
     const [dx, dz] = EN(G.mission.dz), d = Math.hypot(dx - DSS.pos.x, dz - DSS.pos.z);
     DSS.v = lerp(DSS.v, clamp(20 + d * .03, 20, 50), dt * .8); DSS.yaw = Math.atan2(dx - DSS.pos.x, -(dz - DSS.pos.z)) * (d > 40 ? 1 : 0) + (d > 40 ? 0 : DSS.yaw);
+    if (G.mission.startAlt && d < 1800) { FL.on = true; FL.auto = true; FL.by = 'you'; FL.started = true; FL.t = 0; chime(); talk(CP, 'Over the drop zone. Get yourself ready: boots on the plates, visor down. Vortex climb to twenty thousand feet. You will get a green light at the top; SPACE when you are ready.', 9); return; }   /* (15 Dec) the cruise ends in the climb */
+    if (CITY.on) { const fl = groundY(DSS.pos.x, DSS.pos.z) + cityTop(DSS.pos.x, DSS.pos.z, 60) + 60; if (DSS.pos.y < fl) DSS.pos.y = lerp(DSS.pos.y, fl, Math.min(1, dt)); }
     DS.open = Math.min(1, DS.open + (d < 900 ? dt * .35 : 0)); if (d < 320 && !T.green) { T.green = T.clock; talk(CP + ' · GREEN LIGHT', 'Green light, over the zone. Eject on your call, SPACE, or I let you go in six seconds.', 5); } if (T.green && T.clock - T.green > 6) jump(); }
-  else if (DS.mode === 'away') { const c = new THREE.Vector3(-100, 0, 300), r = DSS.pos.clone().sub(c); r.y = 0; const ang = Math.atan2(r.z, r.x) + dt * 40 / 1300;
-    const want = new THREE.Vector3(c.x + Math.cos(ang) * 1300, 320, c.z + Math.sin(ang) * 1300), to = want.sub(DSS.pos); DSS.yaw = Math.atan2(to.x, -to.z); DSS.v = lerp(DSS.v, 40, dt * .3);
-    DSS.pos.y += clamp(320 - DSS.pos.y, -8, 8) * dt; DS.open = Math.max(0, DS.open - dt * .3); }
+  else if (DS.mode === 'away') { const AW = G.mission.away, ca = AW ? EN(AW.at) : [-100, 300], OR = AW ? AW.r : 1300, OA = AW ? AW.alt : 320;   /* (15 Dec) a mission may say where she waits */
+    const c = new THREE.Vector3(ca[0], 0, ca[1]), r = DSS.pos.clone().sub(c); r.y = 0; const ang = Math.atan2(r.z, r.x) + dt * 40 / OR;
+    const want = new THREE.Vector3(c.x + Math.cos(ang) * OR, OA, c.z + Math.sin(ang) * OR), to = want.sub(DSS.pos); DSS.yaw = Math.atan2(to.x, -to.z); DSS.v = lerp(DSS.v, 40, dt * .3);
+    DSS.pos.y += clamp(OA - DSS.pos.y, -8, 8) * dt; DS.open = Math.max(0, DS.open - dt * .3); }
   else if (DS.mode === 'rv') { const [rx, rz] = EN(G.mission.rv), tx = rx - Math.sin(DSS.yaw) * 0, gy = groundY(rx, rz);
     const to = new THREE.Vector3(rx - 22, gy + .75 + .3 - DS.clamp.y, rz).sub(DSS.pos), dh = Math.hypot(to.x, to.z);
-    if (dh > 6) { DSS.yaw += Math.atan2(Math.sin(Math.atan2(to.x, -to.z) - DSS.yaw), Math.cos(Math.atan2(to.x, -to.z) - DSS.yaw)) * Math.min(1, dt * .8); DSS.v = clamp(dh * .25, 4, 60); DSS.pos.y += clamp(to.y + Math.min(60, dh * .15), -10, 10) * dt; }
+    if (dh > 6) { DSS.yaw += Math.atan2(Math.sin(Math.atan2(to.x, -to.z) - DSS.yaw), Math.cos(Math.atan2(to.x, -to.z) - DSS.yaw)) * Math.min(1, dt * .8); DSS.v = clamp(dh * .25, 4, 60); DSS.pos.y += clamp(to.y + (G.mission.rvClear ? Math.min(G.mission.rvClear, Math.max(0, dh - 40) * 1.2) : Math.min(60, dh * .15)), -10, 10) * dt; }
     else { DSS.v = 0; DSS.yaw += Math.atan2(Math.sin(-Math.PI / 2 - DSS.yaw), Math.cos(-Math.PI / 2 - DSS.yaw)) * Math.min(1, dt); DSS.pos.y += to.y * Math.min(1, dt); DS.open = Math.min(1, DS.open + dt * .4); DS.landed = true; } }
   else if (DS.mode === 'home') { DSS.v = lerp(DSS.v, 40, dt * .4); DSS.pos.y += 18 * dt; DS.open = Math.max(0, DS.open - dt * .5); }
   DSS.pos.addScaledVector(dsForward(), DSS.v * dt);
@@ -3674,6 +3869,8 @@ function flyShip(dt) {
   FL.vy = lerp(FL.vy, climb * (14 + DSS.v * .9) * (FL.auto ? 1.8 : 1), Math.min(1, dt * 2.5));   /* she dives and climbs steeply; the co-pilot's vortex climb is steeper still */ DSS.pos.y += FL.vy * dt; FL.pitch = lerp(FL.pitch, clamp(Math.atan2(FL.vy, DSS.v) * .9, -1.05, 1.05), Math.min(1, dt * 4));
   /* she will not be flown into the ground or the stones: a floor under her, higher over anything that stands */
   let floor = gy + 16; for (const q of G.solids) if (Math.abs(DSS.pos.x - q.x) < q.hx + 25 && Math.abs(DSS.pos.z - q.z) < q.hz + 25) floor = Math.max(floor, groundY(q.x, q.z) + q.h + 14);
+  if (CITY.on) { const f = dsForward(), top = Math.max(cityTop(DSS.pos.x, DSS.pos.z, 30), cityTop(DSS.pos.x + f.x * DSS.v * 1.5, DSS.pos.z + f.z * DSS.v * 1.5, 30));   /* (15 Dec) never into a tower: a floor over the roofs, and over what is just ahead */
+    if (top) { floor = Math.max(floor, gy + top + 18); if (DSS.pos.y < gy + top + 40 && (!FL.ct || T.clock - FL.ct > 10)) { FL.ct = T.clock; talk(CP, 'Towers ahead. Keep her over the roofs.', 3); } } }
   if (DSS.pos.y < floor) { DSS.pos.y = lerp(DSS.pos.y, floor, Math.min(1, dt * 4)); if (FL.vy < 0) FL.vy *= .5; }
   DSS.pos.y = Math.min(DSS.pos.y, gy + DSS.alt + 300);
   buildCraft5.actuate(DS.craft, { roll: turn, pitch: climb * .7, yaw: turn * .5, flap: DSS.v < 40 ? 1 : 0 });
@@ -3705,9 +3902,13 @@ function stepFall(dt) {
   sp = clamp(sp + (fwd > 0 ? 16 : fwd < 0 ? -22 : -sp * .1) * dt, 0, 70);
   const d0 = sp > .5 ? Math.atan2(BD.vx, -BD.vz) : BD.yaw, dd = d0 + Math.atan2(Math.sin(BD.yaw - d0), Math.cos(BD.yaw - d0)) * Math.min(1, dt * 1.6);   /* her track comes round to her heading */
   BD.vx = Math.sin(dd) * sp; BD.vz = -Math.cos(dd) * sp;
+  /* (15 Dec) over a city the board will not set you down on a roof: low over one, she slides you off it toward the street */
+  if (CITY.on && agl < 600) { const top = cityH(BD.x, BD.z); if (top && agl < top + 120) { const f = cityFree(BD.x, BD.z); if (f) { const dx = f[0] - BD.x, dz = f[1] - BD.z, d = Math.hypot(dx, dz) || 1; BD.vx = lerp(BD.vx, dx / d * 28, Math.min(1, dt * 3)); BD.vz = lerp(BD.vz, dz / d * 28, Math.min(1, dt * 3)); }
+      if (!BD.roofSaid) { BD.roofSaid = true; talk(CP, 'Roofs under you. The board is taking you down into the street.', 4); } } }
   const X = G.ext; BD.x = clamp(BD.x + BD.vx * dt, X.x0, X.x1); BD.z = clamp(BD.z + BD.vz * dt, X.z0, X.z1); BD.y += BD.vy * dt;
   BD.roll = lerp(BD.roll || 0, -turn * .5, Math.min(1, dt * 4)); BD.pitch = lerp(BD.pitch || 0, BD.pw > .3 ? .95 * BD.pw : BD.pw < -.3 ? -.18 : fwd > 0 ? .3 : -.05, Math.min(1, dt * 2.5)); BD.v = sp;
-  if (BD.y <= g + .75) { BD.y = g + .75; BD.v = sp; BD.yaw = sp > 2 ? dd : BD.yaw; BD.air = false; BD.pw = 0; BD.pitch = 0; T.state = 'ride'; complete('land'); thump(); vxBurst(BD.x, BD.z, 1.1, 4.5);
+  if (BD.y <= g + .75) { if (CITY.on && cityH(BD.x, BD.z)) { const f = cityFree(BD.x, BD.z); if (f) { BD.x = f[0]; BD.z = f[1]; } }
+    BD.y = g + .75; BD.v = sp; BD.yaw = sp > 2 ? dd : BD.yaw; BD.air = false; BD.pw = 0; BD.pitch = 0; T.state = 'ride'; complete('land'); thump(); vxBurst(BD.x, BD.z, 1.1, 4.5);
     talk(CP, 'Good exit. You are down. W and S for speed, A and D to turn, and the markers show the way. We will be up top.', 7); }
   placeBoard(dt);
 }
@@ -3783,7 +3984,7 @@ function buildAirship() {
   g.traverse(o => { if (o.isMesh) o.frustumCulled = false; }); scene.add(g); AIRSHIP = g;
 }
 function stepAirship() { if (!AIRSHIP) return; const [dx, dz] = EN(G.mission.dz), [ax, az] = EN(G.mission.approach), R = Math.hypot(ax - dx, az - dz) + 330, a0 = Math.atan2(az - dz, ax - dx) - 60 / R, a = a0 + T.clock * 26 / R;
-  AIRSHIP.visible = T.state !== 'inside'; AIRSHIP.position.set(dx + Math.cos(a) * R, (G.base || 0) + 6480, dz + Math.sin(a) * R); AIRSHIP.rotation.y = -a + Math.PI; }
+  AIRSHIP.visible = T.state !== 'inside'; AIRSHIP.position.set(dx + Math.cos(a) * R, (G.base || 0) + (G.mission.airshipAlt || 6480), dz + Math.sin(a) * R); AIRSHIP.rotation.y = -a + Math.PI; }
 function stepClouds(h) { if (!CLOUDS.length) return; const k = clamp((h - 400) / 1200, 0, 1), on = k > .01 && T.state !== 'inside', sd = sunDir(), cy = camera.position.y;
   for (const c of CLOUDS) { c.visible = on; const u = c.material.uniforms; u.uFade.value = k; u.uT.value = T.clock; u.uSun.value.set(sd.x, sd.z).normalize(); u.uFog.value.copy(scene.fog.color); u.uEye.value.copy(camera.position); c.position.x = camera.position.x; c.position.z = camera.position.z; }
   /* through the deck: the world goes white for a moment */
@@ -3814,6 +4015,11 @@ function stepRide(dt) {
     const hit = WRAY.intersectObject(m.grp, true).find(h => h.face && Math.abs(h.face.normal.clone().transformDirection(h.object.matrixWorld).y) < .6);
     if (hit) { nx = BD.x; nz = BD.z; if (Math.abs(BD.v) > 5) thump(); BD.v *= -.2; } }
   for (const o of ORDER) if (o.at && !o.read && !o.done && afterOk(o)) { const [ox, oz] = EN(o.at); if (Math.hypot(BD.x - ox, BD.z - oz) < (o.r || 20)) complete(o.id); }
+  /* (15 Dec) the city: the board slides along a wall it meets at an angle, and stops at one it meets head on */
+  if (CITY.on) { const ax = Math.sign(nx - BD.x) * .7, az = Math.sign(nz - BD.z) * .7;
+    if (cityH(nx + ax, nz + az)) { let slid = true; if (!cityH(nx + ax, BD.z)) nz = BD.z; else if (!cityH(BD.x, nz + az)) nx = BD.x; else { nx = BD.x; nz = BD.z; slid = false; }
+      if (slid) BD.v *= 1 - Math.min(1, dt * 1.2); else { if (Math.abs(BD.v) > 7 && (!T.wallT || T.clock - T.wallT > 1.2)) { T.wallT = T.clock; thump(); talk('', 'Wall! Mind the buildings.', 1.6); } BD.v *= .3; } } }
+  stepRace();
   const X = G.ext; nx = clamp(nx, X.x0, X.x1); nz = clamp(nz, X.z0, X.z1);
   if ((nx === X.x0 || nx === X.x1 || nz === X.z0 || nz === X.z1) && Math.abs(BD.v) > 4) { talk(CP, 'That is the edge of the map. Turn back toward the site.', 3); BD.v *= .5; }
   if (Math.hypot(nx, nz) > 2200 && (!T.farSaid || T.clock - T.farSaid > 45)) { T.farSaid = T.clock; talk(CP, 'You are ' + (Math.hypot(nx, nz) / 1000).toFixed(1) + ' km out. The site is at the markers; X twice and I will come for you.', 6); }
@@ -3828,6 +4034,7 @@ function stepRide(dt) {
   /* what you can do here */
   let p = null;
   if (PYR.foot && Math.hypot(BD.x - PYR.foot.x, BD.z - PYR.foot.z) < 26 && Math.abs(BD.v) < 9) p = { say: 'E — step off and climb to the entrance, 17 m up the north face', go: goIn };
+  if (G.court && OBJ.court && OBJ.court.done && !BOOTH.open && Math.hypot(BD.x - G.court.x, BD.z - G.court.z) < 17 && Math.abs(BD.v) < 8) p = { say: 'E — step off and shoot some hoops', go: openBooth };   /* (15 Dec) Times Square */
   if (SMOKE.on && DS.landed) { const [rx, rz] = EN(G.mission.rv); if (Math.hypot(BD.x - rx, BD.z - rz) < 40 && Math.abs(BD.v) < 10) p = { say: 'E — ride in under her and clamp on', go: extract }; }
   setPrompt(p);
   const sph = (G.site.monuments || []).find(m => m.id === 'sphinx'); if (sph && !OBJ.sphinx?.done) { const [sx, sz] = toXZ(sph.lat, sph.lon); if (Math.hypot(BD.x - sx, BD.z - sz) < 75) complete('sphinx'); }
@@ -4588,6 +4795,10 @@ function stepCamOut(dt) {
   const gy = groundY(CAM.pos.x, CAM.pos.z) + .6; if (CAM.pos.y < gy) CAM.pos.y = gy;
   camera.position.copy(CAM.pos);
   if (SURF.on && T.state !== 'insert') camWall();
+  if (CITY.on && T.state !== 'insert' && T.state !== 'inside') {   /* (15 Dec) in the street: walk from the rider to the eye, and bring the eye in before a wall */
+    const a = _cwA.set(BD.x, BD.y + 1.6, BD.z), e = camera.position; let last = 1;
+    for (let i = 1; i <= 14; i++) { const t = i / 14, x = a.x + (e.x - a.x) * t, z = a.z + (e.z - a.z) * t, y = a.y + (e.y - a.y) * t, h = cityH(x, z); if (h && groundY(x, z) + h > y) { last = (i - 1) / 14; break; } }
+    if (last < 1) e.lerpVectors(a, e, Math.max(.1, last * .85)); }
   camera.lookAt(CAM.look);
 }
 /* in the dig: walk from the rider's head to the eye; where the stone of the scan stands in the way, bring the eye in and lift it clear */
@@ -4608,6 +4819,8 @@ function stepMarks() {
   const sph = (G.site.monuments || []).find(m => m.id === 'sphinx');
   if (sph && OBJ.sphinx && !OBJ.sphinx.done) { const [x, z] = toXZ(sph.lat, sph.lon); show.push(['sphinx', 'THE SPHINX', new THREE.Vector3(x, groundY(x, z) + 24, z), '']); }
   if (SMOKE.on) { const [x, z] = EN(G.mission.rv); show.push(['rv', 'PICKUP', new THREE.Vector3(x, groundY(x, z) + 12, z), 'rv']); }
+  if (RACE.gates.length && !RACE.done) { const g = RACE.gates[RACE.next]; if (g) show.push(['gate', 'GATE ' + (RACE.next + 1) + ' · ' + g.name.toUpperCase(), new THREE.Vector3(g.x, groundY(g.x, g.z) + 11, g.z), '']); }
+  if (T.state === 'fall' && G.mission.gates && !OBJ.land.done) { const [x, z] = EN(G.mission.dz); show.push(['dz', 'DROP ZONE', new THREE.Vector3(x, groundY(x, z) + 30, z), '']); }
   const ids = new Set(show.map(s => s[0]));
   for (const id in MARKS) if (!ids.has(id) || inside || T.state === 'insert') MARKS[id].style.display = 'none';
   if (inside || T.state === 'insert') return;
@@ -4739,6 +4952,7 @@ async function boot() {
   G.lat0 = G.site.lat; G.lon0 = G.site.lon; G.cosl = Math.cos(G.lat0 * D2R); G.elev = G.site.elev || 0;
   const R = G.mission.region; G.region = { x: R.x, n: R.n };
   G.close = [...(G.site.ground || [])].reverse().find(g => g.height); G.H = await loadHeight(G.close.height);
+  { const m = G.mission.ground && G.mission.ground.minH; if (m != null) for (let i = 0; i < G.H.a.length; i++) if (G.H.a[i] < m) G.H.a[i] = m; }   /* (15 Dec) the scan's no-data under the harbour */
   if (G.mission.lidar) { try { await loadLidar(G.mission.lidar); } catch (e) { console.log('[moon-racer] no laser scan (' + e.message + ')'); } }
   covLoad();
   const models = (mj.models || []).filter(e => e.site === G.site.id && e.status === 'ok' && e.file);
@@ -4749,7 +4963,14 @@ async function boot() {
   if (sph) G.sphinx = buildSphinx(sph, sf ? sf.h : groundY(...toXZ(sph.lat, sph.lon)));
   ORDER = G.mission.objectives.map(o => (OBJ[o.id] = { ...o, done: false })); drawMission();
   if (G.mission.inside) buildInside();
+  /* (15 Dec) a city: its buildings, the water, the race's gates, the court, the Red Steps, the screens */
+  if (G.mission.city) { try { await buildCity(G.mission.city); } catch (e) { console.log('[moon-racer] no city (' + e.message + ')'); } }
   if (!AGE.want) buildProps();
+  if (G.mission.water != null) buildWater(G.mission.water);
+  if (G.mission.gates) buildGates(G.mission.gates);
+  if (G.mission.court) buildCourt(G.mission.court);
+  if (G.mission.redSteps && G.mission.redSteps.p) buildRedSteps(G.mission.redSteps);
+  if (G.mission.screens) buildScreens(G.mission.screens, G.mission.ads || [], 'grounds/' + G.site.id + '/ads/');
   await ageLoad();
   { let pk = q.get('craft'), sd = q.get('side'); try { const h = JSON.parse(localStorage.getItem('moonracer.hangar') || '{}'); pk ||= ['king', 'queen', 'rook', 'bishop', 'knight'][h.at || 0]; sd ||= h.side; } catch (e) {}
     G.craft = ['king', 'queen', 'rook', 'bishop', 'knight'].includes(pk) ? pk : 'king'; G.side = sd === 'b' ? 'b' : 'w'; }
@@ -4786,10 +5007,10 @@ function simulate(dt) {
     else if (T.state === 'foot') { stepDropShip(dt); if (SV.mode) { stepSight(dt); sightCam(); } else { if (SV.busy) stepBusy(dt); else stepFoot(dt); stepFreeBoard(dt); stepCamOut(dt); } }
     else if (T.state === 'inside') { stepDropShip(dt); stepWalk(dt); }
     else if (T.state === 'extract') { stepDropShip(dt); stepExtract(dt); stepCamOut(dt); }
-    stepSmoke(dt); stepVortex(dt); if (T.state !== 'inside') stepSky(dt); stepWeather(dt); stepMarks(); stepHud(); stepAudio();
+    stepSmoke(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); if (T.state !== 'inside') stepSky(dt); stepWeather(dt); stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockStr(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockStr(T.clock - RACE.t0)) + '</span><br>'); stepAudio();
     if (sayT > 0 && sayT < 1e8) { sayT -= dt; if (sayT <= 0) sayBox.style.display = 'none'; }
   }
 }
 boot().catch(e => console.log('[moon-racer] ' + e.message));
-window.__gm = { svRockAt, svCoreDone, COL, colGo, colUI, colHas, QS, qsToggle, qsAsks, qsWho, AGE, ageBuild, LT, ltWrite, ltPrompt, ltParse, tFor, tAll, TESTIMONY_CEIL, ltUI, tFirm, NET, netCalc, netSee, netK, svRound, svLineOf, SEE_NEAR, SEE_SOFT, svLift, svPack, COV, covOf, covScore, covPhoto, covUI, covToggle, covDone, skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
+window.__gm = { BD, T, DSS, RACE, CITY, OBJ, complete, openBooth, cityH, svRockAt, svCoreDone, COL, colGo, colUI, colHas, QS, qsToggle, qsAsks, qsWho, AGE, ageBuild, LT, ltWrite, ltPrompt, ltParse, tFor, tAll, TESTIMONY_CEIL, ltUI, tFirm, NET, netCalc, netSee, netK, svRound, svLineOf, SEE_NEAR, SEE_SOFT, svLift, svPack, COV, covOf, covScore, covPhoto, covUI, covToggle, covDone, skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
 </script></body></html>
