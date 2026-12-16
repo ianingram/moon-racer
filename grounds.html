@@ -1636,6 +1636,100 @@ function carHit(x, z) {
     if (Math.abs(a) < c.L / 2 + .7 && Math.abs(b) < c.W / 2 + .6) return c; }
   return null;
 }
+/* ==== TREASURE CHESS ON THE HUDSON (16 Dec 2026, Ian: "add a Treasure Chess board, place it in the Hudson").
+   grounds/<id>.json chess: { at [e, n], az (the way the ranks run, degrees from north), sq (a square, metres), url }.
+   A board floating on the river off the West Side piers: sixty-four squares of glass laid on the water, ivory and
+   deep sea-green, in a frame of oak pontoons with the files and ranks in gold and a lantern on each corner; a sign
+   facing Manhattan. On it the two fleets of the game, set for the first move: Treasure Chess's caravels (the hull,
+   deck, stateroom aft, mast and yard, gold at the sheer, a lantern astern), the white fleet's sails ivory with gold
+   glyphs, the black fleet's black with the game's magenta; the king's and queen's ships the tallest, the pawns the
+   least. They ride the swell. Ride out on the board (it skims the water) and press E to play the game itself,
+   Amenti.live's Treasure Chess, over the mission. */
+const CHESS = { on: false, ships: [], y: 0, x: 0, z: 0, half: 0 };
+function buildChess(C) {
+  const [cx, cz] = EN(C.at), S = C.sq || 24, N8 = 8 * S, half = N8 / 2, az = (C.az || 0) * D2R, wy = G.water ? G.water.position.y : groundY(cx, cz);
+  const root = new THREE.Group(); root.position.set(cx, wy, cz); root.rotation.y = Math.atan2(Math.sin(az), -Math.cos(az)); scene.add(root);   /* local +z: from rank 1 to rank 8 */
+  Object.assign(CHESS, { on: true, x: cx, z: cz, y: wy, half, root, S, url: C.url || 'https://amenti.live/game01.html' });
+  /* the squares: glass on the water */
+  const sqT = canvasTex(1024, 1024, (q, w, h) => { const c = w / 8;
+    for (let f = 0; f < 8; f++) for (let r = 0; r < 8; r++) { q.fillStyle = (f + r) % 2 ? 'rgba(226,208,162,.44)' : 'rgba(6,34,40,.62)'; q.fillRect(f * c, (7 - r) * c, c, c); }
+    q.strokeStyle = 'rgba(212,175,80,.95)'; q.lineWidth = 4; for (let i = 0; i <= 8; i++) { q.beginPath(); q.moveTo(i * c, 0); q.lineTo(i * c, h); q.moveTo(0, i * c); q.lineTo(w, i * c); q.stroke(); } });
+  const sqM = new THREE.Mesh(new THREE.PlaneGeometry(N8, N8).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: sqT, transparent: true, roughness: .12, metalness: .2, depthWrite: false }));
+  sqM.position.y = .08; sqM.renderOrder = 1; root.add(sqM);
+  /* the frame: oak pontoons, a gold cap, the files and ranks along it */
+  const PW = 9, oak = shadowed(new THREE.MeshStandardMaterial({ color: 0x3a2716, roughness: .7 })), gold = new THREE.MeshStandardMaterial({ color: 0xd4af50, roughness: .3, metalness: .85, emissive: 0x3a2c08, emissiveIntensity: .4 });
+  for (const [x, z, w, d] of [[0, -half - PW / 2, N8 + 2 * PW, PW], [0, half + PW / 2, N8 + 2 * PW, PW], [-half - PW / 2, 0, PW, N8], [half + PW / 2, 0, PW, N8]]) {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(w, 1.8, d), oak); p.position.set(x, 0, z); root.add(p);
+    for (const k of [-1, 1]) { const g = new THREE.Mesh(new THREE.BoxGeometry(w > d ? w : .5, .22, w > d ? .5 : d), gold); g.position.set(x + (w > d ? 0 : k * (PW / 2 - .4)), .98, z + (w > d ? k * (PW / 2 - .4) : 0)); root.add(g); } }
+  const lab = (txt, flip) => canvasTex(1024, 64, (q, w, h) => { q.fillStyle = '#2c1d10'; q.fillRect(0, 0, w, h); q.fillStyle = '#e9c766'; q.font = '600 44px Georgia, serif'; q.textAlign = 'center'; q.textBaseline = 'middle';
+    for (let i = 0; i < 8; i++) q.fillText(txt[flip ? 7 - i : i], (i + .5) * w / 8, h / 2 + 2); });
+  const strip = (t, x, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(N8, PW - 2).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: t, roughness: .6 })); m.position.set(x, .92, z); m.rotation.y = ry; root.add(m); };
+  strip(lab('abcdefgh', 1), 0, -half - PW / 2, 0); strip(lab('abcdefgh'), 0, half + PW / 2, Math.PI);
+  strip(lab('12345678'), -half - PW / 2, 0, -Math.PI / 2); strip(lab('87654321'), half + PW / 2, 0, Math.PI / 2);
+  /* a lantern on each corner */
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const x = sx * (half + PW / 2), z = sz * (half + PW / 2);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(.5, .7, 12, 10), oak); post.position.set(x, 6, z); root.add(post);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.3, .6, .6, 10), gold); cap.position.set(x, 12.2, z); root.add(cap);
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(1.1, 14, 10), glowMat(sz < 0 ? 0xffd070 : 0xff2bd6, 1.8)); lamp.position.set(x, 13.6, z); root.add(lamp); }
+  /* the sign, at the white fleet's end, facing the city */
+  { const t = canvasTex(1024, 220, (q, w, h) => { q.fillStyle = '#0c0a10'; q.fillRect(0, 0, w, h); q.strokeStyle = '#d4af50'; q.lineWidth = 8; q.strokeRect(8, 8, w - 16, h - 16);
+      q.fillStyle = '#ffd070'; q.font = '600 96px Georgia, serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('♞  TREASURE CHESS', w / 2, h * .42);
+      q.fillStyle = '#ff5ee0'; q.font = '500 40px Georgia, serif'; q.fillText('A M E N T I . L I V E', w / 2, h * .78); });
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(70, 15), new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide, toneMapped: false })); sg.position.set(0, 21, -half - PW - 4); sg.rotation.y = Math.PI; root.add(sg);
+    for (const k of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.6, .6, 29, 8), oak); p.position.set(k * 33, 14, -half - PW - 4.4); root.add(p); } }
+  /* ---- the caravels: one ship drawn once, each part merged by its material; the two fleets instanced */
+  const L = 16, Wd = 6.4, H = 3.2, mastH = 17, sailW = 8.5, sailH = 11.5, mz = L * .06, parts = { hull: [], wood: [], dark: [], gold: [] };
+  const add = (k, g, x, y, z) => { g.translate(x, y, z); for (const a of ['uv', 'normal']) if (g.attributes[a]) g.deleteAttribute(a); parts[k].push(g.index ? g.toNonIndexed() : g); };
+  { const g = new THREE.BoxGeometry(Wd, H, L, 1, 1, 4), p = g.attributes.position;   /* the hull: a soft V, narrowing to the bow */
+    for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const bot = y < 0, fwd = clamp((z / (L / 2) - .3) / .7, 0, 1); if (bot) { x *= .45; z *= .86; } x *= 1 - .72 * fwd * fwd; if (!bot && z > L * .4) y += .9; p.setXYZ(i, x, y, z); }
+    add('hull', g, 0, H / 2 - .6, 0); }
+  add('wood', new THREE.BoxGeometry(Wd * .9, .3, L * .9), 0, H - .45, -.3);
+  add('dark', new THREE.BoxGeometry(Wd * .86, H * 1.05, L * .28), 0, H - .3 + H * .52, -L / 2 + L * .15);
+  add('gold', new THREE.BoxGeometry(Wd * .9, .3, L * .3), 0, H - .3 + H * 1.05, -L / 2 + L * .15);
+  for (const sd of [-1, 1]) { add('gold', new THREE.BoxGeometry(.18, .28, L * .9), sd * Wd / 2 * .98, H - .75, -.3); add('gold', new THREE.BoxGeometry(.14, .18, L * .82), sd * Wd / 2 * .84, H * .35, -.6); }
+  add('gold', new THREE.BoxGeometry(Wd * .9, .3, .18), 0, H - .7, -L / 2 + .05);
+  add('wood', new THREE.CylinderGeometry(.18, .28, mastH, 8), 0, H + mastH / 2 - .4, mz);
+  add('wood', new THREE.BoxGeometry(sailW * 1.12, .22, .22), 0, H + mastH * .86, mz + .2);
+  add('wood', new THREE.BoxGeometry(sailW * .95, .16, .16), 0, H + mastH * .86 - sailH, mz + .4);
+  add('wood', new THREE.CylinderGeometry(.09, .12, 7, 6).rotateX(-1.2), 0, H + 1.2, L / 2 + 1.6);   /* the bowsprit */
+  const geo = {}; for (const k in parts) { geo[k] = mergeGeometries(parts[k]); geo[k].computeVertexNormals(); }
+  const sailG = new THREE.PlaneGeometry(sailW, sailH, 8, 8); { const p = sailG.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) / sailW + .5, v = p.getY(i) / sailH + .5; p.setZ(i, Math.sin(Math.PI * u) * (.4 + .6 * Math.sin(Math.PI * v)) * 1.3); } sailG.computeVertexNormals(); }
+  const GLY = { k: ['♔', '♚'], q: ['♕', '♛'], r: ['♖', '♜'], b: ['♗', '♝'], n: ['♘', '♞'], p: ['♙', '♟'] }, KS = { k: 1.24, q: 1.16, r: 1.05, b: 1, n: 1, p: .8 };
+  const sailMat = {}, sailFor = (t, s) => sailMat[t + s] ||= new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .85, emissive: s ? 0x40062f : 0x2a2210, emissiveIntensity: .5,
+    map: canvasTex(256, 352, (q, w, h) => { q.fillStyle = s ? '#17121a' : '#efe5cf'; q.fillRect(0, 0, w, h); q.strokeStyle = s ? '#ff2bd6' : '#d4af50'; q.lineWidth = 10; q.strokeRect(12, 12, w - 24, h - 24);
+      q.fillStyle = s ? '#ff4fe0' : '#b8912c'; q.font = '220px "Segoe UI Symbol", "Apple Symbols", "DejaVu Sans", serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(GLY[t][s], w / 2, h / 2 + 8); }) });
+  const back = 'rnbqkbnr', fleet = [];
+  for (let f = 0; f < 8; f++) { fleet.push([back[f], 0, f, 0], ['p', 0, f, 1], ['p', 1, f, 6], [back[f], 1, f, 7]); }
+  const hullC = [0x8b6a43, 0x241610], mats = s => ({ hull: shadowed(new THREE.MeshStandardMaterial({ color: hullC[s], roughness: .55, metalness: .1 })), wood: new THREE.MeshStandardMaterial({ color: 0xa07a4c, roughness: .8 }),
+    dark: new THREE.MeshStandardMaterial({ color: s ? 0x1a1014 : 0x5a3a22, roughness: .7 }), gold });
+  CHESS.inst = [0, 1].map(s => { const M = mats(s), n = 16, o = {}; for (const k in geo) { o[k] = new THREE.InstancedMesh(geo[k], M[k], n); o[k].frustumCulled = false; root.add(o[k]); } return o; });
+  const cnt = [0, 0], lamps = new THREE.InstancedMesh(new THREE.SphereGeometry(.45, 10, 8), glowMat(0xffc870, 2), 32); lamps.frustumCulled = false; root.add(lamps); CHESS.lamps = lamps;
+  for (const [t, s, f, r] of fleet) { const sail = new THREE.Mesh(sailG, sailFor(t, s)); root.add(sail);
+    CHESS.ships.push({ t, s, k: KS[t], i: cnt[s]++, x: (3.5 - f) * S, z: (r - 3.5) * S, yaw: s ? Math.PI : 0, ph: Math.random() * 6.28, sail }); }
+  CHESS.geo = { H, mastH, sailH, mz, L };
+  stepChess(0);
+  console.log('[moon-racer] Treasure Chess on the river: ' + CHESS.ships.length + ' ships');
+}
+const _chm = new THREE.Object3D(), _chs = new THREE.Object3D();
+function stepChess(dt) { if (!CHESS.on) return; const t = T.clock || 0, g = CHESS.geo;
+  if (dt && camera.position.distanceTo(CHESS.root.position) > 6000) return;
+  for (const sh of CHESS.ships) { const k = sh.k, bob = Math.sin(t * .9 + sh.ph) * .18, roll = Math.sin(t * .7 + sh.ph * 1.7) * .035, pitch = Math.sin(t * .55 + sh.ph * .6) * .02;
+    _chm.position.set(sh.x, bob - .15, sh.z); _chm.rotation.set(pitch, sh.yaw, roll, 'YXZ'); _chm.scale.setScalar(k); _chm.updateMatrix();
+    const I = CHESS.inst[sh.s]; for (const m of Object.values(I)) m.setMatrixAt(sh.i, _chm.matrix);
+    _chs.position.set(0, g.H + g.mastH * .86 - g.sailH / 2, g.mz + .35); _chs.rotation.set(0, 0, 0); _chs.scale.set(1, 1, 1); _chs.updateMatrix();
+    sh.sail.matrixAutoUpdate = false; sh.sail.matrix.multiplyMatrices(_chm.matrix, _chs.matrix);
+    _chs.position.set(0, g.H * 2.2, -g.L / 2 + .2); _chs.updateMatrix(); _chs.matrix.premultiply(_chm.matrix); CHESS.lamps.setMatrixAt(sh.s * 16 + sh.i, _chs.matrix); }
+  for (const I of CHESS.inst) for (const m of Object.values(I)) m.instanceMatrix.needsUpdate = true; CHESS.lamps.instanceMatrix.needsUpdate = true;
+  /* the co-pilot points it out the first time you come near */
+  if (!CHESS.said && (T.state === 'ride' || T.state === 'foot') && Math.hypot(BD.x - CHESS.x, BD.z - CHESS.z) < 450) { CHESS.said = true; talk(CP, 'Treasure Chess, out on the river. The board skims the water: ride out onto it and press E to play.', 6); } }
+/* the game itself, over the mission: Amenti.live's Treasure Chess */
+const CHGAME = { el: null, open: false };
+function openChess() { if (CHGAME.open) return; CHGAME.open = true; T.paused = true; setPrompt(null);
+  const el = document.createElement('div'); el.id = 'booth';
+  el.innerHTML = '<div class="bar"><b>♞ TREASURE CHESS · AMENTI.LIVE · ON THE HUDSON</b><button type="button">⤺ BACK TO THE BOARD</button></div><iframe allow="autoplay; fullscreen" src="' + CHESS.url + '"></iframe>';
+  el.querySelector('button').onclick = closeChess; document.body.appendChild(el); CHGAME.el = el; }
+function closeChess() { if (!CHGAME.open) return; CHGAME.open = false; CHGAME.el.remove(); T.paused = false; window.focus(); }
+const onChessBoard = () => CHESS.on && (() => { const dx = BD.x - CHESS.x, dz = BD.z - CHESS.z, a = CHESS.root.rotation.y, lx = dx * Math.cos(a) - dz * Math.sin(a), lz = dx * Math.sin(a) + dz * Math.cos(a); return Math.max(Math.abs(lx), Math.abs(lz)) < CHESS.half + 12; })();
 /* the Shooting Booth: Hoop Dreams' own, opened over the mission on the court in Times Square (hoopdreams1, same site),
    which tells this page every time the count changes */
 const BOOTH = { el: null, makes: 0, open: false };
@@ -4482,7 +4576,7 @@ function stepRide(dt) {
   if ((nx === X.x0 || nx === X.x1 || nz === X.z0 || nz === X.z1) && Math.abs(BD.v) > 4) { talk(CP, 'That is the edge of the map. Turn back toward the site.', 3); BD.v *= .5; }
   if (Math.hypot(nx, nz) > 2200 && (!T.farSaid || T.clock - T.farSaid > 45)) { T.farSaid = T.clock; talk(CP, 'You are ' + (Math.hypot(nx, nz) / 1000).toFixed(1) + ' km out. The site is at the markers; X twice and I will come for you.', 6); }
   BD.x = nx; BD.z = nz;
-  const g = groundY(BD.x, BD.z), hov = g + .75;
+  const g = Math.max(groundY(BD.x, BD.z), G.water ? G.water.position.y + .05 : -1e9), hov = g + .75;   /* (16 Dec) the board skims open water */
   if (K.hop && !BD.air) { BD.vy = 6.5; BD.air = true; K.hop = false; whoosh(.4); vxBurst(BD.x, BD.z, .7, 3.2); }
   if (BD.air) { BD.vy -= 9.81 * dt; BD.y += BD.vy * dt; if (BD.y <= hov) { BD.y = hov; BD.air = false; if (BD.vy < -3) vxBurst(BD.x, BD.z, .6, 3); BD.vy = 0; } }
   else { BD.y += (hov - BD.y) * Math.min(1, dt * 10); if (BD.y < hov - .3) BD.y = hov - .3; }
@@ -4493,6 +4587,7 @@ function stepRide(dt) {
   let p = null;
   if (PYR.foot && Math.hypot(BD.x - PYR.foot.x, BD.z - PYR.foot.z) < 26 && Math.abs(BD.v) < 9) p = { say: 'E — step off and climb to the entrance, 17 m up the north face', go: goIn };
   if (G.court && OBJ.court && OBJ.court.done && !BOOTH.open && Math.hypot(BD.x - G.court.x, BD.z - G.court.z) < 17 && Math.abs(BD.v) < 8) p = { say: 'E — step off and shoot some hoops', go: openBooth };   /* (15 Dec) Times Square */
+  if (onChessBoard() && Math.abs(BD.v) < 12 && !CHGAME.open) p = { say: 'E — play Treasure Chess', go: openChess };
   if (SMOKE.on && DS.landed) { const [rx, rz] = EN(G.mission.rv); if (Math.hypot(BD.x - rx, BD.z - rz) < 40 && Math.abs(BD.v) < 10) p = { say: 'E — ride in under her and clamp on', go: extract }; }
   setPrompt(p);
   const sph = (G.site.monuments || []).find(m => m.id === 'sphinx'); if (sph && !OBJ.sphinx?.done) { const [sx, sz] = toXZ(sph.lat, sph.lon); if (Math.hypot(BD.x - sx, BD.z - sz) < 75) complete('sphinx'); }
@@ -5429,6 +5524,7 @@ async function boot() {
   if (G.mission.city) { try { await buildCity(G.mission.city); } catch (e) { console.log('[moon-racer] no city (' + e.message + ')'); } }
   if (!AGE.want) buildProps();
   if (G.mission.water != null) buildWater(G.mission.water);
+  if (G.mission.chess) buildChess(G.mission.chess);
   if (G.mission.streets) { let SJ = null; try { SJ = await loadJSON(G.mission.streets); buildStreets(SJ); } catch (e) { console.log('[moon-racer] no street paint (' + e.message + ')'); }
     if (SJ && CITY.on) try { buildLife(SJ, G.mission); } catch (e) { console.log('[moon-racer] no street life (' + e.message + ')'); } }
   if (G.mission.gates) { buildGates(G.mission.gates); pathfinderBuild(); }
@@ -5472,10 +5568,10 @@ function simulate(dt) {
     else if (T.state === 'foot') { stepDropShip(dt); if (SV.mode) { stepSight(dt); sightCam(); } else { if (SV.busy) stepBusy(dt); else stepFoot(dt); stepFreeBoard(dt); stepCamOut(dt); } }
     else if (T.state === 'inside') { stepDropShip(dt); stepWalk(dt); }
     else if (T.state === 'extract') { stepDropShip(dt); stepExtract(dt); stepCamOut(dt); }
-    stepSmoke(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); stepLife(dt); if (PFN.line) { raceRecord(dt); stepGhost(); stepPathfinder(dt); } stepCitySound(dt); if (T.state !== 'inside') { stepSky(dt); stepNight(); } stepWeather(dt); stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockT(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockT(T.clock - RACE.t0)) + (RREC.best ? ' · BEST ' + clockT(RREC.best.t) : '') + '</span><br>'); stepAudio();
+    stepSmoke(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); stepLife(dt); stepChess(dt); if (PFN.line) { raceRecord(dt); stepGhost(); stepPathfinder(dt); } stepCitySound(dt); if (T.state !== 'inside') { stepSky(dt); stepNight(); } stepWeather(dt); stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockT(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockT(T.clock - RACE.t0)) + (RREC.best ? ' · BEST ' + clockT(RREC.best.t) : '') + '</span><br>'); stepAudio();
     if (sayT > 0 && sayT < 1e8) { sayT -= dt; if (sayT <= 0) sayBox.style.display = 'none'; }
   }
 }
 boot().catch(e => console.log('[moon-racer] ' + e.message));
-window.__gm = { scene, camera, RREC, PFN, G, BD, T, DSS, SCR, LIFE, RACE, CITY, OBJ, complete, openBooth, cityH, svRockAt, svCoreDone, COL, colGo, colUI, colHas, QS, qsToggle, qsAsks, qsWho, AGE, ageBuild, LT, ltWrite, ltPrompt, ltParse, tFor, tAll, TESTIMONY_CEIL, ltUI, tFirm, NET, netCalc, netSee, netK, svRound, svLineOf, SEE_NEAR, SEE_SOFT, svLift, svPack, COV, covOf, covScore, covPhoto, covUI, covToggle, covDone, skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
+window.__gm = { CHESS, openChess, scene, camera, RREC, PFN, G, BD, T, DSS, SCR, LIFE, RACE, CITY, OBJ, complete, openBooth, cityH, svRockAt, svCoreDone, COL, colGo, colUI, colHas, QS, qsToggle, qsAsks, qsWho, AGE, ageBuild, LT, ltWrite, ltPrompt, ltParse, tFor, tAll, TESTIMONY_CEIL, ltUI, tFirm, NET, netCalc, netSee, netK, svRound, svLineOf, SEE_NEAR, SEE_SOFT, svLift, svPack, COV, covOf, covScore, covPhoto, covUI, covToggle, covDone, skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
 </script></body></html>
