@@ -279,7 +279,23 @@ async function loadLidar(L) { const H = await loadHeight(L.file), a = H.a; for (
   Object.assign(LID, { w: H.w, h: H.h, a, cell: L.cell, x0: G.region.x[0], z0: -G.region.n[1], on: true }); console.log('[moon-racer] the laser scan is the ground: ' + H.w + ' × ' + H.h + ' cells of ' + L.cell + ' m'); }
 function lidarAt(x, z) { const L = LID, fx = clamp((x - L.x0) / L.cell, 0, L.w - 1.001), fz = clamp((z - L.z0) / L.cell, 0, L.h - 1.001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, a = L.a, w = L.w;
   return (a[j * w + i] * (1 - u) + a[j * w + i + 1] * u) * (1 - v) + (a[(j + 1) * w + i] * (1 - u) + a[(j + 1) * w + i + 1] * u) * v - G.elev; }
-function groundY(x, z) {
+/* ==== THE SHORE (16 Dec 2026, grounds/<id>.json shore: { river [[e, n]…], piers [[[e, n]…]…] }). The terrain scan
+   reads a river's surface a metre or three high near the banks, so the Hudson came up as dark mud flats along both
+   shores. The river is the water between the two OpenStreetMap coastlines (Manhattan's and New Jersey's, each with
+   the land on its left), less the piers; inside it the ground is held three metres under the water. Filled once into
+   a five-metre grid. */
+const SHORE = { river: null, floor: -1e9 };
+function scanFill(g, xs, zs) { const n = xs.length;
+  for (let j = 0; j < g.nz; j++) { const pz = g.z0 + (j + .5) * g.cell, X = [];
+    for (let p = 0, q = n - 1; p < n; q = p++) if ((zs[p] > pz) !== (zs[q] > pz)) X.push((xs[q] - xs[p]) * (pz - zs[p]) / (zs[q] - zs[p]) + xs[p]);
+    X.sort((a, b) => a - b); for (let k = 0; k + 1 < X.length; k += 2) { const i0 = Math.max(0, Math.ceil((X[k] - g.x0) / g.cell - .5)), i1 = Math.min(g.nx - 1, Math.floor((X[k + 1] - g.x0) / g.cell - .5)); for (let i = i0; i <= i1; i++) g.a[j * g.nx + i] = 1; } } }
+async function loadShore(file) { const J = await loadJSON(file), xs = J.river.map(p => p[0]), zs = J.river.map(p => -p[1]), c = 5;
+  const g = cityGrid(Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs), c); scanFill(g, xs, zs);
+  const pg = cityGrid(g.x0, g.z0, g.x0 + g.nx * c, g.z0 + g.nz * c, c); for (const p of J.piers || []) scanFill(pg, p.map(q => q[0]), p.map(q => -q[1]));
+  for (let k = 0; k < g.a.length; k++) if (pg.a[k]) g.a[k] = 0; SHORE.river = g; SHORE.floor = (G.mission.water || 0) - G.elev - 3; }
+const riverClamp = (x, z, h) => SHORE.river && h > SHORE.floor && gridAt(SHORE.river, x, z) ? SHORE.floor : h;
+function groundY(x, z) { return riverClamp(x, z, groundY0(x, z)); }
+function groundY0(x, z) {
   if (SURF.on) { const s = surfAt(x, z); if (s !== null) return s; }
   { const R = G.region; if (x < R.x[0] || x > R.x[1] || z < -R.n[1] || z > -R.n[0]) return farY(x, z); }
   const [lat, lon] = toLL(x, z); let h = scanAt(lat, lon);
@@ -388,7 +404,7 @@ function buildGround() {
   /* the rest of the scan out to its edge (about 17 km across), coarser, with a hole where the near ground is */
   const [N, S, W, E] = G.close.bounds, fs = 160, fn = fs + 1, fp = new Float32Array(fn * fn * 3), fu = new Float32Array(fn * fn * 2);
   for (let j = 0; j < fn; j++) for (let i = 0; i < fn; i++) { const lat = N - (N - S) * j / fs, lon = W + (E - W) * i / fs, k = j * fn + i, [x, z] = toXZ(lat, lon), [u, v] = layerUV(G.close, lat, lon);
-    fp[k * 3] = x; fp[k * 3 + 1] = scanAt(lat, lon) - 1.2; fp[k * 3 + 2] = z; fu[k * 2] = u; fu[k * 2 + 1] = v; }
+    fp[k * 3] = x; fp[k * 3 + 1] = riverClamp(x, z, scanAt(lat, lon) - 1.2); fp[k * 3 + 2] = z; fu[k * 2] = u; fu[k * 2 + 1] = v; }
   { const H = new Float32Array(fn * fn); for (let k = 0; k < fn * fn; k++) H[k] = fp[k * 3 + 1]; G.far = { N, S, W, E, fs, H };
     const [xw, zn] = toXZ(N, W), [xe, zs] = toXZ(S, E); G.ext = { x0: xw + 500, x1: xe - 500, z0: zn + 500, z1: zs - 500, r: Math.min(-xw, xe, -zn, zs) - 1100 }; }   /* how far the scan runs: the board's and the ship's limits */
   const fi = []; for (let j = 0; j < fs; j++) for (let i = 0; i < fs; i++) { const k = j * fn + i;
@@ -1636,92 +1652,58 @@ function carHit(x, z) {
     if (Math.abs(a) < c.L / 2 + .7 && Math.abs(b) < c.W / 2 + .6) return c; }
   return null;
 }
-/* ==== TREASURE CHESS ON THE HUDSON (16 Dec 2026, Ian: "add a Treasure Chess board, place it in the Hudson").
-   grounds/<id>.json chess: { at [e, n], az (the way the ranks run, degrees from north), sq (a square, metres), url }.
-   A board floating on the river off the West Side piers: sixty-four squares of glass laid on the water, ivory and
-   deep sea-green, in a frame of oak pontoons with the files and ranks in gold and a lantern on each corner; a sign
-   facing Manhattan. On it the two fleets of the game, set for the first move: Treasure Chess's caravels (the hull,
-   deck, stateroom aft, mast and yard, gold at the sheer, a lantern astern), the white fleet's sails ivory with gold
-   glyphs, the black fleet's black with the game's magenta; the king's and queen's ships the tallest, the pawns the
-   least. They ride the swell. Ride out on the board (it skims the water) and press E to play the game itself,
-   Amenti.live's Treasure Chess, over the mission. */
+/* ==== TREASURE CHESS ON THE HUDSON (16 Dec 2026, Ian: "add a Treasure Chess board, place it in the Hudson";
+   then "the ships should be floating in the water — take a look at the Whitby board").
+   grounds/<id>.json chess: { at [e, n], az (the way the ranks run, degrees from north), sq (a square, metres),
+   ship (metres to a ship unit), url }. As the game has it at sea off Whitby (Amenti.live v15/fleet.html): no
+   board under the ships, only the squares drawn on the open water in pale blue lines, and the two fleets afloat on
+   them — the game's own ships (treasure-fleet.js, copied from the game), each riding the swell, heaving, pitching
+   bow to stern and rolling beam to beam, with the foam round her waterline. Ships and squares in the game's
+   proportions (a first-rate a little under a third of her square). A buoy with a lantern at each corner.
+   Ride out on the board (it skims the water) and press E to play the game itself, over the mission. */
 const CHESS = { on: false, ships: [], y: 0, x: 0, z: 0, half: 0 };
-function buildChess(C) {
-  const [cx, cz] = EN(C.at), S = C.sq || 24, N8 = 8 * S, half = N8 / 2, az = (C.az || 0) * D2R, wy = G.water ? G.water.position.y : groundY(cx, cz);
+const chessWave = (x, z, t) => .34 * Math.sin(x * .045 + t * .8) + .24 * Math.sin(z * .062 - t * 1.05) + .14 * Math.sin((x + z) * .1 + t * 1.6);   /* a light chop on the river, metres */
+async function buildChess(C) {
+  const [cx, cz] = EN(C.at), S = C.sq || 80, half = 4 * S, az = (C.az || 0) * D2R, wy = G.water ? G.water.position.y : groundY(cx, cz);
   const root = new THREE.Group(); root.position.set(cx, wy, cz); root.rotation.y = Math.atan2(Math.sin(az), -Math.cos(az)); scene.add(root);   /* local +z: from rank 1 to rank 8 */
   Object.assign(CHESS, { on: true, x: cx, z: cz, y: wy, half, root, S, url: C.url || 'https://amenti.live/game01.html' });
-  /* the squares: glass on the water */
-  const sqT = canvasTex(1024, 1024, (q, w, h) => { const c = w / 8;
-    for (let f = 0; f < 8; f++) for (let r = 0; r < 8; r++) { q.fillStyle = (f + r) % 2 ? 'rgba(226,208,162,.44)' : 'rgba(6,34,40,.62)'; q.fillRect(f * c, (7 - r) * c, c, c); }
-    q.strokeStyle = 'rgba(212,175,80,.95)'; q.lineWidth = 4; for (let i = 0; i <= 8; i++) { q.beginPath(); q.moveTo(i * c, 0); q.lineTo(i * c, h); q.moveTo(0, i * c); q.lineTo(w, i * c); q.stroke(); } });
-  const sqM = new THREE.Mesh(new THREE.PlaneGeometry(N8, N8).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: sqT, transparent: true, roughness: .12, metalness: .2, depthWrite: false }));
-  sqM.position.y = .08; sqM.renderOrder = 1; root.add(sqM);
-  /* the frame: oak pontoons, a gold cap, the files and ranks along it */
-  const PW = 9, oak = shadowed(new THREE.MeshStandardMaterial({ color: 0x3a2716, roughness: .7 })), gold = new THREE.MeshStandardMaterial({ color: 0xd4af50, roughness: .3, metalness: .85, emissive: 0x3a2c08, emissiveIntensity: .4 });
-  for (const [x, z, w, d] of [[0, -half - PW / 2, N8 + 2 * PW, PW], [0, half + PW / 2, N8 + 2 * PW, PW], [-half - PW / 2, 0, PW, N8], [half + PW / 2, 0, PW, N8]]) {
-    const p = new THREE.Mesh(new THREE.BoxGeometry(w, 1.8, d), oak); p.position.set(x, 0, z); root.add(p);
-    for (const k of [-1, 1]) { const g = new THREE.Mesh(new THREE.BoxGeometry(w > d ? w : .5, .22, w > d ? .5 : d), gold); g.position.set(x + (w > d ? 0 : k * (PW / 2 - .4)), .98, z + (w > d ? k * (PW / 2 - .4) : 0)); root.add(g); } }
-  const lab = (txt, flip) => canvasTex(1024, 64, (q, w, h) => { q.fillStyle = '#2c1d10'; q.fillRect(0, 0, w, h); q.fillStyle = '#e9c766'; q.font = '600 44px Georgia, serif'; q.textAlign = 'center'; q.textBaseline = 'middle';
-    for (let i = 0; i < 8; i++) q.fillText(txt[flip ? 7 - i : i], (i + .5) * w / 8, h / 2 + 2); });
-  const strip = (t, x, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(N8, PW - 2).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: t, roughness: .6 })); m.position.set(x, .92, z); m.rotation.y = ry; root.add(m); };
-  strip(lab('abcdefgh', 1), 0, -half - PW / 2, 0); strip(lab('abcdefgh'), 0, half + PW / 2, Math.PI);
-  strip(lab('12345678'), -half - PW / 2, 0, -Math.PI / 2); strip(lab('87654321'), half + PW / 2, 0, Math.PI / 2);
-  /* a lantern on each corner */
-  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const x = sx * (half + PW / 2), z = sz * (half + PW / 2);
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(.5, .7, 12, 10), oak); post.position.set(x, 6, z); root.add(post);
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.3, .6, .6, 10), gold); cap.position.set(x, 12.2, z); root.add(cap);
-    const lamp = new THREE.Mesh(new THREE.SphereGeometry(1.1, 14, 10), glowMat(sz < 0 ? 0xffd070 : 0xff2bd6, 1.8)); lamp.position.set(x, 13.6, z); root.add(lamp); }
-  /* the sign, at the white fleet's end, facing the city */
-  { const t = canvasTex(1024, 220, (q, w, h) => { q.fillStyle = '#0c0a10'; q.fillRect(0, 0, w, h); q.strokeStyle = '#d4af50'; q.lineWidth = 8; q.strokeRect(8, 8, w - 16, h - 16);
-      q.fillStyle = '#ffd070'; q.font = '600 96px Georgia, serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('♞  TREASURE CHESS', w / 2, h * .42);
-      q.fillStyle = '#ff5ee0'; q.font = '500 40px Georgia, serif'; q.fillText('A M E N T I . L I V E', w / 2, h * .78); });
-    const sg = new THREE.Mesh(new THREE.PlaneGeometry(70, 15), new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide, toneMapped: false })); sg.position.set(0, 21, -half - PW - 4); sg.rotation.y = Math.PI; root.add(sg);
-    for (const k of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.6, .6, 29, 8), oak); p.position.set(k * 33, 14, -half - PW - 4.4); root.add(p); } }
-  /* ---- the caravels: one ship drawn once, each part merged by its material; the two fleets instanced */
-  const L = 16, Wd = 6.4, H = 3.2, mastH = 17, sailW = 8.5, sailH = 11.5, mz = L * .06, parts = { hull: [], wood: [], dark: [], gold: [] };
-  const add = (k, g, x, y, z) => { g.translate(x, y, z); for (const a of ['uv', 'normal']) if (g.attributes[a]) g.deleteAttribute(a); parts[k].push(g.index ? g.toNonIndexed() : g); };
-  { const g = new THREE.BoxGeometry(Wd, H, L, 1, 1, 4), p = g.attributes.position;   /* the hull: a soft V, narrowing to the bow */
-    for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const bot = y < 0, fwd = clamp((z / (L / 2) - .3) / .7, 0, 1); if (bot) { x *= .45; z *= .86; } x *= 1 - .72 * fwd * fwd; if (!bot && z > L * .4) y += .9; p.setXYZ(i, x, y, z); }
-    add('hull', g, 0, H / 2 - .6, 0); }
-  add('wood', new THREE.BoxGeometry(Wd * .9, .3, L * .9), 0, H - .45, -.3);
-  add('dark', new THREE.BoxGeometry(Wd * .86, H * 1.05, L * .28), 0, H - .3 + H * .52, -L / 2 + L * .15);
-  add('gold', new THREE.BoxGeometry(Wd * .9, .3, L * .3), 0, H - .3 + H * 1.05, -L / 2 + L * .15);
-  for (const sd of [-1, 1]) { add('gold', new THREE.BoxGeometry(.18, .28, L * .9), sd * Wd / 2 * .98, H - .75, -.3); add('gold', new THREE.BoxGeometry(.14, .18, L * .82), sd * Wd / 2 * .84, H * .35, -.6); }
-  add('gold', new THREE.BoxGeometry(Wd * .9, .3, .18), 0, H - .7, -L / 2 + .05);
-  add('wood', new THREE.CylinderGeometry(.18, .28, mastH, 8), 0, H + mastH / 2 - .4, mz);
-  add('wood', new THREE.BoxGeometry(sailW * 1.12, .22, .22), 0, H + mastH * .86, mz + .2);
-  add('wood', new THREE.BoxGeometry(sailW * .95, .16, .16), 0, H + mastH * .86 - sailH, mz + .4);
-  add('wood', new THREE.CylinderGeometry(.09, .12, 7, 6).rotateX(-1.2), 0, H + 1.2, L / 2 + 1.6);   /* the bowsprit */
-  const geo = {}; for (const k in parts) { geo[k] = mergeGeometries(parts[k]); geo[k].computeVertexNormals(); }
-  const sailG = new THREE.PlaneGeometry(sailW, sailH, 8, 8); { const p = sailG.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) / sailW + .5, v = p.getY(i) / sailH + .5; p.setZ(i, Math.sin(Math.PI * u) * (.4 + .6 * Math.sin(Math.PI * v)) * 1.3); } sailG.computeVertexNormals(); }
-  const GLY = { k: ['♔', '♚'], q: ['♕', '♛'], r: ['♖', '♜'], b: ['♗', '♝'], n: ['♘', '♞'], p: ['♙', '♟'] }, KS = { k: 1.24, q: 1.16, r: 1.05, b: 1, n: 1, p: .8 };
-  const sailMat = {}, sailFor = (t, s) => sailMat[t + s] ||= new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .85, emissive: s ? 0x40062f : 0x2a2210, emissiveIntensity: .5,
-    map: canvasTex(256, 352, (q, w, h) => { q.fillStyle = s ? '#17121a' : '#efe5cf'; q.fillRect(0, 0, w, h); q.strokeStyle = s ? '#ff2bd6' : '#d4af50'; q.lineWidth = 10; q.strokeRect(12, 12, w - 24, h - 24);
-      q.fillStyle = s ? '#ff4fe0' : '#b8912c'; q.font = '220px "Segoe UI Symbol", "Apple Symbols", "DejaVu Sans", serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(GLY[t][s], w / 2, h / 2 + 8); }) });
-  const back = 'rnbqkbnr', fleet = [];
-  for (let f = 0; f < 8; f++) { fleet.push([back[f], 0, f, 0], ['p', 0, f, 1], ['p', 1, f, 6], [back[f], 1, f, 7]); }
-  const hullC = [0x8b6a43, 0x241610], mats = s => ({ hull: shadowed(new THREE.MeshStandardMaterial({ color: hullC[s], roughness: .55, metalness: .1 })), wood: new THREE.MeshStandardMaterial({ color: 0xa07a4c, roughness: .8 }),
-    dark: new THREE.MeshStandardMaterial({ color: s ? 0x1a1014 : 0x5a3a22, roughness: .7 }), gold });
-  CHESS.inst = [0, 1].map(s => { const M = mats(s), n = 16, o = {}; for (const k in geo) { o[k] = new THREE.InstancedMesh(geo[k], M[k], n); o[k].frustumCulled = false; root.add(o[k]); } return o; });
-  const cnt = [0, 0], lamps = new THREE.InstancedMesh(new THREE.SphereGeometry(.45, 10, 8), glowMat(0xffc870, 2), 32); lamps.frustumCulled = false; root.add(lamps); CHESS.lamps = lamps;
-  for (const [t, s, f, r] of fleet) { const sail = new THREE.Mesh(sailG, sailFor(t, s)); root.add(sail);
-    CHESS.ships.push({ t, s, k: KS[t], i: cnt[s]++, x: (3.5 - f) * S, z: (r - 3.5) * S, yaw: s ? Math.PI : 0, ph: Math.random() * 6.28, sail }); }
-  CHESS.geo = { H, mastH, sailH, mz, L };
-  stepChess(0);
-  console.log('[moon-racer] Treasure Chess on the river: ' + CHESS.ships.length + ' ships');
+  /* the squares: lines of pale blue on the water, as at Whitby */
+  { const w = .7, gs = []; for (let i = -4; i <= 4; i++) { gs.push(new THREE.PlaneGeometry(w, 8 * S + w).rotateX(-Math.PI / 2).translate(i * S, 0, 0), new THREE.PlaneGeometry(8 * S + w, w).rotateX(-Math.PI / 2).translate(0, 0, i * S)); }
+    const m = new THREE.Mesh(mergeGeometries(gs), new THREE.MeshBasicMaterial({ color: 0x9fe0ff, transparent: true, opacity: .72, depthWrite: false, toneMapped: false })); m.position.y = .3; m.renderOrder = 2; root.add(m); CHESS.lines = m; }
+  /* a buoy at each corner, a lantern on it */
+  CHESS.buoys = []; const red = new THREE.MeshStandardMaterial({ color: 0xb8322a, roughness: .5 }), dark = new THREE.MeshStandardMaterial({ color: 0x222428, roughness: .6 });
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const b = new THREE.Group(); b.position.set(sx * (half + 6), 0, sz * (half + 6));
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.5, 2.4, 14), red); body.position.y = .4; b.add(body);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, 3.2, 6), dark); mast.position.y = 3.2; b.add(mast);
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(.45, 12, 8), glowMat(sz < 0 ? 0xffd070 : 0xff2bd6, 2)); lamp.position.y = 5; b.add(lamp);
+    root.add(b); CHESS.buoys.push(b); }
+  /* the fleets: the game's own ships */
+  let kit = null; for (const u of ['./treasure-fleet.js', 'https://ianingram.github.io/moon-racer/treasure-fleet.js']) { try { kit = (await import(u)).fleetKit(renderer); break; } catch (e) { console.log('[moon-racer] treasure fleet: ' + e.message); } }
+  if (!kit) return; CHESS.kit = kit;
+  const K = C.ship || S * 3.5 / 150, back = ['rook', 'knight', 'bishop', 'queen', 'king', 'bishop', 'knight', 'rook'];
+  for (const sd of ['w', 'b']) for (let f = 0; f < 8; f++) for (const pawn of [false, true]) {
+    const cls = pawn ? 'pawn' : back[f], r = sd === 'w' ? (pawn ? 1 : 0) : (pawn ? 6 : 7);
+    const ship = kit.ship(cls, sd); ship.scale.setScalar(K);
+    const holder = new THREE.Group(); holder.add(ship); holder.position.set((3.5 - f) * S, 0, (r - 3.5) * S);
+    holder.rotation.y = sd === 'w' ? Math.PI / 2 : -Math.PI / 2;   /* bows (the ship's -X) toward the other fleet */
+    const sL = ship.userData.L || 10, sHB = ship.userData.HB || 1.45;
+    const foam = new THREE.Mesh(new THREE.PlaneGeometry(sL * K * 1.22, sHB * 2 * K * 1.55), new THREE.MeshBasicMaterial({ map: kit.FOAM, transparent: true, depthWrite: false, opacity: .7 }));
+    foam.rotation.x = -Math.PI / 2; foam.renderOrder = 3; holder.add(foam); root.add(holder);
+    CHESS.ships.push({ holder, ship, foam, L: sL * K, B: sHB * K, ph: Math.random() * 6.28 }); }
+  if (G.night) { kit.giltSet(1); for (const sd of ['w', 'b']) { kit.GILT.op[sd] = .85; for (const m of kit.GILT.mats[sd]) { m.opacity = .85; m.visible = true; } } }
+  console.log('[moon-racer] Treasure Chess on the river: ' + CHESS.ships.length + ' ships, squares of ' + S + ' m');
 }
-const _chm = new THREE.Object3D(), _chs = new THREE.Object3D();
-function stepChess(dt) { if (!CHESS.on) return; const t = T.clock || 0, g = CHESS.geo;
-  if (dt && camera.position.distanceTo(CHESS.root.position) > 6000) return;
-  for (const sh of CHESS.ships) { const k = sh.k, bob = Math.sin(t * .9 + sh.ph) * .18, roll = Math.sin(t * .7 + sh.ph * 1.7) * .035, pitch = Math.sin(t * .55 + sh.ph * .6) * .02;
-    _chm.position.set(sh.x, bob - .15, sh.z); _chm.rotation.set(pitch, sh.yaw, roll, 'YXZ'); _chm.scale.setScalar(k); _chm.updateMatrix();
-    const I = CHESS.inst[sh.s]; for (const m of Object.values(I)) m.setMatrixAt(sh.i, _chm.matrix);
-    _chs.position.set(0, g.H + g.mastH * .86 - g.sailH / 2, g.mz + .35); _chs.rotation.set(0, 0, 0); _chs.scale.set(1, 1, 1); _chs.updateMatrix();
-    sh.sail.matrixAutoUpdate = false; sh.sail.matrix.multiplyMatrices(_chm.matrix, _chs.matrix);
-    _chs.position.set(0, g.H * 2.2, -g.L / 2 + .2); _chs.updateMatrix(); _chs.matrix.premultiply(_chm.matrix); CHESS.lamps.setMatrixAt(sh.s * 16 + sh.i, _chs.matrix); }
-  for (const I of CHESS.inst) for (const m of Object.values(I)) m.instanceMatrix.needsUpdate = true; CHESS.lamps.instanceMatrix.needsUpdate = true;
+const _chv = new THREE.Vector3();
+function stepChess(dt) { if (!CHESS.on) return; const t = T.clock || 0, far = camera.position.distanceTo(CHESS.root.position) > 5000;
+  for (const s of CHESS.ships) s.holder.visible = !far; if (far) return;
+  /* ride the swell: heave from the middle, pitch bow to stern, roll beam to beam (as the game does) */
+  for (const s of CHESS.ships) { const h = s.holder, p = h.getWorldPosition(_chv), yaw = h.rotation.y + CHESS.root.rotation.y, fx = -Math.cos(yaw), fz = Math.sin(yaw), sx = -fz, sz = fx, half = s.L * .4, beam = s.B;
+    const hc = chessWave(p.x, p.z, t), hb = chessWave(p.x + fx * half, p.z + fz * half, t), hs = chessWave(p.x - fx * half, p.z - fz * half, t), hp = chessWave(p.x + sx * beam, p.z + sz * beam, t), hq = chessWave(p.x - sx * beam, p.z - sz * beam, t);
+    s.ship.position.y = hc * .85; s.ship.rotation.z = Math.atan2(hb - hs, 2 * half) * .8; s.ship.rotation.x = Math.atan2(hp - hq, 2 * beam) * .7;
+    s.foam.position.y = hc * .85 + .15; s.foam.material.opacity = .55 + .15 * Math.sin(t * 3.1 + s.ph); }
+  for (const b of CHESS.buoys) { const p = b.getWorldPosition(_chv); b.position.y = chessWave(p.x, p.z, t) * .85; b.rotation.x = Math.sin(t * 1.3 + p.z) * .08; }
   /* the co-pilot points it out the first time you come near */
-  if (!CHESS.said && (T.state === 'ride' || T.state === 'foot') && Math.hypot(BD.x - CHESS.x, BD.z - CHESS.z) < 450) { CHESS.said = true; talk(CP, 'Treasure Chess, out on the river. The board skims the water: ride out onto it and press E to play.', 6); } }
+  if (!CHESS.said && (T.state === 'ride' || T.state === 'foot') && Math.hypot(BD.x - CHESS.x, BD.z - CHESS.z) < CHESS.half + 500) { CHESS.said = true; talk(CP, 'Treasure Chess, out on the river: the two fleets on their squares. The board skims the water: ride out among them and press E to play.', 6); } }
 /* the game itself, over the mission: Amenti.live's Treasure Chess */
 const CHGAME = { el: null, open: false };
 function openChess() { if (CHGAME.open) return; CHGAME.open = true; T.paused = true; setPrompt(null);
@@ -5507,6 +5489,7 @@ async function boot() {
     G.mission.dz = r.dz; G.mission.gates = r.gates; for (const o of G.mission.objectives) { if (o.id === 'land' && r.land) o.title = r.land; if (o.id === 'race' && r.title) o.title = r.title; } }
   G.night = q.get('night') === '1';
   G.lat0 = G.site.lat; G.lon0 = G.site.lon; G.cosl = Math.cos(G.lat0 * D2R); G.elev = G.site.elev || 0;
+  if (G.mission.shore) try { await loadShore(G.mission.shore); } catch (e) { console.log('[moon-racer] no shore (' + e.message + ')'); }
   const R = G.mission.region; G.region = { x: R.x, n: R.n };
   G.close = [...(G.site.ground || [])].reverse().find(g => g.height); G.H = await loadHeight(G.close.height);
   { const m = G.mission.ground && G.mission.ground.minH; if (m != null) for (let i = 0; i < G.H.a.length; i++) if (G.H.a[i] < m) G.H.a[i] = m; }   /* (15 Dec) the scan's no-data under the harbour */
@@ -5524,7 +5507,7 @@ async function boot() {
   if (G.mission.city) { try { await buildCity(G.mission.city); } catch (e) { console.log('[moon-racer] no city (' + e.message + ')'); } }
   if (!AGE.want) buildProps();
   if (G.mission.water != null) buildWater(G.mission.water);
-  if (G.mission.chess) buildChess(G.mission.chess);
+  if (G.mission.chess) buildChess(G.mission.chess).catch(e => console.log('[moon-racer] no chess (' + e.message + ')'));
   if (G.mission.streets) { let SJ = null; try { SJ = await loadJSON(G.mission.streets); buildStreets(SJ); } catch (e) { console.log('[moon-racer] no street paint (' + e.message + ')'); }
     if (SJ && CITY.on) try { buildLife(SJ, G.mission); } catch (e) { console.log('[moon-racer] no street life (' + e.message + ')'); } }
   if (G.mission.gates) { buildGates(G.mission.gates); pathfinderBuild(); }
