@@ -1095,18 +1095,20 @@ async function buildCity(C) {
   const wall = (B, ax, az, bx, bz, ya0, yb0, ya1, yb1, u0, u1, va0, vb0, va1, vb1, nx, nz) => { const v0 = B.pos.length / 3;
     B.pos.push(ax, ya0, az, bx, yb0, bz, bx, yb1, bz, ax, ya1, az); for (let q = 0; q < 4; q++) B.nrm.push(nx, 0, nz);
     B.uv.push(u0, va0, u1, vb0, u1, vb1, u0, va1); B.idx.push(v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 3); };
-  for (const r of J.p) {
+  /* (16 Dec) J.f: the parts of the newer towers that stand on others (Central Park Tower's cantilever): [skin, top, bottom, …] */
+  const ALL = J.p.map(r => [r, 0]).concat((J.f || []).map(r => [[r[0], r[1], ...r.slice(3)], r[2]]));
+  for (const [r, lift] of ALL) {
     const sk = r[0], h = r[1], n = (r.length - 2) / 2, xs = new Float32Array(n), zs = new Float32Array(n);
     let base = Infinity, cx = 0, cz = 0;
     for (let k = 0; k < n; k++) { xs[k] = r[2 + k * 2]; zs[k] = -r[3 + k * 2]; cx += xs[k]; cz += zs[k]; }
     cx /= n; cz /= n; for (let k = 0; k < n; k++) base = Math.min(base, groundY(xs[k], zs[k]));
     const top = groundY(cx, cz) + h;
     gridFill(CITY.coarse, xs, zs, h);
-    if (cx > F.x0 - 200 && cz > F.z0 - 200 && cx < F.x0 + F.nx * F.cell + 200 && cz < F.z0 + F.nz * F.cell + 200) gridFill(F, xs, zs, h);
+    if (!lift && cx > F.x0 - 200 && cz > F.z0 - 200 && cx < F.x0 + F.nx * F.cell + 200 && cz < F.z0 + F.nz * F.cell + 200) gridFill(F, xs, zs, h);
     /* (15 Dec, Ian: the ground floors looked buried) each wall stands on the street under each of its corners: its floors are
        counted up from the sidewalk, so the skin's first floor meets the pavement whole, and near the race the street floor
        is a shopfront: glass, doors, a sign band, a granite plinth at the foot */
-    const [tw, th] = C.tiles[skins[sk]] || [20, 20], B = S[sk], shops = cx > F.x0 && cz > F.z0 && cx < F.x0 + F.nx * F.cell && cz < F.z0 + F.nz * F.cell && h > SHOP + 2;
+    const [tw, th] = C.tiles[skins[sk]] || [20, 20], B = S[sk], shops = cx > F.x0 && cz > F.z0 && cx < F.x0 + F.nx * F.cell && cz < F.z0 + F.nz * F.cell && h > SHOP + 2 && !lift;
     let run = (hash(cx, cz, 5) * 997) % tw, srun = (hash(cx, cz, 9) * 997) % SHOPW; const SB = SF[Math.floor(hash(cx, cz, 13) * 3) % 3];
     for (let k = 0; k < n; k++) { const k2 = (k + 1) % n, ax = xs[k], az = zs[k], bx = xs[k2], bz = zs[k2], L = Math.hypot(bx - ax, bz - az); if (L < .05) continue;
       /* footprints run counter-clockwise in (east, north), so the outside is on the right of a → b: (dn, −de), which is (−dz, dx) here */
@@ -1114,12 +1116,14 @@ async function buildCity(C) {
       if (shops) {
         wall(SB, ax, az, bx, bz, ga - foot, gb - foot, ga + SHOP, gb + SHOP, srun / SHOPW, (srun + L) / SHOPW, -foot / SHOP, -foot / SHOP, 1, 1, nx, nz);
         wall(B, ax, az, bx, bz, ga + SHOP, gb + SHOP, top, top, run / tw, (run + L) / tw, 0, 0, (top - ga - SHOP) / th, (top - gb - SHOP) / th, nx, nz);
-      } else wall(B, ax, az, bx, bz, ga - foot, gb - foot, top, top, run / tw, (run + L) / tw, -foot / th, -foot / th, (top - ga) / th, (top - gb) / th, nx, nz);
+      } else if (lift) wall(B, ax, az, bx, bz, ga + lift, gb + lift, top, top, run / tw, (run + L) / tw, lift / th, lift / th, (top - ga) / th, (top - gb) / th, nx, nz);
+      else wall(B, ax, az, bx, bz, ga - foot, gb - foot, top, top, run / tw, (run + L) / tw, -foot / th, -foot / th, (top - ga) / th, (top - gb) / th, nx, nz);
       run += L; srun += L; }
     { const contour = []; for (let k = 0; k < n; k++) contour.push(new THREE.Vector2(xs[k], zs[k]));
       const tri = THREE.ShapeUtils.triangulateShape(contour, []), v0 = RF.pos.length / 3;
       for (let k = 0; k < n; k++) RF.pos.push(xs[k], top, zs[k]);
-      for (const t of tri) RF.idx.push(v0 + t[0], v0 + t[1], v0 + t[2]); }
+      for (const t of tri) RF.idx.push(v0 + t[0], v0 + t[1], v0 + t[2]);
+      if (lift) { const v1 = RF.pos.length / 3, yb = groundY(cx, cz) + lift; for (let k = 0; k < n; k++) RF.pos.push(xs[k], yb, zs[k]); for (const t of tri) RF.idx.push(v1 + t[0], v1 + t[1], v1 + t[2]); } }   /* a cantilever's underside */
   }
   CITY.mats = [];
   skins.forEach((name, i) => { const B = S[i]; if (!B.idx.length) return;
@@ -1155,7 +1159,7 @@ function stepRace() {
   const g = RACE.gates[RACE.next]; if (!g) return;
   if (RACE.t0 === null) RACE.t0 = T.clock;
   if (Math.hypot(BD.x - g.x, BD.z - g.z) < 7.5) {
-    g.ring.visible = false; RACE.next++; chime(); whoosh(.3);
+    g.ring.visible = false; RACE.next++; chime(); whoosh(.3); LIFE.cheer = 2.5;
     const nx = RACE.gates[RACE.next];
     if (nx) { nx.ring.material = RACE.mat; talk(CP, 'Gate ' + RACE.next + ', ' + g.name + '. ' + (RACE.next === 6 ? 'Hard right, down Seventh Avenue.' : 'Next, ' + nx.name + '.'), 3); }
     else { RACE.done = true; RACE.time = T.clock - RACE.t0; const o = OBJ.race; if (o) o.note = 'Every gate, in ' + clockStr(RACE.time) + '.'; complete('race');
@@ -1259,6 +1263,156 @@ function buildStreets(J) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.pos, 3)); g.setIndex(B.idx); g.computeVertexNormals();
     const m = new THREE.Mesh(g, shadowed(new THREE.MeshLambertMaterial({ color: mats[k], side: THREE.DoubleSide }))); m.frustumCulled = false; m.renderOrder = k === 'road' ? 0 : 1; scene.add(m); }
   console.log('[moon-racer] the streets: ' + J.road.length + ' roadways, ' + J.dash.length + ' lane lines, ' + J.yellow.length + ' yellows, ' + J.bars.length + ' crossing bars');
+}
+/* ==== THE STREET LIFE (16 Dec 2026, grounds/<id>.json crowd and streets: Ian chose the towers, the people and traffic,
+   and the furniture of the corners). Along the race and round the court:
+   · the crowd: Hoop Dreams' painted New Yorkers, packed in one atlas and drawn as one mesh of cards that turn about
+     their own feet to face you; on the sidewalks, along the sidelines, up the Red Steps; they cheer at the gates and
+     when you set down on the court;
+   · the traffic: cabs, cars and vans in the real lanes (OpenStreetMap: lanes and one-way), the right way down each
+     street, stopping for the lights and for the car ahead; the avenues and the streets take the green in turn, thirty
+     seconds each; a cab is solid to the board;
+   · the corners: New York's green street-name blades on their poles, the signals (showing what the traffic obeys), cobra-
+     head lamp posts along the curbs, hydrants, and the subway stairs with their green globes, where OpenStreetMap has
+     them. All within reach of the race, so the city's edges stay quiet. */
+const LIFE = { cars: [], lanes: [], people: null, cheer: 0, phase: 0 };
+const SIGNAL_T = 30;                                   /* seconds of green each way */
+const signName = s => s.replace(/^West /, 'W ').replace(/^East /, 'E ').replace(/(\d+)(st|nd|rd|th)\b/, '$1').replace(/ Street$/, ' St').replace(/ Avenue$/, ' Av').replace(/^Avenue of the Americas$/, '6 Av');
+const isAve = name => /Avenue|Broadway|Av$/.test(name || '');
+function buildLife(J, M) {
+  const route = [M.dz, ...(M.gates || []).map(g => g.at), M.court ? M.court.at : M.dz];
+  const dRoute = (e, n) => { let b = 1e9; for (let i = 0; i < route.length - 1; i++) { const [ax, ay] = route[i], [bx, by] = route[i + 1], dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1, t = clamp(((e - ax) * dx + (n - ay) * dy) / L, 0, 1); b = Math.min(b, Math.hypot(e - ax - dx * t, n - ay - dy * t)); } return b; };
+  let seed = 31; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const free = (e, n) => !cityH(e, -n);
+  const corners = (J.corners || []).filter(c => dRoute(...c.at) < 260);
+
+  const key = q => Math.round(q[0] * 2) + ',' + Math.round(q[1] * 2), NODES = new Map();
+  for (const r of J.road) r.p.forEach(q => NODES.set(key(q), (NODES.get(key(q)) || 0) + 1));
+  /* ---- the traffic: lanes from the roadways, each a polyline with its stops (the crossings along it) */
+  for (const r of J.road) {
+    if (!r.p.length || dRoute(...r.p[0]) > 900 && dRoute(...r.p[r.p.length - 1]) > 900) continue;
+    const pts = r.p.map(([e, n]) => [e, -n]), cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    const len = cum[cum.length - 1]; if (len < 25) continue;
+    const lw = r.n * 3.2, offs = [];
+    if (r.ow) for (let k = 0; k < r.n; k++) offs.push([-lw / 2 + (k + .5) * 3.2, 1]);
+    else { const h = Math.max(1, Math.floor(r.n / 2)); for (let k = 0; k < h; k++) { offs.push([(k + .5) * 3.2, 1]); offs.push([-(k + .5) * 3.2, -1]); } }
+    /* where this road crosses another: the stops, as distances along it */
+    /* its crossings: the nodes it shares with another roadway (OpenStreetMap joins ways at junctions) */
+    const stops = []; r.p.forEach((q, i) => { if ((NODES.get(key(q)) || 0) > 1 && cum[i] > 6 && (!stops.length || cum[i] - stops[stops.length - 1] > 12)) stops.push(cum[i]); });
+    for (const [o, dir] of offs) { const lane = { pts, cum, len, off: o * (r.ow ? 1 : 1), dir, stops, ave: isAve(r.name), cars: [] };
+      /* right-hand traffic: with the line drawn a → b, its right is (dz, −dx) in (x, z); a lane on the right runs a → b */
+      LIFE.lanes.push(lane);
+      for (let s = rnd() * 30; s < len - 10; s += 26 + rnd() * 60) { const kind = rnd(), car = { lane, s, v: 0, vmax: 7 + rnd() * 5, L: kind < .1 ? 6.2 : 4.8, W: kind < .1 ? 2.1 : 1.9, H: kind < .1 ? 1.9 : 1.05, taxi: kind >= .1 && kind < .62, col: kind >= .62 ? [[.08, .08, .09], [.85, .85, .87], [.42, .44, .47], [.13, .2, .38], [.5, .07, .07]][Math.floor(rnd() * 5)] : null };
+        lane.cars.push(car); LIFE.cars.push(car); } }
+  }
+  const N = LIFE.cars.length, box = new THREE.BoxGeometry(1, 1, 1);
+  LIFE.body = new THREE.InstancedMesh(box, shadowed(new THREE.MeshLambertMaterial({ color: 0xffffff })), N);
+  LIFE.cabin = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ color: 0x1b2026, roughness: .15, metalness: .4 }), N);
+  LIFE.lamp = new THREE.InstancedMesh(box, glowMat(0xfff6d8, 1.3), N);
+  const yellow = new THREE.Color(.93, .68, .05);
+  LIFE.cars.forEach((c, i) => LIFE.body.setColorAt(i, c.taxi ? yellow : new THREE.Color(...(c.col || [.9, .9, .9]))));
+  for (const m of [LIFE.body, LIFE.cabin, LIFE.lamp]) { m.frustumCulled = false; scene.add(m); }
+
+  /* ---- the crowd: cards from the atlas, each four corners round its own feet */
+  const CR = M.crowd, P = [];
+  if (CR) {
+    const sprites = CR.sprites, walkers = sprites.map((s, i) => s[5] ? -1 : i).filter(i => i >= 0), cheerers = sprites.map((s, i) => s[5] ? i : -1).filter(i => i >= 0);
+    const pick = list => list[Math.floor(rnd() * list.length)];
+    for (const r of J.road) { if (dRoute(...r.p[0]) > 700 && dRoute(...r.p[r.p.length - 1]) > 700) continue;
+      for (let i = 0; i < r.p.length - 1; i++) { const [ae, an] = r.p[i], [be, bn] = r.p[i + 1], L = Math.hypot(be - ae, bn - an); if (L < 2) continue;
+        const ue = (be - ae) / L, un = (bn - an) / L;
+        for (let s = rnd() * 8; s < L; s += 4 + rnd() * 14) { const sd = rnd() < .5 ? -1 : 1, off = r.w / 2 + 1 + rnd() * 2.6, e = ae + ue * s - un * off * sd, n = an + un * s + ue * off * sd;
+          if (dRoute(e, n) > 450 || !free(e, n) || rnd() < dRoute(e, n) / 600) continue; P.push({ e, n, i: pick(walkers) }); } } }
+    if (M.court) { const A = M.court.az * D2R, al = [Math.sin(A), Math.cos(A)], ac = [Math.cos(A), -Math.sin(A)], [ce, cn] = M.court.at;
+      const at = (a, c) => [ce + al[0] * a + ac[0] * c, cn + al[1] * a + ac[1] * c];
+      for (const side of [-1, 1]) for (let a = -13; a <= 13; a += 1.6 + rnd() * 1.8) { const [e, n] = at(a + rnd() * .5, side * (9.4 + rnd() * 2.2)); if (free(e, n)) P.push({ e, n, i: pick(rnd() < .7 ? cheerers : walkers), fan: 1 }); }
+      for (let c = -7; c <= 7; c += 1.8 + rnd() * 2) { const [e, n] = at(-(17 + rnd() * 3), c); if (free(e, n)) P.push({ e, n, i: pick(rnd() < .6 ? cheerers : walkers), fan: 1 }); } }
+    if (M.redSteps && M.redSteps.p) { const R = M.redSteps, A = (R.az || 0) * D2R, al = [Math.sin(A), Math.cos(A)], ac = [al[1], -al[0]], along = q => q[0] * al[0] + q[1] * al[1];
+      const a0 = Math.min(...R.p.map(along)), a1 = Math.max(...R.p.map(along)), c0 = R.p.reduce((m, q) => [m[0] + q[0] / R.p.length, m[1] + q[1] / R.p.length], [0, 0]), N2 = R.steps || 10;
+      const inside = (x, y) => { let o = false; for (let i = 0, j = R.p.length - 1; i < R.p.length; j = i++) { const [xi, yi] = R.p[i], [xj, yj] = R.p[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) o = !o; } return o; };
+      for (let k = 0; k < N2; k++) { const a = a0 + (a1 - a0) * .92 * ((k + .55) / N2), u = R.top * (k + 1) / N2, ca = a - along(c0);
+        for (let j = 0; j < 5; j++) { if (rnd() < .3) continue; const c = (rnd() - .5) * 11, e = c0[0] + al[0] * ca + ac[0] * c, n = c0[1] + al[1] * ca + ac[1] * c; if (inside(e, n)) P.push({ e, n, u, i: pick(rnd() < .55 ? cheerers : walkers), fan: 1 }); } } }
+    const pos = new Float32Array(P.length * 12), ctr = new Float32Array(P.length * 12), cor = new Float32Array(P.length * 8), uv = new Float32Array(P.length * 8), hop = new Float32Array(P.length * 8), idx = [];
+    const [AW, AH] = CR.size;
+    P.forEach((p, k) => { const [sx, sy, sw, sh, m, ch] = sprites[p.i], x = p.e, z = -p.n, y = groundY(x, z) + (p.u || 0), h = m * 1.02, w = h * sw / sh, flip = rnd() < .5;
+      const u0 = sx / AW, u1 = (sx + sw) / AW, v0 = 1 - (sy + sh) / AH, v1 = 1 - sy / AH, ph = rnd() * 6.28, amp = p.fan && ch ? .28 : 0;
+      [[-.5, 0, u0, v0], [.5, 0, u1, v0], [.5, 1, u1, v1], [-.5, 1, u0, v1]].forEach(([cx, cy, uu, vv], q) => { const o = k * 4 + q;
+        pos.set([x, y, z], o * 3); ctr.set([x, y, z], o * 3); cor.set([cx * w, cy * h], o * 2); uv.set([flip ? u0 + u1 - uu : uu, vv], o * 2); hop.set([ph, amp], o * 2); });
+      idx.push(k * 4, k * 4 + 1, k * 4 + 2, k * 4 + 0, k * 4 + 2, k * 4 + 3); });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aCenter', new THREE.BufferAttribute(ctr, 3)); g.setAttribute('aCorner', new THREE.BufferAttribute(cor, 2)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('aHop', new THREE.BufferAttribute(hop, 2)); g.setIndex(idx);
+    const mat = new THREE.MeshBasicMaterial({ color: 0xd6d2cc, alphaTest: .5, side: THREE.DoubleSide }); LIFE.uCheer = { value: 0 }; LIFE.uTime = { value: 0 };
+    mat.onBeforeCompile = sh => { sh.uniforms.uCheer = LIFE.uCheer; sh.uniforms.uTime = LIFE.uTime;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aCenter; attribute vec2 aCorner; attribute vec2 aHop; uniform float uCheer; uniform float uTime;')
+        .replace('#include <begin_vertex>', 'vec3 tc = cameraPosition - aCenter; vec3 rt = normalize(vec3(tc.z, 0.0, -tc.x) + vec3(1e-4, 0.0, 0.0));\nvec3 transformed = aCenter + rt * aCorner.x + vec3(0.0, aCorner.y + aHop.y * uCheer * abs(sin(uTime * 9.0 + aHop.x)), 0.0);'); };
+    mat.customProgramCacheKey = () => 'crowd-cards';
+    loadTex(CR.atlas, t => { mat.map = t; mat.needsUpdate = true; });
+    const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; scene.add(mesh); LIFE.people = mesh;
+  }
+
+  /* ---- the corners: poles, blades, signals, lamps, hydrants, subway globes */
+  const steel = shadowed(new THREE.MeshLambertMaterial({ color: 0x3b4046 })), cyl = new THREE.CylinderGeometry(1, 1, 1, 8), I = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, Math.max(1, n)); m.count = 0; m.frustumCulled = false; scene.add(m); return m; };
+  const poles = I(cyl, steel, 1400), boxes = I(box, steel, 1400), heads = I(box, shadowed(new THREE.MeshLambertMaterial({ color: 0x2a2a1e })), 400), lens = I(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), 400);
+  const hyd = I(cyl, shadowed(new THREE.MeshLambertMaterial({ color: 0xb8352a })), 200), globes = I(new THREE.SphereGeometry(1, 12, 8), glowMat(0x3fd07a, 1.4), 200), lampHeads = I(box, glowMat(0xfff1c8, 1.25), 300);
+  const D = new THREE.Object3D(), put = (m, x, y, z, sx, sy, sz, ry = 0) => { D.position.set(x, y, z); D.rotation.set(0, ry, 0); D.scale.set(sx, sy, sz); D.updateMatrix(); m.setMatrixAt(m.count++, D.matrix); return m.count - 1; };
+  const GA = 29 * D2R, aveDir = [Math.sin(GA), -Math.cos(GA)], stDir = [Math.cos(GA), Math.sin(GA)];   /* Manhattan's grid in (x, z): up the avenues, along the streets */
+  LIFE.lens = []; LIFE.lensMesh = lens;
+  for (const c of corners) { const x0 = c.at[0], z0 = -c.at[1];
+    /* the two corners on the diagonal: a signal on each, the street names on one */
+    for (const [sa, ss] of [[1, 1], [-1, -1]]) { const x = x0 + aveDir[0] * 9 * sa + stDir[0] * 11 * ss, z = z0 + aveDir[1] * 9 * sa + stDir[1] * 11 * ss; if (cityH(x, z)) continue; const y = groundY(x, z);
+      put(poles, x, y + 2.9, z, .09, 5.8, .09);
+      for (const [dx, dz, ave] of [[aveDir[0], aveDir[1], true], [stDir[0], stDir[1], false]]) { const ry = Math.atan2(dx, dz);
+        put(heads, x - dx * .35 * sa, y + 4.6, z - dz * .35 * sa, .34, 1.0, .3, ry);
+        for (const [k, col] of [[0, 0xff3020], [2, 0x30ff80]]) { const li = put(lens, x - dx * .52 * sa, y + 4.95 - k * .33, z - dz * .52 * sa, .11, .11, .11); LIFE.lens.push({ i: li, ave, green: k === 2, col: new THREE.Color(col) }); } }
+      if (sa > 0) { put(poles, x + stDir[0] * .6, y + 1.6, z + stDir[1] * .6, .05, 3.2, .05);
+        c.names.slice(0, 2).forEach((nm, k) => { const ave = isAve(nm), d = ave ? aveDir : stDir, t = canvasTex(256, 56, (q, w, h) => { q.fillStyle = '#0f6b3a'; q.fillRect(0, 0, w, h); q.strokeStyle = '#e8f0e8'; q.lineWidth = 3; q.strokeRect(3, 3, w - 6, h - 6); q.fillStyle = '#f2f6f2'; q.font = '700 30px Helvetica, Arial, sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(signName(nm), w / 2, h / 2 + 1); });
+          const blade = new THREE.Mesh(new THREE.BoxGeometry(1.5, .33, .03), new THREE.MeshLambertMaterial({ map: t })); blade.position.set(x + stDir[0] * .6, y + 3.05 + k * .38, z + stDir[1] * .6); blade.rotation.y = Math.atan2(d[0], d[1]) + Math.PI / 2; scene.add(blade); }); } } }
+  /* lamps and hydrants along the curbs of the race's streets */
+  for (const r of J.road) { if (dRoute(...r.p[0]) > 300 && dRoute(...r.p[r.p.length - 1]) > 300) continue;
+    for (let i = 0; i < r.p.length - 1; i++) { const [ae, an] = r.p[i], [be, bn] = r.p[i + 1], L = Math.hypot(be - ae, bn - an); if (L < 10) continue; const ue = (be - ae) / L, un = (bn - an) / L;
+      for (let s = 12; s < L - 6; s += 34) for (const sd of [-1, 1]) { const off = r.w / 2 + .7, e = ae + ue * s - un * off * sd, n = an + un * s + ue * off * sd, x = e, z = -n; if (cityH(x, z) || dRoute(e, n) > 260) continue; const y = groundY(x, z), ix = un * sd, iz = ue * sd;   /* toward the road: (−un, −ue)·sd in (e, n) → (x, z) */
+        put(poles, x, y + 4.5, z, .1, 9, .1); put(boxes, x + ix * 1.1, y + 8.9, z + iz * 1.1, .08, .08, 2.2, Math.atan2(ix, iz)); put(lampHeads, x + ix * 2.2, y + 8.8, z + iz * 2.2, .35, .14, .7, Math.atan2(ix, iz));
+        if ((Math.floor(s / 34) + (sd > 0 ? 1 : 0)) % 3 === 0) put(hyd, x + ue * 4, y + .38, z - un * 4, .16, .76, .16); } } }
+  /* the subway stairs: a railed opening on the sidewalk and two green globes */
+  for (const [e, n] of J.subway || []) { if (dRoute(e, n) > 400) continue; const x = e, z = -n; if (cityH(x, z)) continue; const y = groundY(x, z);
+    for (const sd of [-1, 1]) { put(boxes, x + stDir[0] * .9 * sd, y + .55, z + stDir[1] * .9 * sd, .06, 1.1, 4.2, Math.atan2(aveDir[0], aveDir[1])); put(poles, x + stDir[0] * .9 * sd + aveDir[0] * 2, y + 1.3, z + stDir[1] * .9 * sd + aveDir[1] * 2, .05, 2.6, .05); put(globes, x + stDir[0] * .9 * sd + aveDir[0] * 2, y + 2.75, z + stDir[1] * .9 * sd + aveDir[1] * 2, .2, .2, .2); } }
+  for (const m of [poles, boxes, heads, lens, hyd, globes, lampHeads]) m.instanceMatrix.needsUpdate = true;
+  console.log('[moon-racer] street life: ' + LIFE.cars.length + ' vehicles in ' + LIFE.lanes.length + ' lanes, ' + P.length + ' people, ' + corners.length + ' corners');
+}
+/* every frame: the lights, the traffic and the crowd */
+const _lm = new THREE.Object3D(), _lc = new THREE.Color();
+function stepLife(dt) {
+  if (!LIFE.lanes.length) return;
+  const t = T.clock, aveGreen = Math.floor(t / SIGNAL_T) % 2 === 0, amber = (t % SIGNAL_T) > SIGNAL_T - 3;
+  for (const l of LIFE.lens) { const on = l.green ? (l.ave === aveGreen && !amber) : !(l.ave === aveGreen && !amber); LIFE.lensMesh.setColorAt(l.i, on ? l.col : _lc.setRGB(.06, .06, .06)); }
+  if (LIFE.lensMesh.instanceColor) LIFE.lensMesh.instanceColor.needsUpdate = true;
+  let k = 0;
+  for (const lane of LIFE.lanes) { const cs = lane.cars; cs.sort((a, b) => a.s - b.s); const go = lane.ave === aveGreen && !amber;
+    for (let i = 0; i < cs.length; i++) { const c = cs[i], lead = cs[i + 1], gap = lead ? lead.s - c.s - (lead.L + c.L) / 2 : 1e9;
+      let want = c.vmax; if (gap < 14) want = Math.min(want, Math.max(0, (gap - 3) * .8));
+      if (!go) for (const st of lane.stops) { const d = (lane.dir > 0 ? st : lane.len - st) - c.s - c.L / 2 - 7; if (d > -2 && d < 30) { want = Math.min(want, Math.max(0, d * .5)); break; } }
+      /* the board in the lane ahead: they stop for it rather than run it down */
+      if ((T.state === 'ride' || T.state === 'foot') && c.x !== undefined) { const bx = BD.x - c.x, bz = BD.z - c.z, fa = bx * c.hx + bz * c.hz; if (fa > 0 && fa < 18 && Math.abs(bx * -c.hz + bz * c.hx) < 2.4) want = Math.min(want, Math.max(0, (fa - c.L / 2 - 3) * .8)); }
+      c.v = lerp(c.v, want, Math.min(1, dt * (want < c.v ? 3 : 1)));
+      c.s += c.v * dt; if (c.s > lane.len - 4) { c.s = 2 + Math.random() * 6; c.v = c.vmax * .6; }
+      /* the car's place: along the polyline (its direction of travel), across by its lane */
+      const u = lane.dir > 0 ? c.s : lane.len - c.s; let j = 0; while (j < lane.cum.length - 2 && lane.cum[j + 1] < u) j++;
+      const [ax, az] = lane.pts[j], [bx, bz] = lane.pts[j + 1], sl = lane.cum[j + 1] - lane.cum[j] || 1, f = (u - lane.cum[j]) / sl, dx = (bx - ax) / sl, dz = (bz - az) / sl;
+      const rx = -dz, rz = dx, x = ax + (bx - ax) * f + rx * lane.off, z = az + (bz - az) * f + rz * lane.off, hx = dx * lane.dir, hz = dz * lane.dir;
+      c.x = x; c.z = z; c.hx = hx; c.hz = hz; const y = groundY(x, z), ry = Math.atan2(hx, hz);
+      _lm.position.set(x, y + .25 + c.H * .35, z); _lm.rotation.set(0, ry, 0); _lm.scale.set(c.W, c.H * .7, c.L); _lm.updateMatrix(); LIFE.body.setMatrixAt(k, _lm.matrix);
+      _lm.position.set(x - hx * c.L * .06, y + .25 + c.H * .7 + c.H * .2, z - hz * c.L * .06); _lm.scale.set(c.W * .9, c.H * .4, c.L * (c.H > 1.5 ? .85 : .52)); _lm.updateMatrix(); LIFE.cabin.setMatrixAt(k, _lm.matrix);
+      if (c.taxi) { _lm.position.set(x - hx * c.L * .06, y + .25 + c.H * 1.15, z - hz * c.L * .06); _lm.scale.set(.75, .2, .32); } else _lm.scale.set(0, 0, 0);
+      _lm.updateMatrix(); LIFE.lamp.setMatrixAt(k, _lm.matrix); k++; } }
+  LIFE.body.instanceMatrix.needsUpdate = LIFE.cabin.instanceMatrix.needsUpdate = LIFE.lamp.instanceMatrix.needsUpdate = true;
+  if (OBJ.court && OBJ.court.done && !LIFE.courtCheer) { LIFE.courtCheer = true; LIFE.cheer = 4; }
+  if (LIFE.uTime) { LIFE.uTime.value = t; LIFE.cheer = Math.max(0, LIFE.cheer - dt * .35); LIFE.uCheer.value = Math.min(1, LIFE.cheer); }
+}
+/* a cab is solid: the board meeting one is knocked back and slowed */
+function carHit(x, z) {
+  for (const c of LIFE.cars) { if (c.x === undefined || Math.abs(c.x - x) > 7 || Math.abs(c.z - z) > 7) continue;
+    const rx = x - c.x, rz = z - c.z, a = rx * c.hx + rz * c.hz, b = rx * -c.hz + rz * c.hx;
+    if (Math.abs(a) < c.L / 2 + .7 && Math.abs(b) < c.W / 2 + .6) return c; }
+  return null;
 }
 /* the Shooting Booth: Hoop Dreams' own, opened over the mission on the court in Times Square (hoopdreams1, same site),
    which tells this page every time the count changes */
@@ -4100,6 +4254,7 @@ function stepRide(dt) {
   if (CITY.on) { const ax = Math.sign(nx - BD.x) * .7, az = Math.sign(nz - BD.z) * .7;
     if (cityH(nx + ax, nz + az)) { let slid = true; if (!cityH(nx + ax, BD.z)) nz = BD.z; else if (!cityH(BD.x, nz + az)) nx = BD.x; else { nx = BD.x; nz = BD.z; slid = false; }
       if (slid) BD.v *= 1 - Math.min(1, dt * 1.2); else { if (Math.abs(BD.v) > 7 && (!T.wallT || T.clock - T.wallT > 1.2)) { T.wallT = T.clock; thump(); talk('', 'Wall! Mind the buildings.', 1.6); } BD.v *= .3; } } }
+  if (LIFE.cars.length) { const c = carHit(nx, nz); if (c) { nx = BD.x; nz = BD.z; if (Math.abs(BD.v) > 4 && (!T.carT || T.clock - T.carT > 1.5)) { T.carT = T.clock; thump(); talk('', c.taxi ? 'Watch the cab!' : 'Watch the traffic!', 1.6); } BD.v *= .3; } }   /* (16 Dec) the traffic is solid */
   stepRace();
   const X = G.ext; nx = clamp(nx, X.x0, X.x1); nz = clamp(nz, X.z0, X.z1);
   if ((nx === X.x0 || nx === X.x1 || nz === X.z0 || nz === X.z1) && Math.abs(BD.v) > 4) { talk(CP, 'That is the edge of the map. Turn back toward the site.', 3); BD.v *= .5; }
@@ -5048,7 +5203,8 @@ async function boot() {
   if (G.mission.city) { try { await buildCity(G.mission.city); } catch (e) { console.log('[moon-racer] no city (' + e.message + ')'); } }
   if (!AGE.want) buildProps();
   if (G.mission.water != null) buildWater(G.mission.water);
-  if (G.mission.streets) { try { buildStreets(await loadJSON(G.mission.streets)); } catch (e) { console.log('[moon-racer] no street paint (' + e.message + ')'); } }
+  if (G.mission.streets) { let SJ = null; try { SJ = await loadJSON(G.mission.streets); buildStreets(SJ); } catch (e) { console.log('[moon-racer] no street paint (' + e.message + ')'); }
+    if (SJ && CITY.on) try { buildLife(SJ, G.mission); } catch (e) { console.log('[moon-racer] no street life (' + e.message + ')'); } }
   if (G.mission.gates) buildGates(G.mission.gates);
   if (G.mission.court) buildCourt(G.mission.court);
   if (G.mission.redSteps && G.mission.redSteps.p) buildRedSteps(G.mission.redSteps);
@@ -5089,10 +5245,10 @@ function simulate(dt) {
     else if (T.state === 'foot') { stepDropShip(dt); if (SV.mode) { stepSight(dt); sightCam(); } else { if (SV.busy) stepBusy(dt); else stepFoot(dt); stepFreeBoard(dt); stepCamOut(dt); } }
     else if (T.state === 'inside') { stepDropShip(dt); stepWalk(dt); }
     else if (T.state === 'extract') { stepDropShip(dt); stepExtract(dt); stepCamOut(dt); }
-    stepSmoke(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); if (T.state !== 'inside') stepSky(dt); stepWeather(dt); stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockStr(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockStr(T.clock - RACE.t0)) + '</span><br>'); stepAudio();
+    stepSmoke(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); stepLife(dt); if (T.state !== 'inside') stepSky(dt); stepWeather(dt); stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockStr(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockStr(T.clock - RACE.t0)) + '</span><br>'); stepAudio();
     if (sayT > 0 && sayT < 1e8) { sayT -= dt; if (sayT <= 0) sayBox.style.display = 'none'; }
   }
 }
 boot().catch(e => console.log('[moon-racer] ' + e.message));
-window.__gm = { BD, T, DSS, SCR, RACE, CITY, OBJ, complete, openBooth, cityH, svRockAt, svCoreDone, COL, colGo, colUI, colHas, QS, qsToggle, qsAsks, qsWho, AGE, ageBuild, LT, ltWrite, ltPrompt, ltParse, tFor, tAll, TESTIMONY_CEIL, ltUI, tFirm, NET, netCalc, netSee, netK, svRound, svLineOf, SEE_NEAR, SEE_SOFT, svLift, svPack, COV, covOf, covScore, covPhoto, covUI, covToggle, covDone, skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
+window.__gm = { BD, T, DSS, SCR, LIFE, RACE, CITY, OBJ, complete, openBooth, cityH, svRockAt, svCoreDone, COL, colGo, colUI, colHas, QS, qsToggle, qsAsks, qsWho, AGE, ageBuild, LT, ltWrite, ltPrompt, ltParse, tFor, tAll, TESTIMONY_CEIL, ltUI, tFirm, NET, netCalc, netSee, netK, svRound, svLineOf, SEE_NEAR, SEE_SOFT, svLift, svPack, COV, covOf, covScore, covPhoto, covUI, covToggle, covDone, skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
 </script></body></html>
