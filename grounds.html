@@ -1371,7 +1371,8 @@ function buildScreens(list, ads, dir) {
     for (const yy of [H / 2 + .12, -H / 2 - .12]) for (let x = -L / 2 + 1; x <= L / 2 - 1; x += 3) { const br = new THREE.Mesh(new THREE.BoxGeometry(.18, .24, DEP + .1), steel); br.position.set(x, yy, -.05); g.add(br); }
     const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.02, 1.02, 1.02), toneMapped: false }), pic = new THREE.Mesh(new THREE.PlaneGeometry(L - 2 * BZ, H - 2 * BZ), m);
     pic.position.z = DEP / 2 + .01; g.add(pic);
-    const pool = ads.filter(a => Math.abs(Math.log(a.a / asp)) < .62); SCR.list.push({ m, asp, pool: pool.length ? pool : ads, j: i, tex, cur: null }); }
+    const pool = ads.filter(a => Math.abs(Math.log(a.a / asp)) < (a.strict ? .3 : .62));   /* strict: lettered ads, cropped by a quarter at most */   /* (16 Dec) w: a campaign's weight in the rotation (Amenti Studios, Früton): its ads come round again, spread through */
+    for (let r = 2; r <= 3; r++) pool.push(...pool.filter(a => (a.w || 1) >= r)); SCR.list.push({ m, asp, pool: pool.length ? pool : ads, j: i, tex, cur: null }); }
 }
 function stepScreens() {
   for (const s of SCR.list) { const k = s.pool[(Math.floor((T.clock + s.j * 3.7) / 9) + s.j) % s.pool.length], t = s.tex[k.k]; if (!t || s.cur === k.k) continue;
