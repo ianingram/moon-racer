@@ -450,7 +450,8 @@
     -6.5
    ],
    "y0": 5.5,
-   "y1": 19.2
+   "y1": 19.2,
+   "only": "studios-"
   },
   {
    "a": [
@@ -1585,5 +1586,94 @@
   "url": "https://amenti.live/game01.html",
   "_about": "Treasure Chess afloat on the Hudson off the West 50s, as the game has it at sea off Whitby: the squares in pale blue lines on the water, the two fleets on them (ranks from Manhattan, White, toward New Jersey, Black); squares of 80 m, the ships at the game's proportion (1.87 m a ship unit)"
  },
- "shore": "grounds/nyc/shore.json"
+ "shore": "grounds/nyc/shore.json",
+ "theater": {
+  "_about": "The Amenti Studios Theater: its street front on the wall under the LED screen east of the court, a lobby with a room for each production; E at a room plays its opening (the production page on the Studios site). productions: copied from Amenti-Studios index.html PRODUCTIONS — keep them the same.",
+  "wall": [
+   [
+    44.7,
+    12.8
+   ],
+   [
+    33.7,
+    -7.2
+   ]
+  ],
+  "base": "https://ianingram.github.io/Amenti-Studios/",
+  "productions": [
+   {
+    "key": "dracula",
+    "title": "Dracula",
+    "author": "Bram Stoker",
+    "year": 1897,
+    "art": "dracula/dracula-hero.jpg",
+    "line": "Epistolary, and already written as a cast recording — Stoker names the document type at the head of every chapter."
+   },
+   {
+    "key": "a-christmas-carol",
+    "title": "A Christmas Carol",
+    "author": "Charles Dickens",
+    "year": 1843,
+    "art": "a-christmas-carol/carol-hero.jpg",
+    "line": "One narrator, five staves. Dickens toured it as a staged reading for fifteen years and wrote his own performing text."
+   },
+   {
+    "key": "treasure-island",
+    "title": "Treasure Island",
+    "author": "Robert Louis Stevenson",
+    "year": 1883,
+    "art": "treasure-island/voyage/s00.jpg",
+    "line": "Begun from a map drawn on a rainy afternoon at Braemar, and read aloud a chapter a day to the boy it was drawn for."
+   },
+   {
+    "key": "romeo-and-juliet",
+    "title": "Romeo and Juliet",
+    "author": "William Shakespeare",
+    "year": 1597,
+    "art": "romeo-and-juliet/verona-3-sunrise.jpg",
+    "line": "In fair Verona, where we lay our scene. A play is already a cast recording: every speech carries its speaker’s name. Juliet by Joan of Arc."
+   },
+   {
+    "key": "quo-vadis",
+    "title": "Quo Vadis",
+    "author": "Henryk Sienkiewicz",
+    "year": 1896,
+    "art": "quo-vadis/qv01.jpg",
+    "line": "Rome under Nero, and the real Romans play themselves — Petronius, Nero, Seneca, Peter and Paul. Lygia by Helen Keller."
+   },
+   {
+    "key": "julius-caesar",
+    "title": "Julius Caesar",
+    "author": "William Shakespeare",
+    "year": 1599,
+    "art": "julius-caesar/jc-hero.jpg",
+    "line": "Beware the ides of March. The Romans speak their own lines — Caesar, Brutus, Cassius, Antony — and the Forum opens it."
+   },
+   {
+    "key": "a-tale-of-two-cities",
+    "title": "A Tale of Two Cities",
+    "author": "Charles Dickens",
+    "year": 1859,
+    "art": "a-tale-of-two-cities/opening/ch39-1.jpg",
+    "line": "London and Paris, 1775 to the Terror. Dickens narrates; Carton by Christopher Hitchens, Madame Defarge by Coco Chanel, the Marquis by the Marquis de Sade."
+   },
+   {
+    "key": "the-gallic-war",
+    "title": "The Gallic War",
+    "author": "Julius Caesar",
+    "year": -50,
+    "yearText": "58–50 BC",
+    "art": "the-gallic-war/opening/plate.jpg",
+    "line": "All Gaul is divided into three parts. Caesar narrates his own war, 58–50 BC; Divico by Hannibal, Ariovistus by Charlemagne, and Vercingetorix plays himself."
+   },
+   {
+    "key": "the-three-musketeers",
+    "title": "The Three Musketeers",
+    "author": "Alexandre Dumas",
+    "year": 1844,
+    "art": "the-three-musketeers/opening/op-four.jpg",
+    "line": "Gascony to Paris, 1625. Dumas narrates; D’Artagnan by Jules Verne, Milady by Sarah Bernhardt, and the Cardinal plays himself."
+   }
+  ]
+ }
 }

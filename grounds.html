@@ -86,6 +86,11 @@ button.primary{color:#1c140b;background:var(--gold);border-color:var(--gold)}
 #booth .bar{display:flex;align-items:center;gap:14px;padding:8px 14px;border-bottom:1px solid rgba(212,175,80,.4);color:var(--brass);font-size:11px;letter-spacing:.2em}
 #booth .bar b{font-weight:600;flex:1}#booth .bar span{color:#7dffb0}
 #booth iframe{flex:1;border:0;width:100%;background:#020617}
+#cinema{position:fixed;inset:0;z-index:20;background:#070304;display:flex;flex-direction:column}
+#cinema .bar{display:flex;align-items:center;gap:14px;padding:8px 14px;border-bottom:1px solid rgba(212,175,80,.4);color:var(--brass);font-size:11px;letter-spacing:.2em}
+#cinema .bar b{font-weight:600;flex:1}
+#cinema .stage{flex:1;display:flex;padding:2.2vh 6vw 3vh;background:radial-gradient(ellipse at 50% 0%,rgba(255,200,120,.12),transparent 60%),repeating-linear-gradient(90deg,#5a0a10 0 18px,#7a121a 18px 30px,#4a070c 30px 44px);box-shadow:inset 0 -40px 60px rgba(0,0,0,.6)}
+#cinema iframe{flex:1;border:0;background:#000;box-shadow:0 0 0 3px #d4af50,0 0 60px rgba(0,0,0,.9)}
 #nogl{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:20px}
 #reticle{position:fixed;left:50%;top:50%;z-index:3;display:none;pointer-events:none}
 #reticle:before,#reticle:after{content:'';position:absolute;background:var(--cyan);box-shadow:0 0 6px var(--cyan)}
@@ -1313,7 +1318,7 @@ function stepCitySound(dt) { if (!AU.ctx || !LIFE.cars.length) return; citySound
   CSND.acc += dt; if (CSND.acc > .25) { CSND.acc = 0; let tr = 0, held = [];
     for (const car of LIFE.cars) { if (car.x === undefined) continue; const d = Math.hypot(car.x - cp.x, car.z - cp.z); if (d < 110) { tr += (1 - d / 110) * (car.v > .5 ? 1 : .45); if (car.v < .3 && d < 90) held.push(d); } }
     CSND.traffic = clamp(tr / 7, 0, 1); CSND.crowd = LIFE.crowdNear ? clamp(LIFE.crowdNear(cp.x, cp.z) / 40, 0, 1) : 0;
-    const high = cp.y - groundY(cp.x, cp.z) > 120 || T.state === 'insert' || T.state === 'inside';
+    const high = cp.y - groundY(cp.x, cp.z) > 120 || T.state === 'insert' || T.state === 'inside' || T.state === 'theater';
     if (high) { CSND.traffic *= .25; CSND.crowd *= .2; }
     if (!high && held.length && Math.random() < Math.min(.35, held.length * .02)) horn(held[Math.floor(Math.random() * held.length)]); }
   const on = AU.on ? 1 : 0; CSND.tG.gain.setTargetAtTime(on * (.012 + CSND.traffic * .07), c.currentTime, .4); CSND.cG.gain.setTargetAtTime(on * CSND.crowd * .05, c.currentTime, .6); }
@@ -1371,7 +1376,7 @@ function buildScreens(list, ads, dir) {
     for (const yy of [H / 2 + .12, -H / 2 - .12]) for (let x = -L / 2 + 1; x <= L / 2 - 1; x += 3) { const br = new THREE.Mesh(new THREE.BoxGeometry(.18, .24, DEP + .1), steel); br.position.set(x, yy, -.05); g.add(br); }
     const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.02, 1.02, 1.02), toneMapped: false }), pic = new THREE.Mesh(new THREE.PlaneGeometry(L - 2 * BZ, H - 2 * BZ), m);
     pic.position.z = DEP / 2 + .01; g.add(pic);
-    const pool = ads.filter(a => Math.abs(Math.log(a.a / asp)) < (a.strict ? .3 : .62));   /* strict: lettered ads, cropped by a quarter at most */   /* (16 Dec) w: a campaign's weight in the rotation (Amenti Studios, Früton): its ads come round again, spread through */
+    const pool = ads.filter(a => (!s.only || a.k.startsWith(s.only)) && Math.abs(Math.log(a.a / asp)) < (a.strict ? .3 : .62));   /* only: a screen kept for one house's boards (the theater's) */   /* strict: lettered ads, cropped by a quarter at most */   /* (16 Dec) w: a campaign's weight in the rotation (Amenti Studios, Früton): its ads come round again, spread through */
     for (let r = 2; r <= 3; r++) pool.push(...pool.filter(a => (a.w || 1) >= r)); SCR.list.push({ m, asp, pool: pool.length ? pool : ads, j: i, tex, cur: null }); }
 }
 function stepScreens() {
@@ -1653,6 +1658,163 @@ function carHit(x, z) {
     if (Math.abs(a) < c.L / 2 + .7 && Math.abs(b) < c.W / 2 + .6) return c; }
   return null;
 }
+/* ==== THE AMENTI STUDIOS THEATER (16 Dec 2026, Ian: "a theater in Times Square; in it are all the productions for
+   Amenti Studios … each theater a different production, the production image on the front, so you can walk in and
+   choose which intro to watch"). grounds/<id>.json theater: { wall [[e, n], [e, n]] (a real street wall of the city
+   model, facing the square), base (the Studios site), productions [{ key, title, author, year, art, line }] — the
+   Studios lobby's own list, copied from Amenti-Studios index.html PRODUCTIONS; keep the two the same }.
+   Outside, under the LED screen that already hangs on that wall (now showing only the Studios' Now Playing boards):
+   a marble street front with the house's glass doors lit from within, a lightbox poster for every production, and
+   a marquee over the doors, bulbs chasing round it. E at the doors takes you in, on foot.
+   Inside is the lobby of a picture palace: red carpet, walnut and gold, chandeliers; down each side a row of
+   screening rooms and one at the far end, a room for each production, its painting lit over its doors, its name on
+   the lintel and a brass plaque with the author, the year and a line about it. Walk up to a room's doors and press E
+   to watch that production's opening — its intro page on the Studios site, shown full screen between red curtains.
+   The lobby stands apart from the city (the street is hidden while you are in it); the doors at the near end take
+   you back out to the square. */
+const TH = { on: false, inside: false, rooms: [], x: 0, z: -3, prev: null, hidden: [] };
+const TH_W = 16, TH_L = 68, TH_H = 9, TH_Y = -2400;   /* the lobby: width, depth, height (m), and where it stands, out of the way under everything */
+/* a production's painting with its title over the foot, for a poster or a room's panel */
+function posterTex(p, base, W = 1024, H = 576, small) {
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.fillStyle = '#100c0a'; x.fillRect(0, 0, W, H);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const draw = img => { if (img) { const s = Math.max(W / img.width, H / img.height), w = img.width * s, h = img.height * s; x.drawImage(img, (W - w) / 2, (H - h) / 2, w, h); }
+    const g = x.createLinearGradient(0, H * .55, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.82)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = '#f5ecd6'; let fs = small ? 64 : 76; x.font = '700 ' + fs + 'px Georgia, "Times New Roman", serif';
+    const T = p.title.toUpperCase(); while (x.measureText(T).width > W * .9 && fs > 20) { fs -= 2; x.font = '700 ' + fs + 'px Georgia, serif'; }
+    x.shadowColor = 'rgba(0,0,0,.8)'; x.shadowBlur = 12; x.fillText(T, W / 2, H - (small ? 30 : 54));
+    if (!small) { x.font = '600 24px Helvetica, Arial, sans-serif'; x.fillStyle = '#e2bc62'; x.fillText(p.author.toUpperCase().split('').join(' '), W / 2, H - 16); }
+    t.needsUpdate = true; };
+  draw(null); const img = new Image(); img.crossOrigin = 'anonymous'; img.onload = () => draw(img); img.src = base + p.art; return t; }
+function buildTheater(C) {
+  const P = C.productions, base = C.base, [ax, az] = EN(C.wall[0]), [bx, bz] = EN(C.wall[1]), L = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / L, nz = (bx - ax) / L, gy = Math.min(groundY(ax, az), groundY(bx, bz));
+  Object.assign(TH, { on: true, P, base, nx, nz, gy, L });
+  /* ---- the street front */
+  const F = new THREE.Group(); F.position.set((ax + bx) / 2 + nx * .06, gy, (az + bz) / 2 + nz * .06); F.rotation.y = Math.atan2(nx, nz); scene.add(F); TH.front = F;
+  const marble = new THREE.MeshStandardMaterial({ color: 0x1d1716, roughness: .25, metalness: .1 }), gold = new THREE.MeshStandardMaterial({ color: 0xd4af50, roughness: .3, metalness: .85, emissive: 0x2a1f06, emissiveIntensity: .5 });
+  const box = (w, h, d, m, x, y, z, par = F) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); par.add(b); return b; };
+  box(L, 4.55, .3, marble, 0, 2.275, .15); box(L, .14, .36, gold, 0, 4.55, .18); box(L, .1, .34, gold, 0, .05, .17);
+  /* the doors: four leaves of glass in gold, the lobby's warm light behind them */
+  const lobbyGlow = canvasTex(256, 256, (q, w, h) => { const g = q.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#ffcf8a'); g.addColorStop(.6, '#c8642c'); g.addColorStop(1, '#5a1414'); q.fillStyle = g; q.fillRect(0, 0, w, h); q.fillStyle = 'rgba(255,240,200,.35)'; for (let i = 0; i < 5; i++) { q.beginPath(); q.arc(40 + i * 45, 40, 10, 0, 7); q.fill(); } });
+  const glass = new THREE.MeshBasicMaterial({ map: lobbyGlow, toneMapped: false, color: new THREE.Color(.95, .95, .95) });
+  for (let i = 0; i < 4; i++) { const x = -3 + i * 2; const g = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 2.9), glass); g.position.set(x, 1.5, .32); F.add(g);
+    box(.08, 2.95, .1, gold, x - .92, 1.5, .34); box(.08, 2.95, .1, gold, x + .92, 1.5, .34); box(.06, .5, .08, gold, x + (i % 2 ? -.55 : .55), 1.2, .4); }
+  box(8.1, .1, .12, gold, 0, 3.0, .35); TH.door = { x: F.position.x + nx * 1.5, z: F.position.z + nz * 1.5 };
+  /* the posters: a lightbox for each production, four each side of the doors, one over them */
+  const slots = [[-9.3, 3.15], [-6.5, 3.15], [-9.3, 1.45], [-6.5, 1.45], [6.5, 3.15], [9.3, 3.15], [6.5, 1.45], [9.3, 1.45], [0, 3.72]];
+  P.forEach((p, i) => { const [x, y] = slots[i] || [0, 0], w = i === 8 ? 1.3 : 2.6, h = w * 9 / 16, sc = Math.min(1, (L / 2 - .6) / 10.6);
+    const lx = x * sc; box(w + .2, h + .2, .16, gold, lx, y, .36); const pic = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: posterTex(p, base, 512, 288, true), toneMapped: false, color: new THREE.Color(1.05, 1.05, 1.05) }));
+    pic.position.set(lx, y, .45); F.add(pic); });
+  /* the marquee: a canopy over the doors, its face a letter board, bulbs round it */
+  const MW = Math.min(L - 2, 17), MD = 2.6, M = new THREE.Group(); M.position.set(0, 4.95, MD / 2 + .3); F.add(M);
+  box(MW, 1.5, MD, new THREE.MeshStandardMaterial({ color: 0x0e0b0c, roughness: .4, metalness: .3 }), 0, 0, 0, M);
+  const faceT = canvasTex(2048, 180, (q, w, h) => { q.fillStyle = '#0b0809'; q.fillRect(0, 0, w, h); q.fillStyle = '#f7f1e2'; q.fillRect(260, 28, w - 520, h - 56);
+    q.fillStyle = '#ffd070'; q.font = '700 64px Georgia, serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('AMENTI', 130, h / 2 - 22); q.fillText('STUDIOS', w - 130, h / 2 - 22);
+    q.font = '600 30px Helvetica, Arial, sans-serif'; q.fillStyle = '#e2bc62'; q.fillText('THEATER', 130, h / 2 + 36); q.fillText('NOW SHOWING', w - 130, h / 2 + 36);
+    q.fillStyle = '#16100c'; const names = P.map(p => p.title.toUpperCase()), half = Math.ceil(names.length / 2), l1 = names.slice(0, half).join('  \u00b7  '), l2 = names.slice(half).join('  \u00b7  ');
+    let fs = 40; q.font = '800 40px Helvetica, Arial, sans-serif'; while (Math.max(q.measureText(l1).width, q.measureText(l2).width) > w - 580 && fs > 16) { fs -= 1; q.font = '800 ' + fs + 'px Helvetica, Arial, sans-serif'; }
+    q.fillText(l1, w / 2, h / 2 - 28); q.fillText(l2, w / 2, h / 2 + 30); });
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(MW - .1, 1.4), new THREE.MeshBasicMaterial({ map: faceT, toneMapped: false, color: new THREE.Color(1.1, 1.08, 1.02) })); face.position.set(0, 0, MD / 2 + .01); M.add(face);
+  for (const sd of [-1, 1]) { const s = new THREE.Mesh(new THREE.PlaneGeometry(MD - .1, 1.4), new THREE.MeshBasicMaterial({ map: canvasTex(256, 180, (q, w, h) => { q.fillStyle = '#0b0809'; q.fillRect(0, 0, w, h); q.fillStyle = '#ffd070'; q.font = '700 44px Georgia, serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('AMENTI', w / 2, h / 2 - 22); q.font = '600 26px Helvetica, sans-serif'; q.fillText('STUDIOS', w / 2, h / 2 + 26); }), toneMapped: false }));
+    s.position.set(sd * MW / 2 + sd * .01, 0, 0); s.rotation.y = sd * Math.PI / 2; M.add(s); }
+  /* the bulbs: a strip round the face, every third one lit in turn */
+  const bulbT = canvasTex(64, 16, (q, w, h) => { q.fillStyle = '#000'; q.fillRect(0, 0, w, h); for (let i = 0; i < 3; i++) { const g = q.createRadialGradient(10 + i * 21, 8, 0, 10 + i * 21, 8, 8); const on = i === 0; g.addColorStop(0, on ? '#fffbe8' : '#7a5a2a'); g.addColorStop(.6, on ? '#ffcf60' : '#3a2a14'); g.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = g; q.fillRect(i * 21, 0, 22, 16); } });
+  bulbT.wrapS = THREE.RepeatWrapping; TH.bulbs = [];
+  for (const [w, y] of [[MW, .78], [MW, -.78]]) { const t = bulbT.clone(); t.needsUpdate = true; t.repeat.set(w / .42 / 3, 1); const b = new THREE.Mesh(new THREE.PlaneGeometry(w, .14), new THREE.MeshBasicMaterial({ map: t, toneMapped: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); b.position.set(0, y, MD / 2 + .03); M.add(b); TH.bulbs.push(t); }
+  /* the underside: a ceiling of bulbs lighting the pavement */
+  const under = new THREE.Mesh(new THREE.PlaneGeometry(MW - .2, MD - .2), new THREE.MeshBasicMaterial({ map: canvasTex(512, 96, (q, w, h) => { q.fillStyle = '#3a2410'; q.fillRect(0, 0, w, h); for (let i = 0; i < 40; i++) for (let j = 0; j < 6; j++) { q.fillStyle = '#ffe2a0'; q.beginPath(); q.arc(8 + i * 12.6, 8 + j * 16, 3.2, 0, 7); q.fill(); } }), toneMapped: false })); under.rotation.x = Math.PI / 2; under.position.y = -.76; M.add(under);
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(MW + 2, 7), new THREE.MeshBasicMaterial({ map: canvasTex(64, 64, (q, w, h) => { const g = q.createRadialGradient(32, 20, 2, 32, 20, 40); g.addColorStop(0, 'rgba(255,214,150,.5)'); g.addColorStop(1, 'rgba(255,214,150,0)'); q.fillStyle = g; q.fillRect(0, 0, w, h); }), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+  pool.rotation.x = -Math.PI / 2; pool.position.set(0, .12, 3.2); F.add(pool); TH.pool = pool;
+  buildLobby(); console.log('[moon-racer] Amenti Studios theater: ' + P.length + ' productions');
+}
+function buildLobby() {
+  const P = TH.P, G2 = new THREE.Group(); G2.position.set(0, TH_Y, 0); G2.visible = false; scene.add(G2); TH.lobby = G2;
+  const W = TH_W, LZ = TH_L, H = TH_H;
+  const carpet = canvasTex(256, 256, (q, w, h) => { q.fillStyle = '#6e0f16'; q.fillRect(0, 0, w, h); q.strokeStyle = 'rgba(226,188,98,.55)'; q.lineWidth = 3; for (let i = -1; i <= 1; i++) { q.beginPath(); q.moveTo(w / 2, i * h); q.lineTo(w, h / 2 + i * h); q.lineTo(w / 2, h + i * h); q.lineTo(0, h / 2 + i * h); q.closePath(); q.stroke(); }
+    q.fillStyle = 'rgba(226,188,98,.6)'; q.beginPath(); q.arc(w / 2, h / 2, 9, 0, 7); q.fill(); for (let i = 0; i < 900; i++) { q.fillStyle = 'rgba(0,0,0,' + Math.random() * .08 + ')'; q.fillRect(Math.random() * w, Math.random() * h, 2, 2); } });
+  carpet.wrapS = carpet.wrapT = THREE.RepeatWrapping; carpet.repeat.set(W / 3, LZ / 3);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, LZ), new THREE.MeshStandardMaterial({ map: carpet, roughness: .95 })); floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, -LZ / 2); G2.add(floor);
+  const panel = canvasTex(512, 512, (q, w, h) => { const g = q.createLinearGradient(0, 0, w, 0); g.addColorStop(0, '#3a1f12'); g.addColorStop(.5, '#4a2816'); g.addColorStop(1, '#3a1f12'); q.fillStyle = g; q.fillRect(0, 0, w, h);
+    for (let i = 0; i < 60; i++) { q.strokeStyle = 'rgba(20,8,4,' + (.1 + Math.random() * .2) + ')'; q.lineWidth = 1 + Math.random() * 2; q.beginPath(); const y = Math.random() * h; q.moveTo(0, y); q.bezierCurveTo(w * .3, y + 8, w * .6, y - 8, w, y + 3); q.stroke(); }
+    q.strokeStyle = '#c9a24a'; q.lineWidth = 6; q.strokeRect(30, 30, w - 60, h - 60); q.lineWidth = 2; q.strokeRect(46, 46, w - 92, h - 92); });
+  panel.wrapS = panel.wrapT = THREE.RepeatWrapping;
+  const wallM = (rx, ry) => { const t = panel.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); return new THREE.MeshStandardMaterial({ map: t, roughness: .55, metalness: .05 }); };
+  for (const sd of [-1, 1]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(LZ, H), wallM(LZ / 4.5, H / 4.5)); w.position.set(sd * W / 2, H / 2, -LZ / 2); w.rotation.y = -sd * Math.PI / 2; G2.add(w); }
+  for (const [z, ry] of [[0, Math.PI], [-LZ, 0]]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(W, H), wallM(W / 4.5, H / 4.5)); w.position.set(0, H / 2, z); w.rotation.y = ry; G2.add(w); }
+  const ceilT = canvasTex(256, 256, (q, w, h) => { q.fillStyle = '#20140e'; q.fillRect(0, 0, w, h); q.fillStyle = '#2c1c12'; q.fillRect(24, 24, w - 48, h - 48); q.strokeStyle = '#a8843a'; q.lineWidth = 4; q.strokeRect(24, 24, w - 48, h - 48); q.strokeRect(0, 0, w, h); });
+  ceilT.wrapS = ceilT.wrapT = THREE.RepeatWrapping; ceilT.repeat.set(W / 4, LZ / 4);
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, LZ), new THREE.MeshStandardMaterial({ map: ceilT, roughness: .7 })); ceil.rotation.x = Math.PI / 2; ceil.position.set(0, H, -LZ / 2); G2.add(ceil);
+  const gold = new THREE.MeshStandardMaterial({ color: 0xd4af50, roughness: .3, metalness: .85, emissive: 0x2a1f06, emissiveIntensity: .6 }), wood = new THREE.MeshStandardMaterial({ color: 0x2a140c, roughness: .45 });
+  const box = (w, h, d, m, x, y, z, ry = 0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.rotation.y = ry; G2.add(b); return b; };
+  /* gold skirting and cornice, and the chandeliers down the middle */
+  for (const sd of [-1, 1]) { box(.12, .3, LZ, gold, sd * (W / 2 - .06), .15, -LZ / 2); box(.3, .4, LZ, gold, sd * (W / 2 - .15), H - .2, -LZ / 2); }
+  const crystal = glowMat(0xfff0c8, 1.6), arm = gold;
+  for (let z = -8; z > -LZ + 4; z -= 14) { const c = new THREE.Group(); c.position.set(0, H - 2.2, z); G2.add(c);
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 2.2, 6), arm); rod.position.y = 1.1; c.add(rod);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.1, .05, 6, 28), arm); ring.rotation.x = Math.PI / 2; c.add(ring);
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, b = new THREE.Mesh(new THREE.SphereGeometry(.11, 8, 6), crystal); b.position.set(Math.cos(a) * 1.1, .12, Math.sin(a) * 1.1); c.add(b); }
+    const drop = new THREE.Mesh(new THREE.ConeGeometry(.5, 1.3, 12), new THREE.MeshBasicMaterial({ color: 0xffe6b0, transparent: true, opacity: .55, toneMapped: false })); drop.position.y = -.7; drop.rotation.x = Math.PI; c.add(drop);
+    const l = new THREE.PointLight(0xffd8a0, 18, 26, 1.6); l.position.set(0, -.4, 0); c.add(l); }
+  G2.add(new THREE.AmbientLight(0x6a4a3a, .9));
+  /* the rooms: four down each side, one at the far end */
+  const rooms = [];
+  for (let i = 0; i < P.length; i++) { const side = i < 8 ? (i % 2 ? 1 : -1) : 0, k = Math.floor(i / 2), z = side ? -12 - k * 13.5 : -LZ;
+    rooms.push({ p: P[i], side, z, x: side ? side * W / 2 : 0 }); }
+  for (const r of rooms) { const U = new THREE.Group(); U.position.set(r.x, 0, r.z); U.rotation.y = r.side === -1 ? Math.PI / 2 : r.side === 1 ? -Math.PI / 2 : 0; G2.add(U);
+    const big = r.side === 0, pw = big ? 9.6 : 6.4, ph = pw * 9 / 16, add = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); U.add(b); return b; };
+    /* the doors: two leaves of walnut, round windows glowing, gold push plates */
+    add(3.3, 3.5, .3, gold, 0, 1.75, .1); add(3.0, 3.3, .32, wood, 0, 1.65, .12);
+    for (const s of [-1, 1]) { const win = new THREE.Mesh(new THREE.CircleGeometry(.22, 20), new THREE.MeshBasicMaterial({ color: 0xffc070, toneMapped: false })); win.position.set(s * .75, 2.2, .29); U.add(win); add(.08, .5, .05, gold, s * .12, 1.3, .3); }
+    add(.04, 3.3, .34, gold, 0, 1.65, .13);
+    /* the lintel: the room's number and the production's name */
+    const lt = canvasTex(1024, 128, (q, w, h) => { q.fillStyle = '#0d0907'; q.fillRect(0, 0, w, h); q.strokeStyle = '#d4af50'; q.lineWidth = 5; q.strokeRect(6, 6, w - 12, h - 12); q.fillStyle = '#ffd070'; q.textAlign = 'center'; q.textBaseline = 'middle'; let fs = 64; q.font = '700 ' + fs + 'px Georgia, serif'; const s = (rooms.indexOf(r) + 1) + '  ·  ' + r.p.title.toUpperCase(); while (q.measureText(s).width > w - 60) { fs -= 2; q.font = '700 ' + fs + 'px Georgia, serif'; } q.fillText(s, w / 2, h / 2 + 3); });
+    const lin = new THREE.Mesh(new THREE.PlaneGeometry(4.2, .52), new THREE.MeshBasicMaterial({ map: lt, toneMapped: false })); lin.position.set(0, 3.85, .2); U.add(lin);
+    /* the painting, lit, in a gold frame */
+    add(pw + .36, ph + .36, .16, gold, 0, 4.4 + ph / 2, .08); const pic = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshBasicMaterial({ map: posterTex(r.p, TH.base), toneMapped: false, color: new THREE.Color(1.03, 1.03, 1.03) })); pic.position.set(0, 4.4 + ph / 2, .17); U.add(pic);
+    /* the plaque: who wrote it, when, and the house's line about it */
+    const pl = canvasTex(512, 640, (q, w, h) => { const g = q.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#e9cf7c'); g.addColorStop(.5, '#b8902e'); g.addColorStop(1, '#8a6a1e'); q.fillStyle = g; q.fillRect(0, 0, w, h); q.strokeStyle = '#5a4210'; q.lineWidth = 6; q.strokeRect(14, 14, w - 28, h - 28);
+      q.fillStyle = '#2a1c06'; q.textAlign = 'center'; q.font = '700 40px Georgia, serif'; const words = r.p.title.split(' '); let y = 80, line = ''; const lines = []; for (const wd of words) { if (q.measureText(line + ' ' + wd).width > w - 80) { lines.push(line); line = wd; } else line = (line ? line + ' ' : '') + wd; } lines.push(line); for (const l of lines) { q.fillText(l, w / 2, y); y += 46; }
+      q.font = 'italic 28px Georgia, serif'; q.fillText(r.p.author + (r.p.yearText || r.p.year ? ', ' + (r.p.yearText || r.p.year) : ''), w / 2, y + 6); y += 56;
+      q.font = '22px Georgia, serif'; q.textAlign = 'left'; const ws = (r.p.line || '').split(' '); line = ''; for (const wd of ws) { if (q.measureText(line + ' ' + wd).width > w - 90) { q.fillText(line, 45, y); y += 30; line = wd; } else line = (line ? line + ' ' : '') + wd; } if (line) q.fillText(line, 45, y);
+      q.textAlign = 'center'; q.font = '700 22px Helvetica, sans-serif'; q.fillText('PRESS E AT THE DOORS FOR THE OPENING', w / 2, h - 40); });
+    const plq = new THREE.Mesh(new THREE.PlaneGeometry(.8, 1.0), new THREE.MeshStandardMaterial({ map: pl, roughness: .35, metalness: .6, emissive: 0x3a2a08, emissiveIntensity: .3 })); plq.position.set(2.35, 1.45, .06); U.add(plq);
+    /* where you stand to go in: a metre and a half in front of the doors */
+    const fw = new THREE.Vector3(0, 0, 1.6).applyEuler(U.rotation); r.at = { x: r.x + fw.x, z: r.z + fw.z }; }
+  TH.rooms = rooms;
+  /* the way out: the street doors at the near end, and the house's name over them */
+  const exitT = canvasTex(1024, 256, (q, w, h) => { q.fillStyle = '#0d0907'; q.fillRect(0, 0, w, h); q.fillStyle = '#ffd070'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.font = '700 96px Georgia, serif'; q.fillText('AMENTI STUDIOS', w / 2, h / 2 - 30); q.font = '600 36px Helvetica, sans-serif'; q.fillStyle = '#e2bc62'; q.fillText('THEATER  ·  TIMES SQUARE', w / 2, h / 2 + 62); });
+  const ex = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.25), new THREE.MeshBasicMaterial({ map: exitT, toneMapped: false })); ex.position.set(0, 6.4, -.05); ex.rotation.y = Math.PI; G2.add(ex);
+  const street = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 2.9), new THREE.MeshBasicMaterial({ map: canvasTex(512, 200, (q, w, h) => { const g = q.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#9fc4ff'); g.addColorStop(1, '#3a4a6a'); q.fillStyle = g; q.fillRect(0, 0, w, h); q.fillStyle = 'rgba(255,255,255,.12)'; for (let i = 0; i < 40; i++) q.fillRect(Math.random() * w, Math.random() * h, 30 + Math.random() * 60, 6); }), toneMapped: false }));
+  street.position.set(0, 1.5, -.05); street.rotation.y = Math.PI; G2.add(street);
+  const exs = new THREE.Mesh(new THREE.PlaneGeometry(2.2, .5), new THREE.MeshBasicMaterial({ map: canvasTex(256, 64, (q, w, h) => { q.fillStyle = '#5a0a0a'; q.fillRect(0, 0, w, h); q.fillStyle = '#ff6a5a'; q.font = '700 34px Helvetica, sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('EXIT · TIMES SQUARE', w / 2, h / 2 + 2); }), toneMapped: false }));
+  exs.position.set(0, 3.4, -.06); exs.rotation.y = Math.PI; G2.add(exs);
+}
+/* in and out: the street hidden while you are in the lobby, and the lobby while you are not */
+function theaterIn() { if (TH.inside) return; TH.prev = T.state; setPrompt(null);
+  fade(() => { TH.inside = true; TH.hidden = []; for (const o of scene.children) if (o !== TH.lobby && !o.isLight && o.visible) { o.visible = false; TH.hidden.push(o); }
+    TH.lobby.visible = true; TH.fog = scene.fog; scene.fog = null; TH.hemi = hemi.intensity; TH.sun = sunL.intensity; hemi.intensity = .25; sunL.intensity = 0;
+    T.state = 'theater'; TH.x = 0; TH.z = -3.5; WK.yaw = 0; WK.pitch = 0; BD.v = 0;
+    talk('THE USHER', 'Welcome to the Amenti Studios Theater. A room for every production: walk up to its doors and press E for its opening.', 7); }); }
+function theaterOut() { if (!TH.inside) return; setPrompt(null);
+  fade(() => { TH.inside = false; for (const o of TH.hidden) o.visible = true; TH.hidden = []; TH.lobby.visible = false; scene.fog = TH.fog; hemi.intensity = TH.hemi; sunL.intensity = TH.sun;
+    T.state = TH.prev === 'foot' ? 'foot' : 'ride'; BD.x = TH.door.x + TH.nx * 3; BD.z = TH.door.z + TH.nz * 3; BD.y = groundY(BD.x, BD.z) + (T.state === 'ride' ? .75 : 0); BD.yaw = Math.atan2(TH.nx, -TH.nz); BD.v = 0; BD.camYaw = 0; if (T.state === 'ride') placeBoard(0); }); }
+const theaterDoorNear = () => TH.on && !TH.inside && Math.hypot(BD.x - TH.door.x, BD.z - TH.door.z) < 7;
+/* walking the lobby: W/S, A/D or the arrows to turn, drag to look */
+function stepTheater(dt) {
+  const fw = (K.f ? 1 : 0) - (K.b ? 1 : 0), sd = (K.sr ? 1 : 0) - (K.sl ? 1 : 0); WK.yaw += ((K.tr ? 1 : 0) - (K.tl ? 1 : 0)) * 1.8 * dt;
+  const sp = K.boost ? 4 : 2.2; if (fw || sd) { TH.x += (Math.sin(WK.yaw) * fw + Math.cos(WK.yaw) * sd) * sp * dt; TH.z += (-Math.cos(WK.yaw) * fw + Math.sin(WK.yaw) * sd) * sp * dt; TH.bob = (TH.bob || 0) + dt * sp * 5; }
+  TH.x = clamp(TH.x, -TH_W / 2 + .6, TH_W / 2 - .6); TH.z = clamp(TH.z, -TH_L + .7, -.7);
+  camera.position.set(TH.x, TH_Y + 1.65 + Math.sin(TH.bob || 0) * .02, TH.z); camera.rotation.set(WK.pitch, -WK.yaw, 0, 'YXZ');
+  let p = null; if (TH.z > -2.6) p = { say: 'E — back out to Times Square', go: theaterOut };
+  for (const r of TH.rooms) if (Math.hypot(TH.x - r.at.x, TH.z - r.at.z) < 2.6) p = { say: 'E — watch the opening of ' + r.p.title, go: () => openIntro(r.p) };
+  setPrompt(p); }
+/* the screening: the production's opening on the Studios site, full screen between red curtains */
+const INTRO = { el: null };
+function openIntro(p) { if (INTRO.el) return; T.paused = true; setPrompt(null); const el = document.createElement('div'); el.id = 'cinema';
+  el.innerHTML = '<div class="bar"><b>AMENTI STUDIOS THEATER · ' + p.title.toUpperCase() + '</b><button type="button">⤺ BACK TO THE LOBBY</button></div><div class="stage"><iframe allow="autoplay; fullscreen" src="' + TH.base + p.key + '/"></iframe></div>';
+  el.querySelector('button').onclick = closeIntro; document.body.appendChild(el); INTRO.el = el; console.log('[moon-racer] theater: ' + p.key); }
+function closeIntro() { if (!INTRO.el) return; INTRO.el.remove(); INTRO.el = null; T.paused = false; window.focus(); }
+function stepTheaterFront(dt) { if (!TH.on) return; const k = Math.floor(T.clock * 6) % 3; for (const t of TH.bulbs) t.offset.x = -k / 3 / 1; }
 /* ==== TREASURE CHESS ON THE HUDSON (16 Dec 2026, Ian: "add a Treasure Chess board, place it in the Hudson";
    then "the ships should be floating in the water — take a look at the Whitby board").
    grounds/<id>.json chess: { at [e, n], az (the way the ranks run, degrees from north), sq (a square, metres),
@@ -4571,6 +4733,7 @@ function stepRide(dt) {
   if (PYR.foot && Math.hypot(BD.x - PYR.foot.x, BD.z - PYR.foot.z) < 26 && Math.abs(BD.v) < 9) p = { say: 'E — step off and climb to the entrance, 17 m up the north face', go: goIn };
   if (G.court && OBJ.court && OBJ.court.done && !BOOTH.open && Math.hypot(BD.x - G.court.x, BD.z - G.court.z) < 17 && Math.abs(BD.v) < 8) p = { say: 'E — step off and shoot some hoops', go: openBooth };   /* (15 Dec) Times Square */
   if (onChessBoard() && Math.abs(BD.v) < 12 && !CHGAME.open) p = { say: 'E — play Treasure Chess', go: openChess };
+  if (theaterDoorNear() && Math.abs(BD.v) < 8) p = { say: 'E — into the Amenti Studios Theater', go: theaterIn };
   if (SMOKE.on && DS.landed) { const [rx, rz] = EN(G.mission.rv); if (Math.hypot(BD.x - rx, BD.z - rz) < 40 && Math.abs(BD.v) < 10) p = { say: 'E — ride in under her and clamp on', go: extract }; }
   setPrompt(p);
   const sph = (G.site.monuments || []).find(m => m.id === 'sphinx'); if (sph && !OBJ.sphinx?.done) { const [sx, sz] = toXZ(sph.lat, sph.lon); if (Math.hypot(BD.x - sx, BD.z - sz) < 75) complete('sphinx'); }
@@ -4627,7 +4790,8 @@ function stepFoot(dt) { figureHelmet(BOARD.rider, SV.helm); const thr = (K.f ? 1
   for (const o of ORDER) if (o.at && !o.read && !o.done && afterOk(o)) { const [ox, oz] = EN(o.at); if (Math.hypot(BD.x - ox, BD.z - oz) < (o.r || 20)) complete(o.id); }
   BD.ph = (BD.ph || 0) + dt * (2.2 + 5.2 * Math.min(1, Math.abs(BD.v) / 1.5)); const amp = Math.min(1, Math.abs(BD.v) / 1.5);
   RIDERG.position.set(BD.x, BD.y, BD.z); RIDERG.rotation.set(0, -BD.yaw + Math.PI, 0); figurePose(BOARD.rider, amp < .03 ? FIGURE_POSE.stand(T.clock) : FIGURE_POSE.walk(BD.ph, amp, turn));
-  let p = null; if (PYR.foot && Math.hypot(BD.x - PYR.foot.x, BD.z - PYR.foot.z) < 26) p = { say: 'E — climb to the entrance, 17 m up the north face', go: goIn }; setPrompt(p); }
+  let p = null; if (PYR.foot && Math.hypot(BD.x - PYR.foot.x, BD.z - PYR.foot.z) < 26) p = { say: 'E — climb to the entrance, 17 m up the north face', go: goIn };
+  if (theaterDoorNear()) p = { say: 'E — into the Amenti Studios Theater', go: theaterIn }; setPrompt(p); }
 /* ==== THE SURVEY KIT (1 Dec 2026). Reconnaissance at the site, with the board as the instrument.
    T plants a head on legs where you stand and level it with the arrows until the bubble sits in the ring; then the
    instrument is live: it throws an LED cross wherever you aim (arrows or drag, SHIFT for fine) and SPACE reads the
@@ -5369,6 +5533,7 @@ function stepMarks() {
 /* ==== the HUD and the voice in your ear */
 function stepHud() {
   const h = document.getElementById('hud');
+  if (T.state === 'theater') { h.innerHTML = '<span class="big">ON FOOT · THE AMENTI STUDIOS THEATER</span><br>' + TH.P.length + ' PRODUCTIONS · WALK UP TO A ROOM\u2019S DOORS AND PRESS E FOR ITS OPENING<br>W/S WALK · A/D STEP · \u2190\u2192 TURN · DRAG TO LOOK · SHIFT QUICKER'; return; }
   if (T.state === 'inside') { const above = WK.y; h.innerHTML = '<span class="big">ON FOOT · TORCH</span><br>' + (above >= 0 ? Math.round(above) + ' M ABOVE THE BASE' : Math.round(-above) + ' M BELOW THE BASE, IN THE BEDROCK') + (headroom(WK.run, WK.x, WK.n) < 1.5 ? ' · CROUCHING' : '') +
     '<br>W/S WALK · A/D STEP · ←→ TURN · DRAG TO LOOK · SHIFT QUICKER' + (AGE.on ? ' · Q OPEN QUESTIONS' : ' · O MISSION'); return; }
   if (T.state === 'insert' && FL.on) { const left = Math.max(0, FL.limit - FL.t), ft = Math.round((DSS.pos.y - groundY(DSS.pos.x, DSS.pos.z)) * 3.281 / 10) * 10;
@@ -5454,6 +5619,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyB') boardKey(); if (e.code === 'KeyC') fetchKey();
   if (e.code === 'KeyX' && T.state === 'foot') talk('', 'The drop ship clamps the board: get back on it first (C calls it, B to ride).', 4);
   if (e.code === 'KeyX' && T.state === 'ride' && !SMOKE.on) { if (T.xAsk && T.clock - T.xAsk < 4) callPickup('early'); else { T.xAsk = T.clock; talk('', 'Call the drop ship now? Press X again.', 4); } }
+  if (e.code === 'Escape' && INTRO.el) { closeIntro(); return; }
   if (e.code === 'KeyP' || e.code === 'Escape') { T.paused = !T.paused; talk('', T.paused ? 'Paused — P to carry on.' : '', T.paused ? 1e9 : 0); if (!T.paused) sayBox.style.display = 'none'; }
   if (e.code === 'KeyV') { VOICE.on = !VOICE.on; try { localStorage.setItem('moonracer.voice', VOICE.on ? 'on' : 'off'); } catch (err) {} if (!VOICE.on && 'speechSynthesis' in window) speechSynthesis.cancel(); talk('', VOICE.on ? 'Voices on.' : 'Voices off.', 2); }
   if (e.code === 'KeyH' && T.state === 'insert') handOver();
@@ -5463,9 +5629,9 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) K[k] = false; KC[e.code] = false; });
 addEventListener('blur', () => { for (const k in K) K[k] = false; for (const k in KC) KC[k] = false; });
 let drag = null;
-renderer.domElement.addEventListener('pointerdown', e => { auInit(); drag = { x: e.clientX, y: e.clientY, a: T.state === 'inside' ? WK.yaw : SV.mode === 'sight' ? SV.az : BD.camYaw, b: T.state === 'inside' ? WK.pitch : SV.mode === 'sight' ? SV.el : BD.camPitch }; renderer.domElement.setPointerCapture(e.pointerId); });
+renderer.domElement.addEventListener('pointerdown', e => { auInit(); drag = { x: e.clientX, y: e.clientY, a: T.state === 'inside' || T.state === 'theater' ? WK.yaw : SV.mode === 'sight' ? SV.az : BD.camYaw, b: T.state === 'inside' || T.state === 'theater' ? WK.pitch : SV.mode === 'sight' ? SV.el : BD.camPitch }; renderer.domElement.setPointerCapture(e.pointerId); });
 renderer.domElement.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-  if (T.state === 'inside') { WK.yaw = drag.a + dx * .005; WK.pitch = clamp(drag.b - dy * .005, -1.3, 1.3); }
+  if (T.state === 'inside' || T.state === 'theater') { WK.yaw = drag.a + dx * .005; WK.pitch = clamp(drag.b - dy * .005, -1.3, 1.3); }
   else if (SV.mode === 'sight') { SV.az = drag.a + dx * .0009; SV.el = clamp(drag.b - dy * .0009, -.3, 1.2); }
   else { BD.camYaw = drag.a - dx * .006; BD.camPitch = clamp(drag.b + dy * .004, -.15, 1.2); BD.camT = 0; } });
 addEventListener('pointerup', () => { drag = null; });
@@ -5508,6 +5674,7 @@ async function boot() {
   if (G.mission.city) { try { await buildCity(G.mission.city); } catch (e) { console.log('[moon-racer] no city (' + e.message + ')'); } }
   if (!AGE.want) buildProps();
   if (G.mission.water != null) buildWater(G.mission.water);
+  if (G.mission.theater) try { buildTheater(G.mission.theater); } catch (e) { console.log('[moon-racer] no theater (' + e.message + ')'); }
   if (G.mission.chess) buildChess(G.mission.chess).catch(e => console.log('[moon-racer] no chess (' + e.message + ')'));
   if (G.mission.streets) { let SJ = null; try { SJ = await loadJSON(G.mission.streets); buildStreets(SJ); } catch (e) { console.log('[moon-racer] no street paint (' + e.message + ')'); }
     if (SJ && CITY.on) try { buildLife(SJ, G.mission); } catch (e) { console.log('[moon-racer] no street life (' + e.message + ')'); } }
@@ -5551,11 +5718,12 @@ function simulate(dt) {
     else if (T.state === 'chute') { stepDropShip(dt); stepChute(dt); stepFreeBoard(dt); stepCamOut(dt); }
     else if (T.state === 'foot') { stepDropShip(dt); if (SV.mode) { stepSight(dt); sightCam(); } else { if (SV.busy) stepBusy(dt); else stepFoot(dt); stepFreeBoard(dt); stepCamOut(dt); } }
     else if (T.state === 'inside') { stepDropShip(dt); stepWalk(dt); }
+    else if (T.state === 'theater') stepTheater(dt);
     else if (T.state === 'extract') { stepDropShip(dt); stepExtract(dt); stepCamOut(dt); }
-    stepSmoke(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); stepLife(dt); stepChess(dt); if (PFN.line) { raceRecord(dt); stepGhost(); stepPathfinder(dt); } stepCitySound(dt); if (T.state !== 'inside') { stepSky(dt); stepNight(); } stepWeather(dt); stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockT(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockT(T.clock - RACE.t0)) + (RREC.best ? ' · BEST ' + clockT(RREC.best.t) : '') + '</span><br>'); stepAudio();
+    stepSmoke(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); stepLife(dt); stepChess(dt); if (PFN.line) { raceRecord(dt); stepGhost(); stepPathfinder(dt); } stepCitySound(dt); if (T.state !== 'inside' && T.state !== 'theater') { stepSky(dt); stepNight(); } stepTheaterFront(dt); stepWeather(dt); stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockT(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockT(T.clock - RACE.t0)) + (RREC.best ? ' · BEST ' + clockT(RREC.best.t) : '') + '</span><br>'); stepAudio();
     if (sayT > 0 && sayT < 1e8) { sayT -= dt; if (sayT <= 0) sayBox.style.display = 'none'; }
   }
 }
 boot().catch(e => console.log('[moon-racer] ' + e.message));
-window.__gm = { CHESS, openChess, scene, camera, RREC, PFN, G, BD, T, DSS, SCR, LIFE, RACE, CITY, OBJ, complete, openBooth, cityH, svRockAt, svCoreDone, COL, colGo, colUI, colHas, QS, qsToggle, qsAsks, qsWho, AGE, ageBuild, LT, ltWrite, ltPrompt, ltParse, tFor, tAll, TESTIMONY_CEIL, ltUI, tFirm, NET, netCalc, netSee, netK, svRound, svLineOf, SEE_NEAR, SEE_SOFT, svLift, svPack, COV, covOf, covScore, covPhoto, covUI, covToggle, covDone, skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
+window.__gm = { TH, theaterIn, theaterOut, openIntro, closeIntro, WK, CHESS, openChess, scene, camera, RREC, PFN, G, BD, T, DSS, SCR, LIFE, RACE, CITY, OBJ, complete, openBooth, cityH, svRockAt, svCoreDone, COL, colGo, colUI, colHas, QS, qsToggle, qsAsks, qsWho, AGE, ageBuild, LT, ltWrite, ltPrompt, ltParse, tFor, tAll, TESTIMONY_CEIL, ltUI, tFirm, NET, netCalc, netSee, netK, svRound, svLineOf, SEE_NEAR, SEE_SOFT, svLift, svPack, COV, covOf, covScore, covPhoto, covUI, covToggle, covDone, skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
 </script></body></html>
