@@ -118,7 +118,8 @@
    "at": [
     427.1,
     731.9
-   ]
+   ],
+   "say": "Hard right, down Seventh Avenue."
   },
   {
    "name": "55th Street",
@@ -1203,5 +1204,242 @@
    ]
   ],
   "note": "Gemini-painted New Yorkers and visitors (from Hoop Dreams), keyed off magenta, packed in one atlas: [x, y, w, h in px, height in metres, 1 = cheering]"
+ },
+ "races": {
+  "default": "midtown",
+  "midtown": {
+   "name": "MIDTOWN",
+   "sub": "57th Street and Seventh Avenue",
+   "km": 2.0,
+   "dz": [
+    -790,
+    1400
+   ],
+   "gates": [
+    {
+     "name": "11th Avenue",
+     "at": [
+      -530.6,
+      1262.2
+     ]
+    },
+    {
+     "name": "10th Avenue",
+     "at": [
+      -291.8,
+      1129.6
+     ]
+    },
+    {
+     "name": "9th Avenue",
+     "at": [
+      -52.1,
+      996.7
+     ]
+    },
+    {
+     "name": "8th Avenue",
+     "at": [
+      187.9,
+      864.0
+     ]
+    },
+    {
+     "name": "Broadway",
+     "at": [
+      270.5,
+      818.1
+     ]
+    },
+    {
+     "name": "Seventh Avenue",
+     "at": [
+      427.1,
+      731.9
+     ],
+     "say": "Hard right, down Seventh Avenue."
+    },
+    {
+     "name": "55th Street",
+     "at": [
+      347.7,
+      588.8
+     ]
+    },
+    {
+     "name": "53rd Street",
+     "at": [
+      270.1,
+      449.2
+     ]
+    },
+    {
+     "name": "51st Street",
+     "at": [
+      193.4,
+      311.5
+     ]
+    },
+    {
+     "name": "49th Street",
+     "at": [
+      117.6,
+      172.6
+     ]
+    },
+    {
+     "name": "47th Street",
+     "at": [
+      40.6,
+      35.5
+     ]
+    }
+   ],
+   "land": "Drop from 20,000 ft and land by the Hudson at West 57th Street",
+   "title": "Race the canyons: east along 57th Street, then down Seventh Avenue through every gate",
+   "finish": "The court is in the square on your right, between 46th and 47th. Set down on it."
+  },
+  "broadway": {
+   "name": "BROADWAY",
+   "sub": "Columbus Circle to Times Square",
+   "km": 1.2,
+   "dz": [
+    340,
+    1085
+   ],
+   "gates": [
+    {
+     "name": "Columbus Circle",
+     "at": [
+      282.6,
+      910.4
+     ],
+     "say": "Down Broadway now, all the way to the square."
+    },
+    {
+     "name": "57th Street",
+     "at": [
+      270.5,
+      818.1
+     ]
+    },
+    {
+     "name": "55th Street",
+     "at": [
+      240.0,
+      650.5
+     ]
+    },
+    {
+     "name": "53rd Street",
+     "at": [
+      185.3,
+      495.4
+     ]
+    },
+    {
+     "name": "51st Street",
+     "at": [
+      120.0,
+      352.1
+     ]
+    },
+    {
+     "name": "49th Street",
+     "at": [
+      48.9,
+      210.3
+     ]
+    },
+    {
+     "name": "Duffy Square",
+     "at": [
+      13.4,
+      139.0
+     ]
+    }
+   ],
+   "land": "Drop from 20,000 ft and land in Central Park by Columbus Circle",
+   "title": "Race down Broadway from Columbus Circle to Times Square through every gate",
+   "finish": "Duffy Square. The court is just past the Red Steps. Set down on it."
+  },
+  "42nd": {
+   "name": "42ND STREET",
+   "sub": "The Hudson to Grand Central",
+   "km": 2.2,
+   "dz": [
+    -1255,
+    292
+   ],
+   "gates": [
+    {
+     "name": "11th Avenue",
+     "at": [
+      -1116.9,
+      216.0
+     ]
+    },
+    {
+     "name": "10th Avenue",
+     "at": [
+      -874.5,
+      80.1
+     ]
+    },
+    {
+     "name": "9th Avenue",
+     "at": [
+      -636.2,
+      -51.9
+     ]
+    },
+    {
+     "name": "Port Authority",
+     "at": [
+      -395.5,
+      -184.5
+     ]
+    },
+    {
+     "name": "Times Square",
+     "at": [
+      -133.7,
+      -329.0
+     ],
+     "say": "Times Square. Keep east, past Bryant Park."
+    },
+    {
+     "name": "Bryant Park",
+     "at": [
+      82.9,
+      -448.9
+     ]
+    },
+    {
+     "name": "the Library",
+     "at": [
+      356.0,
+      -599.5
+     ]
+    },
+    {
+     "name": "Madison Avenue",
+     "at": [
+      490.2,
+      -673.3
+     ]
+    },
+    {
+     "name": "Grand Central",
+     "at": [
+      626.0,
+      -749.0
+     ]
+    }
+   ],
+   "land": "Drop from 20,000 ft and land by the Hudson at West 42nd Street",
+   "title": "Race 42nd Street from the Hudson to Grand Central through every gate",
+   "finish": "Grand Central. The court is back across town in Times Square, up Broadway at 47th, if you want to shoot."
+  }
  }
 }

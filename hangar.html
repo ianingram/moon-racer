@@ -2622,7 +2622,8 @@ function launchMission(id) {
   say(M.n, 'MISSION · OUT THROUGH THE BAY', M.about + ' Any key skips the launch; Esc stays in the hangar.');
 }
 function goMission(id) { whiteout.style.transition = 'opacity .35s'; whiteout.style.opacity = '1'; setTimeout(() => { location.href = missionURL(id); }, 380); }
-function missionURL(id) { if (id === 'ashore') return 'grounds.html?bay=1&site=' + encodeURIComponent(ASH.site || 'giza') + '&craft=' + PIECES[at][0] + '&side=' + side;
+function missionURL(id) { if (id === 'ashore') { const hq = new URLSearchParams(location.search), rc = hq.get('race'), nt = hq.get('night');   /* (16 Dec) a Manhattan race and its hour, from the start screen */
+    return 'grounds.html?bay=1&site=' + encodeURIComponent(ASH.site || 'giza') + '&craft=' + PIECES[at][0] + '&side=' + side + (rc ? '&race=' + encodeURIComponent(rc) : '') + (nt === '1' ? '&night=1' : ''); }
   const q = new URLSearchParams(location.search).get('q'); return MISSIONS[id].page + '?bay=1' + (q ? '&' + q : ''); }
 /* ==== going ashore (30 Nov): the cockpit's GO ASHORE (or the missions list) brings you down the fire pole with ?ashore=<site>.
    Choose the drop ship from the five on the stand (the piece buttons, or ← →), then launch her through the bay. */

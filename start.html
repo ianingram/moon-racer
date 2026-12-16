@@ -24,7 +24,7 @@
    How much of each is water, ice or dry land is not typed in: the page
    reads it from the Blue Marble picture itself, every 25 km of the way.
 
-   Click anywhere to skip the montage. 1–4 pick a route, Enter to go.
+   Click anywhere to skip the montage. 1–4 pick a route, Enter to go; 5–7 race Manhattan on the drop board.
    ==========================================================================
 -->
 <html lang="en-GB"><head><meta charset="utf-8">
@@ -68,6 +68,9 @@ canvas{display:block;position:fixed;inset:0}
 #caption{left:50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);font-size:13px;letter-spacing:.3em;
   color:var(--brass);text-shadow:0 1px 4px rgba(0,0,0,.95);white-space:nowrap;opacity:0;transition:opacity .5s}
 #caption.on{opacity:1}
+.tod{display:flex;gap:6px}
+.tod button{flex:1;min-height:34px;font:11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.2em;cursor:pointer;background:transparent;color:var(--dim);border:1px solid rgba(159,179,194,.35)}
+.tod button[aria-pressed="true"]{color:var(--brass);border-color:var(--brass);background:rgba(255,208,112,.07)}
 @media (max-width:760px){ #panel{left:20px;right:20px;width:auto;max-height:52%} #caption{display:none} }
 </style></head><body>
 
@@ -76,11 +79,14 @@ canvas{display:block;position:fixed;inset:0}
 <div class="hud" id="skip">CLICK TO SKIP</div>
 <div class="hud" id="caption"></div>
 <div class="hud" id="panel" role="group" aria-label="Choose a route">
-  <div class="k">GIZA → HELLS CANYON · CHOOSE THE WAY</div>
+  <div class="k" style="display:flex;justify-content:space-between;gap:8px"><span>GIZA → HELLS CANYON · CHOOSE THE WAY</span><a href="#nyc" id="tonyc" style="color:#ff9f5a;text-decoration:none">OR MANHATTAN ↓</a></div>
   <div id="cards"></div>
   <div class="legend"><span style="--c:#4fb3d9">WATER</span><span style="--c:#e8f1f5">ICE</span><span style="--c:#b49a60">LAND</span><span style="--c:#6f5fbf">ORBIT</span></div>
   <button type="button" id="go" disabled>CHOOSE A ROUTE</button>
   <a href="manual.html" target="_blank" rel="noopener" style="display:block;text-align:center;padding:8px;font-size:10.5px;letter-spacing:.22em;color:var(--dim);text-decoration:none;border:1px solid rgba(159,179,194,.3)">READ THE PILOT'S MANUAL FIRST ↗</a>
+  <div class="k" id="nyck" style="margin-top:10px">OR · RACE MANHATTAN ON THE DROP BOARD</div>
+  <div class="tod" role="group" aria-label="Time of day for Manhattan"><button type="button" id="tday" aria-pressed="true">☀ DAY</button><button type="button" id="tnight" aria-pressed="false">☾ NIGHT</button></div>
+  <div id="nyc" style="display:flex;flex-direction:column;gap:8px"></div>
 </div>
 
 <script>
@@ -354,7 +360,28 @@ function begin(r) {
   location.href = r.go;
 }
 goBtn.addEventListener('click', () => { const r = ROUTES[chosen]; if (r && r.go) begin(r); });
+/* ==== OR RACE MANHATTAN (16 Dec 2026): the drop board's races through Midtown, the alternative to the canyon. The
+   races come from the mission itself (grounds/nyc.json races), your best times from the browser; day or night.
+   Out through the hangar: choose the drop ship, drop over the city, ride the gates. */
+const NYC = { night: (() => { try { return localStorage.getItem('moonracer.nycNight') === '1'; } catch (e) { return false; } })(), list: [] };
+function nycTod(n) { NYC.night = n; try { localStorage.setItem('moonracer.nycNight', n ? '1' : '0'); } catch (e) {}
+  document.getElementById('tday').setAttribute('aria-pressed', n ? 'false' : 'true'); document.getElementById('tnight').setAttribute('aria-pressed', n ? 'true' : 'false'); }
+document.getElementById('tonyc').onclick = e => { e.preventDefault(); document.getElementById('nyck').scrollIntoView({ behavior: 'smooth' }); };
+document.getElementById('tday').onclick = () => nycTod(false); document.getElementById('tnight').onclick = () => nycTod(true); nycTod(NYC.night);
+function nycGo(id) { console.log('[moon-racer] Manhattan race: ' + id + (NYC.night ? ' at night' : ''));
+  location.href = 'hangar.html?ashore=nyc&race=' + encodeURIComponent(id) + (NYC.night ? '&night=1' : ''); }
+(async () => { let J = null;
+  for (const u of ['grounds/nyc.json', 'https://ianingram.github.io/moon-racer/grounds/nyc.json']) { try { const r = await fetch(u); if (r.ok) { J = await r.json(); break; } } catch (e) {} }
+  if (!J || !J.races) return; const box = document.getElementById('nyc');
+  Object.entries(J.races).filter(([k, v]) => k !== 'default' && v.gates).forEach(([id, r], i) => {
+    let best = null; try { best = JSON.parse(localStorage.getItem('moonracer.best.nyc.' + id) || 'null'); } catch (e) {}
+    const bt = best ? Math.floor(best.t / 60) + ':' + (best.t % 60).toFixed(1).padStart(4, '0') : null;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'card';
+    b.innerHTML = `<span class="top"><span class="n" style="color:#ff9f5a">${i + 5} · ${r.name}</span><span class="d">${r.km} km · ${r.gates.length} gates</span></span>
+      <span class="via">${r.sub}${bt ? ' · your best ' + bt : ''}</span>`;
+    b.addEventListener('click', () => nycGo(id)); box.appendChild(b); NYC.list.push(id); }); })();
 addEventListener('keydown', e => {
+  if (e.key >= '5' && e.key <= '7' && NYC.list[+e.key - 5]) nycGo(NYC.list[+e.key - 5]);
   if (e.key >= '1' && e.key <= '4') { skip(); pick(+e.key - 1); }
   if (e.key === 'Enter' && chosen >= 0 && ROUTES[chosen].go) begin(ROUTES[chosen]);
   if (e.key === ' ' || e.key === 'Escape') skip();
