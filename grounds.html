@@ -1124,6 +1124,7 @@ async function buildCity(C) {
     for (let k = 0; k < n; k++) { xs[k] = r[2 + k * 2]; zs[k] = -r[3 + k * 2]; cx += xs[k]; cz += zs[k]; }
     cx /= n; cz /= n; for (let k = 0; k < n; k++) base = Math.min(base, groundY(xs[k], zs[k]));
     const top = groundY(cx, cz) + h;
+    if (h + lift > 140) (CITY.cols ||= []).push({ x: cx, z: cz, y: groundY(cx, cz), h: h + lift });   /* the tall ones, for their night lights */
     gridFill(CITY.coarse, xs, zs, h);
     if (!lift && cx > F.x0 - 200 && cz > F.z0 - 200 && cx < F.x0 + F.nx * F.cell + 200 && cz < F.z0 + F.nz * F.cell + 200) gridFill(F, xs, zs, h);
     /* (15 Dec, Ian: the ground floors looked buried) each wall stands on the street under each of its corners: its floors are
@@ -1199,13 +1200,20 @@ function nightWindows(mat, skin, file) {
   const prev = mat.onBeforeCompile, win = { value: null }, grid = new THREE.Vector2(...(WINGRID[skin] || [6, 6]));
   loadTex(file, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; win.value = t; mat.needsUpdate = true; });
   mat.onBeforeCompile = (sh, r) => { prev(sh, r); sh.uniforms.uNightK = NIGHT.k; sh.uniforms.uWin = win; sh.uniforms.uGrid = { value: grid };
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNightK; uniform sampler2D uWin; uniform vec2 uGrid;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vNW;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvNW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNightK; uniform sampler2D uWin; uniform vec2 uGrid; varying vec3 vNW;\nfloat nh(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       #ifdef USE_MAP
-      if (uNightK > .01) { vec2 cell = floor(vMapUv * uGrid); float rr = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
-        float w = texture2D(uWin, vMapUv).r, lit = step(.6, rr);
-        vec3 wc = mix(vec3(1.0, .72, .4), vec3(.75, .85, 1.0), step(.84, rr)) * (.45 + .8 * fract(rr * 13.7));
-        totalEmissiveRadiance += wc * w * lit * uNightK * .72; diffuseColor.rgb *= 1.0 - .45 * uNightK; }
+      if (uNightK > .01) {
+        /* (16 Dec, Ian: the night view) offices light by the floor, homes window by window, and most rooms are dark:
+           a building's patch of wall (forty metres) decides its habit, the floor and the window decide the rest */
+        vec2 cell = floor(vMapUv * uGrid), bp = floor(vNW.xz / 40.0) + floor(vNW.y / 60.0);
+        float b = nh(bp), fl = nh(vec2(cell.y, b * 91.0)), rr = nh(cell + b * 17.0);
+        float office = step(.55, b), lit = office > .5 ? step(.62, fl) * step(.15, rr) : step(.74, rr) * step(.3, fl);
+        float w = texture2D(uWin, vMapUv).r;
+        vec3 warm = vec3(1.0, .72, .42), cool = vec3(.62, .7, .82), wc = mix(warm, cool, office * step(.5, nh(vec2(b, 3.0)))) * (.26 + .36 * fract(rr * 13.7));
+        totalEmissiveRadiance += wc * w * lit * uNightK;
+        diffuseColor.rgb *= 1.0 - .38 * uNightK; }
       #endif`); };
   mat.customProgramCacheKey = () => 'cs-plain-night-' + skin; return mat; }
 function nightStart() {
@@ -1220,13 +1228,17 @@ function nightStart() {
   const P = LIFE.lampPts || []; if (P.length) { const t = canvasTex(128, 128, (q, w, h) => { const g = q.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,226,170,.26)'); g.addColorStop(.5, 'rgba(255,214,150,.08)'); g.addColorStop(1, 'rgba(255,210,140,0)'); q.fillStyle = g; q.fillRect(0, 0, w, h); });
     const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), P.length), D = new THREE.Object3D();
     P.forEach(([x, y, z], i) => { D.position.set(x, y + .2, z); D.scale.set(14, 1, 14); D.updateMatrix(); m.setMatrixAt(i, D.matrix); }); m.frustumCulled = false; m.renderOrder = 2; scene.add(m); NIGHT.pools = m; }
+  /* the red lights on the tall towers' tops, blinking together */
+  if (CITY.cols) { const tall = CITY.cols.filter(c => c.h > 140), m = new THREE.InstancedMesh(new THREE.SphereGeometry(1.1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2010, toneMapped: false }), Math.max(1, tall.length)), D2 = new THREE.Object3D();
+    tall.forEach((c, i) => { D2.position.set(c.x, c.y + c.h + 1.5, c.z); D2.updateMatrix(); m.setMatrixAt(i, D2.matrix); }); m.count = tall.length; m.frustumCulled = false; scene.add(m); NIGHT.av = m; }
   console.log('[moon-racer] night run: ' + P.length + ' street lamps lit');
 }
 /* every frame after the sky clock: the city's glow in the sky and the street's own light */
 function stepNight() { if (!G.night) return;
-  domeU.zen.value.set(.012, .016, .034); domeU.hor.value.set(.2, .13, .09); domeU.glowK.value = 0;
-  scene.fog.color.set(.07, .055, .05);
-  hemi.intensity = .8; hemi.color.setHex(0xffd6a8); hemi.groundColor.setHex(0x4a3c30);
+  domeU.zen.value.set(.002, .004, .014); domeU.hor.value.set(.07, .045, .04); domeU.glowK.value = 0;   /* a navy night, the city's glow low on the horizon */
+  scene.fog.color.set(.05, .045, .05); scene.fog.near = 600; scene.fog.far = 7500;   /* the haze that gives the avenues their depth */
+  if (NIGHT.av) { const on = (T.clock % 1.6) < .55; NIGHT.av.material.color.setRGB(on ? 2.6 : .25, on ? .15 : .02, on ? .1 : .02); }
+  hemi.intensity = .6; hemi.color.setHex(0xffcf9c); hemi.groundColor.setHex(0x4a3c30);
   sunL.intensity = .22; sunL.color.setHex(0x9fb4ff);
   if (PFN.mat) PFN.mat.uniforms.uNight.value = .55; }
 /* ==== THE RACE MADE A RACE (16 Dec 2026, Ian chose: best times kept, a ghost of your best run to chase, the
@@ -1550,6 +1562,12 @@ function buildLife(J, M) {
     lampM = new THREE.MeshBasicMaterial({ color: new THREE.Color(.3, .3, .3), vertexColors: true, toneMapped: false, side: THREE.DoubleSide }); LIFE.lampM = lampM; LIFE.paintM = paintM; LIFE.trimM = trimM;
   for (const [kind, cs] of Object.entries(by)) { const Kd = CARK[kind], n = cs.length, M = { paint: new THREE.InstancedMesh(Kd.paint, paintM, n), trim: new THREE.InstancedMesh(Kd.trim, trimM, n), lamps: new THREE.InstancedMesh(Kd.lamps, lampM, n) };
     cs.forEach((c, i) => { c.k = i; M.paint.setColorAt(i, new THREE.Color(...c.col)); });
+    if (kind === 'bus' && G.mission.street_ads && G.mission.street_ads.bus) {   /* (16 Dec) Open Burger on the buses: a king ad each side, between the axles, reading toward the back on the curb side */
+      const z0 = -1.9, z1 = 3.2, y0 = .58, y1 = 1.33, xs = Kd.W / 2 + .018, pos = [], uv = [];
+      for (const [x, fw] of [[-xs, 1], [xs, -1]]) { const za = fw > 0 ? z0 : z1, zb = fw > 0 ? z1 : z0; pos.push(x, y0, za, x, y0, zb, x, y1, zb, x, y0, za, x, y1, zb, x, y1, za); uv.push(0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1); }
+      const ag = new THREE.BufferGeometry(); ag.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ag.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); ag.computeVertexNormals();
+      const am = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); loadTex('grounds/' + G.site.id + '/ads/' + G.mission.street_ads.bus + '.jpg', t => { am.map = t; am.needsUpdate = true; });
+      M.ad = new THREE.InstancedMesh(ag, am, n); }
     for (const m of Object.values(M)) { m.frustumCulled = false; scene.add(m); } LIFE.kinds[kind] = M; }
   { const t = canvasTex(64, 128, (q, w, h) => { const g = q.createLinearGradient(0, h, 0, 0); g.addColorStop(0, 'rgba(255,240,210,.55)'); g.addColorStop(1, 'rgba(255,240,210,0)'); q.fillStyle = g; q.beginPath(); q.moveTo(w * .3, h); q.lineTo(w * .7, h); q.lineTo(w, 0); q.lineTo(0, 0); q.fill(); });
     LIFE.beams = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, .5), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), LIFE.cars.length);
@@ -1560,11 +1578,15 @@ function buildLife(J, M) {
   if (CR) {
     const sprites = CR.sprites, walkers = sprites.map((s, i) => s[5] ? -1 : i).filter(i => i >= 0), cheerers = sprites.map((s, i) => s[5] ? i : -1).filter(i => i >= 0);
     const pick = list => list[Math.floor(rnd() * list.length)];
-    for (const r of J.road) { if (dRoute(...r.p[0]) > 700 && dRoute(...r.p[r.p.length - 1]) > 700) continue;
+    /* (16 Dec, Ian: "yes add the people") every sidewalk in Midtown, busiest at Times Square and along the race, thinning
+       out toward the rivers; most of them walking — up and down their own stretch of sidewalk, in the vertex shader */
+    const busy = (e, n) => Math.max(Math.hypot(e, n) < 260 ? 1 : Math.hypot(e, n) < 700 ? .5 : .24, dRoute(e, n) < 120 ? .7 : 0), CAP = 9000;
+    for (const r of J.road) { if (P.length >= CAP) break;
       for (let i = 0; i < r.p.length - 1; i++) { const [ae, an] = r.p[i], [be, bn] = r.p[i + 1], L = Math.hypot(be - ae, bn - an); if (L < 2) continue;
         const ue = (be - ae) / L, un = (bn - an) / L;
-        for (let s = rnd() * 8; s < L; s += 4 + rnd() * 14) { const sd = rnd() < .5 ? -1 : 1, off = r.w / 2 + 1 + rnd() * 2.6, e = ae + ue * s - un * off * sd, n = an + un * s + ue * off * sd;
-          if (dRoute(e, n) > 450 || !free(e, n) || rnd() < dRoute(e, n) / 600) continue; P.push({ e, n, i: pick(walkers) }); } } }
+        for (let s = rnd() * 8; s < L; s += 3 + rnd() * 9) { const sd = rnd() < .5 ? -1 : 1, off = r.w / 2 + 1 + rnd() * 2.6, e = ae + ue * s - un * off * sd, n = an + un * s + ue * off * sd;
+          if (rnd() > busy(e, n) || !free(e, n)) continue; const wl = Math.min(L, 14 + rnd() * 30), dir = rnd() < .5 ? -1 : 1;
+          P.push(rnd() < .72 ? { e, n, i: pick(walkers), walk: [ue * dir, -un * dir, wl, 1.05 + rnd() * .55] } : { e, n, i: pick(walkers) }); } } }
     if (M.court) { const A = M.court.az * D2R, al = [Math.sin(A), Math.cos(A)], ac = [Math.cos(A), -Math.sin(A)], [ce, cn] = M.court.at;
       const at = (a, c) => [ce + al[0] * a + ac[0] * c, cn + al[1] * a + ac[1] * c];
       for (const side of [-1, 1]) for (let a = -13; a <= 13; a += 1.6 + rnd() * 1.8) { const [e, n] = at(a + rnd() * .5, side * (9.4 + rnd() * 2.2)); if (free(e, n)) P.push({ e, n, i: pick(rnd() < .7 ? cheerers : walkers), fan: 1 }); }
@@ -1574,19 +1596,19 @@ function buildLife(J, M) {
       const inside = (x, y) => { let o = false; for (let i = 0, j = R.p.length - 1; i < R.p.length; j = i++) { const [xi, yi] = R.p[i], [xj, yj] = R.p[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) o = !o; } return o; };
       for (let k = 0; k < N2; k++) { const a = a0 + (a1 - a0) * .92 * ((k + .55) / N2), u = R.top * (k + 1) / N2, ca = a - along(c0);
         for (let j = 0; j < 5; j++) { if (rnd() < .3) continue; const c = (rnd() - .5) * 11, e = c0[0] + al[0] * ca + ac[0] * c, n = c0[1] + al[1] * ca + ac[1] * c; if (inside(e, n)) P.push({ e, n, u, i: pick(rnd() < .55 ? cheerers : walkers), fan: 1 }); } } }
-    const pos = new Float32Array(P.length * 12), ctr = new Float32Array(P.length * 12), cor = new Float32Array(P.length * 8), uv = new Float32Array(P.length * 8), hop = new Float32Array(P.length * 8), idx = [];
+    const pos = new Float32Array(P.length * 12), ctr = new Float32Array(P.length * 12), cor = new Float32Array(P.length * 8), uv = new Float32Array(P.length * 8), hop = new Float32Array(P.length * 8), wk = new Float32Array(P.length * 16), idx = [];
     const [AW, AH] = CR.size;
     P.forEach((p, k) => { const [sx, sy, sw, sh, m, ch] = sprites[p.i], x = p.e, z = -p.n, y = groundY(x, z) + (p.u || 0), h = m * 1.02, w = h * sw / sh, flip = rnd() < .5;
       const u0 = sx / AW, u1 = (sx + sw) / AW, v0 = 1 - (sy + sh) / AH, v1 = 1 - sy / AH, ph = rnd() * 6.28, amp = p.fan && ch ? .28 : 0;
       [[-.5, 0, u0, v0], [.5, 0, u1, v0], [.5, 1, u1, v1], [-.5, 1, u0, v1]].forEach(([cx, cy, uu, vv], q) => { const o = k * 4 + q;
-        pos.set([x, y, z], o * 3); ctr.set([x, y, z], o * 3); cor.set([cx * w, cy * h], o * 2); uv.set([flip ? u0 + u1 - uu : uu, vv], o * 2); hop.set([ph, amp], o * 2); });
+        pos.set([x, y, z], o * 3); ctr.set([x, y, z], o * 3); cor.set([cx * w, cy * h], o * 2); uv.set([flip ? u0 + u1 - uu : uu, vv], o * 2); hop.set([ph, amp], o * 2); if (p.walk) wk.set(p.walk, o * 4); });
       idx.push(k * 4, k * 4 + 1, k * 4 + 2, k * 4 + 0, k * 4 + 2, k * 4 + 3); });
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aCenter', new THREE.BufferAttribute(ctr, 3)); g.setAttribute('aCorner', new THREE.BufferAttribute(cor, 2)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('aHop', new THREE.BufferAttribute(hop, 2)); g.setIndex(idx);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aCenter', new THREE.BufferAttribute(ctr, 3)); g.setAttribute('aCorner', new THREE.BufferAttribute(cor, 2)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('aHop', new THREE.BufferAttribute(hop, 2)); g.setAttribute('aWalk', new THREE.BufferAttribute(wk, 4)); g.setIndex(idx);
     const mat = new THREE.MeshBasicMaterial({ color: 0xd6d2cc, alphaTest: .5, side: THREE.DoubleSide }); LIFE.uCheer = { value: 0 }; LIFE.uTime = { value: 0 };
     mat.onBeforeCompile = sh => { sh.uniforms.uCheer = LIFE.uCheer; sh.uniforms.uTime = LIFE.uTime;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aCenter; attribute vec2 aCorner; attribute vec2 aHop; uniform float uCheer; uniform float uTime;')
-        .replace('#include <begin_vertex>', 'vec3 tc = cameraPosition - aCenter; vec3 rt = normalize(vec3(tc.z, 0.0, -tc.x) + vec3(1e-4, 0.0, 0.0));\nvec3 transformed = aCenter + rt * aCorner.x + vec3(0.0, aCorner.y + aHop.y * uCheer * abs(sin(uTime * 9.0 + aHop.x)), 0.0);'); };
-    mat.customProgramCacheKey = () => 'crowd-cards';
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aCenter; attribute vec2 aCorner; attribute vec2 aHop; attribute vec4 aWalk; uniform float uCheer; uniform float uTime;')
+        .replace('#include <begin_vertex>', 'vec3 ac = aCenter; if (aWalk.z > 0.0) { float L = aWalk.z, s = abs(mod(uTime * aWalk.w + aHop.x * L, 2.0 * L) - L) - L * 0.5; ac += vec3(aWalk.x, 0.0, aWalk.y) * s; ac.y += abs(sin(uTime * aWalk.w * 3.6 + aHop.x)) * 0.035; }\nvec3 tc = cameraPosition - ac; vec3 rt = normalize(vec3(tc.z, 0.0, -tc.x) + vec3(1e-4, 0.0, 0.0));\nvec3 transformed = ac + rt * aCorner.x + vec3(0.0, aCorner.y + aHop.y * uCheer * abs(sin(uTime * 9.0 + aHop.x)), 0.0);'); };
+    mat.customProgramCacheKey = () => 'crowd-cards-walk';
     loadTex(CR.atlas, t => { mat.map = t; mat.needsUpdate = true; });
     const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; scene.add(mesh); LIFE.people = mesh;
     const cells = new Map(), ck = (x, z) => Math.floor(x / 20) + ',' + Math.floor(z / 20); for (const p of P) { const k = ck(p.e, -p.n); cells.set(k, (cells.get(k) || 0) + 1); }
@@ -1616,11 +1638,32 @@ function buildLife(J, M) {
       for (let s = 12; s < L - 6; s += 34) for (const sd of [-1, 1]) { const off = r.w / 2 + .7, e = ae + ue * s - un * off * sd, n = an + un * s + ue * off * sd, x = e, z = -n; if (cityH(x, z) || dRoute(e, n) > 260) continue; const y = groundY(x, z), ix = un * sd, iz = ue * sd;   /* toward the road: (−un, −ue)·sd in (e, n) → (x, z) */
         put(poles, x, y + 4.5, z, .1, 9, .1); put(boxes, x + ix * 1.1, y + 8.9, z + iz * 1.1, .08, .08, 2.2, Math.atan2(ix, iz)); put(lampHeads, x + ix * 2.2, y + 8.8, z + iz * 2.2, .35, .14, .7, Math.atan2(ix, iz)); (LIFE.lampPts ||= []).push([x + ix * 2.2, y, z + iz * 2.2]);
         if ((Math.floor(s / 34) + (sd > 0 ? 1 : 0)) % 3 === 0) put(hyd, x + ue * 4, y + .38, z - un * 4, .16, .76, .16); } } }
+  /* the bus shelters (16 Dec): New York's glass shelters along the avenues, mid-block on the curb, an ad lightbox at one end */
+  if (G.mission.street_ads && G.mission.street_ads.shelter) { const SA = G.mission.street_ads.shelter, spots = [];
+    for (const r of J.road) { if (!isAve(r.name)) continue; let since = 90 + rnd() * 150, need = 250;   /* metres walked since the last shelter, and to the next */
+      for (let i = 0; i < r.p.length - 1; i++) { const [ae, an] = r.p[i], [be, bn] = r.p[i + 1], L = Math.hypot(be - ae, bn - an); if (L < 1) continue;
+        const ue = (be - ae) / L, un = (bn - an) / L; let s = Math.max(14, need - since), last = -since;
+        while (s < L - 14) { const off = r.w / 2 + 2.1, e = ae + ue * s + un * off, n = an + un * s - ue * off, x = e, z = -n;   /* the right-hand curb */
+          if (!cityH(x, z) && !cityH(x + un * 1.2, z + ue * 1.2)) { spots.push({ x, z, ux: ue, uz: -un, vx: un, vz: ue, ad: SA[spots.length % SA.length] }); last = s; need = 240 + rnd() * 80; s += need; }
+          else s += 20; }
+        since = L - last; } }
+    const n = spots.length, glassM = new THREE.MeshStandardMaterial({ color: 0xbfd6e0, transparent: true, opacity: .28, roughness: .05, metalness: .2, depthWrite: false }), frameM = shadowed(new THREE.MeshStandardMaterial({ color: 0x2c3036, roughness: .5, metalness: .6 }));
+    const parts = [[box, frameM, [[0, 2.62, 0, 1.75, .12, 4.5]]], [box, glassM, [[.78, 1.35, 0, .03, 2.2, 4.3], [0, 1.35, -2.18, 1.5, 2.2, .03]]],
+      [cyl, frameM, [[-.82, 1.3, -2.2, .05, 2.6, .05], [.82, 1.3, -2.2, .05, 2.6, .05], [-.82, 1.3, 2.2, .05, 2.6, .05], [.82, 1.3, 2.2, .05, 2.6, .05]]], [box, frameM, [[.5, .46, -.4, .42, .07, 2.2], [0, 1.32, 2.2, 1.5, 2.25, .22]]]];
+    const O = new THREE.Object3D(), P2 = new THREE.Object3D();
+    const place = (sp, m, i, [px, py, pz, sx, sy, sz]) => { O.position.set(sp.x, groundY(sp.x, sp.z), sp.z); O.rotation.set(0, Math.atan2(-sp.vz, sp.vx), 0); O.updateMatrix(); P2.position.set(px, py, pz); P2.scale.set(sx, sy, sz); P2.rotation.set(0, 0, 0); P2.updateMatrix(); m.setMatrixAt(i, P2.matrix.premultiply(O.matrix)); };
+    for (const [geo, mat, list] of parts) { const m = new THREE.InstancedMesh(geo, mat, Math.max(1, n * list.length)); let i = 0; for (const sp of spots) for (const q of list) place(sp, m, i++, q); m.count = i; m.frustumCulled = false; scene.add(m); }
+    /* the lightboxes: a picture each face, lit from inside */
+    for (const k of [...new Set(SA)]) { const mine = spots.filter(s => s.ad === k); if (!mine.length) continue; const mt = new THREE.MeshBasicMaterial({ color: new THREE.Color(.95, .95, .95), toneMapped: false }); loadTex('grounds/' + G.site.id + '/ads/' + k + '.jpg', t => { mt.map = t; mt.needsUpdate = true; });
+      const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), mt, mine.length * 2); let i = 0;
+      for (const sp of mine) for (const sd of [-1, 1]) { O.position.set(sp.x, groundY(sp.x, sp.z), sp.z); O.rotation.set(0, Math.atan2(-sp.vz, sp.vx), 0); O.updateMatrix(); P2.position.set(0, 1.38, 2.2 + sd * .115); P2.rotation.set(0, sd > 0 ? 0 : Math.PI, 0); P2.scale.set(1.3, 1.9, 1); P2.updateMatrix(); m.setMatrixAt(i++, P2.matrix.premultiply(O.matrix)); }
+      m.frustumCulled = false; scene.add(m); }
+    LIFE.shelters = spots.length; LIFE.shelterSpots = spots; }
   /* the subway stairs: a railed opening on the sidewalk and two green globes */
   for (const [e, n] of J.subway || []) { if (dRoute(e, n) > 400) continue; const x = e, z = -n; if (cityH(x, z)) continue; const y = groundY(x, z);
     for (const sd of [-1, 1]) { put(boxes, x + stDir[0] * .9 * sd, y + .55, z + stDir[1] * .9 * sd, .06, 1.1, 4.2, Math.atan2(aveDir[0], aveDir[1])); put(poles, x + stDir[0] * .9 * sd + aveDir[0] * 2, y + 1.3, z + stDir[1] * .9 * sd + aveDir[1] * 2, .05, 2.6, .05); put(globes, x + stDir[0] * .9 * sd + aveDir[0] * 2, y + 2.75, z + stDir[1] * .9 * sd + aveDir[1] * 2, .2, .2, .2); } }
   for (const m of [poles, boxes, heads, lens, hyd, globes, lampHeads]) m.instanceMatrix.needsUpdate = true;
-  console.log('[moon-racer] street life: ' + LIFE.cars.length + ' vehicles in ' + LIFE.lanes.length + ' lanes, ' + P.length + ' people, ' + corners.length + ' corners');
+  console.log('[moon-racer] street life: ' + LIFE.cars.length + ' vehicles in ' + LIFE.lanes.length + ' lanes, ' + P.length + ' people, ' + corners.length + ' corners, ' + (LIFE.shelters || 0) + ' bus shelters');
 }
 /* every frame: the lights, the traffic and the crowd */
 const _lm = new THREE.Object3D(), _lc = new THREE.Color();
@@ -1644,9 +1687,9 @@ function stepLife(dt) {
       const rx = -dz, rz = dx, x = ax + (bx - ax) * f + rx * lane.off, z = az + (bz - az) * f + rz * lane.off, hx = dx * lane.dir, hz = dz * lane.dir;
       c.x = x; c.z = z; c.hx = hx; c.hz = hz; const y = c.y = groundY(x, z), ry = Math.atan2(hx, hz);
       _lm.position.set(x, y, z); _lm.rotation.set(0, ry, 0); _lm.scale.set(1, 1, 1); _lm.updateMatrix(); const M = LIFE.kinds[c.kind];
-      M.paint.setMatrixAt(c.k, _lm.matrix); M.trim.setMatrixAt(c.k, _lm.matrix); M.lamps.setMatrixAt(c.k, _lm.matrix);
+      M.paint.setMatrixAt(c.k, _lm.matrix); M.trim.setMatrixAt(c.k, _lm.matrix); M.lamps.setMatrixAt(c.k, _lm.matrix); if (M.ad) M.ad.setMatrixAt(c.k, _lm.matrix);
       if (LIFE.beams.visible) { _lm.position.set(x + hx * c.L / 2, y + .06, z + hz * c.L / 2); _lm.scale.set(c.W * 2.2, 1, 16); _lm.updateMatrix(); LIFE.beams.setMatrixAt(k, _lm.matrix); } k++; } }
-  for (const M of Object.values(LIFE.kinds)) M.paint.instanceMatrix.needsUpdate = M.trim.instanceMatrix.needsUpdate = M.lamps.instanceMatrix.needsUpdate = true;
+  for (const M of Object.values(LIFE.kinds)) { M.paint.instanceMatrix.needsUpdate = M.trim.instanceMatrix.needsUpdate = M.lamps.instanceMatrix.needsUpdate = true; if (M.ad) M.ad.instanceMatrix.needsUpdate = true; }
   if (LIFE.beams.visible) LIFE.beams.instanceMatrix.needsUpdate = true;
   if (OBJ.court && OBJ.court.done && !LIFE.courtCheer) { LIFE.courtCheer = true; LIFE.cheer = 4; }
   if (LIFE.uTime) { LIFE.uTime.value = t; LIFE.cheer = Math.max(0, LIFE.cheer - dt * .35); LIFE.uCheer.value = Math.min(1, LIFE.cheer); }

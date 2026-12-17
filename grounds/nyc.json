@@ -999,6 +999,27 @@
    "lum": 145,
    "w": 2,
    "strict": true
+  },
+  {
+   "k": "ob-wide",
+   "a": 1.778,
+   "lum": 156,
+   "w": 2,
+   "strict": true
+  },
+  {
+   "k": "ob-mid",
+   "a": 1.25,
+   "lum": 158,
+   "w": 2,
+   "strict": true
+  },
+  {
+   "k": "ob-tall",
+   "a": 0.659,
+   "lum": 160,
+   "w": 2,
+   "strict": true
   }
  ],
  "ball": [
@@ -1686,5 +1707,18 @@
   "alt": 900,
   "in": 150,
   "_about": "after the drop the airship comes in and circles Midtown at about 3,000 ft, 2.4 km out; the drop ship flies home to her (flyHome)"
+ },
+ "street_ads": {
+  "_about": "Open Burger on the buses (a king ad each side) and in the bus shelters along the avenues; the shelters share their lightboxes with the other campaigns",
+  "bus": "ob-bus",
+  "shelter": [
+   "ob-shelter",
+   "ob-shelter",
+   "fruton-orange",
+   "studios-dracula-tall",
+   "ob-shelter",
+   "fruton-kiwi",
+   "studios-carol-tall"
+  ]
  }
 }
