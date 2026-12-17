@@ -2212,17 +2212,26 @@ function platterModel() { const g = new THREE.Group(), M = (c, r = .6, x) => new
   const S = .36, silver = M(0xf2f4f6, .28, { metalness: .72 });
   A(new THREE.BoxGeometry(S, .008, S), silver, 0, .004, 0);   /* the square silver platter, a low rim round it */
   for (const [x, z, sx, sz] of [[0, S / 2, S + .014, .014], [0, -S / 2, S + .014, .014], [S / 2, 0, .014, S], [-S / 2, 0, .014, S]]) A(new THREE.BoxGeometry(sx, .016, sz), silver, x, .012, z);
-  /* the bed of salad: leaves, a few curled, some red, cherry tomatoes and cucumber */
+  /* the bed of salad (Ian: "more salad, sliced tomatoes, peppers, onions"): a thick bed of leaves, green and red,
+     tomato slices, pepper rings in three colours, red and white onion rings, cucumber */
   const lf = [M(0x4f9a3a, .8, { side: THREE.DoubleSide }), M(0x7cbf4a, .8, { side: THREE.DoubleSide }), M(0x7a2a3a, .8, { side: THREE.DoubleSide })];
-  for (let k = 0; k < 34; k++) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * .115, o = A(new THREE.SphereGeometry(.032, 10, 6), lf[k % 7 === 0 ? 2 : k % 2], Math.cos(a) * r, .012 + Math.random() * .008, Math.sin(a) * r * .8); o.scale.set(1, .16, .7); o.rotation.set((Math.random() - .5) * .5, Math.random() * 6.28, (Math.random() - .5) * .5); }
-  for (let k = 0; k < 6; k++) { const a = k * 1.05 + .3, r = .1; A(new THREE.SphereGeometry(.011, 10, 8), M(0xd8352a, .35), Math.cos(a) * r, .022, Math.sin(a) * r * .8); }
-  for (let k = 0; k < 4; k++) { const o = A(new THREE.CylinderGeometry(.013, .013, .004, 14), M(0xbfe0a0, .6), (k - 1.5) * .05, .024, .095 - (k % 2) * .19); o.rotation.x = .2; }
+  for (let k = 0; k < 70; k++) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * .135, o = A(new THREE.SphereGeometry(.032, 10, 6), lf[k % 6 === 0 ? 2 : k % 2], Math.cos(a) * r, .012 + Math.random() * .014, Math.sin(a) * r * .85); o.scale.set(1, .16, .7); o.rotation.set((Math.random() - .5) * .6, Math.random() * 6.28, (Math.random() - .5) * .6); }
+  const tom = M(0xd8352a, .4), tomIn = M(0xf27a62, .5);
+  for (let k = 0; k < 9; k++) { const a = k * .7 + .2, r = .095 + (k % 2) * .025, x = Math.cos(a) * r, z = Math.sin(a) * r * .85, tl = (Math.random() - .5) * .4;
+    const o = A(new THREE.CylinderGeometry(.018, .018, .004, 18), tom, x, .029, z); o.rotation.set(tl, 0, tl * .6); const i2 = A(new THREE.CylinderGeometry(.012, .012, .004, 14), tomIn, x, .0303, z); i2.rotation.copy(o.rotation); }
+  const pep = [M(0xc8261a, .4), M(0xe8b020, .4), M(0x3e8a2a, .4)], oni = [M(0xf0e8ec, .5), M(0xa05aa8, .5)];
+  for (let k = 0; k < 15; k++) { const a = Math.random() * 6.28, r = .03 + Math.random() * .11, o = A(new THREE.TorusGeometry(.012, .0032, 6, 16), pep[k % 3], Math.cos(a) * r, .031 + Math.random() * .006, Math.sin(a) * r * .85); o.rotation.set(Math.PI / 2 + (Math.random() - .5) * .5, 0, Math.random() * 6.28); }
+  for (let k = 0; k < 12; k++) { const a = Math.random() * 6.28, r = .03 + Math.random() * .11, o = A(new THREE.TorusGeometry(.011 + (k % 3) * .004, .0022, 5, 18), oni[k % 2], Math.cos(a) * r, .033 + Math.random() * .006, Math.sin(a) * r * .85); o.rotation.set(Math.PI / 2 + (Math.random() - .5) * .4, 0, 0); }
+  for (let k = 0; k < 6; k++) { const a = k * 1.05 + .6, o = A(new THREE.CylinderGeometry(.013, .013, .004, 14), M(0xbfe0a0, .6), Math.cos(a) * .12, .027, Math.sin(a) * .1); o.rotation.x = .25; }
   /* two burgers on it */
   for (const x of [-.06, .06]) { const b = foodModel(0); b.remove(b.children[0]); b.position.set(x, .012, (x > 0 ? .01 : -.01)); b.rotation.y = x * 4; g.add(b); }
-  /* the fries all round, inside the rim */
+  /* the fries all round (more of them, two and three deep, heaped at the corners) */
   const fry = M(0xf0c050, .7), fry2 = M(0xd9a43a, .7);
-  for (let k = 0; k < 90; k++) { const side = k % 4, u = (Math.random() - .5) * (S - .05), d = S / 2 - .02 - Math.random() * .035, x = side === 0 ? u : side === 1 ? u : side === 2 ? d : -d, z = side === 0 ? d : side === 1 ? -d : u;
-    const o = A(new THREE.BoxGeometry(.008, .008, .06 + Math.random() * .03), k % 5 ? fry : fry2, x, .013 + Math.random() * .012, z); o.rotation.set((Math.random() - .5) * .3, (side < 2 ? Math.PI / 2 : 0) + (Math.random() - .5) * .9, (Math.random() - .5) * .3); }
+  for (let k = 0; k < 190; k++) { const side = k % 4, u = (Math.random() - .5) * (S - .04), d = S / 2 - .018 - Math.random() * .05, x = side < 2 ? u : side === 2 ? d : -d, z = side === 0 ? d : side === 1 ? -d : u;
+    const corner = Math.abs(u) > S * .34, o = A(new THREE.BoxGeometry(.008, .008, .055 + Math.random() * .035), k % 5 ? fry : fry2, x, .013 + Math.random() * (corner ? .03 : .016), z); o.rotation.set((Math.random() - .5) * .4, (side < 2 ? Math.PI / 2 : 0) + (Math.random() - .5) * 1.1, (Math.random() - .5) * .4); }
+  /* a flight of sauces on a little silver tray along the near side, in view: ketchup, mustard, garlic aioli, barbecue, green herb */
+  { const tz = -(S / 2 + .055); A(new THREE.BoxGeometry(.34, .006, .075), silver, 0, .003, tz); for (const z of [tz - .036, tz + .036]) A(new THREE.BoxGeometry(.34, .012, .006), silver, 0, .008, z);
+    [0xb8201a, 0xe0b020, 0xf0e6c8, 0x5a2a14, 0x5f9a3a].forEach((c, k) => { const x = -.13 + k * .065; A(new THREE.CylinderGeometry(.024, .018, .024, 18), silver, x, .018, tz); A(new THREE.CylinderGeometry(.021, .021, .004, 18), M(c, .25), x, .029, tz); }); }
   return g; }
 function foodModel(i) { const g = new THREE.Group(), M = (c, r = .6, x) => new THREE.MeshStandardMaterial({ color: c, roughness: r, ...(x || {}) }), C = (r1, r2, h, n = 20, open) => new THREE.CylinderGeometry(r1, r2, h, n, 1, !!open);
   const add = (geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; };
