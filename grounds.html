@@ -1709,7 +1709,7 @@ function buildTheater(C) {
   const MW = Math.min(L - 2, 17), MD = 2.6, M = new THREE.Group(); M.position.set(0, 4.95, MD / 2 + .3); F.add(M);
   box(MW, 1.5, MD, new THREE.MeshStandardMaterial({ color: 0x0e0b0c, roughness: .4, metalness: .3 }), 0, 0, 0, M);
   const faceT = canvasTex(2048, 180, (q, w, h) => { q.fillStyle = '#0b0809'; q.fillRect(0, 0, w, h); q.fillStyle = '#f7f1e2'; q.fillRect(260, 28, w - 520, h - 56);
-    q.fillStyle = '#ffd070'; q.font = '700 64px Georgia, serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('AMENTI', 130, h / 2 - 22); q.fillText('STUDIOS', w - 130, h / 2 - 22);
+    q.fillStyle = '#ffd070'; q.textAlign = 'center'; q.textBaseline = 'middle'; let lf = 64; q.font = '700 64px Georgia, serif'; while (q.measureText('STUDIOS').width > 220 && lf > 20) { lf -= 2; q.font = '700 ' + lf + 'px Georgia, serif'; } q.fillText('AMENTI', 130, h / 2 - 22); q.fillText('STUDIOS', w - 130, h / 2 - 22);
     q.font = '600 30px Helvetica, Arial, sans-serif'; q.fillStyle = '#e2bc62'; q.fillText('THEATER', 130, h / 2 + 36); q.fillText('NOW SHOWING', w - 130, h / 2 + 36);
     q.fillStyle = '#16100c'; const names = P.map(p => p.title.toUpperCase()), half = Math.ceil(names.length / 2), l1 = names.slice(0, half).join('  \u00b7  '), l2 = names.slice(half).join('  \u00b7  ');
     let fs = 40; q.font = '800 40px Helvetica, Arial, sans-serif'; while (Math.max(q.measureText(l1).width, q.measureText(l2).width) > w - 580 && fs > 16) { fs -= 1; q.font = '800 ' + fs + 'px Helvetica, Arial, sans-serif'; }
