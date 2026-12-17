@@ -1709,8 +1709,8 @@ function buildTheater(C) {
   const MW = Math.min(L - 2, 17), MD = 2.6, M = new THREE.Group(); M.position.set(0, 4.95, MD / 2 + .3); F.add(M);
   box(MW, 1.5, MD, new THREE.MeshStandardMaterial({ color: 0x0e0b0c, roughness: .4, metalness: .3 }), 0, 0, 0, M);
   const faceT = canvasTex(2048, 180, (q, w, h) => { q.fillStyle = '#0b0809'; q.fillRect(0, 0, w, h); q.fillStyle = '#f7f1e2'; q.fillRect(260, 28, w - 520, h - 56);
-    q.fillStyle = '#ffd070'; q.textAlign = 'center'; q.textBaseline = 'middle'; let lf = 64; q.font = '700 64px Georgia, serif'; while (q.measureText('STUDIOS').width > 220 && lf > 20) { lf -= 2; q.font = '700 ' + lf + 'px Georgia, serif'; } q.fillText('AMENTI', 130, h / 2 - 22); q.fillText('STUDIOS', w - 130, h / 2 - 22);
-    q.font = '600 30px Helvetica, Arial, sans-serif'; q.fillStyle = '#e2bc62'; q.fillText('THEATER', 130, h / 2 + 36); q.fillText('NOW SHOWING', w - 130, h / 2 + 36);
+    q.fillStyle = '#ffd070'; q.textAlign = 'center'; q.textBaseline = 'middle'; let lf = 64; q.font = '700 64px Georgia, serif'; while (q.measureText('STUDIOS').width > 190 && lf > 20) { lf -= 2; q.font = '700 ' + lf + 'px Georgia, serif'; } q.fillText('AMENTI', 140, h / 2 - 22); q.fillText('STUDIOS', w - 140, h / 2 - 22);
+    q.font = '600 30px Helvetica, Arial, sans-serif'; q.fillStyle = '#e2bc62'; q.fillText('THEATER', 140, h / 2 + 36); q.fillText('NOW SHOWING', w - 140, h / 2 + 36);
     q.fillStyle = '#16100c'; const names = P.map(p => p.title.toUpperCase()), half = Math.ceil(names.length / 2), l1 = names.slice(0, half).join('  \u00b7  '), l2 = names.slice(half).join('  \u00b7  ');
     let fs = 40; q.font = '800 40px Helvetica, Arial, sans-serif'; while (Math.max(q.measureText(l1).width, q.measureText(l2).width) > w - 580 && fs > 16) { fs -= 1; q.font = '800 ' + fs + 'px Helvetica, Arial, sans-serif'; }
     q.fillText(l1, w / 2, h / 2 - 28); q.fillText(l2, w / 2, h / 2 + 30); });
@@ -4521,6 +4521,7 @@ function takeControl() { FL.on = true; FL.auto = false; FL.by = null; FL.eject =
   talk(CP, FL.taken ? 'You have the aircraft.' : 'You have the aircraft. W and S for speed. Arrows to turn, climb and dive. Push her nose down and she dives fast. When you have had enough, H hands her back to me: I climb her to twenty thousand and you get ready on the board. SPACE ejects you, any time, any height. Two minutes, then I take her.', FL.taken ? 3 : 10); FL.taken = true; FL.coach = T.clock + 6; }
 /* H: hand her to the co-pilot and get ready to go (or, while he has her at your word and there is time left, take her back) */
 function handOver() {
+  if (FL.home) { if (FL.dock) return; FL.auto = !FL.auto; chime(); talk(CP, FL.auto ? 'I have her. Taking us home.' : 'Your aircraft.', 3); return; }
   if (!FL.on) { talk(CP, 'I already have her. Get ready on the board; SPACE when you want to go.', 4); return; }
   if (FL.auto && FL.by === 'you' && FL.t < FL.limit - 5 && FL.eject == null) { takeControl(); return; }
   if (FL.auto) return;
@@ -4539,6 +4540,7 @@ function coach(turn, climb, agl) {
 }
 function overZone() { const R = G.region; return DSS.pos.x > R.x[0] + 160 && DSS.pos.x < R.x[1] - 160 && DSS.pos.z > -R.n[1] + 160 && DSS.pos.z < -R.n[0] - 160; }
 function flyShip(dt) {
+  if (FL.home) return flyHome(dt);
   let thr, turn, climb; const [dx, dz] = EN(G.mission.dz), gy = groundY(DSS.pos.x, DSS.pos.z), d = Math.hypot(dx - DSS.pos.x, dz - DSS.pos.z);
   if (!FL.auto) { FL.t += dt;
     coach(0, 0, DSS.pos.y - gy);
@@ -4572,8 +4574,42 @@ function flyShip(dt) {
   buildCraft5.actuate(DS.craft, { roll: turn, pitch: climb * .7, yaw: turn * .5, flap: DSS.v < 40 ? 1 : 0 });
   DS.open = 1;
 }
+/* ==== FLYING HOME (16 Dec 2026, Ian: "if I want to leave I should be able to take my board, fly back to the drop
+   ship, and then fly to the airship, which should be circling Manhattan"). With the board clamped (X calls her down to
+   the red smoke), the drop ship is yours again: fly her to the airship and up into the ring under her drum. Within
+   a hundred and fifty metres of the bay the co-pilot matches the airship's speed and lifts you in; H hands her to the
+   co-pilot for the whole way. Docked, the mission ends and the debrief is aboard. Same controls as on the way in:
+   W/S throttle, A/D or ←→ turn, ↑↓ climb and dive. No ejecting: SPACE does nothing on the way home. */
+const _fhB = new THREE.Vector3(), _fhT = new THREE.Vector3();
+function flyHomeStart() { T.state = 'insert'; FL.on = true; FL.home = true; FL.auto = false; FL.by = null; FL.eject = null; FL.dock = 0; DS.mode = 'fly'; DS.landed = false; DSS.v = Math.max(DSS.v, 20); CAM.init = false;
+  const d = airshipBay(_fhB).distanceTo(DSS.pos); chime();
+  talk(CP, 'Board clamped. She is yours again. The airship is circling Manhattan, ' + (d / 1000).toFixed(1) + ' km off and ' + Math.round((_fhB.y - groundY(DSS.pos.x, DSS.pos.z)) * 3.281 / 100) * 100 + ' feet up: fly us to her and up into the ring under the drum. Or H and I will take us home.', 10); }
+function flyHome(dt) {
+  airshipBay(_fhB, 0); airshipBay(_fhT, 45);                                   /* the bay, and a point forty-five metres under it */
+  const to = _fhT.clone().sub(DSS.pos), dh = Math.hypot(to.x, to.z), d3 = to.length(), gy = groundY(DSS.pos.x, DSS.pos.z);
+  if (FL.dock || d3 < 150) {                                                   /* close: the co-pilot brings her under and lifts her in */
+    if (!FL.dock) { FL.dock = T.clock; chime(); talk(CP, 'I have her. Matching speed, under the drum, bay doors open. Up we go.', 6); }
+    const k = Math.min(1, dt * 1.2), t = T.clock - FL.dock, tgt = t < 6 ? _fhT : _fhB;
+    if (AIRSHIP.userData.vel) DSS.pos.addScaledVector(AIRSHIP.userData.vel, dt);   /* keep station under her as she flies */
+    DSS.pos.lerp(tgt, Math.min(1, dt * (t < 6 ? 1.1 : .8))); DSS.v = 0; const aY = AIRSHIP.rotation.y; DSS.yaw += Math.atan2(Math.sin(-aY - DSS.yaw), Math.cos(-aY - DSS.yaw)) * Math.min(1, dt * 1.5);
+    FL.roll *= .9; FL.pitch *= .9; DS.open = Math.max(0, DS.open - dt * .4);
+    if (t > 7 && DSS.pos.distanceTo(_fhB) < 6 && !T.ended) { T.ended = true; fade(() => { DS.g.visible = false; finish(); }); }
+    return; }
+  let thr, turn, climb;
+  if (!FL.auto) { thr = (KC.KeyW ? 1 : 0) - (KC.KeyS ? 1 : 0); turn = (KC.ArrowRight || KC.KeyD ? 1 : 0) - (KC.ArrowLeft || KC.KeyA ? 1 : 0); climb = (KC.ArrowUp ? 1 : 0) - (KC.ArrowDown ? 1 : 0); }
+  else { const want = Math.atan2(to.x, -to.z), e = Math.atan2(Math.sin(want - DSS.yaw), Math.cos(want - DSS.yaw)); turn = clamp(e * 2, -1, 1); climb = clamp(to.y / 120, -1, 1);
+    const vw = clamp(dh * .05, 30, 100); thr = DSS.v < vw - 4 ? 1 : DSS.v > vw + 4 ? -1 : 0; }
+  DSS.v = clamp(DSS.v + (thr > 0 ? 24 : thr < 0 ? -34 : 0) * dt, 18, FL.vmax);
+  FL.roll = lerp(FL.roll, turn * .95, Math.min(1, dt * 3)); DSS.yaw += FL.roll * (.95 - DSS.v / 300) * dt;
+  FL.vy = lerp(FL.vy, climb * (14 + DSS.v * .9), Math.min(1, dt * 2.5)); DSS.pos.y += FL.vy * dt; FL.pitch = lerp(FL.pitch, clamp(Math.atan2(FL.vy, DSS.v), -.5, .5), Math.min(1, dt * 3));
+  let floor = gy + 16; if (CITY.on) { const f = dsForward(), top = Math.max(cityTop(DSS.pos.x, DSS.pos.z, 30), cityTop(DSS.pos.x + f.x * DSS.v * 1.5, DSS.pos.z + f.z * DSS.v * 1.5, 30)); if (top) floor = Math.max(floor, gy + top + 18); }
+  if (DSS.pos.y < floor) { DSS.pos.y = lerp(DSS.pos.y, floor, Math.min(1, dt * 4)); if (FL.vy < 0) FL.vy *= .5; }
+  /* the airship's envelope is solid: under it, round it, never through it */
+  { AIRSHIP.updateMatrixWorld(true); const l = AIRSHIP.worldToLocal(_fhT.copy(DSS.pos)); if (l.z > -360 && l.z < 130 && Math.hypot(l.x, (l.y - 0) / .75) < 70 && l.y > -50) { DSS.pos.y -= 30 * dt; if (!FL.bump || T.clock - FL.bump > 5) { FL.bump = T.clock; talk(CP, 'Under her, not over: the bay is in the drum, under the envelope.', 4); } } }
+  buildCraft5.actuate(DS.craft, { roll: turn, pitch: (climb || 0) * .7, yaw: turn * .5, flap: DSS.v < 40 ? 1 : 0 }); DS.open = 1;
+  if (!FL.said || T.clock - FL.said > 25) { FL.said = T.clock; if (FL.home && !FL.auto) talk(CP, 'Airship ' + (d3 / 1000).toFixed(1) + ' km, ' + (to.y > 40 ? 'above us: climb' : to.y < -40 ? 'below us: ease down' : 'level with us') + '. The gold ring under her drum is the bay.', 5); } }
 function jump() {
-  if (T.state !== 'insert') return;
+  if (T.state !== 'insert' || FL.home) return;
  T.state = 'fall'; const f = dsForward(), wp = new THREE.Vector3();
   DS.g.updateMatrixWorld(true); BOARD.g.getWorldPosition(wp); scene.attach(BOARD.g);
   BD.x = wp.x; BD.y = wp.y; BD.z = wp.z; BD.yaw = DSS.yaw; BD.v = 3; BD.vx = f.x * DSS.v - f.x * 3; BD.vz = f.z * DSS.v - f.z * 3; BD.vy = -1; BD.air = true;
@@ -4679,8 +4715,19 @@ function buildAirship() {
     for (const dy of [-6, 6]) { const arm = new THREE.Mesh(new THREE.BoxGeometry(16, 2.2, 7), skin); arm.position.set(-sx * 13, dy, 0); c.add(arm); }   /* two pylons hold each core to her flank */ g.userData.cores.push(c); }
   g.traverse(o => { if (o.isMesh) o.frustumCulled = false; }); scene.add(g); AIRSHIP = g;
 }
-function stepAirship() { if (!AIRSHIP) return; const [dx, dz] = EN(G.mission.dz), [ax, az] = EN(G.mission.approach), R = Math.hypot(ax - dx, az - dz) + 330, a0 = Math.atan2(az - dz, ax - dx) - 60 / R, a = a0 + T.clock * 26 / R;
-  AIRSHIP.visible = T.state !== 'inside'; AIRSHIP.position.set(dx + Math.cos(a) * R, (G.base || 0) + (G.mission.airshipAlt || 6480), dz + Math.sin(a) * R); AIRSHIP.rotation.y = -a + Math.PI; }
+/* (16 Dec, Ian: "the airship should be nearby and accessible … circling Manhattan") grounds/<id>.json airshipOrbit:
+   { at [e, n], r, alt, in (seconds to come round from where the drop ship left her) } — she leaves her slow wide
+   orbit of the approach, comes in over the city and circles it, low enough to be seen from the street and flown to. */
+function airshipAt(t, out) { const [dx, dz] = EN(G.mission.dz), [ax, az] = EN(G.mission.approach), R = Math.hypot(ax - dx, az - dz) + 330, a0 = Math.atan2(az - dz, ax - dx) - 60 / R, a = a0 + t * 26 / R, y = (G.base || 0) + (G.mission.airshipAlt || 6480);
+  out.set(dx + Math.cos(a) * R, y, dz + Math.sin(a) * R); const O = G.mission.airshipOrbit; if (!O) return out;
+  const [ox, oz] = EN(O.at), b = Math.atan2(out.z - oz, out.x - ox) + t * 26 / O.r * .6, k = sstep(clamp((t - 15) / (O.in || 150), 0, 1));
+  return out.lerp(_asO.set(ox + Math.cos(b) * O.r, (G.base || 0) + O.alt, oz + Math.sin(b) * O.r), k); }
+const _asO = new THREE.Vector3(), _asA = new THREE.Vector3(), _asB = new THREE.Vector3();
+function stepAirship() { if (!AIRSHIP) return; airshipAt(T.clock, _asA); airshipAt(T.clock + 1, _asB);
+  AIRSHIP.visible = T.state !== 'inside' && T.state !== 'theater'; AIRSHIP.position.copy(_asA); AIRSHIP.userData.vel = (AIRSHIP.userData.vel || new THREE.Vector3()).subVectors(_asB, _asA); AIRSHIP.rotation.y = Math.atan2(-(_asB.x - _asA.x), -(_asB.z - _asA.z)); }
+/* where the drop ship docks: up through the ring in the drum's keel */
+const AS_BAY = new THREE.Vector3(0, -82.2, -115);
+function airshipBay(out, below = 0) { AIRSHIP.updateMatrixWorld(true); return AIRSHIP.localToWorld(out.copy(AS_BAY).add(_asO.set(0, -below, 0))); }
 function stepClouds(h) { if (!CLOUDS.length) return; const k = clamp((h - 400) / 1200, 0, 1), on = k > .01 && T.state !== 'inside', sd = sunDir(), cy = camera.position.y;
   for (const c of CLOUDS) { c.visible = on; const u = c.material.uniforms; u.uFade.value = k; u.uT.value = T.clock; u.uSun.value.set(sd.x, sd.z).normalize(); u.uFog.value.copy(scene.fog.color); u.uEye.value.copy(camera.position); c.position.x = camera.position.x; c.position.z = camera.position.z; }
   /* through the deck: the world goes white for a moment */
@@ -5392,8 +5439,9 @@ function stepExtract(dt) {
   const k = clamp(T.t / 2.2, 0, 1), k2 = clamp((T.t - 2.2) / 1.6, 0, 1), p = k < 1 ? T.ex.from.clone().lerp(rampEnd, sstep(k)) : rampEnd.clone().lerp(inBay, sstep(k2));
   if (T.t <= 3.9) { BD.x = p.x; BD.y = p.y; BD.z = p.z; placeBoard(dt); }
   else { if (BOARD.g.parent !== DS.g) DS.g.add(BOARD.g); BOARD.g.position.copy(DS.clamp); BOARD.g.rotation.set(0, 0, 0); }
-  if (T.t > 4) { if (DS.mode !== 'home') vxBurst(DSS.pos.x, DSS.pos.z, 1.6, 12); DS.mode = 'home'; }
-  if (T.t > 6.5 && !T.ended) { T.ended = true; finish(); }
+  if (T.t > 4 && G.mission.flyHome && AIRSHIP && !T.homeward) { T.homeward = true; vxBurst(DSS.pos.x, DSS.pos.z, 1.6, 12); flyHomeStart(); return; }
+  if (T.t > 4 && !G.mission.flyHome) { if (DS.mode !== 'home') vxBurst(DSS.pos.x, DSS.pos.z, 1.6, 12); DS.mode = 'home'; }
+  if (T.t > 6.5 && !T.ended && !G.mission.flyHome) { T.ended = true; finish(); }
 }
 /* ==== THE MISSION LOG (3 Dec 2026): every mission's field tablet, kept for the cabin's tablet shelf (cabin.html). One
    copy in each page that writes or reads it (grounds, quarters, drum, cabin): keep the copies the same.
@@ -5484,7 +5532,9 @@ function stepCamOut(dt) {
     look = DSS.pos.clone().addScaledVector(f, 220).add(new THREE.Vector3(0, -95, 0));
     if (!FL.on && T.clock < 5.5 && AIRSHIP) { want = DSS.pos.clone().addScaledVector(f, 46).addScaledVector(side, 15).add(new THREE.Vector3(0, -7, 0)); look = DSS.pos.clone().lerp(AIRSHIP.position, .13); if (T.clock < .3) CAM.init = false; }   /* the opening shot: back past her at the airship she has just left */
     else if (FL.on && FL.auto) { want = DSS.pos.clone().addScaledVector(f, -10).addScaledVector(side, 4.5).add(new THREE.Vector3(0, DS.clamp.y + 1.2, 0)); look = DSS.pos.clone().addScaledVector(f, 30).add(new THREE.Vector3(0, DS.clamp.y - 3, 0)); }
-    else if (FL.on) { want = DSS.pos.clone().addScaledVector(f, -27 - DSS.v * .06).add(new THREE.Vector3(0, 8, 0)); look = DSS.pos.clone().addScaledVector(f, 70).add(new THREE.Vector3(0, -14 + FL.vy * .4, 0)); } }
+    else if (FL.on) { want = DSS.pos.clone().addScaledVector(f, -27 - DSS.v * .06).add(new THREE.Vector3(0, 8, 0)); look = DSS.pos.clone().addScaledVector(f, 70).add(new THREE.Vector3(0, -14 + FL.vy * .4, 0)); }
+    if (FL.home && FL.dock) { want = DSS.pos.clone().addScaledVector(side, 70).addScaledVector(f, -40).add(new THREE.Vector3(0, -22, 0)); look = DSS.pos.clone().add(new THREE.Vector3(0, 28, 0)); }   /* (16 Dec) docking: from off her quarter, looking up at the bay */
+    else if (FL.home) { want = DSS.pos.clone().addScaledVector(f, -27 - DSS.v * .06).add(new THREE.Vector3(0, 8, 0)); look = DSS.pos.clone().addScaledVector(f, 70).add(new THREE.Vector3(0, 6 + FL.vy * .4, 0)); } }
   else { const yaw = BD.yaw + BD.camYaw, back = new THREE.Vector3(-Math.sin(yaw), 0, Math.cos(yaw)), d = T.state === 'fall' || T.state === 'sky' ? 4.6 : T.state === 'chute' ? 12 : T.state === 'foot' ? 3.8 : 6.5 + Math.min(4, Math.abs(BD.v) * .12);
     want = new THREE.Vector3(BD.x, BD.y, BD.z).addScaledVector(back, d * Math.cos(BD.camPitch)).add(new THREE.Vector3(0, 1.5 + d * Math.sin(BD.camPitch) + (T.state === 'fall' || T.state === 'sky' ? 1.2 : T.state === 'chute' ? 5 : 0), 0));
     look = new THREE.Vector3(BD.x, BD.y + 1.1, BD.z).addScaledVector(back, -4);
@@ -5536,6 +5586,9 @@ function stepHud() {
   if (T.state === 'theater') { h.innerHTML = '<span class="big">ON FOOT · THE AMENTI STUDIOS THEATER</span><br>' + TH.P.length + ' PRODUCTIONS · WALK UP TO A ROOM\u2019S DOORS AND PRESS E FOR ITS OPENING<br>W/S WALK · A/D STEP · \u2190\u2192 TURN · DRAG TO LOOK · SHIFT QUICKER'; return; }
   if (T.state === 'inside') { const above = WK.y; h.innerHTML = '<span class="big">ON FOOT · TORCH</span><br>' + (above >= 0 ? Math.round(above) + ' M ABOVE THE BASE' : Math.round(-above) + ' M BELOW THE BASE, IN THE BEDROCK') + (headroom(WK.run, WK.x, WK.n) < 1.5 ? ' · CROUCHING' : '') +
     '<br>W/S WALK · A/D STEP · ←→ TURN · DRAG TO LOOK · SHIFT QUICKER' + (AGE.on ? ' · Q OPEN QUESTIONS' : ' · O MISSION'); return; }
+  if (T.state === 'insert' && FL.home) { const d = AIRSHIP ? airshipBay(_fhB).distanceTo(DSS.pos) : 0, ft = Math.round((DSS.pos.y - groundY(DSS.pos.x, DSS.pos.z)) * 3.281 / 10) * 10;
+    h.innerHTML = '<span class="big">' + (FL.dock ? 'DOCKING · LT MERCER HAS HER' : FL.auto ? 'FLYING HOME · LT MERCER HAS HER' : 'FLYING HOME · YOUR AIRCRAFT') + '</span><br>AIRSHIP ' + (d / 1000).toFixed(2) + ' KM · ' + Math.round(DSS.v * 3.6) + ' KM/H · ' + ft + ' FT' +
+      '<br>' + (FL.dock ? 'BAY DOORS OPEN' : 'W/S THROTTLE · A/D TURN · \u2191\u2193 CLIMB AND DIVE · H ' + (FL.auto ? 'TAKE HER BACK' : 'HAND HER TO THE CO-PILOT')); return; }
   if (T.state === 'insert' && FL.on) { const left = Math.max(0, FL.limit - FL.t), ft = Math.round((DSS.pos.y - groundY(DSS.pos.x, DSS.pos.z)) * 3.281 / 10) * 10;
     h.innerHTML = '<span class="big">' + (FL.auto ? (FL.eject != null ? (FL.eject > 5 ? 'GREEN LIGHT · EJECT WHEN READY' : 'EJECTING IN ' + Math.max(1, Math.ceil(FL.eject))) : FL.by === 'you' ? 'LT MERCER HAS HER · CLIMBING TO 20,000 FT · READY ON THE BOARD' : 'LT MERCER HAS HER · VORTEX CLIMB TO 20,000 FT · THEN EJECTION') : 'YOU HAVE THE DROP SHIP · ' + Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0')) + '</span><br>' + Math.round(DSS.v * 3.6) + ' KM/H · ' + ft.toLocaleString('en-US') + ' FT' +
       '<br>' + (FL.auto ? 'SPACE EJECT' + (FL.by === 'you' && FL.eject == null ? ' · H TAKE HER BACK' : ' · OR STAND BY FOR THE COUNT') : FL.t > FL.limit - 30 ? 'WARNING · AUTOPILOT CLIMB AND EJECTION AT 0:00 · SPACE EJECTS NOW' : 'W/S SPEED · ←→ TURN · ↑↓ CLIMB / DIVE · H HAND OVER · SPACE EJECT'); return; }
@@ -5725,5 +5778,5 @@ function simulate(dt) {
   }
 }
 boot().catch(e => console.log('[moon-racer] ' + e.message));
-window.__gm = { TH, theaterIn, theaterOut, openIntro, closeIntro, WK, CHESS, openChess, scene, camera, RREC, PFN, G, BD, T, DSS, SCR, LIFE, RACE, CITY, OBJ, complete, openBooth, cityH, svRockAt, svCoreDone, COL, colGo, colUI, colHas, QS, qsToggle, qsAsks, qsWho, AGE, ageBuild, LT, ltWrite, ltPrompt, ltParse, tFor, tAll, TESTIMONY_CEIL, ltUI, tFirm, NET, netCalc, netSee, netK, svRound, svLineOf, SEE_NEAR, SEE_SOFT, svLift, svPack, COV, covOf, covScore, covPhoto, covUI, covToggle, covDone, skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
+window.__gm = { FL, asx: () => AIRSHIP, airshipBay, flyHomeStart, callPickup, DS: () => DS, TH, theaterIn, theaterOut, openIntro, closeIntro, WK, CHESS, openChess, scene, camera, RREC, PFN, G, BD, T, DSS, SCR, LIFE, RACE, CITY, OBJ, complete, openBooth, cityH, svRockAt, svCoreDone, COL, colGo, colUI, colHas, QS, qsToggle, qsAsks, qsWho, AGE, ageBuild, LT, ltWrite, ltPrompt, ltParse, tFor, tAll, TESTIMONY_CEIL, ltUI, tFirm, NET, netCalc, netSee, netK, svRound, svLineOf, SEE_NEAR, SEE_SOFT, svLift, svPack, COV, covOf, covScore, covPhoto, covUI, covToggle, covDone, skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
 </script></body></html>
