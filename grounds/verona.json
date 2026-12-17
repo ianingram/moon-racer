@@ -1,5 +1,5 @@
 {
- "_about": "THE TOUR OF VERONA, for grounds.html (17 Dec 2026). The play's own places, in the play's order, ridden on the board; Roman Verona's monuments are finds on the way. Places are metres east and north of the middle of the Piazza delle Erbe (45.4430 N, 10.9973 E). The city is OpenStreetMap's buildings (© OpenStreetMap contributors, ODbL), raised to their mapped heights or storeys by src/verona-city.py, wearing six painted skins of Verona's walls; the structures are Sketchfab scans (models.json, credited there). The traditional places: Juliet's house is the Casa di Giulietta in Via Cappello (the Cappello family's inn, linked to the Capulets since the nineteenth century, its balcony added in the 1930s); Romeo's, the Casa di Romeo in Via Arche Scaligere, the Montecchi's house by tradition; Friar Laurence's cell and Juliet's tomb, the old Franciscan convent of San Francesco al Corso. Prince Escalus is named for the della Scala, the Scaligeri, whose tombs stand by the Piazza dei Signori. TIME TRAVEL (next): the drop ship's time dial — today, and 1597, the play's Verona.",
+ "_about": "THE TOUR OF VERONA, for grounds.html (17 Dec 2026). The play's own places, in the play's order, ridden on the board; Roman Verona's monuments are finds on the way. Places are metres east and north of the middle of the Piazza delle Erbe (45.4430 N, 10.9973 E). The city is OpenStreetMap's buildings (© OpenStreetMap contributors, ODbL), raised to their mapped heights or storeys by src/verona-city.py, wearing six painted skins of Verona's walls; the structures are Sketchfab scans (models.json, credited there). The traditional places: Juliet's house is the Casa di Giulietta in Via Cappello (the Cappello family's inn, linked to the Capulets since the nineteenth century, its balcony added in the 1930s); Romeo's, the Casa di Romeo in Via Arche Scaligere, the Montecchi's house by tradition; Friar Laurence's cell and Juliet's tomb, the old Franciscan convent of San Francesco al Corso. Prince Escalus is named for the della Scala, the Scaligeri, whose tombs stand by the Piazza dei Signori. TIME TRAVEL (next): the drop ship's time dial — today, and 1597, the play's Verona. THE GALLERY (17 Dec): Amenti Studios in a frescoed palazzo on the west side of the Erbe, the book's paintings hung inside.",
  "site": "verona",
  "title": "VERONA · THE TOUR",
  "startAlt": 520,
@@ -90,6 +90,18 @@
    "after": "land",
    "up": 10,
    "note": "The Roman forum, then the market square. 'Three civil brawls, bred of an airy word' were fought in streets like these: Sampson and Gregory bite their thumbs here."
+  },
+  {
+   "id": "studio",
+   "title": "Amenti Studios · Our paintings of the play, in a palazzo on the Erbe",
+   "mark": "AMENTI STUDIOS",
+   "at": [
+    -34.5,
+    16.0
+   ],
+   "r": 8,
+   "up": 8,
+   "note": "The house's gallery in Verona: the paintings of our Romeo and Juliet, hung in a frescoed palazzo on the west side of the square."
   },
   {
    "id": "signori",
@@ -230,5 +242,108 @@
    "up": 10,
    "note": "The gate on the Via Postumia into Roman Verona; its facade was rebuilt in AD 265."
   }
- ]
+ ],
+ "gallery": {
+  "wall": [
+   [
+    -36.1,
+    4.5
+   ],
+   [
+    -42.2,
+    26.0
+   ]
+  ],
+  "toward": [
+   5,
+   10
+  ],
+  "name": "Piazza delle Erbe, Verona",
+  "sub": "pitture · Verona",
+  "base": "https://amenti-media.ingram-ian.workers.dev/m/romeo-and-juliet/site/art/",
+  "intro": "https://ianingram.github.io/Amenti-Studios/romeo-and-juliet/",
+  "easel": "https://amenti-media.ingram-ian.workers.dev/m/romeo-and-juliet/site/art/ref/rj-ref-mercutio.jpg",
+  "pictures": [
+   {
+    "file": "ep01-prologue-piazza-1.jpg",
+    "title": "Prologue · In fair Verona",
+    "note": "Two households, both alike in dignity, in fair Verona, where we lay our scene."
+   },
+   {
+    "file": "ep01-prologue-grudge-1.jpg",
+    "title": "Prologue · An ancient grudge",
+    "note": "'From ancient grudge break to new mutiny.'"
+   },
+   {
+    "file": "ep01-prologue-civil-blood-1.jpg",
+    "title": "Prologue · Civil blood",
+    "note": "'Where civil blood makes civil hands unclean.'"
+   },
+   {
+    "file": "ep01-servants-enter-2.jpg",
+    "title": "I.1 · A public place",
+    "note": "Sampson and Gregory, of the house of Capulet, come into the square armed."
+   },
+   {
+    "file": "ep01-thumb-1.jpg",
+    "title": "I.1 · The thumb",
+    "note": "'Do you bite your thumb at us, sir?'"
+   },
+   {
+    "file": "ep01-draw-1.jpg",
+    "title": "I.1 · Draw",
+    "note": "'Draw, if you be men.'"
+   },
+   {
+    "file": "ep01-servants-fight-1.jpg",
+    "title": "I.1 · The brawl",
+    "note": "The servants of both houses fight in the street."
+   },
+   {
+    "file": "ep01-benvolio-parts-1.jpg",
+    "title": "I.1 · Benvolio parts them",
+    "note": "'Part, fools! Put up your swords; you know not what you do.'"
+   },
+   {
+    "file": "ep01-tybalt-1.jpg",
+    "title": "I.1 · Tybalt",
+    "note": "'Turn thee, Benvolio; look upon thy death.'"
+   },
+   {
+    "file": "ep01-capulet-sword-1.jpg",
+    "title": "I.1 · Capulet's long sword",
+    "note": "'Give me my long sword, ho!'"
+   },
+   {
+    "file": "ep01-prince-1.jpg",
+    "title": "I.1 · The Prince",
+    "note": "Prince Escalus comes upon the fray with his train."
+   },
+   {
+    "file": "ep01-prince-rebuke-1.jpg",
+    "title": "I.1 · Rebellious subjects",
+    "note": "'Rebellious subjects, enemies to peace.'"
+   },
+   {
+    "file": "ep01-romeo-dawn-1.jpg",
+    "title": "I.1 · The sycamore grove",
+    "note": "Benvolio saw Romeo walking in the grove west of the city before the sun rose."
+   },
+   {
+    "file": "ep01-shuttered-room-1.jpg",
+    "title": "I.1 · Romeo shuts out the day",
+    "note": "'Shuts up his windows, locks fair daylight out.'"
+   },
+   {
+    "file": "ep01-cousins-greet-1.jpg",
+    "title": "I.1 · The cousins",
+    "note": "Benvolio finds Romeo and asks what sadness lengthens his hours."
+   },
+   {
+    "file": "ep01-fountain-wide-1.jpg",
+    "title": "I.1 · By the fountain",
+    "note": "The square empties; the play has begun."
+   }
+  ]
+ }
 }
