@@ -89,7 +89,19 @@ button.primary{color:#1c140b;background:var(--gold);border-color:var(--gold)}
 #obchess{position:fixed;right:14px;bottom:86px;z-index:9;display:none;width:300px;background:rgba(10,8,6,.82);border:1px solid #d4af50;border-radius:6px;padding:10px 12px;color:#f2efe6;font:12px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.08em}
 #obchess .st{font-weight:700;color:#ffd070;font-size:14px;letter-spacing:.14em;margin-bottom:2px}
 #obchess .who{color:#9fb3c2;font-size:10px;margin-bottom:8px}
-#obchess button{display:block;width:100%;min-height:36px;margin-top:6px;background:#1c140e;color:#f2efe6;border:1px solid #6b5426;border-radius:4px;font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.14em;cursor:pointer}
+#obchess button{display:inline-block;width:calc(50% - 3px);min-height:32px;margin-top:5px;font-size:10px !important;background:#1c140e;color:#f2efe6;border:1px solid #6b5426;border-radius:4px;font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.14em;cursor:pointer}
+#obchess>button:nth-of-type(odd){margin-right:6px}#obchess .lv{display:flex;gap:4px}#obchess .lv button{flex:1;min-height:30px;margin-top:0}#obchess .lv button.on{background:#d4af50;color:#14100c;border-color:#ffd070}
+#selfie{position:fixed;inset:0;z-index:30;background:rgba(6,6,8,.82);display:flex;align-items:center;justify-content:center}
+#selfie .card{max-width:min(560px,92vw);text-align:center}#selfie img{max-width:100%;max-height:72vh;display:block;margin:0 auto;border:1px solid #d4af50;box-shadow:0 10px 50px rgba(0,0,0,.7)}
+#selfie .row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}#selfie button{min-height:40px;padding:0 14px;background:#1c140e;color:#f2efe6;border:1px solid #6b5426;border-radius:4px;font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.14em;cursor:pointer}
+#selfie button:hover,#selfie button:focus-visible{border-color:#ffd070;color:#ffd070;outline:none}#selfie button[disabled]{opacity:.5}#selfie .said{color:#7dffb0;font:12px ui-monospace,Menlo,monospace;letter-spacing:.1em;min-height:18px}
+#selfieBtn{position:fixed;right:14px;top:84px;z-index:8;display:none;min-height:36px;padding:0 12px;background:rgba(10,8,6,.8);color:#ffd070;border:1px solid #d4af50;border-radius:4px;font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.16em;cursor:pointer}
+#bino{position:fixed;inset:0;z-index:7;display:none;pointer-events:none}#bino svg{position:absolute;inset:0;width:100%;height:100%}
+#bino span{position:absolute;left:0;right:0;bottom:26px;text-align:center;color:#ffd070;font:600 12px ui-monospace,Menlo,monospace;letter-spacing:.24em}
+#countdown{position:fixed;left:50%;top:16%;transform:translateX(-50%);z-index:9;color:#ffd070;font:900 22px Helvetica,sans-serif;letter-spacing:.2em;text-shadow:0 0 18px rgba(255,180,60,.8);pointer-events:none}
+#countdown.near{font-size:120px;letter-spacing:0;top:20%}#countdown.ny{font-size:44px;letter-spacing:.12em;top:14%;text-align:center;white-space:nowrap}
+.nightout{margin:14px 0 6px;padding:10px 12px;border:1px solid rgba(212,175,80,.5);border-radius:6px;text-align:left}.nightout h2{margin:0 0 6px;color:#ffd070;font-size:13px;letter-spacing:.22em}.nightout p{margin:3px 0;color:#f2efe6;font-size:12px}
+.nightout .thumbs{display:flex;gap:6px;margin-top:8px}.nightout .thumbs img{width:23%;border:1px solid #6b5426}
 #obchess button:hover,#obchess button:focus-visible{border-color:#ffd070;outline:none;color:#ffd070}
 #obmenu{position:fixed;inset:0;z-index:20;background:rgba(10,6,4,.72);display:flex;align-items:center;justify-content:center}
 #obmenu .card{width:min(560px,92vw);max-height:90vh;overflow:auto;background:#fbf6ea;color:#2a1a12;border-radius:10px;box-shadow:0 10px 60px rgba(0,0,0,.6);padding:0 0 18px}
@@ -137,7 +149,8 @@ button.primary{color:#1c140b;background:var(--gold);border-color:var(--gold)}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","astronomy-engine":"https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/esm/astronomy.min.js"}}</script>
 </head><body>
-<div id="obchess" role="region" aria-label="Chess at Open Burger"><div class="st" aria-live="polite"></div><div class="who"></div><button type="button" data-a="order">ORDER FROM THE MENU (M)</button><button type="button" data-a="harbour">⚓ THE HUDSON (H)</button><button type="button" data-a="new">NEW GAME</button><button type="button" data-a="up">GET UP (ESC)</button></div>
+<button type="button" id="selfieBtn" title="Take a selfie (J)">📷 SELFIE (J)</button><div id="bino" aria-hidden="true"><svg viewBox="0 0 100 56.25" preserveAspectRatio="xMidYMid slice"><defs><mask id="binoM"><rect x="-50" y="-50" width="200" height="160" fill="#fff"/><circle cx="38.5" cy="28.1" r="19.5" fill="#000"/><circle cx="61.5" cy="28.1" r="19.5" fill="#000"/></mask><radialGradient id="binoV"><stop offset=".8" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".7"/></radialGradient></defs><rect x="-50" y="-50" width="200" height="160" fill="#000" mask="url(#binoM)"/><circle cx="38.5" cy="28.1" r="19.6" fill="url(#binoV)"/><circle cx="61.5" cy="28.1" r="19.6" fill="url(#binoV)"/></svg><span>THE HUDSON · TREASURE CHESS · E TO STEP BACK</span></div>
+<div id="obchess" role="region" aria-label="Chess at Open Burger"><div class="st" aria-live="polite"></div><div class="who"></div><div class="lv"><button type="button" data-l="easy">EASY</button><button type="button" data-l="medium">MEDIUM</button><button type="button" data-l="hard">HARD</button></div><button type="button" data-a="suggest">💡 SUGGEST A MOVE</button><button type="button" data-a="warn">WARNINGS: ON</button><button type="button" data-a="order">ORDER FROM THE MENU (M)</button><button type="button" data-a="harbour">⚓ THE HUDSON (H)</button><button type="button" data-a="new">NEW GAME</button><button type="button" data-a="up">GET UP (ESC)</button></div>
 <div id="top"><a href="index.html">MOON RACER</a><div class="b" id="where">ON THE GROUND</div></div>
 <div id="bar"></div>
 <div id="col"><div id="colt"></div><div id="mission"></div><div id="tab"></div></div>
@@ -1060,7 +1073,7 @@ function buildProps() {
       const torch = new THREE.Mesh(new THREE.CylinderGeometry(.9, .55, 3.2, 10), cu); torch.position.set(3.9, 42.2, 0); g.add(torch);
       const flame = new THREE.Mesh(new THREE.ConeGeometry(.9, 2.4, 12), glowMat(0xffc860, 1.6)); flame.position.set(3.9, 44.9, 0); g.add(flame);
       const tab = new THREE.Mesh(new THREE.BoxGeometry(2.4, 4.2, .6), cu); tab.position.set(-3.2, 21, 1.2); tab.rotation.set(.25, .2, .35); g.add(tab); }
-    else if (p.kind === 'ball') { const [x, z] = EN(p.at), b = new THREE.Mesh(new THREE.SphereGeometry(1.9, 20, 14), glowMat(0xfff4d8, 1.5)); b.position.set(x, groundY(x, z) + (CITY.on ? cityH(x, z) : 110) + (p.up || 9), z); scene.add(b); }   /* (15 Dec) the New Year's Eve ball on One Times Square */
+    else if (p.kind === 'ball') buildBall(p);   /* (15 Dec) the New Year's Eve ball on One Times Square; (16 Dec) lit crystal on its pole, and the drop */
     else if (p.kind === 'banks') { const [x0, z0] = EN(p.from), [x1, z1] = EN(p.to), L = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / L, uz = (z1 - z0) / L, n = Math.max(2, Math.round(L / 8));
       for (const s of [-1, 1]) { const pos = [], idx = [];
         for (let i = 0; i <= n; i++) { const cx = x0 + ux * L * i / n - uz * s * p.gap / 2, cz = z0 + uz * L * i / n + ux * s * p.gap / 2;
@@ -1275,7 +1288,7 @@ function raceStart() { RREC.path = []; RREC.splits = []; RREC.acc = 0; raceLoad(
   if (RREC.best) talk(CP, 'Clock is running. Your best here is ' + clockT(RREC.best.t) + ': that blue ghost is you. Beat him.', 5); }
 function raceSplit(i) { const t = T.clock - RACE.t0; RREC.splits[i] = t; const b = RREC.best && RREC.best.splits && RREC.best.splits[i];
   if (b == null) return ''; const d = t - b; return ' ' + Math.abs(d).toFixed(1) + (d < 0 ? ' ahead of your best.' : ' behind your best.'); }
-function raceFinish() { const t = RACE.time, b = RREC.best, R = G.race || {};
+function raceFinish() { const t = RACE.time, b = RREC.best, R = G.race || {}; RACE.lastT = t;
   let msg = 'Last gate, ' + clockT(t) + '. ';
   if (!b || t < b.t) { msg += b ? 'A new best, ' + (b.t - t).toFixed(1) + ' seconds faster than your old one. ' : 'Your first time on the board here: that is the one to beat. ';
     try { localStorage.setItem(raceKey(), JSON.stringify({ t: +t.toFixed(2), splits: RREC.splits.map(s => +s.toFixed(2)), path: RREC.path, at: Date.now() })); } catch (e) {} raceLoad(); }
@@ -1405,12 +1418,15 @@ function buildScreens(list, ads, dir) {
     const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.02, 1.02, 1.02), toneMapped: false }), pic = new THREE.Mesh(new THREE.PlaneGeometry(L - 2 * BZ, H - 2 * BZ), m);
     pic.position.z = DEP / 2 + .01; g.add(pic);
     const pool = ads.filter(a => (!s.only || a.k.startsWith(s.only)) && Math.abs(Math.log(a.a / asp)) < (a.strict ? .3 : .62));   /* only: a screen kept for one house's boards (the theater's) */   /* strict: lettered ads, cropped by a quarter at most */   /* (16 Dec) w: a campaign's weight in the rotation (Amenti Studios, Früton): its ads come round again, spread through */
-    for (let r = 2; r <= 3; r++) pool.push(...pool.filter(a => (a.w || 1) >= r)); SCR.list.push({ m, asp, pool: pool.length ? pool : ads, j: i, tex, cur: null }); }
+    for (let r = 2; r <= 3; r++) pool.push(...pool.filter(a => (a.w || 1) >= r)); SCR.list.push({ m, asp, pool: pool.length ? pool : ads, j: i, tex, cur: null, selfie: !!s.selfie }); }
 }
 function stepScreens() {
-  for (const s of SCR.list) { const k = s.pool[(Math.floor((T.clock + s.j * 3.7) / 9) + s.j) % s.pool.length], t = s.tex[k.k]; if (!t || s.cur === k.k) continue;
+  if (BALL.cdOn && BALL.cdTex) { for (const s of SCR.list) if (s.cur !== 'cd') { if (s.m.map && !s.m.map.userData.selfie) s.m.map.dispose(); s.m.map = BALL.cdTex; s.m.color.setScalar(1.02); s.m.needsUpdate = true; s.cur = 'cd'; } return; }
+  for (const s of SCR.list) { if (s.selfie && SELFIE.posted.length) { const n = SELFIE.posted.length, slot = Math.floor((T.clock + s.j * 3.7) / 9), now = T.clock < SELFIE.showUntil;
+      if (now || slot % 2 === 0) { const i = now ? n - 1 : (slot >> 1) % n, key = 'selfie' + SELFIE.posted[i].t; if (s.cur !== key) { if (s.m.map && !s.m.map.userData.selfie) s.m.map.dispose(); s.m.map = selfieScreenTex(SELFIE.posted[i], s.asp); s.m.color.setScalar(1.02); s.m.needsUpdate = true; s.cur = key; } continue; } }
+    const k = s.pool[(Math.floor((T.clock + s.j * 3.7) / 9) + s.j) % s.pool.length], t = s.tex[k.k]; if (!t || s.cur === k.k) continue;
     const c = t.clone(); c.needsUpdate = true; const ia = k.a; if (ia > s.asp) { c.repeat.set(s.asp / ia, 1); c.offset.set((1 - s.asp / ia) / 2, 0); } else { c.repeat.set(1, ia / s.asp); c.offset.set(0, (1 - ia / s.asp) / 2); }
-    if (s.m.map) s.m.map.dispose(); s.m.map = c; const gain = k.lum ? clamp(62 / k.lum, 1, 1.9) : 1; s.m.color.setScalar(1.02 * gain);   /* a dark picture (Amenti's black granite) turned up, as a screen would be */
+    if (s.m.map && !s.m.map.userData.selfie) s.m.map.dispose(); s.m.map = c; const gain = k.lum ? clamp(62 / k.lum, 1, 1.9) : 1; s.m.color.setScalar(1.02 * gain);   /* a dark picture (Amenti's black granite) turned up, as a screen would be */
     s.m.needsUpdate = true; s.cur = k.k; }
 }
 /* ==== THE STREETS' PAINT (15 Dec 2026, grounds/<id>.json streets): the roadways round the race at their lanes' width in
@@ -1876,6 +1892,7 @@ function stepTheater(dt) {
 /* the screening: the production's opening on the Studios site, full screen between red curtains */
 const INTRO = { el: null };
 function openIntro(p) { if (INTRO.el) return; T.paused = true; setPrompt(null);
+  TH.watched = p.title || p.name;
   if (OBJ.preview && !OBJ.preview.done) { OBJ.preview.note = 'Saw the opening of ' + (p.title || p.name || 'a production') + '. Hungry? The elevator by the theater doors goes up to Open Burger.'; complete('preview'); } const el = document.createElement('div'); el.id = 'cinema';
   el.innerHTML = '<div class="bar"><b>AMENTI STUDIOS THEATER · ' + p.title.toUpperCase() + '</b><button type="button">⤺ BACK TO THE LOBBY</button></div><div class="stage"><iframe allow="autoplay; fullscreen" src="' + TH.base + p.key + '/"></iframe></div>';
   el.querySelector('button').onclick = closeIntro; document.body.appendChild(el); INTRO.el = el; console.log('[moon-racer] theater: ' + p.key); }
@@ -1951,6 +1968,7 @@ function buildRoof(C) { if (!TH.on) return;
     loadTex(CR.atlas, t => { RF.diners.forEach(([s, d]) => { const m = new THREE.SpriteMaterial({ map: t.clone(), color: 0xe8e2da, alphaTest: .5 }); m.map.needsUpdate = true; const [ax, ay, aw, ah] = d; const [W2, H2] = CR.size; m.map.repeat.set(aw / W2, ah / H2); m.map.offset.set(ax / W2, 1 - (ay + ah) / H2); s.material = m; }); });
     RF.diners = []; const spots = [[kx1 + .7, kcz - 1.2], [kx1 + .7, kcz + .6], [kx1 + .75, kcz + 1.6]];
     spots.forEach(([x, z], i) => { const d = sp[(i * 5) % sp.length], s = new THREE.Sprite(mat), hh = d[4] * 1.0; s.scale.set(hh * d[2] / d[3], hh, 1); s.position.set(x, .25 + hh / 2, z); g.add(s); RF.diners.push([s, d]); }); }
+  try { roofDinersAndGames(); } catch (e) { console.log('[moon-racer] roof life: ' + e.message); }
   console.log('[moon-racer] Open Burger on the roof: ' + RF.tables.length + ' tables');
 }
 const OB_MENU = [['The Open Burger', '\u00b7'], ['The Harvest (garden patty)', '\u00b7'], ['Double Open', '\u00b7'], ['Hand-cut fries', '\u00b7'], ['Garden salad, vine tomatoes', '\u00b7'], ['Sweet peppers, charred', '\u00b7'], ['Fr\u00fcton, sparkling', '\u00b7'], ['Fr\u00fcton botanical iced tea', '\u00b7'], ['Milkshake, vanilla bean', '\u00b7']];
@@ -1960,9 +1978,10 @@ function roofIn() { setPrompt(null);
   fade(() => { if (TH.inside) { for (const o of TH.hidden) o.visible = true; TH.hidden = []; TH.lobby.visible = false; scene.fog = TH.fog; hemi.intensity = TH.hemi; sunL.intensity = TH.sun; TH.inside = false; }
     T.state = 'roof'; RF.x = RF.lift.x; RF.z = RF.lift.z + .4; WK.yaw = Math.PI; WK.pitch = -.08; RF.inside = true;
     talk('OPEN BURGER', 'Welcome to Open Burger, up on the roof over Times Square, open twenty-four seven. Every table is a chess board: sit on the white side to play white, the black side to play black, and order from your seat.', 9); }); }
-function roofToLobby() { setPrompt(null); standUp(); RF.inside = false; T.state = TH.prev === 'foot' ? 'foot' : 'ride'; theaterIn(true); }
+function roofToLobby() { setPrompt(null); binoOff(); standUp(); RF.inside = false; T.state = TH.prev === 'foot' ? 'foot' : 'ride'; theaterIn(true); }
 const _rfV = new THREE.Vector3();
-function stepRoof(dt) { stepFood(dt);
+function stepRoof(dt) { stepFood(dt); stepDecorGames(dt);
+  if (RF.bino) { harbourCam(); camera.fov = 28; camera.updateProjectionMatrix(); setPrompt({ say: 'E — step back from the binoculars', go: binoOff }); return; }
   if (RF.lamps) { const n = NIGHT.k.value, tl = RF.lamps[2], at = RF.seat || RF.tables.reduce((a, t) => Math.hypot(RF.x - t.x, RF.z - t.z) < Math.hypot(RF.x - a.x, RF.z - a.z) ? t : a, RF.tables[0]);
     RF.lamps[0].intensity = RF.lamps[1].intensity = n * 14; tl.intensity = n * 2.2; tl.position.set(at.x, 1.95, at.z); }
   if (RF.seat) { const tb = RF.seat; if (RF.harbour && CHESS.root) harbourCam(); else { roofWorld(tb.x, tb.z - .74, _rfV); camera.position.set(_rfV.x, _rfV.y + .25 + 1.18, _rfV.z); camera.rotation.set(WK.pitch, RF.g.rotation.y - WK.yaw, 0, 'YXZ'); }
@@ -1977,6 +1996,7 @@ function stepRoof(dt) { stepFood(dt);
   if (Math.hypot(RF.x - RF.counter.x, RF.z - RF.counter.z) < 2.4) p = { say: 'E — the menu at the counter', go: openMenu };
   { let best = 1.75, tb = null; for (const t of RF.tables) { const d = Math.hypot(RF.x - t.x, RF.z - t.z); if (d < best) { best = d; tb = t; } }
     if (tb) p = { say: 'E — sit down on the ' + (tb.side === 'w' ? 'white' : 'black') + ' side and play ' + (tb.side === 'w' ? 'white' : 'black') + (RF.game && !RF.game.over && RF.game.me === tb.side ? ' (your game)' : ''), go: () => sitAt(tb) }; }
+  if (RF.viewer && Math.hypot(RF.x - RF.viewer.x, RF.z - RF.viewer.z) < 1.1) p = { say: 'E — look through the binoculars: the fleets on the Hudson', go: binoOn };
   setPrompt(p); }
 /* the menu: all on the house */
 function openMenu() { if (document.getElementById('obmenu')) return; T.paused = true; setPrompt(null);
@@ -1985,7 +2005,8 @@ function openMenu() { if (document.getElementById('obmenu')) return; T.paused = 
     OB_MENU.map(([a], i) => '<button type="button" data-i="' + i + '">' + esc(a) + '</button>').join('') + '</div><p class="said" aria-live="polite"></p><button type="button" class="close">⤺ BACK TO THE TABLE</button></div>';
   el.querySelector('.close').onclick = closeMenu; el.querySelectorAll('.items button').forEach(b => b.onclick = () => { const it = OB_MENU[+b.dataset.i][0]; el.querySelector('.said').textContent = RF.seat ? it + ', coming right up to your table.' : it + ': take a seat at any board and we will bring it over.'; chOrder(+b.dataset.i, !!RF.seat); chime(); });
   document.body.appendChild(el); }
-document.getElementById('obchess').addEventListener('click', e => { const a = e.target.dataset && e.target.dataset.a; if (!a) return;
+document.getElementById('obchess').addEventListener('click', e => { const l = e.target.dataset && e.target.dataset.l; if (l) { RF.level = l; try { localStorage.setItem('moonracer.chess.level', l); } catch (err) {} chUI(); e.target.blur(); return; }
+  const a = e.target.dataset && e.target.dataset.a; if (!a) return; if (a === 'suggest') chSuggest(); if (a === 'warn') { RF.warn = !RF.warn; if (!RF.warn) chMarks([]); else chWarn(); chUI(); }
   if (a === 'order') openMenu(); else if (a === 'harbour') harbourToggle(); else if (a === 'up') standUp();
   else if (a === 'new' && RF.seat) { chNewGame(RF.seat.side); chBuildLive(RF.seat); chUI(); if (RF.game.me === 'b') chHouse(); talk('OPEN BURGER', 'A fresh board, and the fleets back on their squares.', 3); }
   e.target.blur(); window.focus(); });
@@ -2044,9 +2065,9 @@ const CE = (() => {
     let any = false, best = -1e9;
     for (const m of order(gen(g))) { const u = make(g, m); if (attacked(g, king(g, !g.w), g.w)) { unmake(g, m, u); continue; } any = true; const v = -nm(g, d - 1, -bt, -a, ply + 1); unmake(g, m, u); if (v > best) best = v; if (v > a) a = v; if (a >= bt) break; }
     if (!any) return inCheck(g) ? -30000 + ply : 0; return best; }
-  function think(g0, maxD = 3, maxNodes = 90000) { const root = order(legal(g0)); if (!root.length) return null; let best = root[0]; budget = maxNodes; nodes = 0;
+  function think(g0, maxD = 3, maxNodes = 90000, jit = 8) { const root = order(legal(g0)); if (!root.length) return null; let best = root[0]; budget = maxNodes; nodes = 0;
     for (let d = 1; d <= maxD; d++) { const g = clone(g0); let a = -1e9, pick = null; const ms = root.slice().sort((x, y) => (y === best) - (x === best));
-      try { for (const m of ms) { const u = make(g, m); const v = -nm(g, d - 1, -1e9, -a + 8, 1) + Math.random() * 8; unmake(g, m, u); if (v > a) { a = v; pick = m; } } best = pick || best; } catch (e) { break; } }
+      try { for (const m of ms) { const u = make(g, m); const v = -nm(g, d - 1, -1e9, -a + jit, 1) + Math.random() * jit; unmake(g, m, u); if (v > a) { a = v; pick = m; } } best = pick || best; } catch (e) { break; } }
     return best; }
   const s64 = q => (q >> 4) * 8 + (q & 7), x88 = s => (s >> 3) * 16 + (s & 7);
   return { START, parse, fresh, clone, legal, make, unmake, gen, attacked, king, inCheck, think, isW, s64, x88, get nodes() { return nodes; } };
@@ -2107,7 +2128,7 @@ function buildTables(add, B, kx1, back, front, W, brass, steel) {
   RF.geo = chessGeos(); RF.pmat = chessMats(); RF.decor = {};
   for (const c of ['w', 'b']) for (const t of 'pnbrqk') { const m = new THREE.InstancedMesh(RF.geo[t], RF.pmat[c], RF.tables.length * 16); m.count = 0; m.frustumCulled = false; g.add(m); RF.decor[c + t] = m; }
   RF.decorFill = skip => { const D = new THREE.Object3D(), n = {}; for (const k in RF.decor) n[k] = 0;
-    for (const tb of RF.tables) { if (tb.i === skip) continue; const o = tb.side === 'w' ? 1 : -1, b = CE.parse(tb.fen);
+    for (const tb of RF.tables) { if (tb.i === skip) continue; const o = tb.side === 'w' ? 1 : -1, b = tb.g ? tb.g.b : CE.parse(tb.fen);
       for (let s = 0; s < 64; s++) { const p = b[CE.x88(s)]; if (!p) continue; const wh = CE.isW(p), k = (wh ? 'w' : 'b') + p.toLowerCase(), [lx, lz] = sqLocal(s, o);
         D.position.set(tb.x + lx, TB.top, tb.z + lz); D.rotation.set(0, pieceYaw(wh, o), 0); D.updateMatrix(); RF.decor[k].setMatrixAt(n[k]++, D.matrix); } }
     for (const k in RF.decor) { RF.decor[k].count = n[k]; RF.decor[k].instanceMatrix.needsUpdate = true; } };
@@ -2127,11 +2148,13 @@ function buildTables(add, B, kx1, back, front, W, brass, steel) {
 const _chRay = new THREE.Raycaster(), _chNdc = new THREE.Vector2(), _chM = new THREE.Matrix4(), _rfV2 = new THREE.Vector3();
 function chNewGame(me) { RF.game = { g: CE.fresh(), me, plies: 0, myMoves: 0, over: null, think: false, sel: -1, caps: [], last: null, hist: [] }; RF.game.moves = CE.legal(RF.game.g); harbourReset(); }
 function sitAt(tb) { setPrompt(null); const fresh = !RF.game || RF.game.me !== tb.side || RF.game.over; if (fresh) chNewGame(tb.side);
-  RF.seat = tb; RF.harbour = false; RF.decorFill(tb.i); chBuildLive(tb); WK.yaw = Math.PI; WK.pitch = -.62;
+  RF.seat = tb; RF.harbour = false; RF.decorFill(tb.i); for (const t of RF.tables) for (const d of t.diners || []) d.visible = t !== tb; chBuildLive(tb); WK.yaw = Math.PI; WK.pitch = -.62;
   for (const i of RF.pending.splice(0)) chOrder(i, true);
   document.getElementById('obchess').style.display = 'block'; chUI();
   if (fresh) talk('OPEN BURGER', tb.side === 'w' ? 'You have the white pieces; the house plays black. Out on the Hudson the two fleets will sail your game, square for square. Click a piece, then its square. M for the menu, H to look out at the harbour, Esc to get up.' : 'You have the black pieces; the house plays white and moves first. The fleets on the Hudson sail every move. Click a piece, then its square. M for the menu, H for the harbour, Esc to get up.', 10);
   if (RF.game.g.w !== (RF.game.me === 'w') && !RF.game.over) chHouse(); }
+function binoOn() { if (!CHESS.root) { talk('', 'The fleets are still putting out onto the river.', 3); return; } RF.bino = true; RF.fov0 = camera.fov; document.getElementById('bino').style.display = 'block'; }
+function binoOff() { RF.bino = false; camera.fov = RF.fov0 || camera.fov; camera.updateProjectionMatrix(); document.getElementById('bino').style.display = 'none'; }
 function standUp() { if (!RF.seat) return; const tb = RF.seat; RF.seat = null; RF.harbour = false; chSelect(-1); document.getElementById('obchess').style.display = 'none';
   RF.x = tb.x; RF.z = tb.z - 1.35; WK.pitch = -.1; }
 function chBuildLive(tb) { if (RF.live) RF.g.remove(RF.live); const G0 = RF.game, o = G0.me === 'w' ? 1 : -1, live = new THREE.Group(); live.position.set(tb.x, TB.top, tb.z); RF.g.add(live); RF.live = live; RF.pcs = new Array(64).fill(null); RF.anims = [];
@@ -2154,7 +2177,7 @@ function chClick(e) { const G0 = RF.game; if (!G0 || G0.over || G0.think || RF.h
   RF.live.updateMatrixWorld(true); _chM.copy(RF.live.matrixWorld).invert(); const ro = _chRay.ray.origin.clone().applyMatrix4(_chM), rd = _chRay.ray.direction.clone().transformDirection(_chM);
   if (Math.abs(rd.y) < 1e-5) return; const k = -ro.y / rd.y; if (k < 0) return; const x = ro.x + rd.x * k, z = ro.z + rd.z * k, o = myW ? 1 : -1;
   const f = Math.round(3.5 - x / (o * TB.sq)), rk = Math.round(z / (o * TB.sq) + 3.5); if (f < 0 || f > 7 || rk < 0 || rk > 7) { chSelect(-1); return; } const s = rk * 8 + f;
-  if (G0.sel >= 0) { const mv = G0.moves.find(m => CE.s64(m.f) === G0.sel && CE.s64(m.t) === s); if (mv) { chSelect(-1); chApply(mv); if (!G0.over) chHouse(); return; } }
+  if (G0.sel >= 0) { const mv = G0.moves.find(m => CE.s64(m.f) === G0.sel && CE.s64(m.t) === s); if (mv) { chSelect(-1); chMarks([]); chApply(mv); if (!G0.over) chHouse(); return; } }
   const p = G0.g.b[CE.x88(s)]; chSelect(p && CE.isW(p) === myW && s !== G0.sel ? s : -1); }
 function chApply(m) { const G0 = RF.game, g = G0.g, o = G0.me === 'w' ? 1 : -1, mover = g.w, f = CE.s64(m.f), t = CE.s64(m.t), capS = m.c ? (m.ep ? CE.s64(m.t + (g.w ? -16 : 16)) : t) : -1;
   CE.make(g, m); G0.hist.push(m); G0.plies++; if (mover === (G0.me === 'w')) G0.myMoves++; G0.last = [f, t];
@@ -2168,13 +2191,14 @@ function chApply(m) { const G0 = RF.game, g = G0.g, o = G0.me === 'w' ? 1 : -1, 
   else if (chk) talk('', 'Check.', 2);
   chUI(); dinnerCheck(); }
 function chHouse() { const G0 = RF.game; G0.think = true; chUI();
-  setTimeout(() => { if (RF.game !== G0 || G0.over) return; const m = CE.think(G0.g); G0.think = false; if (m) chApply(m); else chUI(); }, 650); }
+  setTimeout(() => { if (RF.game !== G0 || G0.over) return; const L = CH_LEVEL[RF.level] || CH_LEVEL.easy, m = CE.think(G0.g, L[0], L[1], L[2]); G0.think = false; if (m) { chApply(m); chWarn(); } else chUI(); }, 650); }
 function stepLivePieces(dt) { if (!RF.anims) return; for (const A of RF.anims) { if (A.delay > 0) { A.delay -= dt; continue; } A.t += dt / A.dur; const u = Math.min(1, A.t), e = u * u * (3 - 2 * u);
     A.m.position.lerpVectors(A.a, A.b, e); A.m.position.y = A.b.y + Math.sin(Math.PI * u) * A.hop; if (u >= 1 && A.promote) { A.m.geometry = RF.geo.q; A.promote = false; } }
   RF.anims = RF.anims.filter(A => A.t < 1); }
 function chUI() { const el = document.getElementById('obchess'); if (!el || !RF.game) return; const G0 = RF.game, me = G0.me === 'w' ? 'WHITE' : 'BLACK';
   el.querySelector('.st').textContent = G0.over ? { won: 'CHECKMATE \u00b7 YOU WIN', lost: 'CHECKMATE \u00b7 THE HOUSE WINS', stalemate: 'STALEMATE \u00b7 A DRAW', draw: 'A DRAW' }[G0.over] : G0.think ? 'THE HOUSE IS THINKING\u2026' : G0.g.w === (G0.me === 'w') ? 'YOUR MOVE' + (CE.inCheck(G0.g) ? ' \u00b7 CHECK' : '') : '\u2026';
   el.querySelector('.who').textContent = 'YOU PLAY ' + me + ' \u00b7 MOVE ' + (1 + (G0.plies >> 1)) + ' \u00b7 THE HUDSON FLEETS SAIL IT';
+  for (const b of el.querySelectorAll('[data-l]')) b.classList.toggle('on', b.dataset.l === RF.level); el.querySelector('[data-a=warn]').textContent = 'WARNINGS: ' + (RF.warn ? 'ON' : 'OFF');
   el.querySelector('[data-a=harbour]').textContent = RF.harbour ? '\u2190 BACK TO THE TABLE (H)' : '\u2693 THE HUDSON (H)'; }
 function harbourToggle() { if (!RF.seat) return; if (!CHESS.on || !CHESS.at) { talk('', 'The fleets are still putting out onto the river.', 3); return; } RF.harbour = !RF.harbour; chUI(); }
 function harbourCam() { const o = RF.game && RF.game.me === 'b' ? -1 : 1; CHESS.root.updateMatrixWorld(true); _rfV.set(0, CHESS.S * 1.25, -o * (CHESS.half + CHESS.S * 1.9)); CHESS.root.localToWorld(_rfV); camera.position.copy(_rfV); _rfV2.set(0, 0, o * CHESS.S * 1.2); CHESS.root.localToWorld(_rfV2); camera.lookAt(_rfV2); }
@@ -2202,12 +2226,15 @@ function stepFleetMoves(dt) { CHESS.clk = (CHESS.clk || 0) + dt;
 
 /* ---- the food, brought to the table */
 function chOrder(i, seated) { if (!seated) { RF.pending.push(i); return; } const q = RF.queue; q.push({ i, at: T.clock + 2.2 + q.length * 1.4 }); }
-function stepFood(dt) { if (!RF.seat) return; for (const it of RF.queue.slice()) { if (T.clock < it.at) continue; RF.queue.splice(RF.queue.indexOf(it), 1);
-    const tb = RF.seat, used = RF.foods.filter(f => f.tb === tb); if (used.length >= TB.slots.length) { const old = used[0]; RF.g.remove(old.obj); RF.foods.splice(RF.foods.indexOf(old), 1); }
-    const taken = new Set(RF.foods.filter(f => f.tb === tb).map(f => f.slot)), slot = TB.slots.findIndex((_, k) => !taken.has(k)), [sx, sz] = TB.slots[slot];
-    const obj = foodModel(it.i); obj.position.set(tb.x + sx, .25 + .76, tb.z + sz); obj.scale.setScalar(.01); RF.g.add(obj); RF.foods.push({ obj, tb, slot, t: 0 });
-    const name = OB_MENU[it.i][0]; RF.served = (RF.served || 0) + 1; RF.servedNames.push(name); talk('OPEN BURGER', name + ', for the table. Enjoy.', 3); chime(); dinnerCheck(); }
+function stepFood(dt) { if (!RF.seat) { serverStep(dt); return; } const tb = RF.seat, due = RF.queue.filter(it => T.clock >= it.at), S = RF.server;
+  if (due.length && (!S || !S.busy)) { for (const it of due) RF.queue.splice(RF.queue.indexOf(it), 1);
+    if (S) { Object.assign(S, { busy: true, leg: 'out', t: 0, items: due, tb, from: [RF.counter.x, RF.counter.z], to: [tb.x + 1.0, tb.z - .15] }); S.spr.visible = true; } else serve(due, tb); }
+  if (S && S.busy && serverStep(dt)) serve(S.items, S.tb);
   for (const f of RF.foods) if (f.t < 1) { f.t = Math.min(1, f.t + dt / .45); const e = 1 - Math.pow(1 - f.t, 3); f.obj.scale.setScalar(.01 + .99 * e); } }
+function serve(items, tb) { for (const it of items) { const used = RF.foods.filter(f => f.tb === tb); if (used.length >= TB.slots.length) { const old = used[0]; RF.g.remove(old.obj); RF.foods.splice(RF.foods.indexOf(old), 1); }
+    const taken = new Set(RF.foods.filter(f => f.tb === tb).map(f => f.slot)), slot = TB.slots.findIndex((_, k) => !taken.has(k)), [sx, sz] = TB.slots[slot];
+    const obj = foodModel(it.i); obj.position.set(tb.x + sx, .25 + .76, tb.z + sz); obj.scale.setScalar(.01); RF.g.add(obj); RF.foods.push({ obj, tb, slot, t: 0 }); RF.served = (RF.served || 0) + 1; RF.servedNames.push(OB_MENU[it.i][0]); }
+  talk('OPEN BURGER', items.map(it => OB_MENU[it.i][0]).join(', ') + (items.length > 1 ? ': all for your table.' : ', for your table.') + ' Enjoy.', 4); chime(); dinnerCheck(); }
 function platterModel() { const g = new THREE.Group(), M = (c, r = .6, x) => new THREE.MeshStandardMaterial({ color: c, roughness: r, ...(x || {}) }), A = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; };
   const S = .36, silver = M(0xf2f4f6, .28, { metalness: .72 });
   A(new THREE.BoxGeometry(S, .008, S), silver, 0, .004, 0);   /* the square silver platter, a low rim round it */
@@ -2215,13 +2242,13 @@ function platterModel() { const g = new THREE.Group(), M = (c, r = .6, x) => new
   /* the bed of salad (Ian: "more salad, sliced tomatoes, peppers, onions"): a thick bed of leaves, green and red,
      tomato slices, pepper rings in three colours, red and white onion rings, cucumber */
   const lf = [M(0x4f9a3a, .8, { side: THREE.DoubleSide }), M(0x7cbf4a, .8, { side: THREE.DoubleSide }), M(0x7a2a3a, .8, { side: THREE.DoubleSide })];
-  for (let k = 0; k < 70; k++) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * .135, o = A(new THREE.SphereGeometry(.032, 10, 6), lf[k % 6 === 0 ? 2 : k % 2], Math.cos(a) * r, .012 + Math.random() * .014, Math.sin(a) * r * .85); o.scale.set(1, .16, .7); o.rotation.set((Math.random() - .5) * .6, Math.random() * 6.28, (Math.random() - .5) * .6); }
+  for (let k = 0; k < 70; k++) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * .135, o = A(new THREE.SphereGeometry(.032, 7, 4), lf[k % 6 === 0 ? 2 : k % 2], Math.cos(a) * r, .012 + Math.random() * .014, Math.sin(a) * r * .85); o.scale.set(1, .16, .7); o.rotation.set((Math.random() - .5) * .6, Math.random() * 6.28, (Math.random() - .5) * .6); }
   const tom = M(0xd8352a, .4), tomIn = M(0xf27a62, .5);
   for (let k = 0; k < 9; k++) { const a = k * .7 + .2, r = .095 + (k % 2) * .025, x = Math.cos(a) * r, z = Math.sin(a) * r * .85, tl = (Math.random() - .5) * .4;
     const o = A(new THREE.CylinderGeometry(.018, .018, .004, 18), tom, x, .029, z); o.rotation.set(tl, 0, tl * .6); const i2 = A(new THREE.CylinderGeometry(.012, .012, .004, 14), tomIn, x, .0303, z); i2.rotation.copy(o.rotation); }
   const pep = [M(0xc8261a, .4), M(0xe8b020, .4), M(0x3e8a2a, .4)], oni = [M(0xf0e8ec, .5), M(0xa05aa8, .5)];
-  for (let k = 0; k < 15; k++) { const a = Math.random() * 6.28, r = .03 + Math.random() * .11, o = A(new THREE.TorusGeometry(.012, .0032, 6, 16), pep[k % 3], Math.cos(a) * r, .031 + Math.random() * .006, Math.sin(a) * r * .85); o.rotation.set(Math.PI / 2 + (Math.random() - .5) * .5, 0, Math.random() * 6.28); }
-  for (let k = 0; k < 12; k++) { const a = Math.random() * 6.28, r = .03 + Math.random() * .11, o = A(new THREE.TorusGeometry(.011 + (k % 3) * .004, .0022, 5, 18), oni[k % 2], Math.cos(a) * r, .033 + Math.random() * .006, Math.sin(a) * r * .85); o.rotation.set(Math.PI / 2 + (Math.random() - .5) * .4, 0, 0); }
+  for (let k = 0; k < 15; k++) { const a = Math.random() * 6.28, r = .03 + Math.random() * .11, o = A(new THREE.TorusGeometry(.012, .0032, 4, 12), pep[k % 3], Math.cos(a) * r, .031 + Math.random() * .006, Math.sin(a) * r * .85); o.rotation.set(Math.PI / 2 + (Math.random() - .5) * .5, 0, Math.random() * 6.28); }
+  for (let k = 0; k < 12; k++) { const a = Math.random() * 6.28, r = .03 + Math.random() * .11, o = A(new THREE.TorusGeometry(.011 + (k % 3) * .004, .0022, 4, 12), oni[k % 2], Math.cos(a) * r, .033 + Math.random() * .006, Math.sin(a) * r * .85); o.rotation.set(Math.PI / 2 + (Math.random() - .5) * .4, 0, 0); }
   for (let k = 0; k < 6; k++) { const a = k * 1.05 + .6, o = A(new THREE.CylinderGeometry(.013, .013, .004, 14), M(0xbfe0a0, .6), Math.cos(a) * .12, .027, Math.sin(a) * .1); o.rotation.x = .25; }
   /* two burgers on it */
   for (const x of [-.06, .06]) { const b = foodModel(0); b.remove(b.children[0]); b.position.set(x, .012, (x > 0 ? .01 : -.01)); b.rotation.y = x * 4; g.add(b); }
@@ -2258,6 +2285,206 @@ function foodModel(i) { const g = new THREE.Group(), M = (c, r = .6, x) => new T
   else { add(C(.042, .028, .15, 20, true), glass, 0, .075, 0); add(C(.039, .027, .135), M(0xf2e6cf, .7), 0, .068, 0); const w = add(new THREE.SphereGeometry(.038, 14, 10), M(0xfbf8f0, .8), 0, .14, 0); w.scale.y = .7;
     add(new THREE.SphereGeometry(.009, 10, 8), M(0xb0101a, .3), 0, .172, 0); const st = add(C(.004, .004, .2, 6), M(0xe8452e, .5), .015, .16, 0); st.rotation.z = -.25; }
   g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g; }
+/* ==== SELFIES (16 Dec 2026, Ian: "taking selfies and posting them would be a good idea: shooting booth selfies, drop
+   board runs, the restaurant playing chess"). J or the 📷 button. Where you are decides the picture:
+     on the board (riding or on foot) the camera at arm's length in front of the rider's visor, the street behind;
+     in the Shooting Booth you on the court with a ball, the north basket and the Red Steps behind you;
+     at a table at Open Burger you behind your chair, the board and the platter in front, the wall and the sign behind;
+     walking the roof or the theater: you turned round, with whatever you were looking at behind you.
+   For the rest the rider's own figure (helmet off) stands in for a moment. The picture is framed with a caption bar
+   and offered: POST (to the big screen west of the court, which shows your posted selfies between its adverts and
+   keeps the last six for next time), SHARE (the browser's own share sheet, where there is one), SAVE, or another. */
+const SELFIE = { req: null, F: null, ball: null, list: [], posted: [], tex: {}, showUntil: 0 };
+try { SELFIE.posted = JSON.parse(localStorage.getItem('moonracer.selfies') || '[]').slice(-6); } catch (e) {}
+function selfieFig() { if (SELFIE.F) return SELFIE.F; const F = buildFigure(RIDER); try { helmetStyle(F, helmetChosen()); outfitApply(F, outfitChosen()); } catch (e) {} figureHelmet(F, 'off'); F.g.visible = false; scene.add(F.g); SELFIE.F = F;
+  const bt = canvasTex(256, 128, (q, w, h) => { q.fillStyle = '#d8641e'; q.fillRect(0, 0, w, h); q.strokeStyle = '#2a1408'; q.lineWidth = 4; q.beginPath(); q.moveTo(0, h / 2); q.lineTo(w, h / 2); for (const x of [w / 4, w * 3 / 4]) { q.moveTo(x, 0); q.lineTo(x, h); } q.stroke(); });
+  SELFIE.ball = new THREE.Mesh(new THREE.SphereGeometry(.12, 20, 14), new THREE.MeshStandardMaterial({ map: bt, roughness: .7 })); SELFIE.ball.visible = false; scene.add(SELFIE.ball); return F; }
+function selfieOk() { return BOOTH.open || ['ride', 'foot', 'roof', 'theater'].includes(T.state); }
+function selfieTake() { if (SELFIE.req || document.getElementById('selfie') || INTRO.el) return; if (!selfieOk()) { talk('', 'Selfies once you are down on the ground.', 3); return; } if (document.getElementById('obmenu')) closeMenu(); SELFIE.req = { t: performance.now() }; }
+const _sfA = new THREE.Vector3(), _sfB = new THREE.Vector3();
+function selfiePose(F, camW, ball) { const P = FIGURE_POSE.stand(0), cl = F.g.worldToLocal(camW.clone()), sh = new THREE.Vector3(-.19, 1.42, .05), d = cl.clone().sub(sh).normalize(), hand = sh.clone().addScaledVector(d, .55);
+  P.hands = [ball ? { p: [.17, 1.08, .3], roll: .3 } : { p: [.3, 1.7, .14], roll: .2 }, { p: hand.toArray(), roll: -.2 }]; P.elbows = [[1, -.4, -.2], [-.8, -.5, -.1]];
+  P.head = { yaw: clamp(Math.atan2(cl.x, cl.z), -.5, .5), pitch: 0 }; figurePose(F, P); if (ball) { SELFIE.ball.position.copy(F.g.localToWorld(_sfA.set(.17, 1.1, .4))); SELFIE.ball.visible = true; } }
+function selfieSetup() { const R = SELFIE.req, up = new THREE.Vector3(0, 1, 0); R.cam = { p: camera.position.clone(), q: camera.quaternion.clone(), fov: camera.fov }; camera.fov = 62; camera.updateProjectionMatrix();
+  let head, look, F = null, ball = false;
+  if (BOOTH.open && G.court) { F = selfieFig(); ball = true; const c = G.court, sa = Math.sin(c.az), ca = Math.cos(c.az), lz = -6.2, px = c.x - lz * sa, pz = c.z + lz * ca, dx = -sa, dz = ca;
+    F.g.position.set(px, groundY(px, pz) + .04, pz); F.g.rotation.set(0, Math.atan2(dx, dz), 0); F.g.updateMatrixWorld(true); head = F.g.localToWorld(_sfA.set(0, 1.62, 0)).clone();
+    camera.position.copy(head).add(_sfB.set(dx * .95 + dz * .22, .3, dz * .95 - dx * .22)); look = head.clone().add(_sfB.set(-dx * 2, .45, -dz * 2)); R.place = 'THE SHOOTING BOOTH \u00b7 TIMES SQUARE'; }
+  else if (T.state === 'roof' && RF.seat) { F = selfieFig(); const tb = RF.seat, p = roofWorld(tb.x - .3, tb.z - 1.18, new THREE.Vector3()); F.g.position.set(p.x, p.y + .25, p.z); F.g.rotation.set(0, RF.g.rotation.y, 0); F.g.updateMatrixWorld(true);
+    head = F.g.localToWorld(_sfA.set(0, 1.6, 0)).clone(); camera.position.copy(roofWorld(tb.x + .15, tb.z + .9, new THREE.Vector3())); camera.position.y = p.y + .25 + 1.95;
+    look = head.clone().lerp(roofWorld(tb.x, tb.z, new THREE.Vector3()).setY(p.y + 1.02), .32); R.place = 'OPEN BURGER \u00b7 THE ' + (tb.side === 'w' ? 'WHITE' : 'BLACK') + ' SIDE'; }
+  else if (T.state === 'roof' || T.state === 'theater') { F = selfieFig(); camera.getWorldDirection(_sfB); _sfB.y = 0; _sfB.normalize(); const d = _sfB.clone(), P0 = R.cam.p, foot = P0.y - 1.65;
+    F.g.position.set(P0.x + d.x * .75, foot, P0.z + d.z * .75); F.g.rotation.set(0, Math.atan2(-d.x, -d.z), 0); F.g.updateMatrixWorld(true); head = F.g.localToWorld(_sfA.set(0, 1.62, 0)).clone();
+    camera.position.copy(head).addScaledVector(d, -.8).add(_sfA.set(-d.z * .16, .2, d.x * .16)); look = head.clone().addScaledVector(d, 2).add(_sfA.set(0, .15, 0)); R.place = T.state === 'roof' ? 'OPEN BURGER \u00b7 ON THE ROOF' : 'THE AMENTI STUDIOS THEATER'; }
+  else { const Fr = BOARD.rider; Fr.g.updateMatrixWorld(true); const hy = T.state === 'ride' ? 1.45 : 1.62; head = Fr.g.localToWorld(_sfA.set(0, hy, .02)).clone(); const f = Fr.g.localToWorld(_sfB.set(0, hy, 1)).sub(head); f.y = 0; f.normalize();
+    camera.position.copy(head).addScaledVector(f, 1.0).add(up.clone().multiplyScalar(.22)); look = head.clone().addScaledVector(f, -1.6).add(up.clone().multiplyScalar(.1));
+    R.place = T.state === 'ride' ? (RACE.t0 !== null && !RACE.done ? 'THE DROP BOARD \u00b7 RACING ' + (G.raceId === '42nd' ? '42ND STREET' : G.raceId === 'broadway' ? 'BROADWAY' : 'MIDTOWN') : 'THE DROP BOARD \u00b7 MIDTOWN') : 'ON FOOT \u00b7 TIMES SQUARE'; }
+  if (F) { F.g.visible = true; selfiePose(F, camera.position, ball); }
+  camera.lookAt(look); camera.updateMatrixWorld(true); }
+function selfieGrab() { const R = SELFIE.req; SELFIE.req = null; const src = renderer.domElement, s = Math.min(src.width, src.height), W = 1080, c = document.createElement('canvas'); c.width = W; c.height = W + 190; const x = c.getContext('2d');
+  x.drawImage(src, (src.width - s) / 2, (src.height - s) / 2, s, s, 0, 0, W, W);
+  camera.position.copy(R.cam.p); camera.quaternion.copy(R.cam.q); camera.fov = R.cam.fov; camera.updateProjectionMatrix(); if (SELFIE.F) SELFIE.F.g.visible = false; if (SELFIE.ball) SELFIE.ball.visible = false;
+  x.fillStyle = '#0d0a08'; x.fillRect(0, W, W, 190); x.fillStyle = '#d4af50'; x.fillRect(0, W, W, 4);
+  x.textBaseline = 'middle'; x.fillStyle = '#ffd070'; x.font = '700 40px Menlo, monospace'; x.fillText('M O O N   R A C E R', 40, W + 58); x.fillStyle = '#f2efe6'; { let fs = 30; do { x.font = '600 ' + fs + 'px Menlo, monospace'; fs -= 2; } while (x.measureText(R.place || '').width > W - 80 && fs > 16); } x.fillText(R.place || 'TIMES SQUARE', 40, W + 112);
+  x.fillStyle = '#9fb3c2'; x.font = '24px Menlo, monospace'; x.fillText(new Date().toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase() + (G.night ? ' \u00b7 NIGHT' : ''), 40, W + 156);
+  x.textAlign = 'right'; x.fillStyle = '#d4af50'; x.font = '700 34px Menlo, monospace'; x.fillText('#MOONRACER', W - 40, W + 58);
+  const S = { url: c.toDataURL('image/jpeg', .88), place: R.place, t: Date.now() }; SELFIE.list.push(S); shutter(); selfieShow(S); }
+function shutter() { const f = document.createElement('div'); f.style.cssText = 'position:fixed;inset:0;background:#fff;z-index:40;pointer-events:none;transition:opacity .45s'; document.body.appendChild(f); requestAnimationFrame(() => { f.style.opacity = '0'; setTimeout(() => f.remove(), 500); });
+  if (!AU.ctx || !AU.on) return; const a = AU.ctx, t = a.currentTime, n = a.createBuffer(1, a.sampleRate * .08, a.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length); const b = a.createBufferSource(), g = a.createGain(); b.buffer = n; g.gain.value = .25; b.connect(g).connect(AU.master); b.start(t); }
+function selfieShow(S, opts = {}) { const was = T.paused; T.paused = true; const el = document.createElement('div'); el.id = 'selfie';
+  el.innerHTML = '<div class="card"><img alt="Your selfie: ' + esc(S.place || '') + '" src="' + S.url + '"><div class="row">' + (opts.card ? '' : '<button type="button" data-a="post">\u25a3 POST TO THE BIG SCREEN</button>') +
+    '<button type="button" data-a="share">\u2197 SHARE</button><button type="button" data-a="save">\u2b07 SAVE</button>' + (opts.card ? '' : '<button type="button" data-a="again">\ud83d\udcf7 ANOTHER</button>') + '<button type="button" data-a="close">\u2715 CLOSE</button></div><p class="said" aria-live="polite"></p></div>';
+  const said = el.querySelector('.said'), close = () => { el.remove(); T.paused = was; window.focus(); };
+  el.addEventListener('click', async e => { const a = e.target.dataset && e.target.dataset.a; if (!a) return;
+    if (a === 'close') close(); else if (a === 'again') { close(); selfieTake(); } else if (a === 'post') { selfiePost(S); said.textContent = 'Posted. It is up on the big screen across from the court.'; e.target.disabled = true; }
+    else if (a === 'save') { const l = document.createElement('a'); l.href = S.url; l.download = (opts.name || 'moon-racer-selfie') + '-' + S.t + '.jpg'; document.body.appendChild(l); l.click(); l.remove(); said.textContent = 'Saved to your downloads.'; }
+    else if (a === 'share') { try { const blob = await (await fetch(S.url)).blob(), file = new File([blob], (opts.name || 'moon-racer-selfie') + '.jpg', { type: 'image/jpeg' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Moon Racer \u00b7 Times Square', text: '#MOONRACER' }); said.textContent = 'Shared.'; }
+        else { said.textContent = 'This browser has no share sheet here: SAVE it, then post it wherever you like.'; } } catch (err) { said.textContent = err && err.name === 'AbortError' ? '' : 'Could not share from here: SAVE it instead.'; } } });
+  el._close = close; document.body.appendChild(el); }
+function selfiePost(S) { const c = document.createElement('canvas'), im = new Image(); im.onload = () => { c.width = 540; c.height = Math.round(540 * im.height / im.width); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    SELFIE.posted.push({ url: c.toDataURL('image/jpeg', .8), place: S.place, t: S.t }); SELFIE.posted = SELFIE.posted.slice(-6); for (let k = 0; k < 6; k++) { try { localStorage.setItem('moonracer.selfies', JSON.stringify(SELFIE.posted)); break; } catch (e) { SELFIE.posted.shift(); } }
+    SELFIE.showUntil = T.clock + 25; chime(); }; im.src = S.url; }
+/* the big screen's picture of a posted selfie, at the screen's own shape */
+function selfieScreenTex(P, asp) { const key = P.t + ':' + asp.toFixed(2); if (SELFIE.tex[key]) return SELFIE.tex[key];
+  const H = 512, W = Math.round(H * asp), c = document.createElement('canvas'); c.width = W; c.height = H; const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.userData.selfie = true; SELFIE.tex[key] = tx;
+  const im = new Image(); im.onload = () => { const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#1a0f2a'); g.addColorStop(1, '#0a1a24'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    const ph = H - 40, pw = ph * im.width / im.height, px = Math.max(20, W * .06); x.drawImage(im, px, 20, pw, ph); x.strokeStyle = '#ffd070'; x.lineWidth = 4; x.strokeRect(px, 20, pw, ph);
+    const tx0 = px + pw + 30, tw = W - tx0 - 20; if (tw > 120) { x.fillStyle = '#ffd070'; x.font = '900 ' + Math.min(76, tw / 6) + 'px Helvetica, sans-serif'; x.textBaseline = 'top'; x.fillText('#MOONRACER', tx0, 40);
+      x.fillStyle = '#ffffff'; x.font = '600 ' + Math.min(34, tw / 14) + 'px Helvetica, sans-serif'; x.fillText('POSTED FROM', tx0, 150); x.fillStyle = '#7fe6ff'; const words = (P.place || 'TIMES SQUARE').split(' \u00b7 '); words.forEach((w, k) => x.fillText(w, tx0, 195 + k * 44));
+      x.fillStyle = '#c9c2b4'; x.font = '500 ' + Math.min(26, tw / 18) + 'px Helvetica, sans-serif'; x.fillText('TAKE YOURS: J ON THE BOARD, AT THE COURT, AT THE TABLE', tx0, H - 70); }
+    tx.needsUpdate = true; }; im.src = P.url; return tx; }
+
+/* ==== THE NIGHT OUT (16 Dec): the card at the end of the Times Square mission, and a picture of it to keep */
+function nightOut() { const G0 = RF.game, n = { race: RACE.lastT ? clockT(RACE.lastT) : null, best: RREC.best ? clockT(RREC.best.t) : null, makes: BOOTH.makes || 0, film: TH.watched || null,
+    chess: G0 ? (G0.over === 'won' ? 'beat the house with ' + (G0.me === 'w' ? 'white' : 'black') : G0.over === 'lost' ? 'lost to the house (' + G0.myMoves + ' moves)' : G0.over ? 'drew with the house' : G0.myMoves + ' moves against the house, still on the board') : null,
+    ate: RF.servedNames.slice(), selfies: SELFIE.list.slice(-4) }; return n; }
+function nightOutHTML() { const n = nightOut(), L = [];
+  if (n.race) L.push('Raced Midtown in ' + n.race + (n.best ? ' (best ' + n.best + ')' : '')); if (n.makes) L.push(n.makes + ' made in the Shooting Booth'); if (n.film) L.push('Saw the opening of ' + n.film);
+  if (n.ate.length) L.push('Ate: ' + [...new Set(n.ate)].join(', ')); if (n.chess) L.push('Chess: ' + n.chess); if (n.selfies.length) L.push(n.selfies.length + ' selfie' + (n.selfies.length > 1 ? 's' : ''));
+  return '<div class="nightout"><h2>YOUR NIGHT IN TIMES SQUARE</h2>' + L.map(t => '<p>' + esc(t) + '</p>').join('') + (n.selfies.length ? '<div class="thumbs">' + n.selfies.map(s => '<img alt="" src="' + s.url + '">').join('') + '</div>' : '') + '</div>'; }
+async function nightOutCard() { const n = nightOut(), W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#14100c'); g.addColorStop(1, '#060a10'); x.fillStyle = g; x.fillRect(0, 0, W, H); x.strokeStyle = '#d4af50'; x.lineWidth = 6; x.strokeRect(24, 24, W - 48, H - 48);
+  x.fillStyle = '#ffd070'; x.font = '700 44px Menlo, monospace'; x.textAlign = 'center'; x.fillText('M O O N   R A C E R', W / 2, 110); x.fillStyle = '#f2efe6'; x.font = '700 56px Georgia, serif'; x.fillText('A Night in Times Square', W / 2, 190);
+  x.fillStyle = '#9fb3c2'; x.font = '26px Menlo, monospace'; x.fillText(new Date().toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase(), W / 2, 240);
+  const rows = [['THE RACE', n.race ? n.race + (n.best ? '  \u00b7  BEST ' + n.best : '') : '\u2014'], ['THE SHOOTING BOOTH', n.makes ? n.makes + ' MADE' : '\u2014'], ['THE THEATER', n.film || '\u2014'], ['OPEN BURGER', n.ate.length ? [...new Set(n.ate)].slice(0, 3).join(', ') : '\u2014'], ['CHESS', n.chess || '\u2014']];
+  x.textAlign = 'left'; rows.forEach(([k, v], i) => { const y = 320 + i * 74; x.fillStyle = '#d4af50'; x.font = '600 24px Menlo, monospace'; x.fillText(k, 90, y); x.fillStyle = '#f2efe6'; x.font = '30px Georgia, serif'; let t = v; while (x.measureText(t).width > W - 180 && t.length > 4) t = t.slice(0, -2); x.fillText(t === v ? v : t + '\u2026', 90, y + 36); });
+  const ims = await Promise.all(n.selfies.map(s => new Promise(r => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = s.url; }))), ok = ims.filter(Boolean);
+  { const k = Math.min(4, ok.length), w = k <= 2 ? 400 : 205, gap = k <= 2 ? 30 : 18, x0 = (W - (k * w + (k - 1) * gap)) / 2, y0 = k <= 2 ? 720 : 760;
+    ok.slice(0, 4).forEach((im, i) => { const h = w * im.height / im.width, xx = x0 + i * (w + gap); x.fillStyle = '#d4af50'; x.fillRect(xx - 3, y0 - 3, w + 6, h + 6); x.drawImage(im, xx, y0, w, h); }); }
+  x.fillStyle = '#d4af50'; x.font = '700 34px Menlo, monospace'; x.textAlign = 'center'; x.fillText('#MOONRACER', W / 2, H - 70);
+  selfieShow({ url: c.toDataURL('image/jpeg', .9), place: 'A NIGHT IN TIMES SQUARE', t: Date.now() }, { card: true, name: 'moon-racer-night-out' }); }
+
+/* ==== QUALITY FOR THE iMAC (16 Dec): the frame rate is watched once the mission is under way; held under 24 a second,
+   the city is lightened in two steps (a 1x picture and half the traffic; then a smaller picture, a quarter of the
+   traffic, no glow or sun shadows). ?quality=low starts lightened, ?quality=high never lightens. */
+const AQ = { lvl: 0, n: 0, t0: 0, off: /[?&]quality=high/.test(location.search) };
+function aqTick(now) { if (AQ.off || AQ.lvl >= 2 || T.paused || T.clock < 10) { AQ.n = 0; AQ.t0 = now; return; } AQ.n++; if (now - AQ.t0 < 4000) return; const fps = AQ.n * 1000 / (now - AQ.t0); AQ.n = 0; AQ.t0 = now;
+  if (fps < 24) aqDrop(fps); }
+function aqDrop(fps) { AQ.lvl++; const pr = AQ.lvl === 1 ? 1 : .75; renderer.setPixelRatio(pr); if (composer.setPixelRatio) composer.setPixelRatio(pr); size(); thinTraffic(AQ.lvl === 1 ? .5 : .5);
+  if (AQ.lvl === 2) { glowOn = false; if (sunL) sunL.castShadow = false; } console.log('[moon-racer] quality ' + AQ.lvl + (fps ? ' at ' + fps.toFixed(1) + ' fps' : '')); if (fps) talk('', 'Lightened the city a little, to keep it smooth.', 3); }
+function thinTraffic(keep) { if (!LIFE.lanes || !LIFE.lanes.length) return; const Z = new THREE.Matrix4().makeScale(0, 0, 0); let n = 0;
+  for (const lane of LIFE.lanes) lane.cars = lane.cars.filter(c => { if (Math.random() < keep) { n++; return true; } c.off = true; const M = LIFE.kinds[c.kind]; for (const m of [M.paint, M.trim, M.lamps, M.ad]) if (m) { m.setMatrixAt(c.k, Z); m.instanceMatrix.needsUpdate = true; } return false; });
+  LIFE.cars = LIFE.cars.filter(c => !c.off); if (LIFE.beams) LIFE.beams.count = n; }
+
+/* ==== CHESS HELP (16 Dec, for a player who does not play much): three levels for the house, a suggested move, and a
+   warning when one of your pieces can be taken for nothing */
+const CH_LEVEL = { easy: [1, 4000, 160], medium: [2, 30000, 30], hard: [3, 150000, 6] };
+RF.level = (() => { try { const l = localStorage.getItem('moonracer.chess.level'); return CH_LEVEL[l] ? l : 'easy'; } catch (e) { return 'easy'; } })(); RF.warn = true;
+const CH_NAME = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }, sqName = s => 'abcdefgh'[s & 7] + ((s >> 3) + 1);
+function chSuggest() { const G0 = RF.game; if (!G0 || G0.over || G0.think || G0.g.w !== (G0.me === 'w')) return; const m = CE.think(G0.g, 3, 60000, 0); if (!m) return; const f = CE.s64(m.f), t = CE.s64(m.t);
+  chSelect(f); chMarks([t], 0xffd070); talk('OPEN BURGER', 'Try your ' + CH_NAME[m.p.toLowerCase()] + ' from ' + sqName(f) + ' to ' + sqName(t) + (m.c ? ', taking the ' + CH_NAME[m.c.toLowerCase()] : '') + '.', 6); }
+function chWarn() { chMarks([]); const G0 = RF.game; if (!RF.warn || !G0 || G0.over || G0.g.w !== (G0.me === 'w')) return; const g = G0.g, myW = G0.me === 'w', V = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }, bad = [];
+  for (let s = 0; s < 64; s++) { const q = CE.x88(s), p = g.b[q]; if (!p || CE.isW(p) !== myW || p.toLowerCase() === 'k') continue; if (!CE.attacked(g, q, !myW)) continue;
+    const byPawn = [myW ? 15 : -15, myW ? 17 : -17].some(d => { const a = q + d; return !(a & 0x88) && g.b[a] === (myW ? 'p' : 'P'); });
+    if (!CE.attacked(g, q, myW) || (byPawn && V[p.toLowerCase()] > 1)) bad.push([s, V[p.toLowerCase()], p.toLowerCase()]); }
+  if (!bad.length) return; bad.sort((a, b) => b[1] - a[1]); chMarks(bad.map(b => b[0]), 0xff4a3a); talk('', 'Careful: your ' + CH_NAME[bad[0][2]] + ' on ' + sqName(bad[0][0]) + ' can be taken.', 4); }
+function chMarks(list, col) { if (!RF.live) return; if (!RF.rings) { RF.rings = new THREE.InstancedMesh(new THREE.RingGeometry(.026, .034, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .9, depthWrite: false, toneMapped: false }), 12); RF.rings.frustumCulled = false; }
+  if (RF.rings.parent !== RF.live) RF.live.add(RF.rings); RF.rings.position.y = .0025; RF.rings.count = 0; if (col !== undefined) RF.rings.material.color.setHex(col); const o = RF.game && RF.game.me === 'b' ? -1 : 1, D = new THREE.Object3D();
+  for (const s of list.slice(0, 12)) { const [x, z] = sqLocal(s, o); D.position.set(x, 0, z); D.updateMatrix(); RF.rings.setMatrixAt(RF.rings.count++, D.matrix); } RF.rings.instanceMatrix.needsUpdate = true; }
+
+/* ==== THE ROOF, LIVED IN (16 Dec): diners at the other tables, their games moving now and then; a server bringing what
+   you order on a silver tray; a tower viewer at the rail to look out at the fleets on the Hudson; the grill's sizzle
+   and a little music, only up here */
+function roofDinersAndGames() { const CR = G.mission.crowd; for (const tb of RF.tables) { tb.g = { b: CE.parse(tb.fen), w: true, cs: { K: 0, Q: 0, k: 0, q: 0 }, ep: -1 }; tb.next = 6 + Math.random() * 20; tb.diners = []; }
+  if (!CR) return; const sp = CR.sprites.filter(s => !s[5] && s[2] / s[3] < .48), [W2, H2] = CR.size, mats = [];
+  loadTex(CR.atlas, t => { for (const [m, d] of mats) { const tx = t.clone(); tx.needsUpdate = true; const [ax, ay, aw, ah] = d; tx.repeat.set(aw / W2, ah * .5 / H2); tx.offset.set(ax / W2, 1 - (ay + ah * .5) / H2); m.map = tx; m.needsUpdate = true; } });
+  let k = 3; for (const tb of RF.tables) for (const s of tb.i % 2 ? [1, -1] : [1]) { const d = sp[(k++ * 7) % sp.length], m = new THREE.SpriteMaterial({ color: 0xe0dad2, alphaTest: .5 }); mats.push([m, d]);
+    const h = d[4] * .5, w = d[4] * d[2] / d[3], spr = new THREE.Sprite(m); spr.scale.set(w, h, 1); spr.position.set(tb.x + (s > 0 ? .05 : -.05), .25 + .5 + h / 2, tb.z + s * .86); RF.g.add(spr); tb.diners.push(spr); }
+  /* the server and the tray */
+  const d = sp[11 % sp.length], m = new THREE.SpriteMaterial({ color: 0xf0ece6, alphaTest: .5 }); mats.push([m, [d[0], d[1], d[2], d[3] * 2]]); const h = d[4], spr = new THREE.Sprite(m); spr.scale.set(h * d[2] / d[3], h, 1); spr.visible = false; RF.g.add(spr);
+  const tray = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .015, 24), new THREE.MeshStandardMaterial({ color: 0xe8ebee, metalness: .7, roughness: .25 })); tray.visible = false; RF.g.add(tray); RF.server = { spr, tray, h, busy: false };
+  /* the tower viewer at the rail, on the gold line */
+  const vg = new THREE.Group(), vm = new THREE.MeshStandardMaterial({ color: 0x2f4a3a, metalness: .4, roughness: .45 }); vg.position.set(3.25, .25, RF.front - .55); RF.g.add(vg);
+  for (const [geo, y] of [[new THREE.CylinderGeometry(.18, .26, .08, 16), .04], [new THREE.CylinderGeometry(.06, .08, 1.0, 12), .55], [new THREE.SphereGeometry(.13, 14, 10), 1.12]]) { const o = new THREE.Mesh(geo, vm); o.position.y = y; vg.add(o); }
+  const head = new THREE.Mesh(new THREE.BoxGeometry(.36, .2, .26), vm); head.position.set(0, 1.3, 0); vg.add(head); for (const x of [-.08, .08]) { const e = new THREE.Mesh(new THREE.CylinderGeometry(.045, .05, .14, 12), vm); e.rotation.x = Math.PI / 2; e.position.set(x, 1.32, -.18); vg.add(e); const l = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, .06, 14), glowMat(0x7fe6ff, .9)); l.rotation.x = Math.PI / 2; l.position.set(x, 1.32, .15); vg.add(l); }
+  RF.viewer = { x: 3.25, z: RF.front - 1.05 }; }
+function stepDecorGames(dt) { if (!RF.tables || !RF.tables[0].g) return; let moved = false;
+  for (const tb of RF.tables) { if (RF.seat === tb || (RF.live && RF.live.position.x === tb.x && RF.live.position.z === tb.z)) continue; tb.next -= dt; if (tb.next > 0) continue; tb.next = 14 + Math.random() * 24;
+    const m = CE.think(tb.g, 1, 1500, 60); if (!m || tb.plies > 90) { tb.g = { b: CE.parse(CE.START), w: true, cs: { K: 1, Q: 1, k: 1, q: 1 }, ep: -1 }; tb.plies = 0; } else { CE.make(tb.g, m); tb.plies = (tb.plies || 0) + 1; } moved = true; }
+  if (moved) RF.decorFill(RF.live ? (RF.tables.find(t => t.x === RF.live.position.x && t.z === RF.live.position.z) || {}).i : -1); }
+function serverStep(dt) { const S = RF.server; if (!S) return false; if (!S.busy) return false; S.t += dt;
+  const A = S.leg === 'out' ? S.from : S.to, B = S.leg === 'out' ? S.to : S.from, L = Math.hypot(B[0] - A[0], B[1] - A[1]), u = Math.min(1, S.t * 1.35 / Math.max(.1, L)), x = A[0] + (B[0] - A[0]) * u, z = A[1] + (B[1] - A[1]) * u, bob = Math.abs(Math.sin(S.t * 7)) * .025;
+  S.spr.position.set(x, .25 + S.h / 2 + bob, z); S.tray.position.set(x + .05, .25 + 1.12 + bob, z + .12); S.tray.visible = S.leg === 'out';
+  if (u >= 1) { if (S.leg === 'out') { S.leg = 'back'; S.t = 0; return true; } S.busy = false; S.spr.visible = S.tray.visible = false; } return false; }
+const RSND = { g: null, next: 0, k: 0 };
+function roofSound() { if (!AU.ctx || !AU.on) return; const c = AU.ctx, on = T.state === 'roof' && !T.paused;
+  if (!RSND.g) { if (!on) return; RSND.g = c.createGain(); RSND.g.gain.value = 0; RSND.g.connect(AU.master);
+    const n = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (Math.random() < .02 ? 1 : .35);
+    const b = c.createBufferSource(); b.buffer = n; b.loop = true; const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3200; bp.Q.value = .6; RSND.siz = c.createGain(); RSND.siz.gain.value = 0; b.connect(bp).connect(RSND.siz).connect(RSND.g); b.start(); RSND.next = c.currentTime + .2; }
+  RSND.g.gain.setTargetAtTime(on ? 1 : 0, c.currentTime, .6); if (!on) return;
+  const kd = RF.counter ? Math.hypot(RF.x - RF.counter.x, RF.z - RF.counter.z) : 9; RSND.siz.gain.setTargetAtTime(.05 * clamp(1 - kd / 11, .08, 1), c.currentTime, .3);
+  if (c.currentTime > RSND.next - .15) { const CH = [[62, 65, 69, 72, 76], [55, 59, 65, 69, 76], [60, 64, 67, 71, 74], [57, 60, 64, 67, 71]], ch = CH[RSND.k++ % 4], t = Math.max(c.currentTime, RSND.next);
+    ch.forEach((nn, i) => { const f = 440 * Math.pow(2, (nn - 69) / 12), o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o2.type = 'triangle'; o.frequency.value = f; o2.frequency.value = f * 2; const g2 = c.createGain(); g2.gain.value = .18;
+      g.gain.setValueAtTime(0, t + i * .03); g.gain.linearRampToValueAtTime(.022, t + i * .03 + .02); g.gain.exponentialRampToValueAtTime(.0008, t + 2.5); o.connect(g); o2.connect(g2).connect(g); g.connect(RSND.g); o.start(t + i * .03); o2.start(t + i * .03); o.stop(t + 2.6); o2.stop(t + 2.6); });
+    { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = 440 * Math.pow(2, (ch[0] - 24 - 69) / 12); g.gain.setValueAtTime(.05, t); g.gain.exponentialRampToValueAtTime(.001, t + 1.2); o.connect(g).connect(RSND.g); o.start(t); o.stop(t + 1.3); }
+    RSND.next = t + 2.4; } }
+
+/* ==== DECEMBER IN TIMES SQUARE (16 Dec): snow on the night run (?snow=0 to stop it, ?snow=1 by day), and the New Year's
+   Eve ball on One Times Square: twelve feet of lit crystal on its pole, turning colour. On the night run it drops at
+   midnight by your own clock: the last minute counted down on the square's screens, sixty seconds down the pole, the
+   year lit, confetti over the square. ?balldrop=1 rehearses it twenty seconds in. */
+const SNOW = { on: false };
+function buildSnow() { const N = 7000, pos = new Float32Array(N * 3), sp = new Float32Array(N); for (let i = 0; i < N; i++) { pos[i * 3] = Math.random() * 160; pos[i * 3 + 1] = Math.random() * 70; pos[i * 3 + 2] = Math.random() * 160; sp[i] = .7 + Math.random() * .9; }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('aSp', new THREE.BufferAttribute(sp, 1));
+  const U = { uTime: { value: 0 }, uO: { value: new THREE.Vector3() } }, mat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false,
+    vertexShader: 'uniform float uTime; uniform vec3 uO; attribute float aSp; varying float vA; void main(){ vec3 b = vec3(160.,70.,160.); vec3 p = position; p.y -= uTime * aSp * 1.3; p.x += sin(uTime * .6 + position.z) * 1.2; p.z += cos(uTime * .5 + position.x) * 1.0; vec3 r = mod(p - uO + b * .5, b) - b * .5 + uO; vec4 mv = modelViewMatrix * vec4(r, 1.); gl_Position = projectionMatrix * mv; float d = -mv.z; gl_PointSize = clamp(220. / d, 1.5, 9.); vA = clamp(1.2 - d / 90., 0., 1.); }',
+    fragmentShader: 'varying float vA; void main(){ vec2 q = gl_PointCoord - .5; float a = smoothstep(.5, .15, length(q)); gl_FragColor = vec4(vec3(.95,.97,1.), a * vA * .85); }' });
+  const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; scene.add(pts); Object.assign(SNOW, { on: true, pts, U }); }
+function stepSnow(dt) { if (!SNOW.on) return; SNOW.U.uTime.value += dt; SNOW.U.uO.value.copy(camera.position); }
+const BALL = { on: false };
+function buildBall(p) { let [x, z] = EN(p.at), hb = 0; if (CITY.on) for (let dx = -16; dx <= 16; dx += 1.5) for (let dz = -16; dz <= 16; dz += 1.5) { const h = cityH(x + dx, z + dz); if (h > hb + .5) { hb = h; p._b = [x + dx, z + dz]; } }   /* the tower's roof: the highest point of the model near the mark */
+  if (p._b) [x, z] = p._b; const top = groundY(x, z) + (hb || 110), POLE = 22;
+  const geo = new THREE.IcosahedronGeometry(1.83, 3), n = geo.attributes.position.count, col = new Float32Array(n * 3); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const ball = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })), pole = new THREE.Mesh(new THREE.CylinderGeometry(.22, .3, POLE, 10), new THREE.MeshStandardMaterial({ color: 0x8a8f96, metalness: .7, roughness: .35 }));
+  pole.position.set(x, top + POLE / 2, z); scene.add(pole); ball.position.set(x, top + POLE + 1.9, z); scene.add(ball);
+  const yr = canvasTex(1024, 300, (q, w, h) => { q.clearRect(0, 0, w, h); q.font = '900 260px Helvetica, sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.lineWidth = 12; q.strokeStyle = '#ffe9a0'; q.strokeText(String(BALL.year), w / 2, h / 2 + 8); q.fillStyle = 'rgba(255,240,190,.9)'; q.fillText(String(BALL.year), w / 2, h / 2 + 8); });
+  BALL.yMat = new THREE.MeshBasicMaterial({ map: yr, transparent: true, depthWrite: false, toneMapped: false, color: new THREE.Color(.25, .22, .15), side: THREE.DoubleSide });
+  const num = new THREE.Mesh(new THREE.PlaneGeometry(15, 4.4), BALL.yMat); num.position.set(x, top + 3.4, z); scene.add(num); num.onBeforeRender = () => { num.quaternion.copy(camera.quaternion); };
+  Object.assign(BALL, { on: true, ball, col, geo, x, z, top, POLE, hi: top + POLE + 1.9, lo: top + 3.5 + 1.9, num, drop: 0, t: 0 }); }
+BALL.year = (() => { const d = new Date(); return d.getMonth() === 11 && d.getDate() === 31 ? d.getFullYear() + 1 : d.getMonth() === 0 && d.getDate() === 1 ? d.getFullYear() : d.getFullYear() + 1; })();
+function stepBall(dt) { if (!BALL.on) return; BALL.t += dt; const C = BALL.col, n = C.length / 3, ph = BALL.t * .35;
+  if (Math.floor(BALL.t * 8) !== BALL.lastF) { BALL.lastF = Math.floor(BALL.t * 8); for (let f = 0; f < n; f += 3) { const h = (ph + Math.sin(f * 1.7) * .25 + (f / n) * .6) % 1, c = _lc.setHSL(h, .7, .62 + .2 * Math.sin(f * 3.1 + BALL.t * 4)); for (let k = 0; k < 3; k++) { C[(f + k) * 3] = c.r * 1.35; C[(f + k) * 3 + 1] = c.g * 1.35; C[(f + k) * 3 + 2] = c.b * 1.35; } } BALL.geo.attributes.color.needsUpdate = true; }
+  BALL.ball.rotation.y += dt * .15;
+  /* the drop: by the clock on the night run, or rehearsed */
+  let left = BALL.rehearse ? BALL.rehearse - T.clock : null; if (left === null && G.night) { const d = new Date(), m = new Date(d); m.setHours(24, 0, 0, 0); left = (m - d) / 1000; if (left > 86400 - 120) left -= 86400; }
+  if (left !== null && left <= 60 && left > -150) { const k = clamp(1 - left / 60, 0, 1); BALL.ball.position.y = BALL.hi + (BALL.lo - BALL.hi) * k; countdown(left);
+    if (left <= 0 && !BALL.done) { BALL.done = true; BALL.yMat.color.setRGB(2.2, 2, 1.5); confettiStart(); LIFE.cheer = 6; cheerSound(1.4); const d = new Date(); talk('', (BALL.rehearse || (d.getMonth() === 0 && d.getDate() === 1)) ? 'Happy New Year! ' + BALL.year + ' in Times Square.' : 'Midnight in Times Square.', 8); } }
+  else { BALL.ball.position.y = BALL.hi; countdown(null); } stepConfetti(dt); }
+function countdown(left) { let el = document.getElementById('countdown'); if (left === null || left < -40) BALL.cdOn = false; if (left === null || left < -8) { if (el) el.remove(); return; } if (!el) { el = document.createElement('div'); el.id = 'countdown'; el.setAttribute('aria-live', 'polite'); document.body.appendChild(el); }
+  const s = Math.ceil(left), txt = left > 0 ? String(s) : 'HAPPY NEW YEAR ' + BALL.year;
+  if (!BALL.cdTex) { BALL.cdC = document.createElement('canvas'); BALL.cdC.width = 1024; BALL.cdC.height = 512; BALL.cdTex = new THREE.CanvasTexture(BALL.cdC); BALL.cdTex.colorSpace = THREE.SRGBColorSpace; BALL.cdTex.userData.selfie = true; }
+  if (BALL.cdTxt !== txt) { BALL.cdTxt = txt; const q = BALL.cdC.getContext('2d'); q.fillStyle = '#0a0612'; q.fillRect(0, 0, 1024, 512); q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillStyle = left > 0 ? '#ffd070' : '#ff5ad0'; q.font = '900 ' + (left > 0 ? 340 : 110) + 'px Helvetica, sans-serif'; q.fillText(txt, 512, 270); BALL.cdTex.needsUpdate = true; }
+  BALL.cdOn = left < 60 && left > -40;
+  el.textContent = left > 10 ? 'THE BALL DROP \u00b7 ' + s + 's' : left > 0 ? String(s) : 'HAPPY NEW YEAR ' + BALL.year; el.className = left > 10 ? 'far' : left > 0 ? 'near' : 'ny'; }
+const CONF = { on: false };
+function confettiStart() { if (CONF.pts) { CONF.U.uT.value = 0; CONF.on = true; return; } const N = 5000, pos = new Float32Array(N * 3), col = new Float32Array(N * 3), cs = [[1, .2, .25], [1, .8, .2], [.2, .7, 1], [.3, 1, .5], [1, 1, 1], [.9, .4, 1]];
+  for (let i = 0; i < N; i++) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 90; pos[i * 3] = BALL.x + 60 + Math.cos(a) * r; pos[i * 3 + 1] = 30 + Math.random() * 60; pos[i * 3 + 2] = BALL.z - 160 + Math.sin(a) * r * 1.6; const c = cs[i % cs.length]; col.set(c, i * 3); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); const U = { uT: { value: 0 } };
+  const mat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, vertexShader: 'uniform float uT; attribute vec3 color; varying vec3 vC; varying float vA; void main(){ vec3 p = position; p.y += 40. - uT * (1.1 + fract(position.x) * .8); p.x += sin(uT * 2. + position.z) * 1.5; vec4 mv = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(300. / -mv.z, 1.5, 10.); vC = color; vA = clamp(1. - uT / 120., 0., 1.); }',
+    fragmentShader: 'varying vec3 vC; varying float vA; void main(){ vec2 q = abs(gl_PointCoord - .5); if (max(q.x, q.y) > .45) discard; gl_FragColor = vec4(vC * 1.6, vA); }' });
+  CONF.pts = new THREE.Points(geo, mat); CONF.pts.frustumCulled = false; scene.add(CONF.pts); CONF.U = U; CONF.on = true; }
+function stepConfetti(dt) { if (!CONF.on) return; CONF.U.uT.value += dt; if (CONF.U.uT.value > 120) { CONF.on = false; scene.remove(CONF.pts); CONF.pts = null; } }
 /* ==== TREASURE CHESS ON THE HUDSON (16 Dec 2026, Ian: "add a Treasure Chess board, place it in the Hudson";
    then "the ships should be floating in the water — take a look at the Whitby board").
    grounds/<id>.json chess: { at [e, n], az (the way the ranks run, degrees from north), sq (a square, metres),
@@ -2326,8 +2553,8 @@ function openBooth() {
   if (BOOTH.open) return; BOOTH.open = true; T.paused = true; setPrompt(null);
   const url = (location.hostname === 'ianingram.github.io' ? '/hoopdreams1/' : 'https://ianingram.github.io/hoopdreams1/') + '?booth=tsqNorth&embed=1';
   const el = document.createElement('div'); el.id = 'booth';
-  el.innerHTML = '<div class="bar"><b>HOOP DREAMS · THE SHOOTING BOOTH · TIMES SQUARE</b><span id="boothN">MAKE THREE</span><button type="button">⤺ BACK TO THE BOARD</button></div><iframe allow="autoplay" src="' + url + '"></iframe>';
-  el.querySelector('button').onclick = closeBooth; document.body.appendChild(el); BOOTH.el = el; boothCount();
+  el.innerHTML = '<div class="bar"><b>HOOP DREAMS · THE SHOOTING BOOTH · TIMES SQUARE</b><span id="boothN">MAKE THREE</span><button type="button" class="sf">📷 SELFIE ON THE COURT</button><button type="button" class="back">⤺ BACK TO THE BOARD</button></div><iframe allow="autoplay" src="' + url + '"></iframe>';
+  el.querySelector('.back').onclick = closeBooth; el.querySelector('.sf').onclick = () => selfieTake(); document.body.appendChild(el); BOOTH.el = el; boothCount();
   talk(CP, 'Board parked by the court. Go and shoot some. Three makes and we call it.', 5);
 }
 function closeBooth() { if (!BOOTH.open) return; BOOTH.open = false; BOOTH.el.remove(); T.paused = false; sayBox.style.display = 'none'; window.focus();
@@ -5959,8 +6186,8 @@ function finish() {
     ORDER.map(o => '<p style="margin:4px 0;' + (o.done ? '' : 'color:#6d7b86') + '">' + (o.done ? '✓ ' : '◇ ') + esc(o.title) + '</p>').join('') +
     (R.key ? '<p style="margin:14px 0 4px;color:#ffd070;font-size:15px;letter-spacing:.2em">🗝 THE KEY OF ' + esc(G.site.name.toUpperCase()) + (R.newKey ? '' : ' · ALREADY IN THE CASE') + '</p><p style="color:#9fb3c2;margin:2px 0">Take it home: the captain is waiting.</p>'
       : R.gate ? '<p style="margin:14px 0 4px;color:#ffd070;font-size:15px;letter-spacing:.2em">THE SCANS POINT DOWN · THE GATE IS BELOW</p><p style="color:#9fb3c2;margin:2px 0">Far below the water table. Take it to the captain.</p>'
-      : '<p style="margin:14px 0 4px;color:#9fb3c2">' + (G.site.id === 'giza' ? 'Finish the survey and the scans will show where the gate is.' : 'The key comes up when every find is made: ' + (ORDER.length - done) + ' still to go.') + '</p>') + '<div class="row" id="cardRow"></div>';
-  const row = document.getElementById('cardRow');
+      : '<p style="margin:14px 0 4px;color:#9fb3c2">' + (G.site.id === 'giza' ? 'Finish the survey and the scans will show where the gate is.' : 'The key comes up when every find is made: ' + (ORDER.length - done) + ' still to go.') + '</p>') + (G.site.id === 'nyc' ? nightOutHTML() : '') + '<div class="row" id="cardRow"></div>';
+  const row = document.getElementById('cardRow'); if (G.site.id === 'nyc') row.appendChild(btn('📷 SAVE YOUR NIGHT-OUT CARD', () => nightOutCard()));
   row.appendChild(btn('✈ BACK ABOARD · THE DEBRIEF', () => { location.href = 'drum.html?arrive=' + encodeURIComponent(G.site.id) + '&n=' + encodeURIComponent(R.name); }, 'primary'));
   row.appendChild(btn('↻ AGAIN', () => location.reload())); row.appendChild(btn('⌂ HOME', () => { location.href = 'index.html'; }));
   document.getElementById('card').classList.add('on'); try { localStorage.setItem('moonracer.at', G.site.id); } catch (e) {}
@@ -6120,6 +6347,9 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyB') boardKey(); if (e.code === 'KeyC') fetchKey();
   if (e.code === 'KeyX' && T.state === 'foot') talk('', 'The drop ship clamps the board: get back on it first (C calls it, B to ride).', 4);
   if (e.code === 'KeyX' && T.state === 'ride' && !SMOKE.on) { if (T.xAsk && T.clock - T.xAsk < 4) callPickup('early'); else { T.xAsk = T.clock; talk('', 'Call the drop ship now? Press X again.', 4); } }
+  if (e.code === 'Escape' && document.getElementById('selfie')) { document.getElementById('selfie')._close(); return; }
+  if (e.code === 'Escape' && RF.bino) { binoOff(); return; }
+  if (e.code === 'KeyJ' && G.site && G.site.id === 'nyc') { selfieTake(); return; }
   if (e.code === 'Escape' && INTRO.el) { closeIntro(); return; }
   if (e.code === 'Escape' && document.getElementById('obmenu')) { closeMenu(); return; }
   if (e.code === 'Escape' && RF.seat) { standUp(); return; }
@@ -6197,15 +6427,19 @@ async function boot() {
   bar.appendChild(btn('✈ BACK ABOARD', () => { location.href = 'cockpit.html?site=' + G.site.id; }));
   colUI(); startInsert(); credit();
   if (G.night) nightStart();
+  document.getElementById('selfieBtn').onclick = e => { e.target.blur(); selfieTake(); };
+  if ((q.get('snow') === '1' || (G.night && q.get('snow') !== '0')) && G.site.id === 'nyc') buildSnow();
+  if (q.get('balldrop') === '1') BALL.rehearse = T.clock + 20; if (q.get('quality') === 'low') { aqDrop(); aqDrop(); }
   if (q.get('skip') === '1') { T.state = 'ride'; DS.g.remove(BOARD.g); scene.add(BOARD.g); DS.mode = 'away'; const [x, z] = EN(G.mission.dz); BD.x = x; BD.z = z; BD.y = groundY(x, z) + .75; BD.yaw = Math.PI; complete('land'); }
   frame();
 }
 let frames = 0, t0 = performance.now(), logged = 0; const clock = new THREE.Clock();
 function frame() {
   const dt = Math.min(.05, clock.getDelta());
-  simulate(dt);
+  simulate(dt); roofSound(); aqTick(performance.now());
+  if (SELFIE.req) selfieSetup();
   if (glowOn) composer.render(); else renderer.render(scene, camera);
-  if (SV.snap) svSnapNow();
+  if (SV.snap) svSnapNow(); if (SELFIE.req) selfieGrab();
   frames++; const now = performance.now();
   if (now - t0 > 5000 && logged < 4) { console.log('[moon-racer] ground mission ' + (frames * 1000 / (now - t0)).toFixed(1) + ' fps'); frames = 0; t0 = now; logged++; }
   requestAnimationFrame(frame);
@@ -6224,10 +6458,10 @@ function simulate(dt) {
     else if (T.state === 'theater') stepTheater(dt);
     else if (T.state === 'roof') stepRoof(dt);
     else if (T.state === 'extract') { stepDropShip(dt); stepExtract(dt); stepCamOut(dt); }
-    stepSmoke(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); stepLife(dt); stepChess(dt); if (PFN.line) { raceRecord(dt); stepGhost(); stepPathfinder(dt); } stepCitySound(dt); if (T.state !== 'inside' && T.state !== 'theater') { stepSky(dt); stepNight(); } stepTheaterFront(dt); stepWeather(dt); stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockT(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockT(T.clock - RACE.t0)) + (RREC.best ? ' · BEST ' + clockT(RREC.best.t) : '') + '</span><br>'); stepAudio();
+    stepSmoke(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); stepLife(dt); stepChess(dt); if (PFN.line) { raceRecord(dt); stepGhost(); stepPathfinder(dt); } stepCitySound(dt); if (T.state !== 'inside' && T.state !== 'theater') { stepSky(dt); stepNight(); } stepTheaterFront(dt); stepWeather(dt); stepSnow(dt); stepBall(dt); { const sb = document.getElementById('selfieBtn'), v = G.site.id === 'nyc' && selfieOk() && !RF.bino ? 'block' : 'none'; if (sb.style.display !== v) sb.style.display = v; } stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockT(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockT(T.clock - RACE.t0)) + (RREC.best ? ' · BEST ' + clockT(RREC.best.t) : '') + '</span><br>'); stepAudio();
     if (sayT > 0 && sayT < 1e8) { sayT -= dt; if (sayT <= 0) sayBox.style.display = 'none'; }
   }
 }
 boot().catch(e => console.log('[moon-racer] ' + e.message));
-window.__gm = { RF, THREE, CE, sitAt, standUp, roofIn, roofToLobby, openMenu, FL, asx: () => AIRSHIP, airshipBay, flyHomeStart, callPickup, DS: () => DS, TH, theaterIn, theaterOut, openIntro, closeIntro, WK, CHESS, openChess, scene, camera, RREC, PFN, G, BD, T, DSS, SCR, LIFE, RACE, CITY, OBJ, complete, openBooth, cityH, svRockAt, svCoreDone, COL, colGo, colUI, colHas, QS, qsToggle, qsAsks, qsWho, AGE, ageBuild, LT, ltWrite, ltPrompt, ltParse, tFor, tAll, TESTIMONY_CEIL, ltUI, tFirm, NET, netCalc, netSee, netK, svRound, svLineOf, SEE_NEAR, SEE_SOFT, svLift, svPack, COV, covOf, covScore, covPhoto, covUI, covToggle, covDone, skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
+window.__gm = { selfieTake, SELFIE, BALL, finish, binoOn, binoOff, chSuggest, chWarn, nightOutCard, AQ, aqDrop, SNOW, RF, THREE, CE, sitAt, standUp, roofIn, roofToLobby, openMenu, FL, asx: () => AIRSHIP, airshipBay, flyHomeStart, callPickup, DS: () => DS, TH, theaterIn, theaterOut, openIntro, closeIntro, WK, CHESS, openChess, scene, camera, RREC, PFN, G, BD, T, DSS, SCR, LIFE, RACE, CITY, OBJ, complete, openBooth, cityH, svRockAt, svCoreDone, COL, colGo, colUI, colHas, QS, qsToggle, qsAsks, qsWho, AGE, ageBuild, LT, ltWrite, ltPrompt, ltParse, tFor, tAll, TESTIMONY_CEIL, ltUI, tFirm, NET, netCalc, netSee, netK, svRound, svLineOf, SEE_NEAR, SEE_SOFT, svLift, svPack, COV, covOf, covScore, covPhoto, covUI, covToggle, covDone, skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
 </script></body></html>
