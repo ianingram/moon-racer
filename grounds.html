@@ -1970,7 +1970,7 @@ function stepRoof(dt) { stepFood(dt);
   const fw = (K.f ? 1 : 0) - (K.b ? 1 : 0), sd = (K.sr ? 1 : 0) - (K.sl ? 1 : 0); WK.yaw += ((K.tr ? 1 : 0) - (K.tl ? 1 : 0)) * 1.8 * dt;
   const sp = K.boost ? 3.5 : 1.9; if (fw || sd) { RF.x += (Math.sin(WK.yaw) * fw + Math.cos(WK.yaw) * sd) * sp * dt; RF.z += (-Math.cos(WK.yaw) * fw + Math.sin(WK.yaw) * sd) * sp * dt; RF.bob = (RF.bob || 0) + dt * sp * 5; }
   RF.x = clamp(RF.x, -RF.W / 2 + .5, RF.W / 2 - .5); RF.z = clamp(RF.z, -RF.back + .9, RF.front - .45);
-  for (const tb of RF.tables) { const dx = RF.x - tb.x, dz = RF.z - tb.z, px = 1.0 - Math.abs(dx), pz = 1.28 - Math.abs(dz); if (px > 0 && pz > 0) { if (px < pz) RF.x += Math.sign(dx || 1) * px; else RF.z += Math.sign(dz || 1) * pz; } }   /* round the tables and chairs */
+  for (const tb of RF.tables) { const dx = RF.x - tb.x, dz = RF.z - tb.z, px = 1.1 - Math.abs(dx), pz = 1.28 - Math.abs(dz); if (px > 0 && pz > 0) { if (px < pz) RF.x += Math.sign(dx || 1) * px; else RF.z += Math.sign(dz || 1) * pz; } }   /* round the tables and chairs */
   roofWorld(RF.x, RF.z, _rfV); camera.position.set(_rfV.x, _rfV.y + .25 + 1.65 + Math.sin(RF.bob || 0) * .02, _rfV.z);
   camera.rotation.set(WK.pitch, RF.g.rotation.y - WK.yaw, 0, 'YXZ');
   let p = null; if (Math.hypot(RF.x - RF.lift.x, RF.z - RF.lift.z) < 1.8) p = { say: 'E — the elevator down to the theater lobby', go: roofToLobby };
@@ -2061,7 +2061,7 @@ const CE = (() => {
    board. Every move you and the house make is sailed by the two fleets on the Hudson, ship for piece and square for
    square, and a taken piece's ship goes down; H looks out at them. One game at a time: it waits on its table if you
    get up, and a table on the other side starts a new one. */
-const TB = { sq: .075, top: .25 + .76 + .012, slots: [[-.5, -.28], [.5, -.28], [-.5, .04], [.5, .04], [-.52, .33], [.52, .33]] };
+const TB = { sq: .075, top: .25 + .76 + .012, slots: [[-.47, -.28], [-.47, .04], [-.47, .34], [-.73, -.28], [-.73, .04], [-.73, .34]] };   /* your orders on the right of the board; the platter on the left */
 const CH_FENS = [CE.START, 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R', 'rnbqkb1r/pp2pppp/3p1n2/8/3NP3/8/PPP2PPP/RNBQKB1R',
   'r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1', 'rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR', '6k1/5pp1/7p/2R5/3K4/8/5PPP/1r6', 'r2q1rk1/pb1nbppp/1p2pn2/2pp4/3P4/1PNBPN2/PB3PPP/R2Q1RK1'];
 /* the pieces: turned like Staunton's, with a carved knight; ivory and ebony */
@@ -2098,7 +2098,7 @@ function buildTables(add, B, kx1, back, front, W, brass, steel) {
   const chairM = { w: new THREE.MeshStandardMaterial({ color: 0xbdb8ae, roughness: .65 }), b: new THREE.MeshStandardMaterial({ color: 0x151417, roughness: .35, metalness: .2 }) }, edgeM = { w: steel, b: new THREE.MeshStandardMaterial({ color: 0x8a6a2a, roughness: .6, metalness: .5 }) };
   RF.tables = []; const spots = [[-3.6, 1.4], [-1.0, 1.4], [1.7, 1.4], [-3.6, -2.6], [2.0, -2.6], [4.9, 1.4], [7.5, 1.4], [10.1, 1.4], [4.9, -2.6], [7.5, -2.6], [10.1, -2.6]];
   spots.forEach(([x, z], i) => { const side = x < mid ? 'w' : 'b';
-    add(B(1.5, .04, 1.0), topM[side], x, .25 + .74, z); add(B(1.52, .02, 1.02), edgeM[side], x, .25 + .715, z);
+    add(B(1.7, .04, 1.0), topM[side], x, .25 + .74, z); add(B(1.72, .02, 1.02), edgeM[side], x, .25 + .715, z);
     add(new THREE.CylinderGeometry(.06, .08, .7, 10), edgeM[side], x, .25 + .36, z); add(new THREE.CylinderGeometry(.32, .36, .03, 20), edgeM[side], x, .265, z);
     add(B(PL + .01, .012, PL + .01), slabM, x, .25 + .76 + .006, z); const bp = add(new THREE.PlaneGeometry(PL, PL).rotateX(-Math.PI / 2), boardM, x, TB.top - .0005, z); if (side === 'b') bp.rotation.y = Math.PI;
     for (const s of [-1, 1]) { add(B(.46, .05, .44), chairM[side], x, .25 + .46, z + s * .8); add(B(.46, .3, .05), chairM[side], x, .25 + .64, z + s * 1.02);   /* low backs, so the square shows over them */ for (const lx of [-.2, .2]) for (const lz of [-.19, .19]) add(B(.03, .44, .03), chairM[side], x + lx, .25 + .22, z + s * .8 + lz); }
@@ -2112,9 +2112,15 @@ function buildTables(add, B, kx1, back, front, W, brass, steel) {
         D.position.set(tb.x + lx, TB.top, tb.z + lz); D.rotation.set(0, pieceYaw(wh, o), 0); D.updateMatrix(); RF.decor[k].setMatrixAt(n[k]++, D.matrix); } }
     for (const k in RF.decor) { RF.decor[k].count = n[k]; RF.decor[k].instanceMatrix.needsUpdate = true; } };
   RF.decorFill(-1);
+  /* (16 Dec, Ian: "put an Open Burger platter on display … a square silver platter, two burgers sitting in a bed of salad
+     surrounded by french fries") on every table, left of the board: built once, then baked into one instanced mesh
+     per material, so all eleven cost a handful of draw calls */
+  { const P = platterModel(), parts = new Map(), D = new THREE.Object3D(); P.updateMatrixWorld(true);
+    P.traverse(o => { if (!o.isMesh) return; const gg = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); gg.applyMatrix4(o.matrixWorld); for (const k of Object.keys(gg.attributes)) if (!['position', 'normal', 'uv'].includes(k)) gg.deleteAttribute(k); if (!parts.has(o.material)) parts.set(o.material, []); parts.get(o.material).push(gg); });
+    for (const [mat, gs] of parts) { const m = new THREE.InstancedMesh(mergeGeometries(gs), mat, RF.tables.length); RF.tables.forEach((tb, k) => { D.position.set(tb.x + .59, .25 + .76, tb.z + .02); D.updateMatrix(); m.setMatrixAt(k, D.matrix); }); m.castShadow = true; g.add(m); } }
   /* at night (NIGHT.k): warm lamps over each side, and one over the table you sit at, so a black board on the black side can be read */
   RF.lamps = [[-.6, 3.1, -.6, 14], [7.5, 3.1, -.6, 14], [0, 1.95, 0, 2.2]].map(([x, y, z, i]) => { const l = new THREE.PointLight(0xffc888, 0, i > 3 ? 11 : 3.2, 1.4); l.position.set(x, y, z); l.userData.i = i; g.add(l); return l; });
-  for (const tb of RF.tables) add(new THREE.SphereGeometry(.035, 12, 8), glowMat(0xffc878, 1.7), tb.x + .62, .25 + .79, tb.z + .4);   /* a little lamp at each table's corner */
+  for (const tb of RF.tables) add(new THREE.SphereGeometry(.035, 12, 8), glowMat(0xffc878, 1.7), tb.x + .79, .25 + .79, tb.z - .42);   /* a little lamp at each table's corner */
 }
 
 /* ---- the game in play */
@@ -2202,6 +2208,22 @@ function stepFood(dt) { if (!RF.seat) return; for (const it of RF.queue.slice())
     const obj = foodModel(it.i); obj.position.set(tb.x + sx, .25 + .76, tb.z + sz); obj.scale.setScalar(.01); RF.g.add(obj); RF.foods.push({ obj, tb, slot, t: 0 });
     const name = OB_MENU[it.i][0]; RF.served = (RF.served || 0) + 1; RF.servedNames.push(name); talk('OPEN BURGER', name + ', for the table. Enjoy.', 3); chime(); dinnerCheck(); }
   for (const f of RF.foods) if (f.t < 1) { f.t = Math.min(1, f.t + dt / .45); const e = 1 - Math.pow(1 - f.t, 3); f.obj.scale.setScalar(.01 + .99 * e); } }
+function platterModel() { const g = new THREE.Group(), M = (c, r = .6, x) => new THREE.MeshStandardMaterial({ color: c, roughness: r, ...(x || {}) }), A = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; };
+  const S = .36, silver = M(0xf2f4f6, .28, { metalness: .72 });
+  A(new THREE.BoxGeometry(S, .008, S), silver, 0, .004, 0);   /* the square silver platter, a low rim round it */
+  for (const [x, z, sx, sz] of [[0, S / 2, S + .014, .014], [0, -S / 2, S + .014, .014], [S / 2, 0, .014, S], [-S / 2, 0, .014, S]]) A(new THREE.BoxGeometry(sx, .016, sz), silver, x, .012, z);
+  /* the bed of salad: leaves, a few curled, some red, cherry tomatoes and cucumber */
+  const lf = [M(0x4f9a3a, .8, { side: THREE.DoubleSide }), M(0x7cbf4a, .8, { side: THREE.DoubleSide }), M(0x7a2a3a, .8, { side: THREE.DoubleSide })];
+  for (let k = 0; k < 34; k++) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * .115, o = A(new THREE.SphereGeometry(.032, 10, 6), lf[k % 7 === 0 ? 2 : k % 2], Math.cos(a) * r, .012 + Math.random() * .008, Math.sin(a) * r * .8); o.scale.set(1, .16, .7); o.rotation.set((Math.random() - .5) * .5, Math.random() * 6.28, (Math.random() - .5) * .5); }
+  for (let k = 0; k < 6; k++) { const a = k * 1.05 + .3, r = .1; A(new THREE.SphereGeometry(.011, 10, 8), M(0xd8352a, .35), Math.cos(a) * r, .022, Math.sin(a) * r * .8); }
+  for (let k = 0; k < 4; k++) { const o = A(new THREE.CylinderGeometry(.013, .013, .004, 14), M(0xbfe0a0, .6), (k - 1.5) * .05, .024, .095 - (k % 2) * .19); o.rotation.x = .2; }
+  /* two burgers on it */
+  for (const x of [-.06, .06]) { const b = foodModel(0); b.remove(b.children[0]); b.position.set(x, .012, (x > 0 ? .01 : -.01)); b.rotation.y = x * 4; g.add(b); }
+  /* the fries all round, inside the rim */
+  const fry = M(0xf0c050, .7), fry2 = M(0xd9a43a, .7);
+  for (let k = 0; k < 90; k++) { const side = k % 4, u = (Math.random() - .5) * (S - .05), d = S / 2 - .02 - Math.random() * .035, x = side === 0 ? u : side === 1 ? u : side === 2 ? d : -d, z = side === 0 ? d : side === 1 ? -d : u;
+    const o = A(new THREE.BoxGeometry(.008, .008, .06 + Math.random() * .03), k % 5 ? fry : fry2, x, .013 + Math.random() * .012, z); o.rotation.set((Math.random() - .5) * .3, (side < 2 ? Math.PI / 2 : 0) + (Math.random() - .5) * .9, (Math.random() - .5) * .3); }
+  return g; }
 function foodModel(i) { const g = new THREE.Group(), M = (c, r = .6, x) => new THREE.MeshStandardMaterial({ color: c, roughness: r, ...(x || {}) }), C = (r1, r2, h, n = 20, open) => new THREE.CylinderGeometry(r1, r2, h, n, 1, !!open);
   const add = (geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; };
   const glass = M(0xdfeef2, .05, { transparent: true, opacity: .28, side: THREE.DoubleSide, depthWrite: false }), plate = () => add(C(.115, .1, .012, 28), M(0xf6f3ee, .3), 0, .006, 0);
