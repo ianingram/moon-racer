@@ -45,3 +45,9 @@ Models from [Sketchfab](https://sketchfab.com), used under their Creative Common
 ## stonehenge
 
 - **Stonehenge** — "[Stonehenge England - VR](https://sketchfab.com/3d-models/stonehenge-england-vr-7e7febabef2045a68755cc39c8c7c91f)" by [Graphic solutions](https://sketchfab.com/hermes3), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); simplified and recompressed for Moon Racer. File: `models/stonehenge/circle.glb`
+## verona
+
+- **Ponte Pietra** — "[Ponte Pietra (Verona) | ITALY](https://sketchfab.com/3d-models/ponte-pietra-verona-italy-e3bbc011e7cb42a6968bc9f98a197595)" by [Arqueomodel3D](https://sketchfab.com/juanbrualla), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); simplified and recompressed for Moon Racer. File: `models/verona/ponte-pietra.glb`
+- **The Roman Theatre** — "[Teatro Romano di Verona](https://sketchfab.com/3d-models/teatro-romano-di-verona-9bad21100f1340c4b126e260e985ad61)" by [xorgol](https://sketchfab.com/xorgol), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); simplified and recompressed for Moon Racer. File: `models/verona/teatro-romano.glb`
+- **Porta Borsari** — "[Porta Borsari (Roman Gate) - Verona (Italy)](https://sketchfab.com/3d-models/porta-borsari-roman-gate-verona-italy-0b05db1d4e1e4e2693f54e6b77ec63dc)" by [Stefano Marziali](https://sketchfab.com/stefanomarziali), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); simplified and recompressed for Moon Racer. File: `models/verona/porta-borsari.glb`
+- **Juliet's balcony** — "[Romeo and Juliet- balcony in Verona](https://sketchfab.com/3d-models/romeo-and-juliet-balcony-in-verona-a32e16109da942a18a585c7a3fa4734e)" by [kellugh](https://sketchfab.com/kellugh), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); simplified and recompressed for Moon Racer. File: `models/verona/juliet-balcony.glb`
