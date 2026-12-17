@@ -1732,6 +1732,63 @@
     "sunAz": 235,
     "sunEl": 11.5
    }
+  },
+  {
+   "id": "verona",
+   "name": "VERONA",
+   "place": "Verona, Italy",
+   "region": "EUROPE",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "elev": 59,
+   "focus": [
+    45.4405,
+    10.995
+   ],
+   "glyph": "♥",
+   "kind": "Roman and Scaliger city",
+   "age": "Roman colony 89 BC · Arena c. AD 30",
+   "line": "The city in the bend of the Adige: a Roman grid, an amphitheatre that seats thirty thousand, the Scaliger lords' towers and tombs, and the stage of Romeo and Juliet.",
+   "sky": {
+    "file": "sites/athens/sky.jpg",
+    "sunAz": 200,
+    "sunEl": 30
+   },
+   "ground": [
+    {
+     "file": "sites/verona/wide.jpg",
+     "bounds": [
+      46.073231,
+      44.590467,
+      9.84375,
+      11.953125
+     ]
+    },
+    {
+     "file": "sites/verona/near.jpg",
+     "bounds": [
+      45.552525,
+      45.305803,
+      10.810547,
+      11.162109
+     ],
+     "height": "sites/verona/near-h.png",
+     "hmin": 17.2,
+     "hmax": 750.9
+    },
+    {
+     "file": "sites/verona/close.jpg",
+     "bounds": [
+      45.506347,
+      45.383019,
+      10.898438,
+      11.074219
+     ],
+     "height": "sites/verona/close-h.png",
+     "hmin": 29.6,
+     "hmax": 429.0
+    }
+   ]
   }
  ]
 }
