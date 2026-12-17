@@ -1052,6 +1052,16 @@
    "id": "hoops",
    "title": "Shoot some hoops: make three in the Shooting Booth",
    "after": "court"
+  },
+  {
+   "id": "preview",
+   "title": "Watch a preview in the Amenti Studios Theater, across the square",
+   "after": "hoops"
+  },
+  {
+   "id": "dinner",
+   "title": "Up the theater elevator to Open Burger: order a burger and play the house at chess",
+   "after": "preview"
   }
  ],
  "sources": [

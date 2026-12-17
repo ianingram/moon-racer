@@ -86,6 +86,11 @@ button.primary{color:#1c140b;background:var(--gold);border-color:var(--gold)}
 #booth .bar{display:flex;align-items:center;gap:14px;padding:8px 14px;border-bottom:1px solid rgba(212,175,80,.4);color:var(--brass);font-size:11px;letter-spacing:.2em}
 #booth .bar b{font-weight:600;flex:1}#booth .bar span{color:#7dffb0}
 #booth iframe{flex:1;border:0;width:100%;background:#020617}
+#obchess{position:fixed;right:14px;bottom:86px;z-index:9;display:none;width:300px;background:rgba(10,8,6,.82);border:1px solid #d4af50;border-radius:6px;padding:10px 12px;color:#f2efe6;font:12px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.08em}
+#obchess .st{font-weight:700;color:#ffd070;font-size:14px;letter-spacing:.14em;margin-bottom:2px}
+#obchess .who{color:#9fb3c2;font-size:10px;margin-bottom:8px}
+#obchess button{display:block;width:100%;min-height:36px;margin-top:6px;background:#1c140e;color:#f2efe6;border:1px solid #6b5426;border-radius:4px;font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.14em;cursor:pointer}
+#obchess button:hover,#obchess button:focus-visible{border-color:#ffd070;outline:none;color:#ffd070}
 #obmenu{position:fixed;inset:0;z-index:20;background:rgba(10,6,4,.72);display:flex;align-items:center;justify-content:center}
 #obmenu .card{width:min(560px,92vw);max-height:90vh;overflow:auto;background:#fbf6ea;color:#2a1a12;border-radius:10px;box-shadow:0 10px 60px rgba(0,0,0,.6);padding:0 0 18px}
 #obmenu img{width:100%;display:block;border-radius:10px 10px 0 0}
@@ -132,6 +137,7 @@ button.primary{color:#1c140b;background:var(--gold);border-color:var(--gold)}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","astronomy-engine":"https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/esm/astronomy.min.js"}}</script>
 </head><body>
+<div id="obchess" role="region" aria-label="Chess at Open Burger"><div class="st" aria-live="polite"></div><div class="who"></div><button type="button" data-a="order">ORDER FROM THE MENU (M)</button><button type="button" data-a="harbour">⚓ THE HUDSON (H)</button><button type="button" data-a="new">NEW GAME</button><button type="button" data-a="up">GET UP (ESC)</button></div>
 <div id="top"><a href="index.html">MOON RACER</a><div class="b" id="where">ON THE GROUND</div></div>
 <div id="bar"></div>
 <div id="col"><div id="colt"></div><div id="mission"></div><div id="tab"></div></div>
@@ -1869,7 +1875,8 @@ function stepTheater(dt) {
   setPrompt(p); }
 /* the screening: the production's opening on the Studios site, full screen between red curtains */
 const INTRO = { el: null };
-function openIntro(p) { if (INTRO.el) return; T.paused = true; setPrompt(null); const el = document.createElement('div'); el.id = 'cinema';
+function openIntro(p) { if (INTRO.el) return; T.paused = true; setPrompt(null);
+  if (OBJ.preview && !OBJ.preview.done) { OBJ.preview.note = 'Saw the opening of ' + (p.title || p.name || 'a production') + '. Hungry? The elevator by the theater doors goes up to Open Burger.'; complete('preview'); } const el = document.createElement('div'); el.id = 'cinema';
   el.innerHTML = '<div class="bar"><b>AMENTI STUDIOS THEATER · ' + p.title.toUpperCase() + '</b><button type="button">⤺ BACK TO THE LOBBY</button></div><div class="stage"><iframe allow="autoplay; fullscreen" src="' + TH.base + p.key + '/"></iframe></div>';
   el.querySelector('button').onclick = closeIntro; document.body.appendChild(el); INTRO.el = el; console.log('[moon-racer] theater: ' + p.key); }
 function closeIntro() { if (!INTRO.el) return; INTRO.el.remove(); INTRO.el = null; T.paused = false; window.focus(); }
@@ -1882,7 +1889,7 @@ function stepTheaterFront(dt) { if (!TH.on) return; const k = Math.floor(T.clock
    in a glass pavilion at one end, tables along the rail with their lamps, string lights overhead, planters, diners,
    and the sign on its steel frame, OPEN BURGER · OPEN 24/7, in neon toward the square. The elevator in the lobby comes
    up here; walk to the counter and press E for the menu (all on the house, like the food aboard). */
-const RF = { on: false, x: 0, z: 0, g: null };
+const RF = { on: false, x: 0, z: 0, g: null, seat: null, game: null, pending: [], queue: [], foods: [], served: 0, servedNames: [] };
 function buildRoof(C) { if (!TH.on) return;
   const R = C.roof || { h: 20.7, back: 5.6, front: 3 }, W = TH.L, back = R.back, front = R.front, g = new THREE.Group();
   g.position.set(TH.front.position.x - TH.nx * .06, TH.gy + R.h, TH.front.position.z - TH.nz * .06); g.rotation.y = TH.front.rotation.y; scene.add(g);
@@ -1920,13 +1927,7 @@ function buildRoof(C) { if (!TH.on) return;
     q.textAlign = 'left'; q.fillStyle = '#f5ecd6'; q.font = '28px Georgia, serif'; let y = 186; for (const [a, b] of OB_MENU.slice(0, 9)) { q.fillText(a, 40, y); q.textAlign = 'right'; q.fillStyle = '#e2bc62'; q.fillText(b, w - 40, y); q.textAlign = 'left'; q.fillStyle = '#f5ecd6'; y += 48; } });
   const menu = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2.0), new THREE.MeshBasicMaterial({ map: menuT, toneMapped: false, color: new THREE.Color(.9, .9, .9) })); menu.position.set(kx0 + .82, 2.0, kcz); menu.rotation.y = Math.PI / 2; g.add(menu);
   RF.counter = { x: kx1 + .9, z: kcz };
-  /* the tables along the rail, a lamp on each */
-  const top = new THREE.MeshStandardMaterial({ color: 0x1c1c1e, roughness: .4, metalness: .3 }), seat = new THREE.MeshStandardMaterial({ color: 0x8a2a1e, roughness: .6 }), lamp = glowMat(0xffc878, 1.6);
-  RF.tables = [];
-  for (let x = kx1 + 2.2; x < W / 2 - 5.5; x += 3.1) for (const z of [front - 1.1, -back + 2.4]) { if (Math.abs(x - ex) < 1.6 && z < 0) continue;
-    add(new THREE.CylinderGeometry(.45, .45, .04, 20), top, x, .98, z); add(new THREE.CylinderGeometry(.04, .04, .9, 8), steel, x, .55, z);
-    for (const a of [0, 2.1, 4.2]) { add(B(.42, .06, .42), seat, x + Math.cos(a) * .75, .62, z + Math.sin(a) * .75); add(B(.42, .5, .05), seat, x + Math.cos(a) * .95, .9, z + Math.sin(a) * .95, -a + Math.PI / 2); }
-    add(new THREE.SphereGeometry(.07, 10, 8), lamp, x, 1.08, z); RF.tables.push([x, z]); }
+  buildTables(add, B, kx1, back, front, W, brass, steel);
   /* string lights from posts at the corners and along the rail */
   const posts = [[kx1, front - .1], [W / 2 - .2, front - .1], [kx1, -back + .5], [W / 2 - .2, -back + .5], [(kx1 + W / 2) / 2, front - .1], [(kx1 + W / 2) / 2, -back + .5]];
   for (const [x, z] of posts) add(new THREE.CylinderGeometry(.05, .05, 3.2, 6), steel, x, 1.85, z);
@@ -1937,7 +1938,7 @@ function buildRoof(C) { if (!TH.on) return;
   const pot = new THREE.MeshStandardMaterial({ color: 0x3a3a38, roughness: .8 }), leaf = new THREE.MeshStandardMaterial({ color: 0x2f5d2a, roughness: .9 });
   for (const [x, z] of [[W / 2 - .8, -back + 1.1], [kx1 + .9, -back + 1.1]]) { add(B(1.1, .7, 1.1), pot, x, .6, z); for (let k = 0; k < 5; k++) add(new THREE.IcosahedronGeometry(.45 + Math.random() * .2, 0), leaf, x + (Math.random() - .5) * .6, 1.2 + Math.random() * .5, z + (Math.random() - .5) * .6); }
   /* the sign: OPEN BURGER in neon on a steel frame at the near end, facing the square */
-  { const sx = W / 2 - 4.8, frame = new THREE.Group(); frame.position.set(sx, .25, front - 1.0); g.add(frame);
+  { const sx = W / 2 - 5.2, frame = new THREE.Group(); frame.position.set(sx, .25 + 3.6, -back + .2); g.add(frame);   /* on the back wall, over the black side, facing the square */
     for (const x of [-4.4, 4.4]) { const p = new THREE.Mesh(B(.18, 9.6, .18), steel); p.position.set(x, 4.8, 0); frame.add(p); }
     for (const y of [4.1, 9.5]) { const p = new THREE.Mesh(B(9, .12, .12), steel); p.position.set(0, y, -.05); frame.add(p); }
     const neon = canvasTex(1024, 640, (q, w, h) => { q.clearRect(0, 0, w, h); q.textAlign = 'center'; q.textBaseline = 'middle';
@@ -1948,7 +1949,7 @@ function buildRoof(C) { if (!TH.on) return;
   /* the diners: the painted crowd, a few at the bar and the tables */
   if (LIFE.atlas || G.mission.crowd) { const CR = G.mission.crowd, mat = new THREE.SpriteMaterial({ color: 0xe8e2da }); const sp = CR.sprites.filter(s => !s[5] && s[2] / s[3] < .48);   /* one person each: no cyclists or groups at the tables */
     loadTex(CR.atlas, t => { RF.diners.forEach(([s, d]) => { const m = new THREE.SpriteMaterial({ map: t.clone(), color: 0xe8e2da, alphaTest: .5 }); m.map.needsUpdate = true; const [ax, ay, aw, ah] = d; const [W2, H2] = CR.size; m.map.repeat.set(aw / W2, ah / H2); m.map.offset.set(ax / W2, 1 - (ay + ah) / H2); s.material = m; }); });
-    RF.diners = []; const spots = [[kx1 + .7, kcz - 1.2], [kx1 + .7, kcz + .6], ...RF.tables.slice(0, 5).map(([x, z]) => [x + .8, z - .3])];
+    RF.diners = []; const spots = [[kx1 + .7, kcz - 1.2], [kx1 + .7, kcz + .6], [kx1 + .75, kcz + 1.6]];
     spots.forEach(([x, z], i) => { const d = sp[(i * 5) % sp.length], s = new THREE.Sprite(mat), hh = d[4] * 1.0; s.scale.set(hh * d[2] / d[3], hh, 1); s.position.set(x, .25 + hh / 2, z); g.add(s); RF.diners.push([s, d]); }); }
   console.log('[moon-racer] Open Burger on the roof: ' + RF.tables.length + ' tables');
 }
@@ -1958,26 +1959,274 @@ function roofWorld(x, z, out) { RF.g.updateMatrixWorld(true); return RF.g.localT
 function roofIn() { setPrompt(null);
   fade(() => { if (TH.inside) { for (const o of TH.hidden) o.visible = true; TH.hidden = []; TH.lobby.visible = false; scene.fog = TH.fog; hemi.intensity = TH.hemi; sunL.intensity = TH.sun; TH.inside = false; }
     T.state = 'roof'; RF.x = RF.lift.x; RF.z = RF.lift.z + .4; WK.yaw = Math.PI; WK.pitch = -.08; RF.inside = true;
-    talk('OPEN BURGER', 'Welcome to Open Burger, up on the roof over Times Square. Open twenty-four seven. The counter is at the far end: press E there for the menu.', 8); }); }
-function roofToLobby() { setPrompt(null); RF.inside = false; T.state = TH.prev === 'foot' ? 'foot' : 'ride'; theaterIn(true); }
+    talk('OPEN BURGER', 'Welcome to Open Burger, up on the roof over Times Square, open twenty-four seven. Every table is a chess board: sit on the white side to play white, the black side to play black, and order from your seat.', 9); }); }
+function roofToLobby() { setPrompt(null); standUp(); RF.inside = false; T.state = TH.prev === 'foot' ? 'foot' : 'ride'; theaterIn(true); }
 const _rfV = new THREE.Vector3();
-function stepRoof(dt) {
+function stepRoof(dt) { stepFood(dt);
+  if (RF.lamps) { const n = NIGHT.k.value, tl = RF.lamps[2], at = RF.seat || RF.tables.reduce((a, t) => Math.hypot(RF.x - t.x, RF.z - t.z) < Math.hypot(RF.x - a.x, RF.z - a.z) ? t : a, RF.tables[0]);
+    RF.lamps[0].intensity = RF.lamps[1].intensity = n * 14; tl.intensity = n * 2.2; tl.position.set(at.x, 1.95, at.z); }
+  if (RF.seat) { const tb = RF.seat; if (RF.harbour && CHESS.root) harbourCam(); else { roofWorld(tb.x, tb.z - .74, _rfV); camera.position.set(_rfV.x, _rfV.y + .25 + 1.18, _rfV.z); camera.rotation.set(WK.pitch, RF.g.rotation.y - WK.yaw, 0, 'YXZ'); }
+    stepLivePieces(dt); setPrompt(null); return; }
   const fw = (K.f ? 1 : 0) - (K.b ? 1 : 0), sd = (K.sr ? 1 : 0) - (K.sl ? 1 : 0); WK.yaw += ((K.tr ? 1 : 0) - (K.tl ? 1 : 0)) * 1.8 * dt;
   const sp = K.boost ? 3.5 : 1.9; if (fw || sd) { RF.x += (Math.sin(WK.yaw) * fw + Math.cos(WK.yaw) * sd) * sp * dt; RF.z += (-Math.cos(WK.yaw) * fw + Math.sin(WK.yaw) * sd) * sp * dt; RF.bob = (RF.bob || 0) + dt * sp * 5; }
   RF.x = clamp(RF.x, -RF.W / 2 + .5, RF.W / 2 - .5); RF.z = clamp(RF.z, -RF.back + .9, RF.front - .45);
+  for (const tb of RF.tables) { const dx = RF.x - tb.x, dz = RF.z - tb.z, px = 1.0 - Math.abs(dx), pz = 1.28 - Math.abs(dz); if (px > 0 && pz > 0) { if (px < pz) RF.x += Math.sign(dx || 1) * px; else RF.z += Math.sign(dz || 1) * pz; } }   /* round the tables and chairs */
   roofWorld(RF.x, RF.z, _rfV); camera.position.set(_rfV.x, _rfV.y + .25 + 1.65 + Math.sin(RF.bob || 0) * .02, _rfV.z);
   camera.rotation.set(WK.pitch, RF.g.rotation.y - WK.yaw, 0, 'YXZ');
   let p = null; if (Math.hypot(RF.x - RF.lift.x, RF.z - RF.lift.z) < 1.8) p = { say: 'E — the elevator down to the theater lobby', go: roofToLobby };
   if (Math.hypot(RF.x - RF.counter.x, RF.z - RF.counter.z) < 2.4) p = { say: 'E — the menu at the counter', go: openMenu };
+  { let best = 1.75, tb = null; for (const t of RF.tables) { const d = Math.hypot(RF.x - t.x, RF.z - t.z); if (d < best) { best = d; tb = t; } }
+    if (tb) p = { say: 'E — sit down on the ' + (tb.side === 'w' ? 'white' : 'black') + ' side and play ' + (tb.side === 'w' ? 'white' : 'black') + (RF.game && !RF.game.over && RF.game.me === tb.side ? ' (your game)' : ''), go: () => sitAt(tb) }; }
   setPrompt(p); }
 /* the menu: all on the house */
 function openMenu() { if (document.getElementById('obmenu')) return; T.paused = true; setPrompt(null);
   const el = document.createElement('div'); el.id = 'obmenu';
-  el.innerHTML = '<div class="card"><img src="grounds/' + G.site.id + '/ads/ob-wide.jpg" alt="Open Burger"><h2>OPEN BURGER</h2><p class="sub">ROOFTOP · TIMES SQUARE · OPEN 24/7 · ON THE HOUSE</p><div class="items">' +
+  el.innerHTML = '<div class="card"><img src="grounds/' + G.site.id + '/ads/ob-wide.jpg" alt="Open Burger"><h2>OPEN BURGER</h2><p class="sub">ROOFTOP · TIMES SQUARE · OPEN 24/7 · ON THE HOUSE · ORDER AS MUCH AS YOU LIKE</p><div class="items">' +
     OB_MENU.map(([a], i) => '<button type="button" data-i="' + i + '">' + esc(a) + '</button>').join('') + '</div><p class="said" aria-live="polite"></p><button type="button" class="close">⤺ BACK TO THE TABLE</button></div>';
-  el.querySelector('.close').onclick = closeMenu; el.querySelectorAll('.items button').forEach(b => b.onclick = () => { const it = OB_MENU[+b.dataset.i][0]; el.querySelector('.said').textContent = it + ', coming right up. Take a seat by the rail.'; chime(); });
+  el.querySelector('.close').onclick = closeMenu; el.querySelectorAll('.items button').forEach(b => b.onclick = () => { const it = OB_MENU[+b.dataset.i][0]; el.querySelector('.said').textContent = RF.seat ? it + ', coming right up to your table.' : it + ': take a seat at any board and we will bring it over.'; chOrder(+b.dataset.i, !!RF.seat); chime(); });
   document.body.appendChild(el); }
+document.getElementById('obchess').addEventListener('click', e => { const a = e.target.dataset && e.target.dataset.a; if (!a) return;
+  if (a === 'order') openMenu(); else if (a === 'harbour') harbourToggle(); else if (a === 'up') standUp();
+  else if (a === 'new' && RF.seat) { chNewGame(RF.seat.side); chBuildLive(RF.seat); chUI(); if (RF.game.me === 'b') chHouse(); talk('OPEN BURGER', 'A fresh board, and the fleets back on their squares.', 3); }
+  e.target.blur(); window.focus(); });
 function closeMenu() { const el = document.getElementById('obmenu'); if (el) el.remove(); T.paused = false; window.focus(); }
+/* ---- the house's chess: a small engine (0x88 board, every rule: castling, en passant, promotion to a queen),
+   searching three moves deep with the captures played out, inside a node budget so the iMac never waits long */
+const CE = (() => {
+  const VAL = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
+  const KN = [33, 31, 18, 14, -33, -31, -18, -14], KG = [1, -1, 16, -16, 17, 15, -17, -15], BI = [17, 15, -17, -15], RO = [16, -16, 1, -1];
+  const isW = c => !!c && c === c.toUpperCase();
+  const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
+  function parse(fen) { const b = new Array(128).fill(null); fen.split(' ')[0].split('/').forEach((row, i) => { let f = 0; const r = 7 - i; for (const ch of row) { if (/\d/.test(ch)) f += +ch; else { b[r * 16 + f] = ch; f++; } } }); return b; }
+  const fresh = () => ({ b: parse(START), w: true, cs: { K: 1, Q: 1, k: 1, q: 1 }, ep: -1 });
+  const clone = g => ({ b: g.b.slice(), w: g.w, cs: { ...g.cs }, ep: g.ep });
+  function attacked(g, sq, byW) { const b = g.b;
+    for (const d of byW ? [-17, -15] : [15, 17]) { const s = sq + d; if (!(s & 0x88) && b[s] === (byW ? 'P' : 'p')) return true; }
+    for (const d of KN) { const s = sq + d; if (!(s & 0x88) && b[s] === (byW ? 'N' : 'n')) return true; }
+    for (const d of KG) { const s = sq + d; if (!(s & 0x88) && b[s] === (byW ? 'K' : 'k')) return true; }
+    for (const d of BI) for (let s = sq + d; !(s & 0x88); s += d) { const p = b[s]; if (p) { if (p === (byW ? 'B' : 'b') || p === (byW ? 'Q' : 'q')) return true; break; } }
+    for (const d of RO) for (let s = sq + d; !(s & 0x88); s += d) { const p = b[s]; if (p) { if (p === (byW ? 'R' : 'r') || p === (byW ? 'Q' : 'q')) return true; break; } }
+    return false; }
+  function king(g, w) { const k = w ? 'K' : 'k'; for (let s = 0; s < 128; s++) if (g.b[s] === k) return s; return -1; }
+  function gen(g, capsOnly) { const b = g.b, w = g.w, out = [];
+    for (let s = 0; s < 128; s++) { if (s & 0x88) { s += 7; continue; } const p = b[s]; if (!p || isW(p) !== w) continue; const t = p.toLowerCase();
+      if (t === 'p') { const d = w ? 16 : -16, last = w ? 7 : 0, home = w ? 1 : 6, one = s + d;
+        if (!(one & 0x88) && !b[one] && (!capsOnly || (one >> 4) === last)) { out.push({ f: s, t: one, p, pr: (one >> 4) === last }); if (!capsOnly && (s >> 4) === home && !b[one + d]) out.push({ f: s, t: one + d, p, dbl: 1 }); }
+        for (const x of [d - 1, d + 1]) { const q = s + x; if (q & 0x88) continue; if (b[q] && isW(b[q]) !== w) out.push({ f: s, t: q, p, c: b[q], pr: (q >> 4) === last }); else if (q === g.ep) out.push({ f: s, t: q, p, c: w ? 'p' : 'P', ep: 1 }); }
+        continue; }
+      const dirs = t === 'n' ? KN : t === 'b' ? BI : t === 'r' ? RO : KG, slide = t === 'b' || t === 'r' || t === 'q';
+      for (const d of dirs) for (let q = s + d; !(q & 0x88); q += d) { const c = b[q]; if (c) { if (isW(c) !== w) out.push({ f: s, t: q, p, c }); break; } if (!capsOnly) out.push({ f: s, t: q, p }); if (!slide) break; }
+      if (t === 'k' && !capsOnly) { const o = w ? 0 : 112, cs = g.cs;
+        if (s === o + 4 && (w ? cs.K : cs.k) && b[o + 7] === (w ? 'R' : 'r') && !b[o + 5] && !b[o + 6] && !attacked(g, o + 4, !w) && !attacked(g, o + 5, !w) && !attacked(g, o + 6, !w)) out.push({ f: s, t: o + 6, p, cs: [o + 7, o + 5] });
+        if (s === o + 4 && (w ? cs.Q : cs.q) && b[o] === (w ? 'R' : 'r') && !b[o + 1] && !b[o + 2] && !b[o + 3] && !attacked(g, o + 4, !w) && !attacked(g, o + 3, !w) && !attacked(g, o + 2, !w)) out.push({ f: s, t: o + 2, p, cs: [o, o + 3] }); } }
+    return out; }
+  function make(g, m) { const b = g.b, u = { cs: { ...g.cs }, ep: g.ep };
+    b[m.t] = m.pr ? (g.w ? 'Q' : 'q') : m.p; b[m.f] = null;
+    if (m.ep) b[m.t + (g.w ? -16 : 16)] = null;
+    if (m.cs) { b[m.cs[1]] = b[m.cs[0]]; b[m.cs[0]] = null; }
+    const cs = g.cs; if (m.p === 'K') cs.K = cs.Q = 0; if (m.p === 'k') cs.k = cs.q = 0;
+    if (m.f === 0 || m.t === 0) cs.Q = 0; if (m.f === 7 || m.t === 7) cs.K = 0; if (m.f === 112 || m.t === 112) cs.q = 0; if (m.f === 119 || m.t === 119) cs.k = 0;
+    g.ep = m.dbl ? (m.f + m.t) / 2 : -1; g.w = !g.w; return u; }
+  function unmake(g, m, u) { const b = g.b; g.w = !g.w; b[m.f] = m.p; b[m.t] = m.ep ? null : (m.c || null); if (m.ep) b[m.t + (g.w ? -16 : 16)] = m.c; if (m.cs) { b[m.cs[0]] = b[m.cs[1]]; b[m.cs[1]] = null; } g.cs = u.cs; g.ep = u.ep; }
+  function legal(g) { const out = []; for (const m of gen(g)) { const u = make(g, m); if (!attacked(g, king(g, !g.w), g.w)) out.push(m); unmake(g, m, u); } return out; }
+  const inCheck = g => attacked(g, king(g, g.w), !g.w);
+  function evalW(g) { let s = 0; for (let q = 0; q < 128; q++) { if (q & 0x88) { q += 7; continue; } const p = g.b[q]; if (!p) continue;
+      const w = isW(p), t = p.toLowerCase(), f = q & 7, r = q >> 4, rr = w ? r : 7 - r, ctr = 3.5 - Math.max(Math.abs(f - 3.5), Math.abs(r - 3.5));
+      let v = t === 'k' ? 0 : VAL[t];
+      if (t === 'p') v += rr * 8 + (f === 3 || f === 4 ? ctr * 8 : 0); else if (t === 'n' || t === 'b') v += ctr * 10 - (rr === 0 ? 14 : 0); else if (t === 'q') v += ctr * 3; else if (t === 'r') v += rr === 6 ? 15 : 0; else v += rr === 0 && (f <= 2 || f >= 6) ? 18 : -ctr * 6;
+      s += w ? v : -v; } return s; }
+  const score = m => (m.c ? VAL[m.c.toLowerCase()] * 10 - VAL[m.p.toLowerCase()] / 100 : 0) + (m.pr ? 8000 : 0);
+  const order = ms => ms.sort((x, y) => score(y) - score(x));
+  let nodes = 0, budget = 0;
+  function qs(g, a, bt, d) { nodes++; const st = (g.w ? 1 : -1) * evalW(g); if (st >= bt) return st; if (st > a) a = st; if (d <= 0) return st;
+    for (const m of order(gen(g, true))) { const u = make(g, m); if (attacked(g, king(g, !g.w), g.w)) { unmake(g, m, u); continue; } const v = -qs(g, -bt, -a, d - 1); unmake(g, m, u); if (v >= bt) return v; if (v > a) a = v; } return a; }
+  function nm(g, d, a, bt, ply) { if (nodes > budget) throw 0; if (d <= 0) return qs(g, a, bt, 4); nodes++;
+    let any = false, best = -1e9;
+    for (const m of order(gen(g))) { const u = make(g, m); if (attacked(g, king(g, !g.w), g.w)) { unmake(g, m, u); continue; } any = true; const v = -nm(g, d - 1, -bt, -a, ply + 1); unmake(g, m, u); if (v > best) best = v; if (v > a) a = v; if (a >= bt) break; }
+    if (!any) return inCheck(g) ? -30000 + ply : 0; return best; }
+  function think(g0, maxD = 3, maxNodes = 90000) { const root = order(legal(g0)); if (!root.length) return null; let best = root[0]; budget = maxNodes; nodes = 0;
+    for (let d = 1; d <= maxD; d++) { const g = clone(g0); let a = -1e9, pick = null; const ms = root.slice().sort((x, y) => (y === best) - (x === best));
+      try { for (const m of ms) { const u = make(g, m); const v = -nm(g, d - 1, -1e9, -a + 8, 1) + Math.random() * 8; unmake(g, m, u); if (v > a) { a = v; pick = m; } } best = pick || best; } catch (e) { break; } }
+    return best; }
+  const s64 = q => (q >> 4) * 8 + (q & 7), x88 = s => (s >> 3) * 16 + (s & 7);
+  return { START, parse, fresh, clone, legal, make, unmake, gen, attacked, king, inCheck, think, isW, s64, x88, get nodes() { return nodes; } };
+})();
+/* ==== CHESS AT OPEN BURGER (16 Dec 2026, Ian: "make the tables into chess boards. There should be a white side of the
+   restaurant and a black side … the user can play chess and order burgers and fries and the menu items, placed on the
+   table next to them", and "the table match the user plays will mirror the harbor match").
+   The dining deck is cut in two at a gold line: the white side (ivory marble floor and tables, white chairs) and the
+   black side (black marble veined with gold, black chairs). Every table is a board; sit at one with your back to the
+   wall and the square in front of you, and you play the colour of your side against the house. Click a piece, then
+   its square (drag to look about). M orders from the menu, and what you order is brought to your table, beside the
+   board. Every move you and the house make is sailed by the two fleets on the Hudson, ship for piece and square for
+   square, and a taken piece's ship goes down; H looks out at them. One game at a time: it waits on its table if you
+   get up, and a table on the other side starts a new one. */
+const TB = { sq: .075, top: .25 + .76 + .012, slots: [[-.5, -.28], [.5, -.28], [-.5, .04], [.5, .04], [-.52, .33], [.52, .33]] };
+const CH_FENS = [CE.START, 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R', 'rnbqkb1r/pp2pppp/3p1n2/8/3NP3/8/PPP2PPP/RNBQKB1R',
+  'r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1', 'rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR', '6k1/5pp1/7p/2R5/3K4/8/5PPP/1r6', 'r2q1rk1/pb1nbppp/1p2pn2/2pp4/3P4/1PNBPN2/PB3PPP/R2Q1RK1'];
+/* the pieces: turned like Staunton's, with a carved knight; ivory and ebony */
+function chessGeos() {
+  const L = pts => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 18), base = [[0, 0], [.027, 0], [.027, .007], [.021, .011], [.015, .016]];
+  const S = (r, y) => new THREE.SphereGeometry(r, 14, 10).translate(0, y, 0), Bx = (w, h, d, x, y, z, rx = 0) => new THREE.BoxGeometry(w, h, d).rotateX(rx).translate(x, y, z);
+  return { p: mergeGeometries([L([...base.slice(0, 3), [.018, .01], [.011, .02], [.008, .033], [.013, .035], [.008, .038], [0, .038]]), S(.012, .046)]),
+    r: L([...base, [.013, .02], [.014, .045], [.018, .048], [.018, .062], [.013, .062], [.013, .057], [0, .057]]),
+    b: mergeGeometries([L([...base, [.01, .03], [.009, .045], [.014, .048], [.009, .051], [.012, .058], [.013, .066], [.009, .074], [.004, .078], [0, .079]]), S(.004, .082)]),
+    q: mergeGeometries([L([...base, [.011, .035], [.009, .06], [.016, .064], [.011, .067], [.015, .08], [.017, .086], [0, .086]]), S(.007, .09)]),
+    k: mergeGeometries([L([...base, [.012, .035], [.01, .066], [.017, .07], [.012, .073], [.016, .086], [.016, .091], [0, .091]]), Bx(.006, .022, .006, 0, .101, 0), Bx(.016, .006, .006, 0, .104, 0)]),
+    n: mergeGeometries([L([...base, [.014, .024], [0, .024]]), Bx(.024, .042, .03, 0, .042, -.002, -.25), Bx(.02, .016, .036, 0, .06, .012, .35), Bx(.006, .012, .006, .006, .07, -.006), Bx(.006, .012, .006, -.006, .07, -.006)]) }; }
+function chessMats() { return { w: new THREE.MeshStandardMaterial({ color: 0xd8cdb8, roughness: .5 }), b: new THREE.MeshStandardMaterial({ color: 0x1b1716, roughness: .28, metalness: .15 }) }; }
+const pieceYaw = (white, o) => (white ? 0 : Math.PI) + (o < 0 ? Math.PI : 0);   /* each side's knights look at the other side */
+const sqLocal = (s, o) => [o * (3.5 - (s & 7)) * TB.sq, o * ((s >> 3) - 3.5) * TB.sq];
+/* the tables, both sides; called from buildRoof */
+function buildTables(add, B, kx1, back, front, W, brass, steel) {
+  const mid = 3.2, zA = -back + .25, zB = front - .05, g = RF.g;
+  const marble = light => canvasTex(512, 512, (q, w, h) => { q.fillStyle = light ? '#cfc9bd' : '#121113'; q.fillRect(0, 0, w, h);
+    for (let i = 0; i < 40; i++) { q.strokeStyle = light ? `rgba(120,110,100,${.05 + Math.random() * .12})` : `rgba(212,175,80,${.05 + Math.random() * .12})`; q.lineWidth = .6 + Math.random() * 1.6; q.beginPath(); let x = Math.random() * w, y = Math.random() * h; q.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (Math.random() - .5) * 140; y += (Math.random() - .3) * 120; q.lineTo(x, y); } q.stroke(); }
+    q.strokeStyle = light ? 'rgba(160,150,140,.35)' : 'rgba(0,0,0,.6)'; q.lineWidth = 2; for (let k = 0; k <= 512; k += 128) { q.beginPath(); q.moveTo(k, 0); q.lineTo(k, h); q.moveTo(0, k); q.lineTo(w, k); q.stroke(); } });
+  for (const [x0, x1, light] of [[kx1, mid, true], [mid, W / 2, false]]) { const t = marble(light); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set((x1 - x0) / 2.4, (zB - zA) / 2.4);
+    add(new THREE.PlaneGeometry(x1 - x0, zB - zA).rotateX(-Math.PI / 2), shadowed(new THREE.MeshStandardMaterial({ map: t, color: light ? 0xb8b2a8 : 0xffffff, roughness: light ? .7 : .3, metalness: light ? 0 : .25 })), (x0 + x1) / 2, .256, (zA + zB) / 2); }
+  add(B(.1, .012, zB - zA), brass, mid, .258, (zA + zB) / 2);
+  /* a plaque for each side on the wall */
+  for (const [x, light] of [[-3, true], [7.3, false]]) { const t = canvasTex(512, 170, (q, w, h) => { q.fillStyle = light ? '#f4f0e6' : '#0c0b0c'; q.fillRect(0, 0, w, h); q.strokeStyle = '#d4af50'; q.lineWidth = 6; q.strokeRect(8, 8, w - 16, h - 16);
+      q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillStyle = light ? '#15120f' : '#e2bc62'; q.font = '700 54px Georgia, serif'; q.fillText(light ? 'THE WHITE SIDE' : 'THE BLACK SIDE', w / 2, 70); q.font = '600 22px Helvetica, sans-serif'; q.fillStyle = light ? '#7a5a1e' : '#f2efe6'; q.fillText(light ? 'TAKE A SEAT \u00b7 YOU PLAY WHITE' : 'TAKE A SEAT \u00b7 YOU PLAY BLACK', w / 2, 128); });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.4, .8), new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(.9, .9, .9) })); m.position.set(x, 2.5, -back + .42); g.add(m); }
+  /* the tables: each a board, two chairs facing across it (yours with its back to the wall) */
+  const PL = TB.sq * 8 * 512 / 464, boardTex = canvasTex(512, 512, (q, w, h) => { q.fillStyle = '#3a2416'; q.fillRect(0, 0, w, h); const m = 24, s = (w - 2 * m) / 8;
+    for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) { q.fillStyle = (r + f) % 2 ? '#6e4428' : '#d6c8a8'; q.fillRect(m + f * s, m + r * s, s, s); } q.strokeStyle = '#d4af50'; q.lineWidth = 3; q.strokeRect(m - 2, m - 2, w - 2 * m + 4, h - 2 * m + 4); });
+  const boardM = new THREE.MeshStandardMaterial({ map: boardTex, roughness: .35 }), slabM = new THREE.MeshStandardMaterial({ color: 0x3a2416, roughness: .5 });
+  const topM = { w: new THREE.MeshStandardMaterial({ map: marble(true), color: 0xc4beb4, roughness: .55 }), b: new THREE.MeshStandardMaterial({ map: marble(false), roughness: .22, metalness: .25 }) };
+  const chairM = { w: new THREE.MeshStandardMaterial({ color: 0xbdb8ae, roughness: .65 }), b: new THREE.MeshStandardMaterial({ color: 0x151417, roughness: .35, metalness: .2 }) }, edgeM = { w: steel, b: new THREE.MeshStandardMaterial({ color: 0x8a6a2a, roughness: .6, metalness: .5 }) };
+  RF.tables = []; const spots = [[-3.6, 1.4], [-1.0, 1.4], [1.7, 1.4], [-3.6, -2.6], [2.0, -2.6], [4.9, 1.4], [7.5, 1.4], [10.1, 1.4], [4.9, -2.6], [7.5, -2.6], [10.1, -2.6]];
+  spots.forEach(([x, z], i) => { const side = x < mid ? 'w' : 'b';
+    add(B(1.5, .04, 1.0), topM[side], x, .25 + .74, z); add(B(1.52, .02, 1.02), edgeM[side], x, .25 + .715, z);
+    add(new THREE.CylinderGeometry(.06, .08, .7, 10), edgeM[side], x, .25 + .36, z); add(new THREE.CylinderGeometry(.32, .36, .03, 20), edgeM[side], x, .265, z);
+    add(B(PL + .01, .012, PL + .01), slabM, x, .25 + .76 + .006, z); const bp = add(new THREE.PlaneGeometry(PL, PL).rotateX(-Math.PI / 2), boardM, x, TB.top - .0005, z); if (side === 'b') bp.rotation.y = Math.PI;
+    for (const s of [-1, 1]) { add(B(.46, .05, .44), chairM[side], x, .25 + .46, z + s * .8); add(B(.46, .3, .05), chairM[side], x, .25 + .64, z + s * 1.02);   /* low backs, so the square shows over them */ for (const lx of [-.2, .2]) for (const lz of [-.19, .19]) add(B(.03, .44, .03), chairM[side], x + lx, .25 + .22, z + s * .8 + lz); }
+    RF.tables.push({ i, x, z, side, fen: CH_FENS[(i * 3) % CH_FENS.length] }); });
+  /* the pieces on every table but the one in play, instanced: a game in hand on each */
+  RF.geo = chessGeos(); RF.pmat = chessMats(); RF.decor = {};
+  for (const c of ['w', 'b']) for (const t of 'pnbrqk') { const m = new THREE.InstancedMesh(RF.geo[t], RF.pmat[c], RF.tables.length * 16); m.count = 0; m.frustumCulled = false; g.add(m); RF.decor[c + t] = m; }
+  RF.decorFill = skip => { const D = new THREE.Object3D(), n = {}; for (const k in RF.decor) n[k] = 0;
+    for (const tb of RF.tables) { if (tb.i === skip) continue; const o = tb.side === 'w' ? 1 : -1, b = CE.parse(tb.fen);
+      for (let s = 0; s < 64; s++) { const p = b[CE.x88(s)]; if (!p) continue; const wh = CE.isW(p), k = (wh ? 'w' : 'b') + p.toLowerCase(), [lx, lz] = sqLocal(s, o);
+        D.position.set(tb.x + lx, TB.top, tb.z + lz); D.rotation.set(0, pieceYaw(wh, o), 0); D.updateMatrix(); RF.decor[k].setMatrixAt(n[k]++, D.matrix); } }
+    for (const k in RF.decor) { RF.decor[k].count = n[k]; RF.decor[k].instanceMatrix.needsUpdate = true; } };
+  RF.decorFill(-1);
+  /* at night (NIGHT.k): warm lamps over each side, and one over the table you sit at, so a black board on the black side can be read */
+  RF.lamps = [[-.6, 3.1, -.6, 14], [7.5, 3.1, -.6, 14], [0, 1.95, 0, 2.2]].map(([x, y, z, i]) => { const l = new THREE.PointLight(0xffc888, 0, i > 3 ? 11 : 3.2, 1.4); l.position.set(x, y, z); l.userData.i = i; g.add(l); return l; });
+  for (const tb of RF.tables) add(new THREE.SphereGeometry(.035, 12, 8), glowMat(0xffc878, 1.7), tb.x + .62, .25 + .79, tb.z + .4);   /* a little lamp at each table's corner */
+}
+
+/* ---- the game in play */
+const _chRay = new THREE.Raycaster(), _chNdc = new THREE.Vector2(), _chM = new THREE.Matrix4(), _rfV2 = new THREE.Vector3();
+function chNewGame(me) { RF.game = { g: CE.fresh(), me, plies: 0, myMoves: 0, over: null, think: false, sel: -1, caps: [], last: null, hist: [] }; RF.game.moves = CE.legal(RF.game.g); harbourReset(); }
+function sitAt(tb) { setPrompt(null); const fresh = !RF.game || RF.game.me !== tb.side || RF.game.over; if (fresh) chNewGame(tb.side);
+  RF.seat = tb; RF.harbour = false; RF.decorFill(tb.i); chBuildLive(tb); WK.yaw = Math.PI; WK.pitch = -.62;
+  for (const i of RF.pending.splice(0)) chOrder(i, true);
+  document.getElementById('obchess').style.display = 'block'; chUI();
+  if (fresh) talk('OPEN BURGER', tb.side === 'w' ? 'You have the white pieces; the house plays black. Out on the Hudson the two fleets will sail your game, square for square. Click a piece, then its square. M for the menu, H to look out at the harbour, Esc to get up.' : 'You have the black pieces; the house plays white and moves first. The fleets on the Hudson sail every move. Click a piece, then its square. M for the menu, H for the harbour, Esc to get up.', 10);
+  if (RF.game.g.w !== (RF.game.me === 'w') && !RF.game.over) chHouse(); }
+function standUp() { if (!RF.seat) return; const tb = RF.seat; RF.seat = null; RF.harbour = false; chSelect(-1); document.getElementById('obchess').style.display = 'none';
+  RF.x = tb.x; RF.z = tb.z - 1.35; WK.pitch = -.1; }
+function chBuildLive(tb) { if (RF.live) RF.g.remove(RF.live); const G0 = RF.game, o = G0.me === 'w' ? 1 : -1, live = new THREE.Group(); live.position.set(tb.x, TB.top, tb.z); RF.g.add(live); RF.live = live; RF.pcs = new Array(64).fill(null); RF.anims = [];
+  for (let s = 0; s < 64; s++) { const p = G0.g.b[CE.x88(s)]; if (p) RF.pcs[s] = chPiece(p, s, o); }
+  G0.capN = { near: 0, far: 0 }; for (const c of G0.caps) chGrave(chPiece(c, 0, o), c, true);
+  const sel = new THREE.Mesh(new THREE.PlaneGeometry(TB.sq * .96, TB.sq * .96).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd070, transparent: true, opacity: .45, depthWrite: false })); sel.visible = false; sel.position.y = .0015; live.add(sel); RF.selM = sel;
+  const dots = new THREE.InstancedMesh(new THREE.CircleGeometry(.012, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2f9a4a, transparent: true, opacity: .8, depthWrite: false }), 32); dots.count = 0; dots.position.y = .002; dots.frustumCulled = false; live.add(dots); RF.dots = dots;
+  RF.lastM = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(TB.sq, TB.sq).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xe8a030, transparent: true, opacity: .32, depthWrite: false })); m.position.y = .001; m.visible = false; live.add(m); return m; });
+  chMarkLast(); }
+function chPiece(p, s, o) { const wh = CE.isW(p), m = new THREE.Mesh(RF.geo[p.toLowerCase()], RF.pmat[wh ? 'w' : 'b']); const [x, z] = sqLocal(s, o); m.position.set(x, 0, z); m.rotation.y = pieceYaw(wh, o); RF.live.add(m); return m; }
+function chGrave(m, c, now) { const G0 = RF.game, mine = CE.isW(c) === (G0.me === 'w'), k = mine ? G0.capN.far++ : G0.capN.near++, to = new THREE.Vector3(-.3 + k * .043, 0, mine ? .42 : -.42);
+  if (now) m.position.copy(to); else RF.anims.push({ m, a: m.position.clone(), b: to, t: 0, dur: .5, hop: .05, delay: .25 }); }
+function chMarkLast() { const G0 = RF.game, o = G0.me === 'w' ? 1 : -1; RF.lastM.forEach((m, k) => { const s = G0.last ? G0.last[k] : -1; m.visible = s >= 0; if (s >= 0) { const [x, z] = sqLocal(s, o); m.position.x = x; m.position.z = z; } }); }
+function chSelect(s) { const G0 = RF.game; if (!G0 || !RF.selM) return; const o = G0.me === 'w' ? 1 : -1; if (G0.sel >= 0 && RF.pcs[G0.sel]) RF.pcs[G0.sel].position.y = 0; G0.sel = s;
+  RF.selM.visible = s >= 0; RF.dots.count = 0; if (s < 0) return; const [x, z] = sqLocal(s, o); RF.selM.position.x = x; RF.selM.position.z = z; if (RF.pcs[s]) RF.pcs[s].position.y = .012;
+  const D = new THREE.Object3D(); for (const m of G0.moves) if (CE.s64(m.f) === s) { const [dx, dz] = sqLocal(CE.s64(m.t), o); D.position.set(dx, 0, dz); D.updateMatrix(); RF.dots.setMatrixAt(RF.dots.count++, D.matrix); }
+  RF.dots.instanceMatrix.needsUpdate = true; tick(); }
+function chClick(e) { const G0 = RF.game; if (!G0 || G0.over || G0.think || RF.harbour || !RF.seat || !RF.live) return; const myW = G0.me === 'w'; if (G0.g.w !== myW) return;
+  const r = renderer.domElement.getBoundingClientRect(); _chNdc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); _chRay.setFromCamera(_chNdc, camera);
+  RF.live.updateMatrixWorld(true); _chM.copy(RF.live.matrixWorld).invert(); const ro = _chRay.ray.origin.clone().applyMatrix4(_chM), rd = _chRay.ray.direction.clone().transformDirection(_chM);
+  if (Math.abs(rd.y) < 1e-5) return; const k = -ro.y / rd.y; if (k < 0) return; const x = ro.x + rd.x * k, z = ro.z + rd.z * k, o = myW ? 1 : -1;
+  const f = Math.round(3.5 - x / (o * TB.sq)), rk = Math.round(z / (o * TB.sq) + 3.5); if (f < 0 || f > 7 || rk < 0 || rk > 7) { chSelect(-1); return; } const s = rk * 8 + f;
+  if (G0.sel >= 0) { const mv = G0.moves.find(m => CE.s64(m.f) === G0.sel && CE.s64(m.t) === s); if (mv) { chSelect(-1); chApply(mv); if (!G0.over) chHouse(); return; } }
+  const p = G0.g.b[CE.x88(s)]; chSelect(p && CE.isW(p) === myW && s !== G0.sel ? s : -1); }
+function chApply(m) { const G0 = RF.game, g = G0.g, o = G0.me === 'w' ? 1 : -1, mover = g.w, f = CE.s64(m.f), t = CE.s64(m.t), capS = m.c ? (m.ep ? CE.s64(m.t + (g.w ? -16 : 16)) : t) : -1;
+  CE.make(g, m); G0.hist.push(m); G0.plies++; if (mover === (G0.me === 'w')) G0.myMoves++; G0.last = [f, t];
+  if (capS >= 0) { const cm = RF.pcs[capS]; RF.pcs[capS] = null; G0.caps.push(m.c); if (cm) chGrave(cm, m.c, false); }
+  const pm = RF.pcs[f]; RF.pcs[f] = null; RF.pcs[t] = pm; if (pm) { const [x, z] = sqLocal(t, o); pm.position.y = 0; RF.anims.push({ m: pm, a: pm.position.clone(), b: new THREE.Vector3(x, 0, z), t: 0, dur: .45, hop: m.p.toLowerCase() === 'n' ? .07 : .015, promote: m.pr }); }
+  if (m.cs) { const a = CE.s64(m.cs[0]), b = CE.s64(m.cs[1]), rm = RF.pcs[a]; RF.pcs[a] = null; RF.pcs[b] = rm; if (rm) { const [x, z] = sqLocal(b, o); RF.anims.push({ m: rm, a: rm.position.clone(), b: new THREE.Vector3(x, 0, z), t: 0, dur: .45, hop: .04, delay: .2 }); } }
+  harbourMove(f, t, capS, m); chMarkLast(); tick();
+  G0.moves = CE.legal(g); const chk = CE.inCheck(g);
+  if (!G0.moves.length) G0.over = chk ? (g.w === (G0.me === 'w') ? 'lost' : 'won') : 'stalemate'; else if (G0.plies >= 300) G0.over = 'draw';
+  if (G0.over) { const say = { won: 'Checkmate. You beat the house: the next round of fries is on us. (It always is.)', lost: 'Checkmate: the house takes this one. Sit down again for another.', stalemate: 'Stalemate: a draw. Shake hands, have a shake.', draw: 'A draw by the long count.' }[G0.over]; talk('OPEN BURGER', say, 8); chime(); }
+  else if (chk) talk('', 'Check.', 2);
+  chUI(); dinnerCheck(); }
+function chHouse() { const G0 = RF.game; G0.think = true; chUI();
+  setTimeout(() => { if (RF.game !== G0 || G0.over) return; const m = CE.think(G0.g); G0.think = false; if (m) chApply(m); else chUI(); }, 650); }
+function stepLivePieces(dt) { if (!RF.anims) return; for (const A of RF.anims) { if (A.delay > 0) { A.delay -= dt; continue; } A.t += dt / A.dur; const u = Math.min(1, A.t), e = u * u * (3 - 2 * u);
+    A.m.position.lerpVectors(A.a, A.b, e); A.m.position.y = A.b.y + Math.sin(Math.PI * u) * A.hop; if (u >= 1 && A.promote) { A.m.geometry = RF.geo.q; A.promote = false; } }
+  RF.anims = RF.anims.filter(A => A.t < 1); }
+function chUI() { const el = document.getElementById('obchess'); if (!el || !RF.game) return; const G0 = RF.game, me = G0.me === 'w' ? 'WHITE' : 'BLACK';
+  el.querySelector('.st').textContent = G0.over ? { won: 'CHECKMATE \u00b7 YOU WIN', lost: 'CHECKMATE \u00b7 THE HOUSE WINS', stalemate: 'STALEMATE \u00b7 A DRAW', draw: 'A DRAW' }[G0.over] : G0.think ? 'THE HOUSE IS THINKING\u2026' : G0.g.w === (G0.me === 'w') ? 'YOUR MOVE' + (CE.inCheck(G0.g) ? ' \u00b7 CHECK' : '') : '\u2026';
+  el.querySelector('.who').textContent = 'YOU PLAY ' + me + ' \u00b7 MOVE ' + (1 + (G0.plies >> 1)) + ' \u00b7 THE HUDSON FLEETS SAIL IT';
+  el.querySelector('[data-a=harbour]').textContent = RF.harbour ? '\u2190 BACK TO THE TABLE (H)' : '\u2693 THE HUDSON (H)'; }
+function harbourToggle() { if (!RF.seat) return; if (!CHESS.on || !CHESS.at) { talk('', 'The fleets are still putting out onto the river.', 3); return; } RF.harbour = !RF.harbour; chUI(); }
+function harbourCam() { const o = RF.game && RF.game.me === 'b' ? -1 : 1; CHESS.root.updateMatrixWorld(true); _rfV.set(0, CHESS.S * 1.25, -o * (CHESS.half + CHESS.S * 1.9)); CHESS.root.localToWorld(_rfV); camera.position.copy(_rfV); _rfV2.set(0, 0, o * CHESS.S * 1.2); CHESS.root.localToWorld(_rfV2); camera.lookAt(_rfV2); }
+function tick() { if (!AU.ctx || !AU.on) return; const c = AU.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(1400, t); o.frequency.exponentialRampToValueAtTime(500, t + .03); g.gain.setValueAtTime(.06, t); g.gain.exponentialRampToValueAtTime(.001, t + .07); o.connect(g).connect(AU.master); o.start(t); o.stop(t + .09); }
+function dinnerCheck() { const o = OBJ.dinner, G0 = RF.game; if (!o || o.done || !RF.served || !G0 || !(G0.myMoves >= 5 || G0.over)) return;
+  o.note = 'Dinner at Open Burger: ' + RF.servedNames.slice(0, 3).join(', ') + ', and ' + G0.myMoves + ' moves against the house' + (G0.over === 'won' ? ' (and a win)' : '') + '.'; complete('dinner'); }
+
+/* ---- the harbour plays it too: CHESS.at maps squares to ships (see buildChess) */
+function harbourReset() { if (!CHESS.ships || !CHESS.ships.length || !CHESS.kit) return; CHESS.at = new Array(64).fill(null);
+  for (const s of CHESS.ships) { if (s.cls !== s.cls0) shipSwap(s, s.cls0); s.sq = s.sq0; s.sail = null; s.sinkAt = 0; s.gone = false; s.dy = 0; s.roll = 0; s.holder.position.set(s.home[0], 0, s.home[1]); s.holder.rotation.y = s.rot0; s.foam.visible = true; CHESS.at[s.sq] = s; } }
+function shipSwap(s, cls) { s.holder.remove(s.ship); s.ship = CHESS.kit.ship(cls, s.sd); s.ship.scale.setScalar(CHESS.K); s.holder.add(s.ship); s.cls = cls; }
+function harbourMove(f, t, capS, m) { if (!CHESS.at) return; const s = CHESS.at[f]; if (!s) return; const v = capS >= 0 ? CHESS.at[capS] : null; CHESS.at[f] = null; if (v) CHESS.at[capS] = null; CHESS.at[t] = s;
+  const dur = sailTo(s, t); if (v) v.sinkAt = CHESS.clk + dur * .62; if (m.pr) s.promote = true;
+  if (m.cs) { const a = CE.s64(m.cs[0]), b = CE.s64(m.cs[1]), r = CHESS.at[a]; CHESS.at[a] = null; CHESS.at[b] = r; if (r) sailTo(r, b); } }
+function sailTo(s, sq) { const S = CHESS.S, x1 = (3.5 - (sq & 7)) * S, z1 = ((sq >> 3) - 3.5) * S, x0 = s.holder.position.x, z0 = s.holder.position.z, d = Math.hypot(x1 - x0, z1 - z0);
+  const dur = Math.min(10, 3 + d / S * 1.1); s.sail = { x0, z0, x1, z1, t0: CHESS.clk, dur, head: Math.atan2(z1 - z0, -(x1 - x0)), r0: s.holder.rotation.y }; return dur; }
+const angTo = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
+function stepFleetMoves(dt) { CHESS.clk = (CHESS.clk || 0) + dt;
+  for (const s of CHESS.ships) { const A = s.sail; if (A) { const u = (CHESS.clk - A.t0) / A.dur;
+      if (u < .2) s.holder.rotation.y = angTo(A.r0, A.head, u / .2);
+      else if (u < .85) { const k = (u - .2) / .65, e = k * k * (3 - 2 * k); s.holder.rotation.y = A.head; s.holder.position.x = A.x0 + (A.x1 - A.x0) * e; s.holder.position.z = A.z0 + (A.z1 - A.z0) * e; }
+      else if (u < 1) { s.holder.position.x = A.x1; s.holder.position.z = A.z1; s.holder.rotation.y = angTo(A.head, s.rot0, (u - .85) / .15); }
+      else { s.holder.position.set(A.x1, 0, A.z1); s.holder.rotation.y = s.rot0; s.sail = null; if (s.promote) { s.promote = false; shipSwap(s, 'queen'); } } }
+    if (s.sinkAt && CHESS.clk > s.sinkAt) { const k = (CHESS.clk - s.sinkAt) / 6; if (!s.boom) { s.boom = true; thump(); } s.dy = -k * k * CHESS.S * .45; s.roll = k * .7; s.foam.visible = k < .4; if (k > 1) { s.gone = true; s.sinkAt = 0; s.boom = false; } } } }
+
+/* ---- the food, brought to the table */
+function chOrder(i, seated) { if (!seated) { RF.pending.push(i); return; } const q = RF.queue; q.push({ i, at: T.clock + 2.2 + q.length * 1.4 }); }
+function stepFood(dt) { if (!RF.seat) return; for (const it of RF.queue.slice()) { if (T.clock < it.at) continue; RF.queue.splice(RF.queue.indexOf(it), 1);
+    const tb = RF.seat, used = RF.foods.filter(f => f.tb === tb); if (used.length >= TB.slots.length) { const old = used[0]; RF.g.remove(old.obj); RF.foods.splice(RF.foods.indexOf(old), 1); }
+    const taken = new Set(RF.foods.filter(f => f.tb === tb).map(f => f.slot)), slot = TB.slots.findIndex((_, k) => !taken.has(k)), [sx, sz] = TB.slots[slot];
+    const obj = foodModel(it.i); obj.position.set(tb.x + sx, .25 + .76, tb.z + sz); obj.scale.setScalar(.01); RF.g.add(obj); RF.foods.push({ obj, tb, slot, t: 0 });
+    const name = OB_MENU[it.i][0]; RF.served = (RF.served || 0) + 1; RF.servedNames.push(name); talk('OPEN BURGER', name + ', for the table. Enjoy.', 3); chime(); dinnerCheck(); }
+  for (const f of RF.foods) if (f.t < 1) { f.t = Math.min(1, f.t + dt / .45); const e = 1 - Math.pow(1 - f.t, 3); f.obj.scale.setScalar(.01 + .99 * e); } }
+function foodModel(i) { const g = new THREE.Group(), M = (c, r = .6, x) => new THREE.MeshStandardMaterial({ color: c, roughness: r, ...(x || {}) }), C = (r1, r2, h, n = 20, open) => new THREE.CylinderGeometry(r1, r2, h, n, 1, !!open);
+  const add = (geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; };
+  const glass = M(0xdfeef2, .05, { transparent: true, opacity: .28, side: THREE.DoubleSide, depthWrite: false }), plate = () => add(C(.115, .1, .012, 28), M(0xf6f3ee, .3), 0, .006, 0);
+  const burger = (patty, two) => { plate(); let y = .012; const L = (geo, m, h) => { add(geo, m, 0, y + h / 2, 0); y += h; }; const bun = M(0xc98a45, .6);
+    L(C(.055, .052, .018), bun, .018); L(C(.058, .058, .016), M(patty, .85), .016); if (two) { L(new THREE.BoxGeometry(.1, .004, .1), M(0xf2b632, .5), .004); L(C(.058, .058, .016), M(patty, .85), .016); }
+    const ch = add(new THREE.BoxGeometry(.1, .004, .1), M(0xf2b632, .5), 0, y + .002, 0); ch.rotation.y = .4; y += .004;
+    L(C(.063, .063, .006, 9), M(0x4f9a3a, .8), .006); L(C(.05, .05, .007), M(0xd8352a, .6), .007);
+    const top = add(new THREE.SphereGeometry(.058, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), bun, 0, y, 0); top.scale.y = .62;
+    const seed = M(0xf4ead0, .7); for (let k = 0; k < 16; k++) { const a = Math.random() * 6.28, rr = Math.random() * .045, s = add(new THREE.SphereGeometry(.0035, 5, 3), seed, Math.cos(a) * rr, y + Math.sqrt(.058 * .058 - rr * rr) * .62, Math.sin(a) * rr); s.scale.y = .5; } };
+  if (i === 0) burger(0x5a3220); else if (i === 1) burger(0x6a5a2e); else if (i === 2) burger(0x5a3220, true);
+  else if (i === 3) { add(C(.04, .03, .085, 16, true), M(0xc92a1e, .6, { side: THREE.DoubleSide }), 0, .0425, 0); add(C(.03, .03, .004, 16), M(0xc92a1e), 0, .002, 0);
+    const fry = M(0xf0c050, .7); for (let k = 0; k < 18; k++) { const o = add(new THREE.BoxGeometry(.007, .1, .007), fry, (Math.random() - .5) * .05, .07 + Math.random() * .03, (Math.random() - .5) * .05); o.rotation.set((Math.random() - .5) * .4, 0, (Math.random() - .5) * .4); } }
+  else if (i === 4) { add(new THREE.SphereGeometry(.085, 22, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M(0xf4f1ea, .3, { side: THREE.DoubleSide }), 0, .075, 0);
+    const lf = [M(0x4f9a3a, .8), M(0x76b84a, .8)]; for (let k = 0; k < 14; k++) add(new THREE.IcosahedronGeometry(.022, 0), lf[k % 2], (Math.random() - .5) * .1, .06 + Math.random() * .02, (Math.random() - .5) * .1);
+    for (let k = 0; k < 5; k++) add(new THREE.SphereGeometry(.012, 10, 8), M(0xd8352a, .4), (Math.random() - .5) * .09, .078, (Math.random() - .5) * .09); }
+  else if (i === 5) { plate(); const cs = [0xc8261a, 0xe8b020, 0x3e8a2a, 0xc8261a, 0xe06a1a]; cs.forEach((c, k) => { const o = add(new THREE.SphereGeometry(.018, 12, 8), M(c, .45), -.06 + k * .03, .028, (k % 2 - .5) * .03); o.scale.set(2.2, .9, 1); o.rotation.y = k * .5; }); }
+  else if (i === 6) { const lab = canvasTex(256, 64, (q, w, h) => { q.fillStyle = '#f07a1a'; q.fillRect(0, 0, w, h); q.fillStyle = '#fff'; q.font = '700 40px Georgia, serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('FR\u00dcTON', w / 2, h / 2 + 2); });
+    add(C(.03, .03, .13), M(0xf09a3a, .1, { transparent: true, opacity: .75 }), 0, .065, 0); add(C(.031, .031, .05), new THREE.MeshStandardMaterial({ map: lab, roughness: .5 }), 0, .07, 0);
+    add(new THREE.SphereGeometry(.03, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), M(0xf09a3a, .1, { transparent: true, opacity: .75 }), 0, .13, 0); add(C(.011, .013, .05), M(0xf09a3a, .1, { transparent: true, opacity: .75 }), 0, .17, 0); add(C(.013, .013, .01), M(0xd4af50, .3, { metalness: .8 }), 0, .2, 0); }
+  else if (i === 7) { add(C(.036, .03, .14, 20, true), glass, 0, .07, 0); add(C(.033, .028, .11), M(0xa8601c, .2, { transparent: true, opacity: .85 }), 0, .056, 0);
+    for (let k = 0; k < 3; k++) { const o = add(new THREE.BoxGeometry(.018, .018, .018), M(0xeaf6fa, .05, { transparent: true, opacity: .6 }), (k - 1) * .014, .1 + k * .006, (k % 2) * .01); o.rotation.set(k, k * 2, 0); }
+    const st = add(C(.003, .003, .17, 6), M(0x2f9a4a, .5), .012, .12, 0); st.rotation.z = -.2; }
+  else { add(C(.042, .028, .15, 20, true), glass, 0, .075, 0); add(C(.039, .027, .135), M(0xf2e6cf, .7), 0, .068, 0); const w = add(new THREE.SphereGeometry(.038, 14, 10), M(0xfbf8f0, .8), 0, .14, 0); w.scale.y = .7;
+    add(new THREE.SphereGeometry(.009, 10, 8), M(0xb0101a, .3), 0, .172, 0); const st = add(C(.004, .004, .2, 6), M(0xe8452e, .5), .015, .16, 0); st.rotation.z = -.25; }
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g; }
 /* ==== TREASURE CHESS ON THE HUDSON (16 Dec 2026, Ian: "add a Treasure Chess board, place it in the Hudson";
    then "the ships should be floating in the water — take a look at the Whitby board").
    grounds/<id>.json chess: { at [e, n], az (the way the ranks run, degrees from north), sq (a square, metres),
@@ -2015,17 +2264,18 @@ async function buildChess(C) {
     const sL = ship.userData.L || 10, sHB = ship.userData.HB || 1.45;
     const foam = new THREE.Mesh(new THREE.PlaneGeometry(sL * K * 1.22, sHB * 2 * K * 1.55), new THREE.MeshBasicMaterial({ map: kit.FOAM, transparent: true, depthWrite: false, opacity: .7 }));
     foam.rotation.x = -Math.PI / 2; foam.renderOrder = 3; holder.add(foam); root.add(holder);
-    CHESS.ships.push({ holder, ship, foam, L: sL * K, B: sHB * K, ph: Math.random() * 6.28 }); }
+    CHESS.ships.push({ holder, ship, foam, L: sL * K, B: sHB * K, ph: Math.random() * 6.28, sd, cls: cls, cls0: cls, sq0: r * 8 + f, sq: r * 8 + f, home: [holder.position.x, holder.position.z], rot0: holder.rotation.y }); }
+  CHESS.K = K; harbourReset(); if (RF.game) { const G0 = RF.game, g = CE.fresh(); for (const m of G0.hist || []) { const f = CE.s64(m.f), t = CE.s64(m.t), cs = m.c ? (m.ep ? CE.s64(m.t + (g.w ? -16 : 16)) : t) : -1; CE.make(g, m); harbourMove(f, t, cs, m); } }
   if (G.night) { kit.giltSet(1); for (const sd of ['w', 'b']) { kit.GILT.op[sd] = .85; for (const m of kit.GILT.mats[sd]) { m.opacity = .85; m.visible = true; } } }
   console.log('[moon-racer] Treasure Chess on the river: ' + CHESS.ships.length + ' ships, squares of ' + S + ' m');
 }
 const _chv = new THREE.Vector3();
 function stepChess(dt) { if (!CHESS.on) return; const t = T.clock || 0, far = camera.position.distanceTo(CHESS.root.position) > 5000;
-  for (const s of CHESS.ships) s.holder.visible = !far; if (far) return;
+  if (CHESS.at) stepFleetMoves(dt); for (const s of CHESS.ships) s.holder.visible = !far && !s.gone; if (far) return;
   /* ride the swell: heave from the middle, pitch bow to stern, roll beam to beam (as the game does) */
   for (const s of CHESS.ships) { const h = s.holder, p = h.getWorldPosition(_chv), yaw = h.rotation.y + CHESS.root.rotation.y, fx = -Math.cos(yaw), fz = Math.sin(yaw), sx = -fz, sz = fx, half = s.L * .4, beam = s.B;
     const hc = chessWave(p.x, p.z, t), hb = chessWave(p.x + fx * half, p.z + fz * half, t), hs = chessWave(p.x - fx * half, p.z - fz * half, t), hp = chessWave(p.x + sx * beam, p.z + sz * beam, t), hq = chessWave(p.x - sx * beam, p.z - sz * beam, t);
-    s.ship.position.y = hc * .85; s.ship.rotation.z = Math.atan2(hb - hs, 2 * half) * .8; s.ship.rotation.x = Math.atan2(hp - hq, 2 * beam) * .7;
+    s.ship.position.y = hc * .85 + (s.dy || 0); s.ship.rotation.z = Math.atan2(hb - hs, 2 * half) * .8 + (s.roll || 0) * .3; s.ship.rotation.x = Math.atan2(hp - hq, 2 * beam) * .7 + (s.roll || 0);
     s.foam.position.y = hc * .85 + .15; s.foam.material.opacity = .55 + .15 * Math.sin(t * 3.1 + s.ph); }
   for (const b of CHESS.buoys) { const p = b.getWorldPosition(_chv); b.position.y = chessWave(p.x, p.z, t) * .85; b.rotation.x = Math.sin(t * 1.3 + p.z) * .08; }
   /* the co-pilot points it out the first time you come near */
@@ -2053,7 +2303,7 @@ function closeBooth() { if (!BOOTH.open) return; BOOTH.open = false; BOOTH.el.re
   if (OBJ.hoops && OBJ.hoops.done) talk(CP, 'Nice shooting. Pickup is coming down into the square.', 6); }
 function boothCount() { const e = document.getElementById('boothN'); if (e) e.textContent = BOOTH.makes >= 3 ? '✓ ' + BOOTH.makes + ' MADE · MISSION DONE' : BOOTH.makes + ' OF 3 MADE'; }
 addEventListener('message', e => { const d = e.data; if (!d || d.hoopdreams !== 'stats') return; BOOTH.makes = d.makes || 0; boothCount();
-  if (BOOTH.makes >= 3 && OBJ.hoops && !OBJ.hoops.done) { OBJ.hoops.note = BOOTH.makes + ' made of ' + d.att + ' in the Shooting Booth.'; complete('hoops'); } });
+  if (BOOTH.makes >= 3 && OBJ.hoops && !OBJ.hoops.done) { OBJ.hoops.note = BOOTH.makes + ' made of ' + d.att + ' in the Shooting Booth. Next: the Amenti Studios Theater, across the square. Ride up to its doors and press E.'; complete('hoops'); } });
 /* ==== THE GREAT PYRAMID'S DOOR on the outside: found on the model's own north face (a ray from the north at the
    entrance's height) and darkened; the foot of the face below it is where you step off and climb. */
 const PYR = { cx: 0, cz: 0, base: 0, half: 115, door: null, foot: null, inside: null };
@@ -5746,6 +5996,7 @@ function stepMarks() {
 /* ==== the HUD and the voice in your ear */
 function stepHud() {
   const h = document.getElementById('hud');
+  if (T.state === 'roof' && RF.seat) { h.innerHTML = '<span class="big">AT THE TABLE · OPEN BURGER · THE ' + (RF.seat.side === 'w' ? 'WHITE' : 'BLACK') + ' SIDE</span><br>CLICK A PIECE, THEN ITS SQUARE \u00b7 DRAG TO LOOK<br>M MENU \u00b7 H THE HUDSON \u00b7 ESC GET UP'; return; }
   if (T.state === 'roof') { h.innerHTML = '<span class="big">ON FOOT · OPEN BURGER · ON THE ROOF</span><br>OPEN 24/7 \u00b7 THE COUNTER IS AT THE FAR END \u00b7 THE ELEVATOR IN THE BACK WALL<br>W/S WALK \u00b7 A/D STEP \u00b7 \u2190\u2192 TURN \u00b7 DRAG TO LOOK'; return; }
   if (T.state === 'theater') { h.innerHTML = '<span class="big">ON FOOT · THE AMENTI STUDIOS THEATER</span><br>' + TH.P.length + ' PRODUCTIONS · WALK UP TO A ROOM\u2019S DOORS AND PRESS E FOR ITS OPENING<br>W/S WALK · A/D STEP · \u2190\u2192 TURN · DRAG TO LOOK · SHIFT QUICKER'; return; }
   if (T.state === 'inside') { const above = WK.y; h.innerHTML = '<span class="big">ON FOOT · TORCH</span><br>' + (above >= 0 ? Math.round(above) + ' M ABOVE THE BASE' : Math.round(-above) + ' M BELOW THE BASE, IN THE BEDROCK') + (headroom(WK.run, WK.x, WK.n) < 1.5 ? ' · CROUCHING' : '') +
@@ -5830,6 +6081,8 @@ addEventListener('keydown', e => {
   const k = KEYMAP[e.code]; if (k) { K[k] = true; e.preventDefault(); }
   if (e.code === 'Space') { e.preventDefault(); if (SV.mode === 'sight') svRead(); else if (T.state === 'insert') jump(); else if (T.state === 'ride') K.hop = true; }
   if (e.code === 'KeyE' && PROMPT) { const p = PROMPT; setPrompt(null); p.go(); }
+  if (e.code === 'KeyM' && RF.seat) { openMenu(); return; }
+  if (e.code === 'KeyH' && RF.seat) { harbourToggle(); return; }
   if (e.code === 'KeyM') { if (LT.who) { LT.open = !LT.open; ltUI(); } return; }   /* (6 Dec) the last letter */
   if (e.code === 'KeyQ') { qsToggle(); return; }   /* (5 Dec) the open questions, while displaced */
   if (e.code === 'KeyO') colGo('mission');
@@ -5838,6 +6091,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyX' && T.state === 'ride' && !SMOKE.on) { if (T.xAsk && T.clock - T.xAsk < 4) callPickup('early'); else { T.xAsk = T.clock; talk('', 'Call the drop ship now? Press X again.', 4); } }
   if (e.code === 'Escape' && INTRO.el) { closeIntro(); return; }
   if (e.code === 'Escape' && document.getElementById('obmenu')) { closeMenu(); return; }
+  if (e.code === 'Escape' && RF.seat) { standUp(); return; }
   if (e.code === 'KeyP' || e.code === 'Escape') { T.paused = !T.paused; talk('', T.paused ? 'Paused — P to carry on.' : '', T.paused ? 1e9 : 0); if (!T.paused) sayBox.style.display = 'none'; }
   if (e.code === 'KeyV') { VOICE.on = !VOICE.on; try { localStorage.setItem('moonracer.voice', VOICE.on ? 'on' : 'off'); } catch (err) {} if (!VOICE.on && 'speechSynthesis' in window) speechSynthesis.cancel(); talk('', VOICE.on ? 'Voices on.' : 'Voices off.', 2); }
   if (e.code === 'KeyH' && T.state === 'insert') handOver();
@@ -5852,7 +6106,7 @@ renderer.domElement.addEventListener('pointermove', e => { if (!drag) return; co
   if (T.state === 'inside' || T.state === 'theater' || T.state === 'roof') { WK.yaw = drag.a + dx * .005; WK.pitch = clamp(drag.b - dy * .005, -1.3, 1.3); }
   else if (SV.mode === 'sight') { SV.az = drag.a + dx * .0009; SV.el = clamp(drag.b - dy * .0009, -.3, 1.2); }
   else { BD.camYaw = drag.a - dx * .006; BD.camPitch = clamp(drag.b + dy * .004, -.15, 1.2); BD.camT = 0; } });
-addEventListener('pointerup', () => { drag = null; });
+addEventListener('pointerup', e => { const d = drag; drag = null; if (d && T.state === 'roof' && RF.seat && e.target === renderer.domElement && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6) { WK.yaw = d.a; WK.pitch = d.b; chClick(e); } });
 function size() { renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', size); size();
 
@@ -5944,5 +6198,5 @@ function simulate(dt) {
   }
 }
 boot().catch(e => console.log('[moon-racer] ' + e.message));
-window.__gm = { RF, roofIn, roofToLobby, openMenu, FL, asx: () => AIRSHIP, airshipBay, flyHomeStart, callPickup, DS: () => DS, TH, theaterIn, theaterOut, openIntro, closeIntro, WK, CHESS, openChess, scene, camera, RREC, PFN, G, BD, T, DSS, SCR, LIFE, RACE, CITY, OBJ, complete, openBooth, cityH, svRockAt, svCoreDone, COL, colGo, colUI, colHas, QS, qsToggle, qsAsks, qsWho, AGE, ageBuild, LT, ltWrite, ltPrompt, ltParse, tFor, tAll, TESTIMONY_CEIL, ltUI, tFirm, NET, netCalc, netSee, netK, svRound, svLineOf, SEE_NEAR, SEE_SOFT, svLift, svPack, COV, covOf, covScore, covPhoto, covUI, covToggle, covDone, skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
+window.__gm = { RF, THREE, CE, sitAt, standUp, roofIn, roofToLobby, openMenu, FL, asx: () => AIRSHIP, airshipBay, flyHomeStart, callPickup, DS: () => DS, TH, theaterIn, theaterOut, openIntro, closeIntro, WK, CHESS, openChess, scene, camera, RREC, PFN, G, BD, T, DSS, SCR, LIFE, RACE, CITY, OBJ, complete, openBooth, cityH, svRockAt, svCoreDone, COL, colGo, colUI, colHas, QS, qsToggle, qsAsks, qsWho, AGE, ageBuild, LT, ltWrite, ltPrompt, ltParse, tFor, tAll, TESTIMONY_CEIL, ltUI, tFirm, NET, netCalc, netSee, netK, svRound, svLineOf, SEE_NEAR, SEE_SOFT, svLift, svPack, COV, covOf, covScore, covPhoto, covUI, covToggle, covDone, skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
 </script></body></html>
