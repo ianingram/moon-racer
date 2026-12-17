@@ -71,7 +71,8 @@
     13,
     7.6
    ]
-  }
+  },
+  "walk": 1.6
  },
  "objectives": [
   {
@@ -262,88 +263,163 @@
   "sub": "pitture · Verona",
   "base": "https://amenti-media.ingram-ian.workers.dev/m/romeo-and-juliet/site/art/",
   "intro": "https://ianingram.github.io/Amenti-Studios/romeo-and-juliet/",
-  "easel": "https://amenti-media.ingram-ian.workers.dev/m/romeo-and-juliet/site/art/ref/rj-ref-mercutio.jpg",
-  "pictures": [
-   {
-    "file": "ep01-prologue-piazza-1.jpg",
-    "title": "Prologue · In fair Verona",
-    "note": "Two households, both alike in dignity, in fair Verona, where we lay our scene."
-   },
-   {
-    "file": "ep01-prologue-grudge-1.jpg",
-    "title": "Prologue · An ancient grudge",
-    "note": "'From ancient grudge break to new mutiny.'"
-   },
-   {
-    "file": "ep01-prologue-civil-blood-1.jpg",
-    "title": "Prologue · Civil blood",
-    "note": "'Where civil blood makes civil hands unclean.'"
-   },
-   {
-    "file": "ep01-servants-enter-2.jpg",
-    "title": "I.1 · A public place",
-    "note": "Sampson and Gregory, of the house of Capulet, come into the square armed."
-   },
-   {
-    "file": "ep01-thumb-1.jpg",
-    "title": "I.1 · The thumb",
-    "note": "'Do you bite your thumb at us, sir?'"
-   },
-   {
-    "file": "ep01-draw-1.jpg",
-    "title": "I.1 · Draw",
-    "note": "'Draw, if you be men.'"
-   },
-   {
-    "file": "ep01-servants-fight-1.jpg",
-    "title": "I.1 · The brawl",
-    "note": "The servants of both houses fight in the street."
-   },
-   {
-    "file": "ep01-benvolio-parts-1.jpg",
-    "title": "I.1 · Benvolio parts them",
-    "note": "'Part, fools! Put up your swords; you know not what you do.'"
-   },
-   {
-    "file": "ep01-tybalt-1.jpg",
-    "title": "I.1 · Tybalt",
-    "note": "'Turn thee, Benvolio; look upon thy death.'"
-   },
-   {
-    "file": "ep01-capulet-sword-1.jpg",
-    "title": "I.1 · Capulet's long sword",
-    "note": "'Give me my long sword, ho!'"
-   },
-   {
-    "file": "ep01-prince-1.jpg",
-    "title": "I.1 · The Prince",
-    "note": "Prince Escalus comes upon the fray with his train."
-   },
-   {
-    "file": "ep01-prince-rebuke-1.jpg",
-    "title": "I.1 · Rebellious subjects",
-    "note": "'Rebellious subjects, enemies to peace.'"
-   },
-   {
-    "file": "ep01-romeo-dawn-1.jpg",
-    "title": "I.1 · The sycamore grove",
-    "note": "Benvolio saw Romeo walking in the grove west of the city before the sun rose."
-   },
-   {
-    "file": "ep01-shuttered-room-1.jpg",
-    "title": "I.1 · Romeo shuts out the day",
-    "note": "'Shuts up his windows, locks fair daylight out.'"
-   },
-   {
-    "file": "ep01-cousins-greet-1.jpg",
-    "title": "I.1 · The cousins",
-    "note": "Benvolio finds Romeo and asks what sadness lengthens his hours."
-   },
-   {
-    "file": "ep01-fountain-wide-1.jpg",
-    "title": "I.1 · By the fountain",
-    "note": "The square empties; the play has begun."
-   }
-  ]
+  "rooms": {
+   "room1": [
+    {
+     "file": "ep01-prologue-grudge-1.jpg",
+     "title": "Prologue · An ancient grudge",
+     "note": "'From ancient grudge break to new mutiny.'"
+    },
+    {
+     "file": "ep01-prologue-civil-blood-1.jpg",
+     "title": "Prologue · Civil blood",
+     "note": "'Where civil blood makes civil hands unclean.'"
+    },
+    {
+     "file": "ep01-prologue-street-1.jpg",
+     "title": "Prologue · Fair Verona",
+     "note": "'In fair Verona, where we lay our scene.'"
+    },
+    {
+     "file": "ep01-prologue-overthrows-1.jpg",
+     "title": "Prologue · Misadventured",
+     "note": "'Whose misadventured piteous overthrows doth with their death bury their parents' strife.'"
+    },
+    {
+     "file": "ep01-street-stall-1.jpg",
+     "title": "I.1 · Market morning",
+     "note": "The square before the quarrel."
+    }
+   ],
+   "room2": [
+    {
+     "file": "ep01-servants-enter-2.jpg",
+     "title": "I.1 · A public place",
+     "note": "Sampson and Gregory, of the house of Capulet, come into the square armed."
+    },
+    {
+     "file": "ep01-thumb-1.jpg",
+     "title": "I.1 · The thumb",
+     "note": "'Do you bite your thumb at us, sir?'"
+    },
+    {
+     "file": "ep01-abram-mocked-1.jpg",
+     "title": "I.1 · Abram",
+     "note": "'I do bite my thumb, sir.'"
+    },
+    {
+     "file": "ep01-draw-1.jpg",
+     "title": "I.1 · Draw",
+     "note": "'Draw, if you be men.'"
+    },
+    {
+     "file": "ep01-servants-fight-1.jpg",
+     "title": "I.1 · The brawl",
+     "note": "The servants of both houses fight in the street."
+    },
+    {
+     "file": "ep01-benvolio-parts-1.jpg",
+     "title": "I.1 · Benvolio parts them",
+     "note": "'Part, fools! Put up your swords; you know not what you do.'"
+    }
+   ],
+   "room3": [
+    {
+     "file": "ep01-tybalt-1.jpg",
+     "title": "I.1 · Tybalt",
+     "note": "'Turn thee, Benvolio; look upon thy death.'"
+    },
+    {
+     "file": "ep01-citizens-1.jpg",
+     "title": "I.1 · The citizens",
+     "note": "'Down with the Capulets! Down with the Montagues!'"
+    },
+    {
+     "file": "ep01-capulet-sword-1.jpg",
+     "title": "I.1 · Capulet's long sword",
+     "note": "'Give me my long sword, ho!'"
+    },
+    {
+     "file": "ep01-montague-held-1.jpg",
+     "title": "I.1 · Montague held back",
+     "note": "'Thou shalt not stir one foot to seek a foe.'"
+    },
+    {
+     "file": "ep01-prince-1.jpg",
+     "title": "I.1 · The Prince",
+     "note": "Prince Escalus comes upon the fray with his train."
+    },
+    {
+     "file": "ep01-prince-rebuke-1.jpg",
+     "title": "I.1 · Rebellious subjects",
+     "note": "'Rebellious subjects, enemies to peace.'"
+    }
+   ],
+   "loggia": [
+    {
+     "file": "ep01-guards-swords-1.jpg",
+     "title": "I.1 · The Prince's guard",
+     "note": "'On pain of torture, from those bloody hands throw your mistemper'd weapons to the ground.'"
+    },
+    {
+     "file": "ep01-montague-family-1.jpg",
+     "title": "I.1 · The Montagues",
+     "note": "Montague and his wife ask Benvolio who began the quarrel."
+    },
+    {
+     "file": "ep01-swords-cobbles-1.jpg",
+     "title": "I.1 · Swords on the cobbles",
+     "note": "The weapons thrown down at the Prince's word."
+    },
+    {
+     "file": "ep01-fray-leavings-1.jpg",
+     "title": "I.1 · After the fray",
+     "note": "The square left to the sweepers."
+    }
+   ],
+   "hall": [
+    {
+     "file": "ep01-prologue-piazza-1.jpg",
+     "title": "Prologue · In fair Verona",
+     "note": "Two households, both alike in dignity, in fair Verona, where we lay our scene."
+    },
+    {
+     "file": "ep01-romeo-dawn-1.jpg",
+     "title": "I.1 · The sycamore grove",
+     "note": "Benvolio saw Romeo walking in the grove west of the city before the sun rose."
+    },
+    {
+     "file": "ep01-romeo-dawn-pines-1.jpg",
+     "title": "I.1 · Before the sun",
+     "note": "'Many a morning hath he there been seen, with tears augmenting the fresh morning's dew.'"
+    },
+    {
+     "file": "ep01-shuttered-room-1.jpg",
+     "title": "I.1 · Romeo shuts out the day",
+     "note": "'Shuts up his windows, locks fair daylight out.'"
+    },
+    {
+     "file": "ep01-cousins-greet-1.jpg",
+     "title": "I.1 · The cousins",
+     "note": "Benvolio finds Romeo and asks what sadness lengthens his hours."
+    },
+    {
+     "file": "ep01-fountain-wide-1.jpg",
+     "title": "I.1 · By the fountain",
+     "note": "Romeo tells of the love that will not love him back."
+    },
+    {
+     "file": "ep01-walk-away-1.jpg",
+     "title": "I.1 · Walking away",
+     "note": "'Farewell: thou canst not teach me to forget.'"
+    }
+   ]
+  },
+  "easels": [
+   "https://amenti-media.ingram-ian.workers.dev/m/romeo-and-juliet/site/art/ref/rj-ref-mercutio.jpg",
+   "https://amenti-media.ingram-ian.workers.dev/m/romeo-and-juliet/site/art/ref/rj-ref-tybalt.jpg",
+   "https://amenti-media.ingram-ian.workers.dev/m/romeo-and-juliet/site/art/game/rj-arena-erbe-n-golden-v1.jpg"
+  ],
+  "people": "grounds/verona/people/people.json"
  }
 }
