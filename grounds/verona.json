@@ -1,0 +1,234 @@
+{
+ "_about": "THE TOUR OF VERONA, for grounds.html (17 Dec 2026). The play's own places, in the play's order, ridden on the board; Roman Verona's monuments are finds on the way. Places are metres east and north of the middle of the Piazza delle Erbe (45.4430 N, 10.9973 E). The city is OpenStreetMap's buildings (© OpenStreetMap contributors, ODbL), raised to their mapped heights or storeys by src/verona-city.py, wearing six painted skins of Verona's walls; the structures are Sketchfab scans (models.json, credited there). The traditional places: Juliet's house is the Casa di Giulietta in Via Cappello (the Cappello family's inn, linked to the Capulets since the nineteenth century, its balcony added in the 1930s); Romeo's, the Casa di Romeo in Via Arche Scaligere, the Montecchi's house by tradition; Friar Laurence's cell and Juliet's tomb, the old Franciscan convent of San Francesco al Corso. Prince Escalus is named for the della Scala, the Scaligeri, whose tombs stand by the Piazza dei Signori. TIME TRAVEL (next): the drop ship's time dial — today, and 1597, the play's Verona.",
+ "site": "verona",
+ "title": "VERONA · THE TOUR",
+ "startAlt": 520,
+ "dz": [
+  -351.5,
+  -497.6
+ ],
+ "approach": [
+  -2600,
+  -3200
+ ],
+ "rv": [
+  -351.5,
+  -497.6
+ ],
+ "region": {
+  "x": [
+   -2000,
+   1200
+  ],
+  "n": [
+   -2000,
+   1100
+  ]
+ },
+ "say": {
+  "open": "Bay doors open. Lieutenant Mercer, your co-pilot. Twenty thousand feet over the Po valley, the Adige under us and Verona in its bend. I take her down over the Piazza Bra by the Arena and let you go. Your tour follows the play: the market square first, where the brawl begins. Releasing in three.",
+  "pickup": "in the Piazza Bra, by the Arena",
+  "edge": "That is the edge of the city we have. Turn back toward the Adige's bend.",
+  "over": "The Po valley below, Verona in the bend of the Adige ahead"
+ },
+ "ground": {
+  "city": true,
+  "haze": "#c8b493",
+  "far": "#e4d8c2",
+  "street": [
+   0.36,
+   0.31,
+   0.26
+  ]
+ },
+ "city": {
+  "file": "grounds/verona/city.json",
+  "fac": "grounds/verona/fac/",
+  "shops": false,
+  "roof": "#9b5438",
+  "tiles": {
+   "ochre": [
+    8,
+    7.2
+   ],
+   "rose": [
+    10.5,
+    7.2
+   ],
+   "fresco": [
+    12,
+    7.6
+   ],
+   "brick": [
+    16,
+    14
+   ],
+   "stripes": [
+    18,
+    14
+   ],
+   "stone": [
+    13,
+    7.6
+   ]
+  }
+ },
+ "objectives": [
+  {
+   "id": "land",
+   "title": "Drop over the Po valley and land in the Piazza Bra"
+  },
+  {
+   "id": "erbe",
+   "title": "I.1 · Ride to the Piazza delle Erbe, where the brawl begins",
+   "mark": "PIAZZA DELLE ERBE",
+   "at": [
+    14.1,
+    3.3
+   ],
+   "r": 40,
+   "after": "land",
+   "up": 10,
+   "note": "The Roman forum, then the market square. 'Three civil brawls, bred of an airy word' were fought in streets like these: Sampson and Gregory bite their thumbs here."
+  },
+  {
+   "id": "signori",
+   "title": "I.1 · Stand before the Prince's palace in the Piazza dei Signori",
+   "mark": "PIAZZA DEI SIGNORI",
+   "at": [
+    70.3,
+    48.7
+   ],
+   "r": 30,
+   "after": "erbe",
+   "up": 10,
+   "note": "The Scaliger lords ruled Verona from these palaces. Shakespeare's Prince Escalus takes his name from them: della Scala, Escalus."
+  },
+  {
+   "id": "romeo",
+   "title": "I.1 · Find Romeo's house, behind the Scaliger tombs",
+   "mark": "CASA DI ROMEO",
+   "at": [
+    171.8,
+    57.5
+   ],
+   "r": 20,
+   "after": "signori",
+   "up": 8,
+   "note": "The Montecchi's house by tradition, a battlemented medieval house in Via Arche Scaligere. Dante names the Montecchi and the Cappelletti as feuding families in the Purgatorio."
+  },
+  {
+   "id": "juliet",
+   "title": "II.2 · Under the balcony at Juliet's house",
+   "mark": "CASA DI GIULIETTA",
+   "at": [
+    84.4,
+    -130.5
+   ],
+   "r": 18,
+   "after": "romeo",
+   "up": 8,
+   "note": "The Cappello family's house in Via Cappello: the hat over the courtyard arch is their sign. The balcony was put up in the 1930s; the courtyard is where the story is told."
+  },
+  {
+   "id": "friar",
+   "title": "II.3 · Find Friar Laurence's cell at San Francesco al Corso",
+   "mark": "SAN FRANCESCO AL CORSO",
+   "at": [
+    -39.1,
+    -1083.6
+   ],
+   "r": 30,
+   "after": "juliet",
+   "up": 8,
+   "note": "The old Franciscan convent outside the medieval walls, where tradition puts the friar's cell, the wedding and the tomb."
+  },
+  {
+   "id": "duel",
+   "title": "III.1 · Back to the square: Mercutio and Tybalt",
+   "mark": "THE DUEL",
+   "at": [
+    0.0,
+    0.0
+   ],
+   "r": 30,
+   "after": "friar",
+   "up": 10,
+   "note": "'Tybalt, you rat-catcher, will you walk?' Fence the duel: https://ianingram.github.io/Amenti-Studios/romeo-and-juliet/fencing/"
+  },
+  {
+   "id": "walls",
+   "title": "III.3 · Banished: ride out through the Portoni della Bra",
+   "mark": "THE WALLS",
+   "at": [
+    -453.8,
+    -540.7
+   ],
+   "r": 25,
+   "after": "duel",
+   "up": 10,
+   "note": "'There is no world without Verona walls, but purgatory, torture, hell itself.' The Scaliger walls run past the Bra; Mantua lies forty kilometres south-west."
+  },
+  {
+   "id": "tomb",
+   "title": "V.3 · The tomb, at San Francesco al Corso",
+   "mark": "JULIET'S TOMB",
+   "at": [
+    -39.1,
+    -1083.6
+   ],
+   "r": 25,
+   "after": "walls",
+   "up": 8,
+   "note": "A red marble sarcophagus in the crypt of the old convent has been shown as Juliet's tomb since the sixteenth century."
+  },
+  {
+   "id": "arena",
+   "title": "Roman Verona · the Arena (built about AD 30)",
+   "mark": "THE ARENA",
+   "at": [
+    -227.3,
+    -439.0
+   ],
+   "r": 70,
+   "up": 30,
+   "note": "139 by 110 metres, the third largest amphitheatre of the Roman world. The earthquake of 1117 brought down its outer ring; four arches of it, the 'ala', still stand."
+  },
+  {
+   "id": "pietra",
+   "title": "Roman Verona · Ponte Pietra over the Adige",
+   "mark": "PONTE PIETRA",
+   "at": [
+    109.3,
+    525.2
+   ],
+   "r": 40,
+   "up": 12,
+   "note": "The Roman bridge, the last of the city's ancient bridges. Blown up by the retreating Germans in 1945 and rebuilt from its own stones fished out of the river."
+  },
+  {
+   "id": "teatro",
+   "title": "Roman Verona · the Roman Theatre on the hill of San Pietro",
+   "mark": "TEATRO ROMANO",
+   "at": [
+    265.6,
+    541.8
+   ],
+   "r": 45,
+   "up": 14,
+   "note": "Built at the end of the first century BC into the hillside across the river; Shakespeare is played there every summer."
+  },
+  {
+   "id": "borsari",
+   "title": "Roman Verona · Porta Borsari, the city's Roman gate",
+   "mark": "PORTA BORSARI",
+   "at": [
+    -318.7,
+    -123.8
+   ],
+   "r": 18,
+   "up": 10,
+   "note": "The gate on the Via Postumia into Roman Verona; its facade was rebuilt in AD 265."
+  }
+ ]
+}

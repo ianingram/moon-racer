@@ -408,7 +408,7 @@ function cityGround(mat) {
       .replace('#include <map_fragment>', `#include <map_fragment>
         { float dc = length(vWp - cameraPosition), near = 1.0 - smoothstep(30.0, 700.0, dc);
           float g1 = texture2D(sand, vWp.xz / 9.0).r - 0.6, g2 = texture2D(sand, vWp.xz / 90.0 + 0.3).b - 0.5;
-          vec3 street = vec3(0.21, 0.21, 0.205) * (1.0 + 0.35 * g1 + 0.25 * g2);
+          vec3 street = vec3(${(G.mission.ground && G.mission.ground.street || [0.21, 0.21, 0.205]).map(v => v.toFixed(3)).join(', ')}) * (1.0 + 0.35 * g1 + 0.25 * g2);   /* (17 Dec) Verona's paving is warm stone */
           diffuseColor.rgb = mix(diffuseColor.rgb * 1.08, street, near * 0.75); }`); };
   mat.customProgramCacheKey = () => 'city-ground'; return mat;
 }
@@ -1159,7 +1159,7 @@ async function buildCity(C) {
     /* (15 Dec, Ian: the ground floors looked buried) each wall stands on the street under each of its corners: its floors are
        counted up from the sidewalk, so the skin's first floor meets the pavement whole, and near the race the street floor
        is a shopfront: glass, doors, a sign band, a granite plinth at the foot */
-    const [tw, th] = C.tiles[skins[sk]] || [20, 20], B = S[sk], shops = cx > F.x0 && cz > F.z0 && cx < F.x0 + F.nx * F.cell && cz < F.z0 + F.nz * F.cell && h > SHOP + 2 && !lift;
+    const [tw, th] = C.tiles[skins[sk]] || [20, 20], B = S[sk], shops = C.shops !== false && cx > F.x0 && cz > F.z0 && cx < F.x0 + F.nx * F.cell && cz < F.z0 + F.nz * F.cell && h > SHOP + 2 && !lift;
     let run = (hash(cx, cz, 5) * 997) % tw, srun = (hash(cx, cz, 9) * 997) % SHOPW; const SB = SF[Math.floor(hash(cx, cz, 13) * 3) % 3];
     for (let k = 0; k < n; k++) { const k2 = (k + 1) % n, ax = xs[k], az = zs[k], bx = xs[k2], bz = zs[k2], L = Math.hypot(bx - ax, bz - az); if (L < .05) continue;
       /* footprints run counter-clockwise in (east, north), so the outside is on the right of a → b: (dn, −de), which is (−dz, dx) here */
@@ -1187,7 +1187,7 @@ async function buildCity(C) {
     const t = shopfrontTex(i); t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 8;
     const mesh = new THREE.Mesh(g, shadowed(new THREE.MeshLambertMaterial({ map: t }))); mesh.frustumCulled = false; scene.add(mesh); (CITY.shops ||= []).push(mesh.material); });
   { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(RF.pos, 3)); g.setIndex(RF.idx); g.computeVertexNormals();
-    const m = new THREE.Mesh(g, shadowed(new THREE.MeshLambertMaterial({ color: 0x6f7276, side: THREE.DoubleSide }))); m.frustumCulled = false; scene.add(m); }
+    const m = new THREE.Mesh(g, shadowed(new THREE.MeshLambertMaterial({ color: C.roof ? parseInt(C.roof.slice(1), 16) : 0x6f7276, side: THREE.DoubleSide }))); m.frustumCulled = false; scene.add(m); }   /* (17 Dec) Verona's roofs are terracotta */
   CITY.on = true;
   console.log('[moon-racer] the city: ' + J.p.length + ' columns, ' + S.reduce((s, B) => s + B.idx.length / 6, 0) + ' walls');
 }

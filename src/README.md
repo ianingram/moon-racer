@@ -24,3 +24,8 @@ globe.html and hells-canyon.html carry `bay-snippet.html` inline, just after `<m
 - `site-height.py` — the ground's shape (`sites/<id>/near-h.png`, `close-h.png`, AWS Terrain Tiles). The cockpit builds the scanned ground from these.
 - `sketchfab.mjs` — **the structures.** Run by `.github/workflows/sketchfab.yml` (it needs the `SKETCHFAB_TOKEN` repo secret): for each entry in `models.json` still to fetch, checks the licence (CC0, CC BY, CC BY-SA only — never NC or ND), downloads it, slims it (60,000 triangles, 1024 px pictures, meshopt), writes `models/<site>/<id>.glb`, fills in the entry's credit and size, and rewrites `models/CREDITS.md`. It runs by itself after every inbox delivery and when `models.json` changes; or Actions → sketchfab → Run workflow.
 - To add a structure: a new entry in `models.json` (uid from its Sketchfab address, site, name, lat, lon, heading, span or scale, seat), delivered through the inbox. Placement (heading, span, lift) can be tuned afterwards without fetching again.
+
+## Verona (17 Dec 2026)
+
+- `verona-city.py` — Verona's buildings (`grounds/verona/city.json`) from OpenStreetMap, fetched by `.github/workflows/osm-fetch.yml` (Overpass, which the sandbox cannot reach; it tries three servers). Heights from OSM's height, else storeys, else three or four storeys. The Arena, the bridges and canopies are left out, to be built as themselves.
+- `grounds/verona/fac/` — six painted skins of Verona's walls (Nano Banana, made seamless in the sandbox): ochre, rose, fresco, brick, stripes (the Romanesque tufo and brick), stone. A city in grounds/<id>.json may now set `shops: false` (no Midtown shopfronts), `roof` (a colour) and `ground.street` (the paving's colour).
