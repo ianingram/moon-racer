@@ -7441,7 +7441,7 @@ async function hearStart(btn) { if (HEAR.on || HEAR.busy) return; HEAR.btn = btn
   const C = window.AudioContext || window.webkitAudioContext; HEAR.ctx = new C(); HEAR.rate = HEAR.ctx.sampleRate; HEAR.buf = []; HEAR.heard = false; HEAR.quiet = 0; HEAR.t0 = performance.now();
   const src = HEAR.ctx.createMediaStreamSource(HEAR.stream), proc = HEAR.proc = HEAR.ctx.createScriptProcessor(4096, 1, 1);
   proc.onaudioprocess = ev => { if (!HEAR.on) return; const d = ev.inputBuffer.getChannelData(0); HEAR.buf.push(new Float32Array(d)); let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] * d[i]; const rms = Math.sqrt(s / (d.length / 4));
-    if (rms > .02) { HEAR.heard = true; HEAR.quiet = 0; } else if (HEAR.heard) { HEAR.quiet += d.length / HEAR.rate; if (HEAR.quiet > 1.2 && !HEAR.hold) hearStop(); }
+    if (rms > .02) { HEAR.heard = true; HEAR.quiet = 0; } else if (HEAR.heard) { HEAR.quiet += d.length / HEAR.rate; if (HEAR.quiet > .85 && !HEAR.hold) hearStop(); }
     if (performance.now() - HEAR.t0 > 15000) hearStop(); };
   src.connect(proc); proc.connect(HEAR.ctx.destination); HEAR.on = true; pttClick(true);
   if (HEAR.btn) { HEAR.btn.textContent = '●'; HEAR.btn.style.color = '#ff5a4a'; } radioLog('YOU', '(talking…)'); }
@@ -7463,12 +7463,22 @@ async function hearStop() { if (!HEAR.on) return; HEAR.on = false; pttClick(fals
 function hearToggle(btn) { if (HEAR.on) hearStop(); else hearStart(btn); }
 /* his free answers, in his own voice through the Amenti voice engine */
 const MERCER_VOICE = { voice: 'Puck', style: 'A young fighter pilot on the intercom: quick, crisp and upbeat, a bright mid-to-high voice, light American accent.' };   /* the same voice and style as his recorded calls (voice/mercer.json) */
+/* (18 Dec, Ian: "the conversation engine is lagging, 10 to 15 seconds between my question and the answer, and the voice
+   keeps changing") the whole answer used to be voiced before a word was played. Now the first sentence goes alone (a
+   short piece comes back quickly) and plays while the next is voiced, one ahead (the Worker turns away a burst); a
+   refused piece is asked again up to three times and, if it never comes, skipped: never another voice instead. */
+function voicePieces(text) { const ss = String(text).replace(/\s+/g, ' ').trim().split(/(?<=[.!?])\s+/).filter(Boolean), out = [];
+  for (const s of ss) { if (out.length >= 2 && (out[out.length - 1] + ' ' + s).length <= 300) out[out.length - 1] += ' ' + s; else if (out.length === 1 && out[0].length < 60 && (out[0] + ' ' + s).length <= 140) out[0] += ' ' + s; else out.push(s.slice(0, 300)); }
+  return out; }
 async function mercerFree(text) { if (!VOICE.on) return;
-  const parts = []; for (const s of String(text).split(/(?<=[.!?])\s+/)) { if (parts.length && (parts[parts.length - 1] + ' ' + s).length <= 300) parts[parts.length - 1] += ' ' + s; else parts.push(s.slice(0, 300)); }   /* the engine's pieces stay under 320 */
-  try { const urls = []; for (const p of parts) { const r = await fetch('https://amenti-proxy.ingram-ian.workers.dev/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: p, style: MERCER_VOICE.style, voice: MERCER_VOICE.voice }) });
-      if (!r.ok) throw new Error('HTTP ' + r.status); urls.push(URL.createObjectURL(await r.blob())); }
-    mercerPlay(urls); }
-  catch (e) { console.log('[moon-racer] /speak: ' + e.message); } }
+  const parts = voicePieces(text); if (!parts.length) return; if (MERCER.a) { MERCER.a.pause(); MERCER.a = null; } const gen = MERCER.gen = (MERCER.gen || 0) + 1; pttClick(true);
+  const get = p => fetch('https://amenti-proxy.ingram-ian.workers.dev/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: p, style: MERCER_VOICE.style, voice: MERCER_VOICE.voice }) })
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); }).then(b => URL.createObjectURL(b));
+  const tryGet = async p => { for (const w of [0, 700, 1600, 3200]) { if (w) await new Promise(r => setTimeout(r, w)); if (gen !== MERCER.gen) return null; try { return await get(p); } catch (e) { console.log('[moon-racer] /speak: ' + e.message); } } return null; };
+  let next = tryGet(parts[0]);
+  for (let i = 0; i < parts.length; i++) { const src = await next; if (gen !== MERCER.gen) return; next = i + 1 < parts.length ? tryGet(parts[i + 1]) : null; if (!src || !VOICE.on) continue;
+    await new Promise(res => { const a = new Audio(); headset(a); a.src = src; a.volume = .95; MERCER.a = a; a.onended = a.onerror = res; a.play().catch(res); }); if (gen !== MERCER.gen) return; }
+  MERCER.a = null; pttClick(false); }
 function radioLog(who, text) { if (!RADIO.el) return; const L = RADIO.el.querySelector('[data-a=log]'), d = document.createElement('div'); d.style.margin = '0 0 6px';
   d.innerHTML = '<span style="color:' + (who === 'YOU' ? '#ffd070' : '#7fe6ff') + '">' + esc(who) + '</span> ' + esc(text); L.appendChild(d); L.scrollTop = L.scrollHeight; }
 function radioQuick(list) { if (!RADIO.el) return; const Q = RADIO.el.querySelector('[data-a=q]'); Q.innerHTML = ''; for (const [label, say] of list) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.style.padding = '4px 8px'; b.onclick = () => radioHear(say); Q.appendChild(b); } }
@@ -7553,7 +7563,7 @@ async function radioAsk(q) { const L = AERIAL(), hdg = ((DSS.yaw / D2R) % 360 + 
   const sys = 'You are Lieutenant Mercer, the co-pilot of an Amenti Studios drop ship in the game Moon Racer, talking to the pilot on the intercom while they fly over ' + (G.site.place || G.site.name) + '. Speak like a relaxed military pilot: short, plain, friendly, two or three sentences at most. Position: heading ' + Math.round(hdg) + ', ' + ft + ' feet above the ground. What is around you:\n' + around + '\nAnswer the pilot. If the question is about one of the places listed (e.g. a valley, a river, a hill, a building they can see), set "feature" to its id. Reply as JSON only: {"say": "...", "feature": "<id or null>"}.';
   RADIO.chat.push({ role: 'user', content: q }); radioLog('MERCER', '…');
   try { const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 25000);
-    const r = await fetch('https://amenti-proxy.ingram-ian.workers.dev', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal, body: JSON.stringify({ model: 'claude-haiku-4-5-20251001', system: sys, messages: RADIO.chat.slice(-6), max_tokens: 220 }) });
+    const r = await fetch('https://amenti-proxy.ingram-ian.workers.dev', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal, body: JSON.stringify({ model: 'claude-haiku-4-5-20251001', system: sys, messages: RADIO.chat.slice(-6), max_tokens: 170 }) });
     clearTimeout(tm); const j = await r.json(); if (!r.ok || !j.reply) throw new Error(j.error || 'HTTP ' + r.status);
     let out = { say: j.reply.trim(), feature: null }; try { const m = j.reply.match(/\{[\s\S]*\}/); if (m) out = Object.assign(out, JSON.parse(m[0])); } catch (e) {}
     RADIO.chat.push({ role: 'assistant', content: out.say }); const f = L.find(a => a.id === out.feature);

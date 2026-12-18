@@ -157,17 +157,17 @@
   function stop() { V.gen++; if (V.a) { try { V.a.pause(); } catch (e) {} V.a = null; } try { speechSynthesis.cancel(); } catch (e) {} V.speaking = false; }
   function say(text, done, quiet) {
     stop(); var gen = V.gen; if (!quiet) line(H.name, text); var parts = [], ss = String(text).match(/[^.!?]+[.!?]*\s*/g) || [String(text)]; ss = ss.map(function (x) { return x.trim(); }).filter(Boolean);
-    for (var i = 0; i < ss.length; i++) { if (parts.length && (parts[parts.length - 1] + ' ' + ss[i]).length <= 300) parts[parts.length - 1] += ' ' + ss[i]; else parts.push(ss[i].slice(0, 300)); }
+    for (var i = 0; i < ss.length; i++) { if (parts.length >= 2 && (parts[parts.length - 1] + ' ' + ss[i]).length <= 300) parts[parts.length - 1] += ' ' + ss[i]; else if (parts.length === 1 && parts[0].length < 60 && (parts[0] + ' ' + ss[i]).length <= 140) parts[0] += ' ' + ss[i]; else parts.push(ss[i].slice(0, 300)); }   /* (18 Dec, Ian: answers lagging) the first sentence goes alone, so the voice starts sooner */
     var get = function (p) { return fetch(PROXY + '/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: p, style: STYLE, voice: H.voice }) })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); }).then(function (b) { return URL.createObjectURL(b); }); };
-    var tryGet = function (p) { return get(p).catch(function () { return new Promise(function (r) { setTimeout(r, 900); }).then(function () { return get(p); }); }); };
+    var tryGet = function (p) { var waits = [700, 1600, 3200], k = 0; var go = function () { return get(p).catch(function (e) { if (k >= waits.length || gen !== V.gen) return null; return new Promise(function (r) { setTimeout(r, waits[k++]); }).then(go); }); }; return go(); };   /* refused pieces asked again; never a stand-in voice (18 Dec: "the voice keeps changing") */
     var i = 0, next = tryGet(parts[0]), finish = function () { if (gen !== V.gen) return; V.speaking = false; done && done(); };
     V.speaking = true;
     (function play() {
       next.then(function (src) { if (gen !== V.gen) return; next = i + 1 < parts.length ? tryGet(parts[i + 1]) : null;
+        if (!src) { i++; if (i < parts.length && next) play(); else finish(); return; }
         var a = new Audio(src); V.a = a; V.spokeAt = performance.now(); a.onended = a.onerror = function () { if (gen !== V.gen) return; i++; if (i < parts.length && next) play(); else finish(); }; a.play().catch(function () { finish(); }); })
-      .catch(function (e) { if (gen !== V.gen) return; console.log('[moon-racer] host voice engine: ' + e.message + '; the browser speaks');
-        try { var u = new SpeechSynthesisUtterance(parts.slice(i).join(' ')); u.onend = u.onerror = finish; speechSynthesis.speak(u); } catch (er) { finish(); } });
+      .catch(function (e) { if (gen !== V.gen) return; console.log('[moon-racer] host voice engine: ' + e.message); finish(); });
     })();
   }
 
@@ -196,8 +196,8 @@
   function askTyped() { var q = inp.value.trim(); if (!q) return; inp.value = ''; ask(q); }
   function ask(q) { tourEnd(); line('YOU', q, true); var wait = line(H.name, '\u2026'); chat.push({ role: 'user', content: q });
     return roomNotes().then(function (notes) {
-      var system = 'You are ' + H.full + ', ' + H.role + ', aboard the Amenti Studios airship in the game Moon Racer: a great airship that tours the world\u2019s ancient sites, with a drum of four decks hung under its envelope. A visitor has come into your room and you are showing them round. Answer in the first person, warm and brisk, as crew who love the ship: two or three sentences, spoken aloud, so no lists and no markdown. Speak only from what is written below about this room and the ship; if you do not know, say so plainly and offer what you do know.\n\nTHE ROOM (from its plans):\n' + notes + '\n\nWHAT YOU SHOW VISITORS:\n' + H.stops.map(function (s) { return '- ' + s[1]; }).join('\n');
-      return fetch(PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: MODEL, system: system, messages: chat.slice(-8), max_tokens: 260 }) })
+      var system = 'You are ' + H.full + ', ' + H.role + ', aboard the Amenti Studios airship in the game Moon Racer: a great airship that tours the world\u2019s ancient sites, with a drum of four decks hung under its envelope. A visitor has come into your room and you are showing them round. Answer in the first person, warm and brisk, as crew who love the ship: one to three short sentences, the first of them short (it is spoken while the rest is still being voiced), spoken aloud, so no lists and no markdown. Speak only from what is written below about this room and the ship; if you do not know, say so plainly and offer what you do know.\n\nTHE ROOM (from its plans):\n' + notes + '\n\nWHAT YOU SHOW VISITORS:\n' + H.stops.map(function (s) { return '- ' + s[1]; }).join('\n');
+      return fetch(PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: MODEL, system: system, messages: chat.slice(-8), max_tokens: 180 }) })
         .then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.reply) throw new Error(j.error || 'HTTP ' + r.status); return j.reply.trim(); }); });
     }).then(function (reply) { chat.push({ role: 'assistant', content: reply }); wait.remove(); say(reply, talkAfter); })
       .catch(function (e) { chat.pop(); wait.remove(); console.log('[moon-racer] host ask: ' + e.message); say('Sorry, I lost you there. Say again?', talkAfter); }); }
@@ -211,7 +211,7 @@
       proc.onaudioprocess = function (ev) { var d = ev.inputBuffer.getChannelData(0), sum = 0; for (var i = 0; i < d.length; i += 4) sum += d[i] * d[i]; var rms = Math.sqrt(sum / (d.length / 4));
         if (V.speaking) { if (rms > .06 && performance.now() - (V.spokeAt || 0) > 700) { stop(); listen(); } else return; }
         if (!TALK.live) return; TALK.buf.push(new Float32Array(d));
-        if (rms > .02) { TALK.heard = true; TALK.quiet = 0; } else { TALK.quiet += d.length / TALK.rate; if (TALK.heard && TALK.quiet > 1.2) send(); else if (!TALK.heard && TALK.quiet > 9) send(); }
+        if (rms > .02) { TALK.heard = true; TALK.quiet = 0; } else { TALK.quiet += d.length / TALK.rate; if (TALK.heard && TALK.quiet > .85) send(); else if (!TALK.heard && TALK.quiet > 9) send(); }
         if (performance.now() - TALK.t0 > 20000) send(); };
       src.connect(proc); proc.connect(TALK.ctx.destination); TALK.on = true; TALK.empty = 0; talkB.classList.add('on'); tourEnd();
       if (V.speaking) talkB.textContent = '\u25a0 END TALK'; else listen(); console.log('[moon-racer] host: talking to ' + H.name);

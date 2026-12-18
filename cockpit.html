@@ -1269,15 +1269,16 @@ function pickCrewVoice(sex, k) { return { sex, k, pitch: .9 + ((k * 37) % 9) / 4
 const SPEAKER = { url: 'https://amenti-proxy.ingram-ian.workers.dev/speak', gen: 0, a: null,
   style: 'An officer on the flight deck of a great airship, talking to a visitor: calm, clear, friendly and unhurried. Accent and dialect: neutral English.' };
 async function engineSpeak(clean, spec, gen, onplay, onend) {
-  const parts = []; for (const s of clean.split(/(?<=[.!?])\s+/)) { if (parts.length && (parts[parts.length - 1] + ' ' + s).length <= 300) parts[parts.length - 1] += ' ' + s; else parts.push(s.slice(0, 300)); }
+  /* (18 Dec, Ian: 10 to 15 seconds before an answer, and the voice changing) the first sentence alone, so it comes back and plays quickly */
+  const parts = []; for (const s of clean.split(/(?<=[.!?])\s+/).filter(Boolean)) { if (parts.length >= 2 && (parts[parts.length - 1] + ' ' + s).length <= 300) parts[parts.length - 1] += ' ' + s; else if (parts.length === 1 && parts[0].length < 60 && (parts[0] + ' ' + s).length <= 140) parts[0] += ' ' + s; else parts.push(s.slice(0, 300)); }
   const voice = spec.gem || (spec.sex === 'w' ? 'Kore' : spec.sex === 'guide' ? 'Schedar' : 'Charon'), get = p => fetch(SPEAKER.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: p, style: SPEAKER.style, voice }) })
     .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); }).then(b => URL.createObjectURL(b));
   /* (18 Dec, Ian: one officer spoke perfectly, the other did not) the pieces are asked for one ahead of the one playing,
      not all at once (the Worker's rate limit turned a long answer's later pieces away), and a refused piece is asked again */
-  const tryGet = p => get(p).catch(() => new Promise(r => setTimeout(r, 900)).then(() => get(p)));
+  const tryGet = async p => { let err; for (const w of [0, 700, 1600, 3200]) { if (w) await new Promise(r => setTimeout(r, w)); if (gen !== SPEAKER.gen) return null; try { return await get(p); } catch (e) { err = e; } } throw err; };
   let first = true, next = tryGet(parts[0]);
-  for (let i = 0; i < parts.length; i++) { let src; try { src = await next; } catch (e) { if (first) throw e; break; } if (gen !== SPEAKER.gen) return;
-    next = i + 1 < parts.length ? tryGet(parts[i + 1]) : null;
+  for (let i = 0; i < parts.length; i++) { let src; try { src = await next; } catch (e) { if (first && i === 0) throw e; src = null; } if (gen !== SPEAKER.gen) return;
+    next = i + 1 < parts.length ? tryGet(parts[i + 1]) : null; if (!src) continue;   /* a piece that never came is skipped, not read in another voice */
     await new Promise(res => { const a = new Audio(src); SPEAKER.a = a; a.onended = a.onerror = res; a.play().then(() => { if (first) { first = false; onplay(); } }).catch(res); });
     if (gen !== SPEAKER.gen) return; }
   onend(); }
@@ -1297,7 +1298,7 @@ function speakText(text, spec, onstart, onend) {
   /* the Amenti voice engine first; the browser's voice only if it cannot be reached */
   const gen = SPEAKER.gen; VOICE.timer = setTimeout(fin, Math.max(8000, clean.length * 120) + 6000);
   engineSpeak(clean, spec || { sex: 'guide', k: 0 }, gen, () => { clearTimeout(VOICE.timer); VOICE.timer = setTimeout(fin, Math.max(8000, clean.length * 110) + 4000); }, fin)
-    .catch(e => { console.log('[moon-racer] voice engine: ' + e.message + ', the browser speaks'); if (gen !== SPEAKER.gen || ended) return; browserSpeak(clean, spec, fin); });
+    .catch(e => { console.log('[moon-racer] voice engine: ' + e.message + ' (the words stay on screen; no stand-in voice)'); if (gen !== SPEAKER.gen || ended) return; clearTimeout(VOICE.timer); VOICE.timer = setTimeout(fin, Math.min(30000, Math.max(2500, clean.length * 55))); });
 }
 function browserSpeak(clean, spec, fin) {
   if (!('speechSynthesis' in window)) { VOICE.timer = setTimeout(fin, Math.min(30000, Math.max(2500, clean.length * 55))); return; }
@@ -2198,7 +2199,7 @@ async function convoStart(O, box, mic) {
   proc.onaudioprocess = ev => { const d = ev.inputBuffer.getChannelData(0); let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] * d[i]; const rms = Math.sqrt(s / (d.length / 4));
     if (O.speaking) { if (rms > .06 && performance.now() - (CONVO.spokeAt || 0) > 700) { stopSpeech(); O.speaking = false; CONVO.on = true; CONVO.buf = []; CONVO.heard = false; CONVO.quiet = 0; CONVO.t0 = performance.now(); convoState('LISTENING'); } else return; }   /* you talk over them: they stop and listen */
     if (!CONVO.on) return; CONVO.buf.push(new Float32Array(d));
-    if (rms > .02) { CONVO.heard = true; CONVO.quiet = 0; } else { CONVO.quiet += d.length / CONVO.rate; if (CONVO.heard && CONVO.quiet > 1.2) convoSend(); else if (!CONVO.heard && CONVO.quiet > 9) convoSend(); }
+    if (rms > .02) { CONVO.heard = true; CONVO.quiet = 0; } else { CONVO.quiet += d.length / CONVO.rate; if (CONVO.heard && CONVO.quiet > .85) convoSend(); else if (!CONVO.heard && CONVO.quiet > 9) convoSend(); }
     if (performance.now() - CONVO.t0 > 20000) convoSend(); };
   src.connect(proc); proc.connect(CONVO.ctx.destination);
   CONVO.O = O; CONVO.box = box; CONVO.btn = mic; CONVO.empty = 0; mic.textContent = '■ END TALK'; try { SND.fx && SND.fx('radio'); } catch (e) {}
@@ -2234,7 +2235,7 @@ async function ask(O, q, box) {
   const msgs = chats[c.id].slice(-7).map(([cl, t]) => ({ role: cl === 'q' ? 'user' : 'assistant', content: t }));
   try {
     const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, timer = ctl && setTimeout(() => ctl.abort(), 25000);
-    const r = await fetch(PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl ? ctl.signal : undefined, body: JSON.stringify({ model: AMENTI_MODEL, system, messages: msgs, max_tokens: 300 }) });
+    const r = await fetch(PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl ? ctl.signal : undefined, body: JSON.stringify({ model: AMENTI_MODEL, system, messages: msgs, max_tokens: 200 }) });
     if (timer) clearTimeout(timer); const j = await r.json(); if (!r.ok || !j.reply) throw new Error(j.error || 'HTTP ' + r.status);
     const reply = j.reply.trim(), tag = RANK_SHORT[c.rank] + ' ' + c.name + ' · ASK AMENTI';
     wait.lastChild.textContent = reply; wait.firstChild.textContent = tag; chats[c.id].push(['a', reply, tag]);
