@@ -8,8 +8,8 @@
   -497.6
  ],
  "approach": [
-  -2600,
-  -3200
+  -1400,
+  2200
  ],
  "rv": [
   -351.5,
@@ -30,7 +30,7 @@
   "pickup": "in the Piazza Bra, by the Arena",
   "edge": "That is the edge of the city we have. Turn back toward the Adige's bend.",
   "over": "The Po valley below, Verona in the bend of the Adige ahead",
-  "brief": "Mission brief: Verona, the Tour. The drop zone is the Piazza Bra, by the Arena. On the board you ride the play's places in order: the market square, the Prince's palace, Romeo's house, Juliet's balcony, the friar's cell, the duel, the city gate and the tomb. Stop in at Amenti Studios on the Erbe. Pickup is red smoke in the Piazza Bra."
+  "brief": "Mission brief: Verona, the Adige Run. We are at fifty thousand feet over the Po valley. The clamps let go in a few seconds, and she is yours all the way down. I will brief you on the way."
  },
  "ground": {
   "city": true,
@@ -95,7 +95,11 @@
  "objectives": [
   {
    "id": "land",
-   "title": "Drop over the Po valley and land in the Piazza Bra"
+   "title": "Drop from fifty thousand feet through the cloud and land on the ridge above the valley"
+  },
+  {
+   "id": "race",
+   "title": "The Adige Run: down from the hills, under the aqueducts, along the river into the Piazza Bra"
   },
   {
    "id": "erbe",
@@ -632,5 +636,380 @@
   "atlas": "grounds/verona/life/atlas.json",
   "img": "grounds/verona/life/atlas.webp"
  },
- "lay": "The lay of the land: the river under us is the Adige. It comes down out of the Alps to the north, wraps the old town in a double bend, and runs on south-east across the Po plain to the Adriatic, about a hundred and ten kilometres from here. North of the river, the hills and the Lessini mountains. The old town's inside the loop, on the south bank."
+ "lay": "The lay of the land: the river under us is the Adige. It comes down out of the Alps to the north, wraps the old town in a double bend, and runs on south-east across the Po plain to the Adriatic, about a hundred and ten kilometres from here. North of the river, the hills and the Lessini mountains. The old town's inside the loop, on the south bank.",
+ "airshipAlt": 15240,
+ "ejectAlt": 460,
+ "flyLimit": 600,
+ "clouds": [
+  [
+   10600,
+   2,
+   80,
+   0.32,
+   0.6,
+   0.55,
+   900
+  ],
+  [
+   6300,
+   5,
+   60,
+   0.62,
+   0.5,
+   1,
+   300
+  ],
+  [
+   2750,
+   5,
+   44,
+   1,
+   0.53,
+   1,
+   0
+  ],
+  [
+   1200,
+   3,
+   30,
+   2.6,
+   0.6,
+   0.85,
+   4100
+  ]
+ ],
+ "races": {
+  "default": "adige",
+  "adige": {
+   "name": "THE ADIGE RUN",
+   "sub": "from the hills into the city",
+   "km": 7.4,
+   "dz": [
+    -1950,
+    5300
+   ],
+   "gates": [
+    {
+     "name": "the ridge",
+     "at": [
+      -1760,
+      5060
+     ],
+     "r": 7
+    },
+    {
+     "name": "into the valley",
+     "at": [
+      -1530,
+      4600
+     ],
+     "r": 7
+    },
+    {
+     "name": "the valley floor",
+     "at": [
+      -1500,
+      4000
+     ],
+     "r": 7,
+     "say": "Aqueduct ahead. Through the middle arch."
+    },
+    {
+     "name": "under the aqueduct",
+     "at": [
+      -1500,
+      3450
+     ],
+     "r": 7
+    },
+    {
+     "name": "out of the hills",
+     "at": [
+      -1530,
+      2900
+     ],
+     "r": 7,
+     "say": "Second aqueduct, across the plain. Low arches: stay down."
+    },
+    {
+     "name": "the plain aqueduct",
+     "at": [
+      -1580,
+      2350
+     ],
+     "r": 6
+    },
+    {
+     "name": "the Adige",
+     "at": [
+      -1660,
+      1340
+     ],
+     "r": 7,
+     "say": "On the water. Half as fast again. Follow the river."
+    },
+    {
+     "name": "the river aqueduct",
+     "at": [
+      -1240,
+      975
+     ],
+     "r": 7
+    },
+    {
+     "name": "the long bend",
+     "at": [
+      -1150,
+      600
+     ],
+     "r": 7
+    },
+    {
+     "name": "San Zeno reach",
+     "at": [
+      -1180,
+      250
+     ],
+     "r": 7
+    },
+    {
+     "name": "the castle reach",
+     "at": [
+      -1128,
+      -47
+     ],
+     "r": 7
+    },
+    {
+     "name": "under the walls",
+     "at": [
+      -990,
+      -215
+     ],
+     "r": 7
+    },
+    {
+     "name": "Castelvecchio",
+     "at": [
+      -860,
+      -300
+     ],
+     "r": 7,
+     "say": "Ashore on the right, before the castle bridge."
+    },
+    {
+     "name": "ashore",
+     "at": [
+      -851,
+      -366
+     ],
+     "r": 5
+    },
+    {
+     "name": "round the castle",
+     "at": [
+      -805,
+      -438
+     ],
+     "r": 5.5
+    },
+    {
+     "name": "Corso Castelvecchio",
+     "at": [
+      -735,
+      -410
+     ],
+     "r": 5.5
+    },
+    {
+     "name": "Via Roma",
+     "at": [
+      -690,
+      -408
+     ],
+     "r": 5.5
+    },
+    {
+     "name": "down the Via Roma",
+     "at": [
+      -638,
+      -440
+     ],
+     "r": 5.5
+    },
+    {
+     "name": "the long street",
+     "at": [
+      -525,
+      -482
+     ],
+     "r": 5.5
+    },
+    {
+     "name": "Portoni della Bra",
+     "at": [
+      -440,
+      -510
+     ],
+     "r": 5.5,
+     "say": "Through the gate. The finish is in the square."
+    },
+    {
+     "name": "Piazza Bra",
+     "at": [
+      -302,
+      -517
+     ],
+     "r": 8
+    }
+   ],
+   "land": "Drop from fifty thousand feet through the cloud and land on the ridge above the valley",
+   "title": "The Adige Run: down from the hills, under the aqueducts, along the river into the Piazza Bra",
+   "finish": "That is the Piazza Bra, and the Arena on your right. Now the tour: the market square first, where the brawl begins."
+  }
+ },
+ "course": {
+  "w": 500,
+  "path": [
+   [
+    -1950,
+    5300
+   ],
+   [
+    -1720,
+    5020
+   ],
+   [
+    -1520,
+    4650
+   ],
+   [
+    -1500,
+    4100
+   ],
+   [
+    -1500,
+    3450
+   ],
+   [
+    -1520,
+    2950
+   ],
+   [
+    -1580,
+    2350
+   ],
+   [
+    -1650,
+    1800
+   ],
+   [
+    -1660,
+    1340
+   ],
+   [
+    -1478,
+    1214
+   ],
+   [
+    -1240,
+    975
+   ],
+   [
+    -1150,
+    620
+   ],
+   [
+    -1185,
+    300
+   ],
+   [
+    -1128,
+    -47
+   ],
+   [
+    -964,
+    -238
+   ]
+  ]
+ },
+ "aqueducts": [
+  {
+   "at": [
+    -1500,
+    3450
+   ],
+   "brg": 90,
+   "len": 760,
+   "top": 34,
+   "span": 16
+  },
+  {
+   "at": [
+    -1580,
+    2350
+   ],
+   "brg": 97,
+   "len": 900,
+   "top": 15,
+   "span": 13,
+   "pier": 3
+  },
+  {
+   "at": [
+    -1240,
+    975
+   ],
+   "brg": 57,
+   "len": 420,
+   "top": 30,
+   "span": 18,
+   "pier": 4
+  }
+ ],
+ "descent": [
+  {
+   "ft": 47000,
+   "say": "Clear of the airship and falling well. Push her nose down: we have fifty thousand feet to lose and three layers of cloud to get through. Here is the plan."
+  },
+  {
+   "ft": 43000,
+   "say": "The mission is Verona, the city of Romeo and Juliet, in the year of the play. First you race in from the hills. Then you ride the play's places on the board."
+  },
+  {
+   "ft": 38500,
+   "say": "That haze under us is cirrus, ice crystals at thirty-five thousand feet. You will feel nothing. Keep her coming down.",
+   "skip": true
+  },
+  {
+   "ft": 32000,
+   "say": "The race. I drop you on a ridge in the hills north of the city. Down the valley, under the aqueduct, out across the plain and under the second one."
+  },
+  {
+   "ft": 27000,
+   "say": "At the river, ride the water: the board is half as fast again on it. Under the river aqueduct, round the bends to Castelvecchio."
+  },
+  {
+   "ft": 23500,
+   "say": "Cloud bank coming up. We will be blind for a few seconds. Hold her steady.",
+   "skip": true
+  },
+  {
+   "ft": 18000,
+   "say": "Through it. Ashore at Castelvecchio, along the Via Roma, through the Portoni della Bra, and the finish is in the Piazza Bra by the Arena. Every gate, in order."
+  },
+  {
+   "ft": 13000,
+   "say": "After the race, the tour. Pickup is red smoke in the Piazza Bra when you are done. Want the view on the way in? Ask me for the aerial tour: R for the radio, or hold T and talk."
+  },
+  {
+   "ft": 10500,
+   "say": "Last cloud deck. The Adige is under the nose, wrapped round the old town, and the hills are to the north.",
+   "skip": true
+  },
+  {
+   "ft": 6000,
+   "say": "The start is on the ridge north-west of the city. Follow my headings down to fifteen hundred feet, and the green light is yours."
+  }
+ ]
 }

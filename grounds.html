@@ -36,11 +36,17 @@
   if (!q.has('bay') && !q.has('nobay') && !q.has('skip') && window.top === window) { location.replace('hangar.html?ashore=' + (q.get('site') || 'giza')); return; }
   if (!q.has('bay')) return;
   document.documentElement.style.background = '#f4f7fb';
-  addEventListener('DOMContentLoaded', function () { var w = document.createElement('div');
-    w.style.cssText = 'position:fixed;inset:0;background:#f4f7fb;z-index:99999;pointer-events:none;transition:opacity 1.6s ease .4s'; document.body.appendChild(w);
+  /* (18 Dec, Ian: "an exciting drop animation and then 5-8 seconds of black screen") the white waited for
+     DOMContentLoaded, which waits for three.js and the whole module to load; meanwhile the page's own dark body showed.
+     The body is white from the first byte now, and the veil goes up the moment there is a body to hang it on. */
+  document.write('<style id="bayveil-css">body{background:#f4f7fb!important}</style>');
+  var w = document.createElement('div'); w.style.cssText = 'position:fixed;inset:0;background:#f4f7fb;z-index:99999;pointer-events:none;transition:opacity 1.6s ease .4s';
+  w.innerHTML = '<div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:11px ui-monospace,Menlo,monospace;letter-spacing:.3em;color:#9aa6b2">IN THE CLOUD</div>';
+  (function hang() { if (document.body) document.body.appendChild(w); else requestAnimationFrame(hang); })();
+  addEventListener('DOMContentLoaded', function () { if (!w.parentNode) document.body.appendChild(w);
     /* (17 Dec, Ian: "the drop sequence seems interrupted by a black cut away") the white holds until the first frames of
        the flight are drawn, so you come out of the cloud straight into the pilot's seat, never into a black loading screen */
-    var gone = false, go = function () { if (gone) return; gone = true; w.style.opacity = '0'; setTimeout(function () { w.remove(); document.documentElement.style.background = ''; }, 2200); };
+    var gone = false, go = function () { if (gone) return; gone = true; w.style.opacity = '0'; setTimeout(function () { w.remove(); document.documentElement.style.background = ''; var c = document.getElementById('bayveil-css'); if (c) c.remove(); }, 2200); };
     addEventListener('mr-ready', go); setTimeout(go, 45000); });
 })();
 </script>
@@ -330,10 +336,83 @@ async function loadShore(file) { const J = await loadJSON(file), xs = J.river.ma
   const pg = cityGrid(g.x0, g.z0, g.x0 + g.nx * c, g.z0 + g.nz * c, c); for (const p of J.piers || []) scanFill(pg, p.map(q => q[0]), p.map(q => -q[1]));
   for (let k = 0; k < g.a.length; k++) if (pg.a[k]) g.a[k] = 0; SHORE.river = g; SHORE.floor = (G.mission.water || 0) - G.elev - 3; }
 const riverClamp = (x, z, h) => SHORE.river && h > SHORE.floor && gridAt(SHORE.river, x, z) ? SHORE.floor : h;
+
+/* ==== THE RACE COURSE OUT IN THE COUNTRY (18 Dec 2026, Ian: "let's build a race into this board: we have plenty of
+   countryside and hills and rivers leading up to the site; going under aqueducts and following river beds into the
+   city"). grounds/<id>.json course: { path: [[e, n], …], w } — a corridor w metres wide along the course, outside the
+   city's zone, where the ground is the close scan at full detail (13 m a sample, with a little relief of its own for the
+   board to ride) blending back to the coarse far ground at its edges. Its own mesh, every 8 m, is laid over the far
+   ground; the far ground's triangles inside it are left out. aqueducts: [{ at, brg, len, top, span }] — Roman
+   aqueducts standing across the course (stone from the code: piers, arches, a second tier where they stand tall,
+   the channel on top), each with an arch over the course at its `at`; the piers are solid. */
+const CRS = { on: false, half: 0, blend: 90, cell: 8, piers: [] };
+function coursePlan(C) {
+  const raw = C.path.map(EN), P = []; for (let i = 0; i < raw.length - 1; i++) { const [x0, z0] = raw[i], [x1, z1] = raw[i + 1], L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(L / 10));
+    for (let k = 0; k < n; k++) P.push([x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n]); } P.push(raw[raw.length - 1]);
+  for (let pass = 0; pass < 6; pass++) for (let i = 1; i < P.length - 1; i++) P[i] = [(P[i - 1][0] + 2 * P[i][0] + P[i + 1][0]) / 4, (P[i - 1][1] + 2 * P[i][1] + P[i + 1][1]) / 4];   /* the corners eased */
+  const half = (C.w || 520) / 2, c = CRS.cell; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of P) { x0 = Math.min(x0, x - half); x1 = Math.max(x1, x + half); z0 = Math.min(z0, z - half); z1 = Math.max(z1, z + half); }
+  const nx = Math.ceil((x1 - x0) / c) + 1, nz = Math.ceil((z1 - z0) / c) + 1, D = new Float32Array(nx * nz).fill(1e9);
+  for (let i = 0; i < P.length - 1; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], dx = bx - ax, dz = bz - az, LL = dx * dx + dz * dz || 1;
+    const i0 = Math.max(0, Math.floor((Math.min(ax, bx) - half - x0) / c)), i1 = Math.min(nx - 1, Math.ceil((Math.max(ax, bx) + half - x0) / c)), j0 = Math.max(0, Math.floor((Math.min(az, bz) - half - z0) / c)), j1 = Math.min(nz - 1, Math.ceil((Math.max(az, bz) + half - z0) / c));
+    for (let j = j0; j <= j1; j++) for (let ii = i0; ii <= i1; ii++) { const px = x0 + ii * c, pz = z0 + j * c, t = clamp(((px - ax) * dx + (pz - az) * dz) / LL, 0, 1), d = Math.hypot(px - ax - dx * t, pz - az - dz * t), k = j * nx + ii; if (d < D[k]) D[k] = d; } }
+  Object.assign(CRS, { on: true, P, half, x0, z0, x1, z1, nx, nz, D }); console.log('[moon-racer] the race course: ' + (P.length * 10 / 1000).toFixed(1) + ' km, a corridor ' + (half * 2) + ' m wide');
+}
+function crsD(x, z) { if (!CRS.on) return 1e9; const fi = (x - CRS.x0) / CRS.cell, fj = (z - CRS.z0) / CRS.cell; if (fi < 0 || fj < 0 || fi >= CRS.nx - 1 || fj >= CRS.nz - 1) return 1e9;
+  const i = fi | 0, j = fj | 0, u = fi - i, v = fj - j, n = CRS.nx, D = CRS.D; return (D[j * n + i] * (1 - u) + D[j * n + i + 1] * u) * (1 - v) + (D[(j + 1) * n + i] * (1 - u) + D[(j + 1) * n + i + 1] * u) * v; }
+function crsY(x, z) { const d = crsD(x, z); if (d >= CRS.half) return null;
+  const k = sstep(clamp((CRS.half - d) / CRS.blend, 0, 1)), [lat, lon] = toLL(x, z);
+  let h = scanAt(lat, lon) + ((fbm(x / 90, z / 90, 61, 4096, 2) - .47) * 3.4 + (vnoise(x / 35, z / 35, 67, 4096) - .5) * 1.1);
+  if (G.cuts) for (const c of G.cuts) h = c.h(x, z, h);   /* the river's bed */
+  for (const q of CRS.flats || []) { const e = Math.hypot(x - q.x, z - q.z) - q.r; if (e < 40) h = lerp(q.h, h, sstep(clamp(e / 40, 0, 1))); }
+  return k >= 1 ? h : lerp(farY(x, z), h, k); }
+/* the corridor's own mesh: across the course every 8 m, along it every 8 m; where it runs inside the city's zone the
+   zone's ground is already there and it stops */
+function buildCourseGround(mat) { const P = CRS.P, half = CRS.half, s = 8, R = G.region, rows = [], pos = [], uv = [], ix = [];
+  const inZone = (x, z) => x > R.x[0] + 30 && x < R.x[1] - 30 && z > -R.n[1] + 30 && z < -R.n[0] - 30;
+  const across = Math.round(half * 2 / s) + 1; let vi = 0, prev = -1;
+  for (let i = 0; i < P.length; i++) { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L, [cx, cz] = P[i];
+    const row = []; let any = false;
+    for (let k = 0; k < across; k++) { const o = -half + k * s * (half * 2 / s) / (across - 1), x = cx + nx * o, z = cz + nz * o; if (!inZone(x, z)) any = true; const y = groundY(x, z), [lat, lon] = toLL(x, z), [u, v] = layerUV(G.close, lat, lon);
+      pos.push(x, y + .05, z); uv.push(u, v); row.push(vi++); }
+    if (prev >= 0 && any) for (let k = 0; k < across - 1; k++) { const a0 = prev + k, a1 = prev + k + 1, b0 = row[0] + k, b1 = row[0] + k + 1; ix.push(a0, b0, a1, a1, b0, b1); }
+    prev = row[0]; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, mat); m.frustumCulled = false; scene.add(m); GROUND.crs = m; }
+/* ---- the aqueducts */
+const AQ_STONE = () => { const t = canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#b9a27e'; x.fillRect(0, 0, w, h);
+    for (let r = 0; r < 8; r++) { const off = r % 2 ? 32 : 0; for (let c = -1; c < 5; c++) { const bx = c * 128 + off, by = r * 64, l = 150 + ((r * 7 + c * 13) % 5) * 9;
+      x.fillStyle = 'rgb(' + (l + 30) + ',' + (l + 12) + ',' + (l - 14) + ')'; x.fillRect(bx + 2, by + 2, 124, 60); for (let q = 0; q < 60; q++) { x.fillStyle = 'rgba(80,64,44,' + (Math.random() * .08) + ')'; x.fillRect(bx + Math.random() * 124, by + Math.random() * 60, 2 + Math.random() * 6, 1 + Math.random() * 3); } } }
+    x.strokeStyle = 'rgba(70,58,40,.55)'; x.lineWidth = 3; for (let r = 0; r <= 8; r++) { x.beginPath(); x.moveTo(0, r * 64); x.lineTo(w, r * 64); x.stroke(); } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / 4, 1 / 4); return t; };
+function buildAqueduct(A, mat) { const [ex, ez] = EN(A.at), b = (A.brg || 0) * D2R, sx = Math.sin(b), sz = -Math.cos(b), span = A.span || 16, pw = A.pier || 3.6, dep = A.depth || 4.6, len = A.len || 400;
+  const deckY = groundY(ex, ez) + (A.top || 30), geos = [], wy = (u) => { let m = 1e9; for (let t = -span / 2; t <= span / 2; t += 3) { const x = ex + sx * (u + t), z = ez + sz * (u + t); m = Math.min(m, groundY(x, z)); } return m; };
+  const ext = (shape, x0, y0) => { const g = new THREE.ExtrudeGeometry(shape, { depth: dep, bevelEnabled: false, curveSegments: 10 }); g.translate(x0, y0, -dep / 2); geos.push(g); };
+  const rect = (w, hh) => { const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(w / 2, hh); s.lineTo(-w / 2, hh); s.closePath(); return s; };
+  const arch = (w, hh) => { const s = new THREE.Shape(), r = w / 2; s.moveTo(-r, 0); s.lineTo(-r, hh); s.lineTo(r, hh); s.lineTo(r, 0); s.absarc(0, 0, r, 0, Math.PI, false); return s; };   /* the spandrel over an opening: from the springing up, less the half-circle */
+  const nb = Math.floor(len / 2 / span); let bays = 0; const stands = k => k >= -nb && k <= nb && deckY - wy(k * span) >= 3;
+  for (let k = -nb; k <= nb; k++) { const u = k * span, g0 = wy(u), H = deckY - g0; if (H < 3) continue; bays++; const lastR = !stands(k + 1);
+    const tall = H > 26, t1 = tall ? deckY - 11 : deckY - 1.4, open = span - pw, spring1 = t1 - open / 2 - 1.6;
+    for (const side of [-1, 1]) { const px = u + side * span / 2, gp = Math.min(groundY(ex + sx * px, ez + sz * px), g0 + 4) - 3;
+      if (side < 0 || lastR) ext(rect(pw, t1 - gp), px, gp);
+      if (side < 0 || lastR) CRS.piers.push({ x: ex + sx * px, z: ez + sz * px, ax: sx, az: sz, hw: pw / 2 + .5, hd: dep / 2 + .5, top: t1, bot: gp }); }
+    if (spring1 > g0 + 1) ext(arch(open, t1 - spring1), u, spring1);
+    if (tall) { const open2 = span / 2 - pw * .55, t2 = deckY - 1.4, spring2 = t2 - open2 / 2 - 1;   /* the upper tier: two small arches to each below */
+      ext(rect(span, 1.2), u, t1);
+      for (const q of [-.25, .25]) ext(arch(open2, t2 - spring2), u + q * span, spring2);
+      for (const q of [-.5, 0]) ext(rect(pw * .55, spring2 - (t1 + 1.2)), u + q * span, t1 + 1.2);
+      if (lastR) ext(rect(pw * .55, spring2 - (t1 + 1.2)), u + .5 * span, t1 + 1.2); } }
+  const cap = new THREE.Shape(); const L2 = (nb + .5) * span; cap.moveTo(-L2, 0); cap.lineTo(L2, 0); cap.lineTo(L2, 1.4); cap.lineTo(-L2, 1.4); cap.closePath();
+  const cg = new THREE.ExtrudeGeometry(cap, { depth: dep + .6, bevelEnabled: false }); cg.translate(0, deckY - 1.4, -(dep + .6) / 2); geos.push(cg);   /* the channel along the top */
+  const g = mergeGeometries(geos.map(q => q.index ? q.toNonIndexed() : q), false); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, mat); m.position.set(ex, 0, ez); m.rotation.y = Math.atan2(-sz, sx); m.castShadow = true; m.receiveShadow = true; scene.add(m);
+  (CRS.aq ||= []).push({ x: ex, z: ez, ax: sx, az: sz, len: L2, top: deckY }); return bays; }
+function buildAqueducts(list) { const mat = new THREE.MeshStandardMaterial({ map: AQ_STONE(), color: 0xe2d2b4, roughness: .92, metalness: 0 }); let n = 0; for (const A of list) n += buildAqueduct(A, mat); console.log('[moon-racer] aqueducts: ' + list.length + ', ' + n + ' bays'); }
+/* the piers are solid: the board stops at one it meets head on */
+function pierHit(x, z, y) { for (const p of CRS.piers) { const dx = x - p.x, dz = z - p.z; if (Math.abs(dx) > 12 || Math.abs(dz) > 12) continue; const a = dx * p.ax + dz * p.az, c = -dx * p.az + dz * p.ax;
+    if (Math.abs(a) < p.hw && Math.abs(c) < p.hd && y < p.top) return p; } return null; }
 function groundY(x, z) { return riverClamp(x, z, groundY0(x, z)); }
 function groundY0(x, z) {
   if (SURF.on) { const s = surfAt(x, z); if (s !== null) return s; }
-  { const R = G.region; if (x < R.x[0] || x > R.x[1] || z < -R.n[1] || z > -R.n[0]) return farY(x, z); }
+  { const R = G.region; if (x < R.x[0] || x > R.x[1] || z < -R.n[1] || z > -R.n[0]) { if (CRS.on) { const c = crsY(x, z); if (c !== null) return c; } return farY(x, z); } }
   const [lat, lon] = toLL(x, z); let h = scanAt(lat, lon);
   if (LID.on) { const R = G.region, e = Math.min(x - R.x[0], R.x[1] - x, z + R.n[1], -R.n[0] - z); h = lerp(h, lidarAt(x, z), sstep(clamp(e / 150, 0, 1))); } else h += relief(x, z);
   for (const f of G.flats) { const d = Math.max(Math.abs(x - f.x) - f.hx, Math.abs(z - f.z) - f.hz);
@@ -455,11 +534,13 @@ function buildGround() {
   const fi = []; for (let j = 0; j < fs; j++) for (let i = 0; i < fs; i++) { const k = j * fn + i;
     const cx = (fp[k * 3] + fp[(k + fn + 1) * 3]) / 2, cz = (fp[k * 3 + 2] + fp[(k + fn + 1) * 3 + 2]) / 2;
     if (cx > x0 + 120 && cx < x1 - 120 && cz > z0 + 120 && cz < z1 - 120) continue;
+    if (CRS.on && Math.max(crsD(fp[k * 3], fp[k * 3 + 2]), crsD(fp[(k + 1) * 3], fp[(k + 1) * 3 + 2]), crsD(fp[(k + fn) * 3], fp[(k + fn) * 3 + 2]), crsD(fp[(k + fn + 1) * 3], fp[(k + fn + 1) * 3 + 2])) < CRS.half - 10) continue;   /* (18 Dec) under the race course */
     fi.push(k, k + fn, k + 1, k + 1, k + fn, k + fn + 1); }
   const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(fp, 3)); fg.setAttribute('uv', new THREE.BufferAttribute(fu, 2)); fg.setIndex(fi); fg.computeVertexNormals();
   GROUND.far = new THREE.Mesh(fg, shadowed(sandDetail(new THREE.MeshLambertMaterial({ color: 0xd8d0c0 })))); scene.add(GROUND.far);
+  if (CRS.on) buildCourseGround(shadowed(sandDetail(new THREE.MeshLambertMaterial({ color: 0xd8d0c0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }))));
   const base = new THREE.Mesh(new THREE.PlaneGeometry(90000, 90000), shadowed(new THREE.MeshLambertMaterial({ color: 0xb8a582 }))); base.rotation.x = -Math.PI / 2; { let lo = 1e9; for (let i = 0; i < G.H.a.length; i += 7) lo = Math.min(lo, G.H.a[i]); base.position.y = lo - G.elev - 8; } scene.add(base); GROUND.base = base;
-  loadTex(G.close.file, t => { t.anisotropy = 8; for (const m of [mat, GROUND.far.material]) { m.map = t; m.needsUpdate = true; } });
+  loadTex(G.close.file, t => { t.anisotropy = 8; for (const m of [mat, GROUND.far.material, ...(GROUND.crs ? [GROUND.crs.material] : [])]) { m.map = t; m.needsUpdate = true; } });
 }
 
 /* ==== THE BACKGROUND (30 Nov): the country beyond the scan, for the view from twenty thousand feet. Two more of the
@@ -1375,8 +1456,10 @@ const VL = { uT: { value: 0 } };
 /* (17 Dec, Ian: "water ways") the Adige: OSM's outline of the river (grounds/verona/life.json), the ground inside it
    cut down a metre under the water, the water's level taken from the scan's lowest ground nearby and smoothed, so the
    river lies in its bed between the embankments rather than under the paving */
+/* the river's surface where the board is over it, else null (18 Dec: the board skims the Adige, half as fast again) */
+function riverTop(x, z) { const R = VL.river; if (!R || !R.inside(x, z)) return null; const l = R.levelAt(x, z); return l == null ? null : l; }
 async function riverPlan(C) {
-  const L = VL.L = await loadJSON(C.file), R = G.region, polys = [];
+  const L = VL.L = await loadJSON(C.file), R0 = G.region, R = CRS.on ? { x: [Math.min(R0.x[0], CRS.x0), Math.max(R0.x[1], CRS.x1)], n: [Math.min(R0.n[0], -CRS.z1), Math.max(R0.n[1], -CRS.z0)] } : R0, polys = [];   /* (18 Dec) out along the race course too */
   for (const r of L.water) { const pts = []; for (let k = 0; k < r.length; k += 2) pts.push([r[k], -r[k + 1]]); if (pts.length < 4) continue;
     let ar = 0; for (let i = 0; i < pts.length; i++) { const [x1, z1] = pts[i], [x2, z2] = pts[(i + 1) % pts.length]; ar += x1 * z2 - x2 * z1; } if (Math.abs(ar) / 2 > 50000) polys.push(pts); }
   if (!polys.length) return;
@@ -1480,15 +1563,15 @@ const RACE = { gates: [], next: 0, t0: null, done: false };
 function buildGates(list) {
   const mat = glowMat(0xd4af50, 1.35), dim = new THREE.MeshBasicMaterial({ color: 0xd4af50, transparent: true, opacity: .25 });
   list.forEach((gt, i) => { const [x, z] = EN(gt.at), nx = list[i + 1] ? EN(list[i + 1].at) : EN(G.mission.court ? G.mission.court.at : gt.at), pv = list[i - 1] ? EN(list[i - 1].at) : EN(G.mission.dz);
-    const dx = (nx[0] - pv[0]), dz = (nx[1] - pv[1]), ring = new THREE.Mesh(new THREE.TorusGeometry(5, .32, 12, 56), i ? dim : mat);
-    ring.position.set(x, groundY(x, z) + 4.6, z); ring.rotation.y = Math.atan2(dx, dz); scene.add(ring); RACE.gates.push({ ...gt, x, z, ring }); });
+    const R = gt.r || 5, dx = (nx[0] - pv[0]), dz = (nx[1] - pv[1]), ring = new THREE.Mesh(new THREE.TorusGeometry(R, .32 * Math.sqrt(R / 5), 12, 56), i ? dim : mat), rt = riverTop(x, z);   /* (18 Dec) a gate may be bigger (gt.r), and over the river it stands on the water */
+    ring.position.set(x, Math.max(groundY(x, z), rt !== null ? rt : -1e9) + R - .4, z); ring.rotation.y = Math.atan2(dx, dz); scene.add(ring); RACE.gates.push({ ...gt, x, z, ring, cap: R * 1.5 }); });
   RACE.mat = mat; RACE.dim = dim;
 }
 function stepRace() {
   if (RACE.done || !RACE.gates.length || T.state !== 'ride') return;
   const g = RACE.gates[RACE.next]; if (!g) return;
   if (RACE.t0 === null) { if (OBJ.river && !OBJ.river.done) return; RACE.t0 = T.clock; raceStart(); }
-  if (Math.hypot(BD.x - g.x, BD.z - g.z) < 7.5) {
+  if (Math.hypot(BD.x - g.x, BD.z - g.z) < (g.cap || 7.5)) {
     g.ring.visible = false; RACE.next++; chime(); whoosh(.3); LIFE.cheer = 2.5; cheerSound(.45); const sp = raceSplit(RACE.next - 1);
     const nx = RACE.gates[RACE.next];
     if (nx) { nx.ring.material = RACE.mat; talk(CP, 'Gate ' + RACE.next + ', ' + g.name + '.' + sp + ' ' + (g.say || 'Next, ' + nx.name + '.'), 3.5); }
@@ -5959,13 +6042,19 @@ function callPickup(why) {
 const T = { state: 'insert', clock: 0, paused: false, t: 0 };
 const BD = { x: 0, y: 0, z: 0, vy: 0, yaw: 0, v: 0, air: false, roll: 0, pitch: 0, camYaw: 0, camPitch: .18, camT: 0, hop: 0 };
 let DS, BOARD;
-const DSS = { pos: new THREE.Vector3(), yaw: 0, v: 50, alt: 6096 };   /* twenty thousand feet over the zone */
+const DSS = { pos: new THREE.Vector3(), yaw: 0, v: 50, alt: 6096 };   /* twenty thousand feet over the zone (grounds/<id>.json ejectAlt changes it) */
+/* (18 Dec) the drop height in words, from the mission's own number rather than always 'twenty thousand' */
+const ftW = cap => { const f = Math.round(DSS.alt * 3.281 / 500) * 500, U = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'], T = ['', '', 'twenty', 'thirty', 'forty', 'fifty'];
+  const w99 = n => n < 20 ? U[n] : T[Math.floor(n / 10)] + (n % 10 ? '-' + U[n % 10] : '');
+  const s = (f < 10000 && f % 1000 ? w99(f / 100) + ' hundred' : w99(Math.floor(f / 1000)) + ' thousand' + (f % 1000 ? ' five hundred' : '')) + ' feet';   /* the words he recorded: 'twenty thousand feet', 'fifteen hundred feet' */
+  return cap ? s[0].toUpperCase() + s.slice(1) : s; };
+const ftClimb = low => (DSS.alt > 2500 ? (low ? 'vortex climb to ' : 'Vortex climb to ') : (low ? 'down to ' : 'Down to ')) + ftW();
 /* (17 Dec, Ian: "we drop out of the ship and then skip to above Verona — we should be flying the craft down from the drop
    out of the mother ship; the co-pilot should also do a quick mission brief"): every mission opens in the airship's bay
    at altitude, the drop ship in the clamps. The co-pilot gives the brief while she hangs there, counts three, the clamps
    let go, she falls clear, her engines light, and she is yours all the way down. (Manhattan keeps its own run-in.) */
 function startInsert() {
-  BOARD.g.visible = false; CAM.cock = false;
+  BOARD.g.visible = false; CAM.cock = false; if (G.mission.ejectAlt) DSS.alt = G.mission.ejectAlt; if (G.mission.flyLimit) FL.limit = G.mission.flyLimit;   /* (18 Dec) a long way down from fifty thousand feet */
   if (AIRSHIP) { const brief = (G.mission.say && (G.mission.say.brief || G.mission.say.open)) || ''; T.bay = { t: 0, fly: !G.mission.bayJump, hold: Math.max(5, Math.min(26, brief.length / 15 + 2)) }; stepAirship(); bayHold(0); if (brief) talk(CP, brief, T.bay.hold); return; }
   const [ax, az] = EN(G.mission.approach), [dx, dz] = EN(G.mission.dz);
   DSS.pos.set(ax, groundY(dx, dz) + (G.mission.startAlt || DSS.alt), az); DSS.yaw = Math.atan2(dx - ax, -(dz - az)); DSS.v = 55;
@@ -6056,7 +6145,7 @@ function stepPickupPass(dt, f) { const rx = BD.x, rz = BD.z, gy = groundY(DSS.po
    from the start, she simply runs in and drops you at five hundred feet as before. */
 const KC = {}, FL = { on: false, auto: false, t: 0, roll: 0, pitch: 0, vy: 0, vmax: 120, limit: 120 };
 function takeControl() { FL.on = true; FL.auto = false; FL.by = null; FL.eject = null; if (!FL.started) { FL.started = true; FL.t = 0; } T.green = T.clock;
-  talk(CP, FL.taken ? 'You have the aircraft.' : 'You have the aircraft. W and S for speed. Arrows to turn, climb and dive. Push her nose down and she dives fast. When you have had enough, H hands her back to me: I climb her to twenty thousand and you get ready on the board. SPACE ejects you, any time, any height. Two minutes, then I take her.', FL.taken ? 3 : 10); FL.taken = true; FL.coach = T.clock + 6; }
+  talk(CP, FL.taken ? 'You have the aircraft.' : 'You have the aircraft. W and S for speed. Arrows to turn, climb and dive. Push her nose down and she dives fast. When you have had enough, H hands her back to me: ' + (DSS.alt > 2500 ? 'I climb her to ' + ftW().replace(' feet', '') : 'I take her down to ' + ftW()) + ' and you get ready on the board. SPACE ejects you, any time, any height. Two minutes, then I take her.', FL.taken ? 3 : 10); FL.taken = true; FL.coach = T.clock + 6; }
 /* H: hand her to the co-pilot and get ready to go (or, while he has her at your word and there is time left, take her back) */
 function handOver() {
   if (FL.home) { if (FL.dock) return; FL.auto = !FL.auto; chime(); talk(CP, FL.auto ? 'I have her. Taking us home.' : 'Your aircraft.', 3); return; }
@@ -6064,7 +6153,7 @@ function handOver() {
   if (FL.auto && FL.by === 'you' && FL.t < FL.limit - 5 && FL.eject == null) { takeControl(); return; }
   if (FL.auto) return;
   FL.auto = true; FL.by = 'you'; chime();
-  talk(CP, 'I have the aircraft. Get yourself ready: boots on the plates, knees soft, visor down. Vortex climb to twenty thousand feet over the drop zone. You will get a green light at the top. Eject when you are ready, SPACE, any time.', 10);
+  talk(CP, 'I have the aircraft. Get yourself ready: boots on the plates, knees soft, visor down. ' + ftClimb() + ' over the drop zone. You will get a green light at the top. Eject when you are ready, SPACE, any time.', 10);
 }
 /* the co-pilot's coaching while you fly: each said once, never on top of another line */
 function coach(turn, climb, agl) {
@@ -6084,20 +6173,20 @@ function flyShip(dt) {
     coach(0, 0, DSS.pos.y - gy);
     thr = (KC.KeyW ? 1 : 0) - (KC.KeyS ? 1 : 0); turn = (KC.ArrowRight || KC.KeyD ? 1 : 0) - (KC.ArrowLeft || KC.KeyA ? 1 : 0); climb = (KC.ArrowUp ? 1 : 0) - (KC.ArrowDown ? 1 : 0);
     /* the warnings: at thirty seconds and at ten, each saying what is coming — the climb to a thousand feet, and the ejection */
-    if (FL.t > FL.limit - 30 && !FL.warn30) { FL.warn30 = true; chime(); talk(CP + ' · WARNING', 'Thirty seconds of flying left. Then I take her, climb to twenty thousand feet over the drop zone, and you are ejected. Hand her to me with H before then, or eject with SPACE, if you would rather.', 9); }
-    if (FL.t > FL.limit - 10 && !FL.warn10) { FL.warn10 = true; chime(); talk(CP + ' · WARNING', 'Ten seconds. Then my aircraft, a vortex climb to twenty thousand feet, and ejection.', 5); }
-    if (FL.t >= FL.limit) { FL.auto = true; FL.by = 'time'; chime(); talk(CP, 'Time. I have the aircraft. Get ready on the board: boots on the plates, visor down. Vortex climb to twenty thousand feet over the drop zone; you will be ejected there on my count, or go now with SPACE.', 9); }
+    if (FL.t > FL.limit - 30 && !FL.warn30) { FL.warn30 = true; chime(); talk(CP + ' · WARNING', 'Thirty seconds of flying left. Then I take her, ' + (DSS.alt > 2500 ? 'climb to ' : 'down to ') + ftW() + ' over the drop zone, and you are ejected. Hand her to me with H before then, or eject with SPACE, if you would rather.', 9); }
+    if (FL.t > FL.limit - 10 && !FL.warn10) { FL.warn10 = true; chime(); talk(CP + ' · WARNING', 'Ten seconds. Then my aircraft, ' + (DSS.alt > 2500 ? 'a ' + ftClimb(true) : 'down to ' + ftW()) + ', and ejection.', 5); }
+    if (FL.t >= FL.limit) { FL.auto = true; FL.by = 'time'; chime(); talk(CP, 'Time. I have the aircraft. Get ready on the board: boots on the plates, visor down. ' + ftClimb() + ' over the drop zone; you will be ejected there on my count, or go now with SPACE.', 9); }
     /* too far out: she is turned back toward the site */
-    if (JT.bay ? (DSS.pos.x < G.ext.x0 || DSS.pos.x > G.ext.x1 || DSS.pos.z < G.ext.z0 || DSS.pos.z > G.ext.z1) : Math.hypot(DSS.pos.x, DSS.pos.z) > G.ext.r) { const back = Math.atan2(-DSS.pos.x, DSS.pos.z), e = Math.atan2(Math.sin(back - DSS.yaw), Math.cos(back - DSS.yaw)); turn = clamp(e * 2, -1, 1); if (!FL.far || T.clock - FL.far > 8) { FL.far = T.clock; talk(CP, 'That is far enough out. Bringing her round toward the site.', 4); } }
+    if (DSS.pos.y - gy < 3000 && (JT.bay ? (DSS.pos.x < G.ext.x0 || DSS.pos.x > G.ext.x1 || DSS.pos.z < G.ext.z0 || DSS.pos.z > G.ext.z1) : Math.hypot(DSS.pos.x, DSS.pos.z) > G.ext.r && (!CRS.on || Math.hypot(DSS.pos.x - dx, DSS.pos.z - dz) > 3000))) {   /* (18 Dec) high up, the whole valley is yours; a course start out in the hills counts as the site */ const back = CRS.on ? Math.atan2(dx - DSS.pos.x, -(dz - DSS.pos.z)) : Math.atan2(-DSS.pos.x, DSS.pos.z), e = Math.atan2(Math.sin(back - DSS.yaw), Math.cos(back - DSS.yaw)); turn = clamp(e * 2, -1, 1); if (!FL.far || T.clock - FL.far > 8) { FL.far = T.clock; talk(CP, 'That is far enough out. Bringing her round toward the site.', 4); } }
   } else {   /* the co-pilot has her: round toward the zone — at five hundred feet if you handed her over, up to a thousand if your time ran out — and away */
     if (FL.by === 'you') FL.t += dt;
     const want = Math.atan2(dx - DSS.pos.x, -(dz - DSS.pos.z)), e = Math.atan2(Math.sin(want - DSS.yaw), Math.cos(want - DSS.yaw)), top = JT.top, far = top - DSS.pos.y > 300;
     const slow = (FL.eject != null || d < 500) && !far;
     turn = d > 120 && FL.eject == null ? clamp(e * 2, -1, 1) : 0; climb = clamp((top - DSS.pos.y) / 150, -1, 1); thr = JT.bay ? (DSS.v < 68 ? 1 : DSS.v > 76 ? -1 : 0) : DSS.v < (slow ? 30 : far ? 100 : 62) ? 1 : DSS.v > (slow ? 36 : far ? 110 : 70) ? -1 : 0;
     /* at height over the zone: a count of five before she lets you go */
-    if (FL.eject == null && Math.abs(top - DSS.pos.y) < 40 && d < 400 && (JT.bay || overZone())) { FL.eject = FL.by === 'you' ? 14 : 5; FL.said = 6; T.green = T.clock;
-      if (FL.by === 'you') { chime(); talk(CP + ' · GREEN LIGHT', JT.bay ? 'Green light, over the bay by the Statue. Go when you are ready, SPACE, or I will count you out.' : 'Green light. Over the zone, twenty thousand feet. Go when you are ready, SPACE. Or I will count you out.', 6); } }
-    if (FL.eject != null) { FL.eject -= dt; const n = Math.ceil(FL.eject); if (n < FL.said && n > 0) { FL.said = n; chime(); talk(CP + ' · EJECTING', n === 5 ? (FL.by === 'you' ? 'Ejecting in five.' : JT.bay ? 'Over the bay. Ejecting in five.' : 'Twenty thousand feet, over the zone. Ejecting in five.') : String(n) + '…', 1.6); }
+    if (FL.eject == null && Math.abs(top - DSS.pos.y) < 40 && d < 400 && (JT.bay || overZone() || CRS.on)) { FL.eject = FL.by === 'you' ? 14 : 5; FL.said = 6; T.green = T.clock;
+      if (FL.by === 'you') { chime(); talk(CP + ' · GREEN LIGHT', JT.bay ? 'Green light, over the bay by the Statue. Go when you are ready, SPACE, or I will count you out.' : 'Green light. Over the zone, ' + ftW() + '. Go when you are ready, SPACE. Or I will count you out.', 6); } }
+    if (FL.eject != null) { FL.eject -= dt; const n = Math.ceil(FL.eject); if (n < FL.said && n > 0) { FL.said = n; chime(); talk(CP + ' · EJECTING', n === 5 ? (FL.by === 'you' ? 'Ejecting in five.' : JT.bay ? 'Over the bay. Ejecting in five.' : ftW(true) + ', over the zone. Ejecting in five.') : String(n) + '…', 1.6); }
       if (FL.eject <= 0) { ejectStart(); FL.eject = 99; return; } }
   }
   DSS.v = clamp(DSS.v + (thr > 0 ? 24 : thr < 0 ? -34 : 0) * dt, 18, FL.vmax);
@@ -6108,7 +6197,7 @@ function flyShip(dt) {
   if (CITY.on) { const f = dsForward(), top = Math.max(cityTop(DSS.pos.x, DSS.pos.z, 30), cityTop(DSS.pos.x + f.x * DSS.v * 1.5, DSS.pos.z + f.z * DSS.v * 1.5, 30));   /* (15 Dec) never into a tower: a floor over the roofs, and over what is just ahead */
     if (top) { floor = Math.max(floor, gy + top + 18); if (DSS.pos.y < gy + top + 40 && (!FL.ct || T.clock - FL.ct > 10)) { FL.ct = T.clock; talk(CP, 'Towers ahead. Keep her over the roofs.', 3); } } }
   if (DSS.pos.y < floor) { DSS.pos.y = lerp(DSS.pos.y, floor, Math.min(1, dt * 4)); if (FL.vy < 0) FL.vy *= .5; }
-  DSS.pos.y = Math.min(DSS.pos.y, JT.bay ? gy + 7000 : gy + DSS.alt + 300);
+  DSS.pos.y = Math.min(DSS.pos.y, Math.max(JT.bay ? gy + 7000 : gy + DSS.alt + 300, (G.base || 0) + (G.mission.airshipAlt || 0) + 300));
   buildCraft5.actuate(DS.craft, { roll: turn, pitch: climb * .7, yaw: turn * .5, flap: DSS.v < 40 ? 1 : 0 });
   DS.open = 1;
 }
@@ -6202,7 +6291,7 @@ function buildClouds() { const land = canvasTex(256, 256, (x, w, h) => { const i
   nz.wrapS = nz.wrapT = THREE.RepeatWrapping; nz.minFilter = THREE.LinearMipmapLinearFilter; nz.generateMipmaps = true;
   CSH.csN.value = nz;
   /* two decks: the main one at nine thousand feet, and under it at four thousand a scatter of small fair-weather cloud */
-  const deck = (y0, N, gap, scale, cov, alpha, seed) => { const D = { y0, y1: y0 + gap * (N - 1) }; CLOUD.decks.push(D);
+  const deck = (y0, N, gap, scale, cov, alpha, seed) => { const D = { y0, y1: y0 + gap * (N - 1), a: alpha }; CLOUD.decks.push(D);
     for (let l = 0; l < N; l++) { const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide,
       uniforms: { nz: { value: nz }, uT: { value: 0 }, uL: { value: l / (N - 1) }, uFade: { value: 0 }, uSun: { value: new THREE.Vector2(1, 0) }, uSunCol: { value: new THREE.Color(1, .97, .9) }, uFog: { value: new THREE.Color(1, 1, 1) }, uEye: { value: new THREE.Vector3() }, uP: { value: new THREE.Vector4(scale, cov, alpha, seed) } },
       vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;\n#include <logdepthbuf_vertex>\n}',
@@ -6217,7 +6306,9 @@ uniform sampler2D nz; uniform float uT, uL, uFade; uniform vec2 uSun; uniform ve
           float dist = distance(vW, uEye), haze = smoothstep(4000., 26000., dist); col = mix(col, uFog, haze * .85);
           gl_FragColor = vec4(col, a * (.5 + .4 * uL) * uP.z * uFade * (1. - smoothstep(22000., 30000., dist))); }` });
       const m = new THREE.Mesh(new THREE.PlaneGeometry(64000, 64000), mat); m.rotation.x = -Math.PI / 2; m.position.y = y0 + gap * l; m.renderOrder = 5 + CLOUDS.length; m.visible = false; m.frustumCulled = false; scene.add(m); CLOUDS.push(m); } };
-  CLOUD.decks = []; deck((G.base || 0) + 1200, 3, 30, 2.6, .60, .85, 4100); deck((G.base || 0) + 2750, 5, 44, 1, .53, 1, 0); CLOUD.top = (G.base || 0) + 2750;
+  CLOUD.decks = []; CLOUD.top = (G.base || 0) + 2750;
+  /* (18 Dec) grounds/<id>.json clouds: [[height over the zone, sheets, gap, scale, cover, alpha, seed], …] — Verona's drop from fifty thousand feet goes through cirrus, an alto bank and the fair-weather deck */
+  for (const d of G.mission.clouds || [[1200, 3, 30, 2.6, .60, .85, 4100], [2750, 5, 44, 1, .53, 1, 0]]) deck((G.base || 0) + d[0], ...d.slice(1));
   CLOUD.wash = Object.assign(document.createElement('div'), { style: 'position:fixed;inset:0;background:#eef2f6;opacity:0;pointer-events:none;z-index:3' }); document.body.appendChild(CLOUD.wash); }
 const CLOUD = {};
 /* THE AIRSHIP (middle ground): the Amenti Studios airship as she is drawn in plans/airship-drum-side-view — the
@@ -6281,7 +6372,7 @@ function airshipBay(out, below = 0) { AIRSHIP.updateMatrixWorld(true); return AI
 function stepClouds(h) { if (!CLOUDS.length) return; const k = clamp((h - 400) / 1200, 0, 1), on = k > .01 && T.state !== 'inside', sd = sunDir(), cy = camera.position.y;
   for (const c of CLOUDS) { c.visible = on; const u = c.material.uniforms; u.uFade.value = k; u.uT.value = T.clock; u.uSun.value.set(sd.x, sd.z).normalize(); u.uFog.value.copy(scene.fog.color); u.uEye.value.copy(camera.position); c.position.x = camera.position.x; c.position.z = camera.position.z; }
   /* through the deck: the world goes white for a moment */
-  let w = 0; for (const D of CLOUD.decks) { const d = cy > D.y1 ? cy - D.y1 : cy < D.y0 ? D.y0 - cy : 0; w = Math.max(w, (D.y0 < CLOUD.top ? .35 : .7) * clamp(1 - d / 190, 0, 1)); } CLOUD.wash.style.opacity = on ? (w * .75).toFixed(2) : 0; CLOUD.inK = on ? clamp(w / .7 * 1.6, 0, 1) : 0; stepAir();
+  let w = 0; for (const D of CLOUD.decks) { const d = cy > D.y1 ? cy - D.y1 : cy < D.y0 ? D.y0 - cy : 0; w = Math.max(w, (D.y0 < CLOUD.top ? .35 : .7) * (D.a ?? 1) * clamp(1 - d / 190, 0, 1)); } CLOUD.wash.style.opacity = on ? (w * .75).toFixed(2) : 0; CLOUD.inK = on ? clamp(w / .7 * 1.6, 0, 1) : 0; stepAir();
   /* the shadows the main deck throws: where the cloud stands between the ground and the sun */
   { const sl = sunDir(true), reach = (CLOUD.top - (G.base || 0)) / Math.max(.25, sl.y); CSH.csT.value = T.clock; CSH.csK.value = T.state === 'inside' ? 0 : 1; CSH.csOff.value.set(sl.x * reach, sl.z * reach); }
   stepAirship(); }
@@ -6289,7 +6380,7 @@ function stepClouds(h) { if (!CLOUDS.length) return; const k = clamp((h - 400) /
 function stepRide(dt) {
   /* (16 Dec, Ian: "this is a high performance board, why is the speed so low") 42 m/s cruising (150 km/h), 72 with SHIFT
      (260 km/h), and on open water half as fast again: the Hudson in a minute and a half. It pulls and brakes to match. */
-  const wet = G.water && groundY(BD.x, BD.z) < G.water.position.y - .5 ? 1.6 : 1;
+  const wet = (G.water && groundY(BD.x, BD.z) < G.water.position.y - .5) || riverTop(BD.x, BD.z) !== null ? 1.6 : 1;   /* (18 Dec) the Adige too */
   const thr = (K.f ? 1 : 0) - (K.b ? 1 : 0), turn = (K.tr || K.sr ? 1 : 0) - (K.tl || K.sl ? 1 : 0), VT = vbTune(), vmax = (K.boost ? 72 : 42) * VT.speed * wet;   /* the engine shop's numbers */
   BD.pw = lerp(BD.pw || 0, thr > 0 ? (K.boost ? 1 : .3 + .5 * (1 - clamp(BD.v / 20, 0, 1))) : thr < 0 && BD.v > 1.5 ? -.85 : 0, Math.min(1, dt * 5));
   BD.yaw += turn * (2.0 - Math.min(1, Math.abs(BD.v) / 40) * .7) * dt * (BD.v < -.1 ? -1 : 1);
@@ -6315,13 +6406,14 @@ function stepRide(dt) {
   if (CITY.on) { const ax = Math.sign(nx - BD.x) * .7, az = Math.sign(nz - BD.z) * .7;
     if (cityH(nx + ax, nz + az)) { let slid = true; if (!cityH(nx + ax, BD.z)) nz = BD.z; else if (!cityH(BD.x, nz + az)) nx = BD.x; else { nx = BD.x; nz = BD.z; slid = false; }
       if (slid) BD.v *= 1 - Math.min(1, dt * 1.2); else { if (Math.abs(BD.v) > 7 && (!T.wallT || T.clock - T.wallT > 1.2)) { T.wallT = T.clock; thump(); talk('', 'Wall! Mind the buildings.', 1.6); } BD.v *= .3; } } }
+  if (CRS.piers.length) { const p = pierHit(nx, nz, BD.y); if (p) { nx = BD.x; nz = BD.z; if (Math.abs(BD.v) > 5 && (!T.wallT || T.clock - T.wallT > 1.2)) { T.wallT = T.clock; thump(); talk('', 'The pier! Through the arch.', 1.6); } BD.v *= .3; } }   /* (18 Dec) the aqueducts' piers are stone */
   if (LIFE.cars.length) { const c = carHit(nx, nz); if (c) { nx = BD.x; nz = BD.z; if (Math.abs(BD.v) > 4 && (!T.carT || T.clock - T.carT > 1.5)) { T.carT = T.clock; thump(); talk('', c.taxi ? 'Watch the cab!' : 'Watch the traffic!', 1.6); } BD.v *= .3; } }   /* (16 Dec) the traffic is solid */
   stepRace();
   const X = G.ext; nx = clamp(nx, X.x0, X.x1); nz = clamp(nz, X.z0, X.z1);
   if ((nx === X.x0 || nx === X.x1 || nz === X.z0 || nz === X.z1) && Math.abs(BD.v) > 4) { talk(CP, 'That is the edge of the map. Turn back toward the site.', 3); BD.v *= .5; }
-  if (Math.hypot(nx, nz) > 2200 && (!T.farSaid || T.clock - T.farSaid > 45)) { T.farSaid = T.clock; talk(CP, 'You are ' + (Math.hypot(nx, nz) / 1000).toFixed(1) + ' km out. The site is at the markers; X twice and I will come for you.', 6); }
+  if (Math.hypot(nx, nz) > 2200 && crsD(nx, nz) > CRS.half && (!T.farSaid || T.clock - T.farSaid > 45)) { T.farSaid = T.clock; talk(CP, 'You are ' + (Math.hypot(nx, nz) / 1000).toFixed(1) + ' km out. The site is at the markers; X twice and I will come for you.', 6); }
   BD.x = nx; BD.z = nz;
-  const g = Math.max(groundY(BD.x, BD.z), G.water ? G.water.position.y + .05 : -1e9), hov = g + .75;   /* (16 Dec) the board skims open water */
+  const rt = riverTop(BD.x, BD.z), g = Math.max(groundY(BD.x, BD.z), G.water ? G.water.position.y + .05 : -1e9, rt !== null ? rt + .05 : -1e9), hov = g + .75;   /* (16 Dec) the board skims open water */
   if (K.hop && !BD.air) { BD.vy = 6.5; BD.air = true; K.hop = false; whoosh(.4); vxBurst(BD.x, BD.z, .7, 3.2); }
   if (BD.air) { BD.vy -= 9.81 * dt; BD.y += BD.vy * dt; if (BD.y <= hov) { BD.y = hov; BD.air = false; if (BD.vy < -3) vxBurst(BD.x, BD.z, .6, 3); BD.vy = 0; } }
   else { BD.y += (hov - BD.y) * Math.min(1, dt * 10); if (BD.y < hov - .3) BD.y = hov - .3; }
@@ -7177,7 +7269,7 @@ function stepHud() {
   if (T.state === 'insert' && FL.on) { const left = Math.max(0, FL.limit - FL.t), ft = Math.round((DSS.pos.y - groundY(DSS.pos.x, DSS.pos.z)) * 3.281 / 10) * 10;
     h.innerHTML = '<span class="big">' + (FL.auto ? (FL.eject != null ? (FL.eject > 5 ? 'GREEN LIGHT · EJECT WHEN READY' : 'EJECTING IN ' + Math.max(1, Math.ceil(FL.eject))) : FL.by === 'you' ? 'LT MERCER HAS HER · CLIMBING TO 20,000 FT · READY ON THE BOARD' : 'LT MERCER HAS HER · VORTEX CLIMB TO 20,000 FT · THEN EJECTION') : 'YOU HAVE THE DROP SHIP · ' + Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0')) + '</span><br>' + Math.round(DSS.v * 3.6) + ' KM/H · ' + ft.toLocaleString('en-US') + ' FT' +
       '<br>' + (FL.auto ? 'SPACE EJECT' + (FL.by === 'you' && FL.eject == null ? ' · H TAKE HER BACK' : ' · OR STAND BY FOR THE COUNT') : FL.t > FL.limit - 30 ? 'WARNING · AUTOPILOT CLIMB AND EJECTION AT 0:00 · SPACE EJECTS NOW' : 'W/S SPEED · ←→ TURN · ↑↓ CLIMB / DIVE · H HAND OVER · SPACE EJECT · R RADIO · HOLD T TALK'); return; }
-  if (T.state === 'insert' && T.bay) { h.innerHTML = '<span class="big">IN THE AIRSHIP\'S BAY · ' + (T.bay.t < 5 ? 'RELEASE IN ' + Math.ceil(5 - T.bay.t) : 'FALLING CLEAR') + '</span><br>TWENTY THOUSAND FEET OVER NEW YORK BAY'; return; }
+  if (T.state === 'insert' && T.bay) { h.innerHTML = '<span class="big">IN THE AIRSHIP\'S BAY · ' + (T.bay.t < (T.bay.hold || 5) ? 'RELEASE IN ' + Math.ceil((T.bay.hold || 5) - T.bay.t) : 'FALLING CLEAR') + '</span><br>' + (Math.round((DSS.pos.y - (G.base || 0)) * 3.281 / 1000) * 1000).toLocaleString('en-US') + ' FEET OVER ' + String(G.site.place || G.mission.title).toUpperCase(); return; }
   if (T.state === 'insert') { h.innerHTML = '<span class="big">ABOARD THE DROP SHIP</span><br>' + Math.round(DSS.v * 3.6) + ' KM/H · ' + (Math.round((DSS.pos.y - groundY(DSS.pos.x, DSS.pos.z)) * 3.281 / 100) * 100).toLocaleString('en-US') + ' FT · LT MERCER FLYING<br>ANY FLIGHT KEY (W S ← → ↑ ↓) TAKES THE CONTROLS · SPACE EJECT · V VOICE'; return; }
   const agl = BD.y - groundY(BD.x, BD.z), hd = ((BD.yaw / D2R) % 360 + 360) % 360;
   if (T.state === 'foot' && SV.mode) { h.innerHTML = '<span class="big">' + (SV.mode === 'level' ? 'STATION ' + SV.cur.id + ' · LEVELLING' : 'STATION ' + SV.cur.id + ' · SIGHTING') + '</span><br>' + (SV.mode === 'level' ? 'ARROWS MOVE THE BUBBLE INTO THE RING' : 'ARROWS AIM THE CROSS · SHIFT FINE · DRAG TO AIM · SPACE READ (SEVERAL: THEY ARE AVERAGED)') + '<br>WIND ' + Math.round(WX.sp) + ' M/S · SHIMMER ±' + svFmt(wxShimmer(SV.hit ? SV.hit.d : 300), 2) + '°' + (WX.phase === 'done' && T.clock < WX.clearUntil ? ' · COOL AIR' : '') + '<br>I TABLET · R ROUND THE HORIZON · T LEAVE IT STANDING · SHIFT+T LIFT IT · B RIDE · C COVERAGE'; return; }
@@ -7385,20 +7477,31 @@ async function radioAsk(q) { const L = AERIAL(), hdg = ((DSS.yaw / D2R) % 360 + 
     RADIO.chat.push({ role: 'assistant', content: out.say }); const f = L.find(a => a.id === out.feature);
     if (f) aerialTell(f, null); else { sayBox.innerHTML = '<span class="who">' + esc(CP) + '</span>' + esc(out.say); sayBox.style.display = 'block'; sayT = 6; radioLog('MERCER', out.say); mercerFree(out.say); } }
   catch (e) { RADIO.chat.pop(); radioLog('MERCER', '(static) Say again?'); } }
-function copilotStatus() { if (RADIO.stage || RADIO.tour) return; if (T.state !== 'insert' || T.bay || FL.home || FL.ej != null || !DS || !T.statusAt || T.clock < T.statusAt || sayT > 0) return; T.statusAt = T.clock + 24;
+/* ==== THE BRIEF ON THE WAY DOWN (18 Dec 2026, Ian: "we should pilot the craft through the upper cloud banks and into the
+   area; this will give us time to chat with the co-pilot and get briefed on the mission, learn about the race and the
+   aerial tour"). grounds/<id>.json descent: [{ ft, say, skip }] — each line comes when she passes its height (feet over
+   the ground under her) or, if you loiter up high, half a minute after the last; a line marked skip is dropped once
+   she is well below it (a warning about a cloud bank you are already through). One at a time, never over each other. */
+const DESC = { i: 0, last: 0 };
+function descentLine() { const L = G.mission.descent; if (!L || DESC.i >= L.length || T.state !== 'insert' || T.bay || FL.ej != null || FL.home || sayT > 0) return false;
+  const ft = (DSS.pos.y - groundY(DSS.pos.x, DSS.pos.z)) * 3.281;
+  while (DESC.i < L.length && L[DESC.i].skip && ft < L[DESC.i].ft - 7000) DESC.i++;
+  const c = L[DESC.i]; if (!c || !(ft < c.ft || T.clock > DESC.last + 30)) return false;
+  DESC.i++; DESC.last = T.clock; talk(CP, c.say, Math.max(5, c.say.length / 15 + 1)); T.statusAt = T.clock + 20; return true; }
+function copilotStatus() { if (RADIO.stage || RADIO.tour) return; if (T.state !== 'insert' || T.bay || FL.home || FL.ej != null || !DS || !T.statusAt || sayT > 0) return; if (T.clock > T.green + 12 && descentLine()) return; if (T.clock < T.statusAt) return; T.statusAt = T.clock + 24;
   const J = jumpTarget(), dx = J.x - DSS.pos.x, dz = J.z - DSS.pos.z, d = Math.hypot(dx, dz), f = dsForward(), closing = (dx * f.x + dz * f.z) / (d || 1) * DSS.v;
   const ft = (DSS.pos.y - groundY(DSS.pos.x, DSS.pos.z)) * 3.281, kts = Math.round(DSS.v * 1.944 / 10) * 10, vs = FL.vy || 0, brg = ((Math.atan2(dx, -dz) / D2R) % 360 + 360) % 360, hdg = ((DSS.yaw / D2R) % 360 + 360) % 360, err = ((brg - hdg + 540) % 360) - 180;
   /* (17 Dec, Ian: "too slow, it sounds staggered") whole sentences now, each recorded in one breath: heights by the
      thousand, speeds by twenty knots, times rounded to what a pilot would call, headings by thirty degrees */
   const txt = [];
-  if (ft > 1500 && Math.abs(vs) > 3) txt.push((vs < 0 ? 'Descending through ' : 'Climbing through ') + NUMW(Math.min(22, Math.floor(ft / 1000))) + ' thousand.');
+  if (ft > 1500 && Math.abs(vs) > 3) txt.push((vs < 0 ? 'Descending through ' : 'Climbing through ') + NUMW(Math.min(49, Math.floor(ft / 1000))) + ' thousand.');
   txt.push('Speed ' + SAYNUM(clamp(Math.round(DSS.v * 1.944 / 20) * 20, 40, 240)) + ' knots.');
   const eta = closing > 5 ? d / closing : 1e9;
   if (d < 350) txt.push('Over the drop zone.');
   else if (eta < 400) txt.push('At this rate we make the drop zone in ' + ETAW(eta) + '.');
   if (d >= 350) txt.push(Math.abs(err) < 15 ? 'Continue on your present course.' : headingWords({ brg, err }).text);
   talk(CP, txt.join(' '), 7); }
-const NUMW = n => ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty', 'twenty-one', 'twenty-two'][n];
+const NUMW = n => ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty', 'twenty-one', 'twenty-two', ...['three', 'four', 'five', 'six', 'seven', 'eight', 'nine'].map(w => 'twenty-' + w), 'thirty', ...['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'].map(w => 'thirty-' + w), 'forty', ...['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'].map(w => 'forty-' + w)][n];
 const ETAW = e => e < 12 ? 'ten seconds' : e < 17 ? 'fifteen seconds' : e < 25 ? 'twenty seconds' : e < 35 ? 'thirty seconds' : e < 45 ? 'forty seconds' : e < 55 ? 'fifty seconds' : e < 67 ? 'sixty seconds' : e < 82 ? 'seventy-five seconds' : e < 100 ? 'ninety seconds' : e < 150 ? 'two minutes' : e < 210 ? 'three minutes' : e < 270 ? 'four minutes' : 'five minutes';
 function mercerSay(text) {
   const urls = []; for (const p of String(text).replace(/\s+/g, ' ').trim().split(/(?<=[.!?\u2026])\s+(?=[A-Z0-9\u201c"'])/)) { const f = MERCER.map.files[p.trim()]; if (f) urls.push(MERCER.map.base + f); }
@@ -7542,8 +7645,9 @@ async function boot() {
   const models = (mj.models || []).filter(e => e.site === G.site.id && e.status === 'ok' && e.file && !(G.mission.skipModels || []).includes(e.id));   /* (17 Dec) a mission can leave out a structure it draws itself (Verona's Roman theatre) */
   planGround(models); if (G.mission.pyramid) pyramidFrame();
   if (G.mission.romanTheatre) rtPlan(G.mission.romanTheatre);
+  if (G.mission.course) coursePlan(G.mission.course);
   if (G.mission.life) try { await riverPlan(G.mission.life); } catch (e) { console.log('[moon-racer] no river plan (' + e.message + ')'); }
-  buildSky(); loadSky(G.site); buildGround(); buildBackground();
+  buildSky(); loadSky(G.site); buildGround(); buildBackground(); if (G.mission.aqueducts) try { buildAqueducts(G.mission.aqueducts); } catch (e) { console.log('[moon-racer] no aqueducts (' + e.message + ')'); }
   if (!AGE.want) for (const e of models) placeModel(e);
   const sph = (G.site.monuments || []).find(m => m.id === 'sphinx'), sf = G.flats.find(f => f.monument === 'sphinx');
   if (sph) G.sphinx = buildSphinx(sph, sf ? sf.h : groundY(...toXZ(sph.lat, sph.lon)));
