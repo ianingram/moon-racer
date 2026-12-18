@@ -1259,7 +1259,25 @@ function loadVoices() { if ('speechSynthesis' in window) VOICE.list = speechSynt
 if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
 const FEMALE = /female|samantha|victoria|karen|moira|tessa|fiona|serena|kate|susan|zira|hazel|allison|ava|libby|sonia|martha|catherine|veena|nicky|stephanie|kathy|vicki/i;
 const MALE = /\bmale|daniel|alex|fred|oliver|arthur|rishi|aaron|tom|gordon|george|james|david|mark|ryan|thomas|lee|bruce|ralph|junior/i;
-function pickCrewVoice(sex, k) { return { sex, k, pitch: .9 + ((k * 37) % 9) / 40, rate: .98 + ((k * 13) % 5) / 60 }; }
+/* (18 Dec, Ian: "commander Vance, his voice sounds funny … another crew member and the vocals stopped working") the crew
+   speak through the Amenti voice engine (the Amenti Worker's /speak, Gemini voices, the same door the Amenti interface and
+   Lt Mercer use), not the browser's own voices: those differ by browser, sound robotic in Firefox, and Firefox's stop
+   working after a cancel. Each officer keeps one voice (Vance: Charon, deep and steady; the others by their place in the crew). The
+   browser's voice is only the fallback when the engine cannot be reached. */
+const GEM_M = ['Charon', 'Iapetus', 'Algenib', 'Orus', 'Fenrir', 'Enceladus', 'Alnilam', 'Rasalgethi'], GEM_W = ['Kore', 'Aoede', 'Leda', 'Despina', 'Callirrhoe', 'Sulafat', 'Achernar', 'Vindemiatrix'];
+function pickCrewVoice(sex, k) { return { sex, k, pitch: .9 + ((k * 37) % 9) / 40, rate: .98 + ((k * 13) % 5) / 60, gem: (sex === 'w' ? GEM_W : GEM_M)[k % 8] }; }
+const SPEAKER = { url: 'https://amenti-proxy.ingram-ian.workers.dev/speak', gen: 0, a: null,
+  style: 'An officer on the flight deck of a great airship, talking to a visitor: calm, clear, friendly and unhurried. Accent and dialect: neutral English.' };
+async function engineSpeak(clean, spec, gen, onplay, onend) {
+  const parts = []; for (const s of clean.split(/(?<=[.!?])\s+/)) { if (parts.length && (parts[parts.length - 1] + ' ' + s).length <= 300) parts[parts.length - 1] += ' ' + s; else parts.push(s.slice(0, 300)); }
+  const voice = spec.gem || (spec.sex === 'w' ? 'Kore' : spec.sex === 'guide' ? 'Schedar' : 'Charon'), get = p => fetch(SPEAKER.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: p, style: SPEAKER.style, voice }) })
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); }).then(b => URL.createObjectURL(b));
+  const urls = parts.map(get);   /* all fetched at once, played in order */
+  let first = true;
+  for (const u of urls) { let src; try { src = await u; } catch (e) { if (first) throw e; break; } if (gen !== SPEAKER.gen) return;
+    await new Promise(res => { const a = new Audio(src); SPEAKER.a = a; a.onended = a.onerror = res; a.play().then(() => { if (first) { first = false; onplay(); } }).catch(res); });
+    if (gen !== SPEAKER.gen) return; }
+  onend(); }
 function voiceFor(spec) {
   const vs = VOICE.list; if (!vs.length) return null;
   const isF = v => FEMALE.test(v.name), isM = v => !isF(v) && MALE.test(v.name);
@@ -1272,7 +1290,14 @@ function speakText(text, spec, onstart, onend) {
   stopSpeech(); let ended = false; const clean = String(text).replace(/[◉▸✦◈◇▲⌕⌖⬢◐⚖♞◎◬⚓▤·]/g, ' ').replace(/\s+/g, ' ').trim();
   const fin = () => { if (ended) return; ended = true; clearTimeout(VOICE.timer); if (VOICE.cur && VOICE.cur.fin === fin) VOICE.cur = null; onend && onend(); };
   VOICE.cur = { fin }; onstart && onstart();
-  if (!VOICE.on || !('speechSynthesis' in window)) { VOICE.timer = setTimeout(fin, Math.min(30000, Math.max(2500, clean.length * 55))); return; }
+  if (!VOICE.on) { VOICE.timer = setTimeout(fin, Math.min(30000, Math.max(2500, clean.length * 55))); return; }
+  /* the Amenti voice engine first; the browser's voice only if it cannot be reached */
+  const gen = SPEAKER.gen; VOICE.timer = setTimeout(fin, Math.max(8000, clean.length * 120) + 6000);
+  engineSpeak(clean, spec || { sex: 'guide', k: 0 }, gen, () => { clearTimeout(VOICE.timer); VOICE.timer = setTimeout(fin, Math.max(8000, clean.length * 110) + 4000); }, fin)
+    .catch(e => { console.log('[moon-racer] voice engine: ' + e.message + ', the browser speaks'); if (gen !== SPEAKER.gen || ended) return; browserSpeak(clean, spec, fin); });
+}
+function browserSpeak(clean, spec, fin) {
+  if (!('speechSynthesis' in window)) { VOICE.timer = setTimeout(fin, Math.min(30000, Math.max(2500, clean.length * 55))); return; }
   const u = new SpeechSynthesisUtterance(clean), v = voiceFor(spec || { sex: 'guide', k: 0 }); if (v) u.voice = v;
   /* a voice that ends almost at once did not really speak (no voices installed, or refused): take the reading time */
   const t0 = performance.now(), want = Math.max(2500, clean.length * 55);
@@ -1281,7 +1306,7 @@ function speakText(text, spec, onstart, onend) {
   VOICE.timer = setTimeout(fin, Math.max(4000, clean.length * 95) + 3000);   // Safari sometimes forgets onend
   speechSynthesis.speak(u);
 }
-function stopSpeech() { if ('speechSynthesis' in window) speechSynthesis.cancel(); const c = VOICE.cur; VOICE.cur = null; if (c) c.fin(); }
+function stopSpeech() { SPEAKER.gen++; if (SPEAKER.a) { try { SPEAKER.a.pause(); } catch (e) {} SPEAKER.a = null; } if ('speechSynthesis' in window) speechSynthesis.cancel(); const c = VOICE.cur; VOICE.cur = null; if (c) c.fin(); }
 /* the head turns toward the visitor: a world-space turn from the body's facing to the camera, shared neck and head */
 function lookAtVisitor(O, dt) {
   O.lookW = Math.min(1, (O.lookW || 0) + dt * 2); const w = sstep(0, 1, O.lookW), H_ = O.bone.Head, N_ = O.bone.Neck; if (!H_ || !N_) return;
