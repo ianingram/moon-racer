@@ -706,4 +706,5 @@ let last = performance.now(); const frame = now => { const dt = Math.min(.05, (n
 window.__lab = { S, B, CAM, ME, setMode, setRider, pickBoard, manual: false, run(secs, power = 0, turn = 0) { S.hold = { power, turn }; for (let t = 0; t < secs; t += 1 / 60) step(1 / 60); composer.render(); } };
 requestAnimationFrame(frame);
 console.log('[moon-racer] board lab ready');
-</script></body></html>
+</script><script src="host.js" defer></script>
+</body></html>

@@ -5123,4 +5123,5 @@ let last = performance.now(), frames = 0, t0 = last; const frame = now => { cons
 window.__drum = { takeBoard, nearBoardWall, GAL, enterGallery, leaveGallery, useGallery, scene, RACE, GUIDE, raceStart, placeAt, atGate, TOUR, tourGo, liftTo, startCine, IRIS, LIFT, CREW_LINE, camera, composer, S, B, BRD, boardKey, fetchKey, DR, SP, DEPT, RACK, doorAt, enterDept, leaveDept, closeLive, ME, toStart, spLap, spY, slotAt, CAMP, STU, DOOR, useDoor, under, reset, manual: false, run(secs, hold = {}, quiet) { S.hold = hold; for (let t = 0; t < secs - 1e-6; t += 1 / 60) step(1 / 60); S.hold = null; if (!quiet) composer.render(); return { x: +S.x.toFixed(2), y: +S.y.toFixed(2), z: +S.z.toFixed(2), v: +S.v.toFixed(2), air: S.air, zone: S.zone }; } };
 reset(); showBest(); tourInit(); requestAnimationFrame(frame); console.log('[moon-racer] the drum ready');
 FRUTON.clickable(camera, renderer.domElement, 10);   /* (3 Dec) a click on a Früton machine buys one */
-</script></body></html>
+</script><script src="host.js" defer></script>
+</body></html>

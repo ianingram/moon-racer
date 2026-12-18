@@ -899,4 +899,5 @@ window.__lab = { THREE, scene, camera, CAM, ST, FINDS, LAB, CORES, PETRO, analys
   finish: () => { for (const f of FINDS) if (f.state === 'bath') f.acc = needs(f); stepTreat(); },
   carry: id => setCarry(FINDS.find(f => f.id === id)) };
 </script>
+<script src="host.js" defer></script>
 </body></html>
