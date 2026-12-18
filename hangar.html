@@ -2618,9 +2618,9 @@ document.body.appendChild(misPanel);
 { const b = document.createElement('button'); b.type = 'button'; b.textContent = '☰ MISSIONS'; b.onclick = () => { if (!drop && !flight && !run) misPanel.style.display = misPanel.style.display === 'none' ? 'flex' : 'none'; }; bar.appendChild(b); }
 function launchMission(id) {
   const M = MISSIONS[id]; if (!M || drop || flight || run) return;
-  if (id === 'ashore') { say(M.n, 'TO THE BAY · ' + String(ASH.site || '').toUpperCase(), 'Down to the bay: the drop ship is in the clamps over the keel ring.'); goMission(id); return; }   /* (17 Dec, Ian: "we drop out of the ship and then skip to above Verona") every site now opens in the airship's own bay (grounds.html): no second drop here */   /* (16 Dec) Manhattan opens in the airship's own bay (grounds.html bayJump): no second drop here */
+  if (id === 'ashore') { say(misTitle(id, M), 'TO THE BAY · ' + String(ASH.site || '').toUpperCase(), 'Down to the bay: the drop ship is in the clamps over the keel ring.'); goMission(id); return; }   /* (17 Dec, Ian: "we drop out of the ship and then skip to above Verona") every site now opens in the airship's own bay (grounds.html): no second drop here */   /* (16 Dec) Manhattan opens in the airship's own bay (grounds.html bayJump): no second drop here */
   startRun(false, id);
-  say(M.n, 'MISSION · OUT THROUGH THE BAY', M.about + ' Any key skips the launch; Esc stays in the hangar.');
+  say(misTitle(id, M), 'MISSION · OUT THROUGH THE BAY', M.about + ' Any key skips the launch; Esc stays in the hangar.');
 }
 function goMission(id) { whiteout.style.transition = 'opacity .35s'; whiteout.style.opacity = '1'; setTimeout(() => { location.href = missionURL(id); }, 380); }
 function missionURL(id) { if (id === 'ashore') { const hq = new URLSearchParams(location.search), rc = hq.get('race'), nt = hq.get('night');   /* (16 Dec) a Manhattan race and its hour, from the start screen */
@@ -2629,6 +2629,9 @@ function missionURL(id) { if (id === 'ashore') { const hq = new URLSearchParams(
 /* ==== going ashore (30 Nov): the cockpit's GO ASHORE (or the missions list) brings you down the fire pole with ?ashore=<site>.
    Choose the drop ship from the five on the stand (the piece buttons, or ← →), then launch her through the bay. */
 const ASH = { site: null, el: null };
+/* (17 Dec, Ian: "the mission deck says go ashore … it should say Verona") going ashore is titled with the place */
+const ASHORE_NAMES = { nyc: 'MANHATTAN', gobekli: 'GÖBEKLI TEPE', hells: 'HELLS CANYON', cape: 'THE CAPE', giza: 'GIZA', stonehenge: 'STONEHENGE', athens: 'ATHENS', verona: 'VERONA' };
+function misTitle(id, M) { const s = id === 'ashore' && (ASH.site || ASHORE); return s ? '⬇  ' + (ASHORE_NAMES[s] || String(s).replace(/-/g, ' ').toUpperCase()) : M.n; }
 function openAshore(site) { ASH.site = site; if (!ASH.el) { ASH.el = document.createElement('div'); ASH.el.style.cssText = 'position:fixed;right:20px;bottom:64px;z-index:5;max-width:min(380px,calc(100vw - 40px));padding:12px 14px;background:rgba(20,16,12,.9);border:1px solid rgba(212,175,80,.55);font:12px ui-monospace,Menlo,monospace;letter-spacing:.08em;line-height:1.6;color:#f2efe6'; document.body.appendChild(ASH.el); }
   ASH.el.style.display = 'block'; drawAshore(); }
 function drawAshore() { if (!ASH.el || ASH.el.style.display === 'none') return; const [k, g, n] = PIECES[at];
@@ -3156,7 +3159,7 @@ requestAnimationFrame(frame);
 console.log('[moon-racer] the hangar: ' + PIECES.map(p => p[2]).join(', '));
 { const id = new URLSearchParams(location.search).get('mission');
   if (id && MISSIONS[id]) { const M = MISSIONS[id]; spin = false;
-    setTimeout(() => say(M.n, 'MISSION · CLEARING THE BAY', M.about + ' Any key skips the launch; Esc stays in the hangar.'), 300);
+    setTimeout(() => say(misTitle(id, M), 'MISSION · CLEARING THE BAY', M.about + ' Any key skips the launch; Esc stays in the hangar.'), 300);
     setTimeout(() => launchMission(id), 2600); }
   else if (new URLSearchParams(location.search).get('flight')) setTimeout(() => startFlight(), 1200);
   else if (ASHORE) { spin = false; setTimeout(() => openAshore(ASHORE), 600); } }

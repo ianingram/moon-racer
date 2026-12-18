@@ -7164,6 +7164,7 @@ function stepMarks() {
 /* ==== the HUD and the voice in your ear */
 function stepHud() {
   const h = document.getElementById('hud');
+  compassTape(T.state === 'insert' && (FL.on || FL.home) && !T.bay);
   if (T.state === 'roof' && RF.seat) { h.innerHTML = '<span class="big">AT THE TABLE · OPEN BURGER · THE ' + (RF.seat.side === 'w' ? 'WHITE' : 'BLACK') + ' SIDE</span><br>CLICK A PIECE, THEN ITS SQUARE \u00b7 DRAG TO LOOK<br>M MENU \u00b7 H THE HUDSON \u00b7 ESC GET UP'; return; }
   if (T.state === 'roof') { h.innerHTML = '<span class="big">ON FOOT · OPEN BURGER · ON THE ROOF</span><br>OPEN 24/7 \u00b7 THE COUNTER IS AT THE FAR END \u00b7 THE ELEVATOR IN THE BACK WALL<br>W/S WALK \u00b7 A/D STEP \u00b7 \u2190\u2192 TURN \u00b7 DRAG TO LOOK'; return; }
   if (T.state === 'gallery') { h.innerHTML = '<span class="big">ON FOOT · AMENTI STUDIOS, VERONA</span><br>' + SG.pics.length + ' PAINTINGS · WALK UP TO ONE AND PRESS E TO SEE IT CLOSE<br>W/S WALK · A/D STEP · \u2190\u2192 TURN · DRAG TO LOOK · SHIFT QUICKER'; return; }
@@ -7175,7 +7176,7 @@ function stepHud() {
       '<br>' + (FL.dock ? 'BAY DOORS OPEN' : 'W/S THROTTLE · A/D TURN · \u2191\u2193 CLIMB AND DIVE · H ' + (FL.auto ? 'TAKE HER BACK' : 'HAND HER TO THE CO-PILOT')); return; }
   if (T.state === 'insert' && FL.on) { const left = Math.max(0, FL.limit - FL.t), ft = Math.round((DSS.pos.y - groundY(DSS.pos.x, DSS.pos.z)) * 3.281 / 10) * 10;
     h.innerHTML = '<span class="big">' + (FL.auto ? (FL.eject != null ? (FL.eject > 5 ? 'GREEN LIGHT · EJECT WHEN READY' : 'EJECTING IN ' + Math.max(1, Math.ceil(FL.eject))) : FL.by === 'you' ? 'LT MERCER HAS HER · CLIMBING TO 20,000 FT · READY ON THE BOARD' : 'LT MERCER HAS HER · VORTEX CLIMB TO 20,000 FT · THEN EJECTION') : 'YOU HAVE THE DROP SHIP · ' + Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0')) + '</span><br>' + Math.round(DSS.v * 3.6) + ' KM/H · ' + ft.toLocaleString('en-US') + ' FT' +
-      '<br>' + (FL.auto ? 'SPACE EJECT' + (FL.by === 'you' && FL.eject == null ? ' · H TAKE HER BACK' : ' · OR STAND BY FOR THE COUNT') : FL.t > FL.limit - 30 ? 'WARNING · AUTOPILOT CLIMB AND EJECTION AT 0:00 · SPACE EJECTS NOW' : 'W/S SPEED · ←→ TURN · ↑↓ CLIMB / DIVE · H HAND OVER · SPACE EJECT'); return; }
+      '<br>' + (FL.auto ? 'SPACE EJECT' + (FL.by === 'you' && FL.eject == null ? ' · H TAKE HER BACK' : ' · OR STAND BY FOR THE COUNT') : FL.t > FL.limit - 30 ? 'WARNING · AUTOPILOT CLIMB AND EJECTION AT 0:00 · SPACE EJECTS NOW' : 'W/S SPEED · ←→ TURN · ↑↓ CLIMB / DIVE · H HAND OVER · SPACE EJECT · R RADIO · HOLD T TALK'); return; }
   if (T.state === 'insert' && T.bay) { h.innerHTML = '<span class="big">IN THE AIRSHIP\'S BAY · ' + (T.bay.t < 5 ? 'RELEASE IN ' + Math.ceil(5 - T.bay.t) : 'FALLING CLEAR') + '</span><br>TWENTY THOUSAND FEET OVER NEW YORK BAY'; return; }
   if (T.state === 'insert') { h.innerHTML = '<span class="big">ABOARD THE DROP SHIP</span><br>' + Math.round(DSS.v * 3.6) + ' KM/H · ' + (Math.round((DSS.pos.y - groundY(DSS.pos.x, DSS.pos.z)) * 3.281 / 100) * 100).toLocaleString('en-US') + ' FT · LT MERCER FLYING<br>ANY FLIGHT KEY (W S ← → ↑ ↓) TAKES THE CONTROLS · SPACE EJECT · V VOICE'; return; }
   const agl = BD.y - groundY(BD.x, BD.z), hd = ((BD.yaw / D2R) % 360 + 360) % 360;
@@ -7217,10 +7218,11 @@ function pttClick(open) { if (!AU.ctx || !AU.on) return; const c = AU.ctx, t = c
   if (!MERCER.hiss) { const hb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), hd = hb.getChannelData(0); for (let i = 0; i < hd.length; i++) hd[i] = Math.random() * 2 - 1; const hs = c.createBufferSource(); hs.buffer = hb; hs.loop = true;
     const hf = c.createBiquadFilter(); hf.type = 'bandpass'; hf.frequency.value = 3200; hf.Q.value = .5; MERCER.hiss = c.createGain(); MERCER.hiss.gain.value = 0; hs.connect(hf).connect(MERCER.hiss).connect(AU.master); hs.start(); }
   MERCER.hiss.gain.setTargetAtTime(open && AU.on ? .012 : 0, t, open ? .02 : .12); }
-function mercerPlay(urls) { if (MERCER.a) { MERCER.a.pause(); MERCER.a = null; } MERCER.q = urls.slice(); if (!MERCER.q.length) return; pttClick(true);
+function mercerPlay(urls) { if (MERCER.a) { MERCER.a.pause(); MERCER.a = null; } MERCER.q = urls.slice(); const gen = MERCER.gen = (MERCER.gen || 0) + 1; if (!MERCER.q.length) return; pttClick(true);
+  /* (17 Dec, Ian: voices overlapping) a call that starts while another is between clips takes over: the old chain stops */
   /* every sentence of the call is loaded at once, so each follows the last without waiting on the network (17 Dec: "staggered") */
   MERCER.q = MERCER.q.map(u => { const url = typeof u === 'object' ? u.url : u, a = new Audio(); a.preload = 'auto'; headset(a); a.src = url; a.volume = .95; return { a, gap: typeof u === 'object' ? u.gap : 0 }; });
-  const next = () => { const u = MERCER.q.shift(); if (!u || !VOICE.on) { MERCER.a = null; pttClick(false); return; }
+  const next = () => { if (gen !== MERCER.gen) return; const u = MERCER.q.shift(); if (!u || !VOICE.on) { MERCER.a = null; pttClick(false); return; }
     const a = u.a; MERCER.a = a; a.onended = () => setTimeout(next, u.gap || 120); a.onerror = next; a.play().catch(() => {}); };
   setTimeout(next, 90); }
 /* the clips of a status call: recorded words (digits read the pilot's way, one by one) joined in order */
@@ -7248,10 +7250,51 @@ function radioPanel() { if (RADIO.el) { RADIO.el.style.display = 'flex'; RADIO.e
   el.querySelector('[data-a=x]').onclick = () => { el.style.display = 'none'; };
   el.querySelector('[data-a=f]').onsubmit = e => { e.preventDefault(); const t = inp.value.trim(); if (t) { inp.value = ''; radioHear(t); } };
   inp.addEventListener('keydown', e => { if (e.key === 'Escape') { inp.blur(); el.style.display = 'none'; } });
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = el.querySelector('[data-a=mic]');
-  if (!SR) mic.style.display = 'none'; else mic.onclick = () => { try { const r = new SR(); r.lang = 'en-US'; r.interimResults = false; r.maxAlternatives = 1; mic.textContent = '●'; mic.style.color = '#ff5a4a';
-    r.onresult = ev => { const t = ev.results[0][0].transcript; if (t) radioHear(t); }; r.onend = () => { mic.textContent = '🎙'; mic.style.color = ''; }; r.onerror = r.onend; r.start(); } catch (err) {} };
+  const mic = el.querySelector('[data-a=mic]'); mic.title = 'talk to him (or hold T): the Amenti interface listens';
+  mic.onclick = () => hearToggle(mic);
   inp.focus(); }
+/* (17 Dec, Ian: "I should be able to audibly speak to the co-pilot using the Amenti interface, not just type") the radio's
+   microphone is the Amenti interface's ear: the mic is opened, what you say is cut when you stop talking (or press
+   again), sent as 16 kHz WAV to the Amenti Worker's /listen (Gemini transcribes it) and answered as if typed. Works in
+   Safari and Firefox alike (the browser's own recogniser is in neither reliably). Hold T to talk with the radio shut.
+   His free answers (from Ask Amenti) are spoken in his own voice, Puck, through the same /speak the Amenti interface
+   uses, and played down the headset chain like his recorded calls. */
+const HEAR = { on: false, ctx: null, stream: null, proc: null, buf: [], rate: 48000, heard: false, quiet: 0, btn: null, busy: false };
+async function hearStart(btn) { if (HEAR.on || HEAR.busy) return; HEAR.btn = btn || HEAR.btn;
+  try { HEAR.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+  catch (e) { radioLog('MERCER', '(no microphone: allow it in the browser to talk)'); return; }
+  if (MERCER.a) { MERCER.a.pause(); MERCER.a = null; MERCER.gen = (MERCER.gen || 0) + 1; }   /* you key the mic: he stops talking */
+  const C = window.AudioContext || window.webkitAudioContext; HEAR.ctx = new C(); HEAR.rate = HEAR.ctx.sampleRate; HEAR.buf = []; HEAR.heard = false; HEAR.quiet = 0; HEAR.t0 = performance.now();
+  const src = HEAR.ctx.createMediaStreamSource(HEAR.stream), proc = HEAR.proc = HEAR.ctx.createScriptProcessor(4096, 1, 1);
+  proc.onaudioprocess = ev => { if (!HEAR.on) return; const d = ev.inputBuffer.getChannelData(0); HEAR.buf.push(new Float32Array(d)); let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] * d[i]; const rms = Math.sqrt(s / (d.length / 4));
+    if (rms > .02) { HEAR.heard = true; HEAR.quiet = 0; } else if (HEAR.heard) { HEAR.quiet += d.length / HEAR.rate; if (HEAR.quiet > 1.2 && !HEAR.hold) hearStop(); }
+    if (performance.now() - HEAR.t0 > 15000) hearStop(); };
+  src.connect(proc); proc.connect(HEAR.ctx.destination); HEAR.on = true; pttClick(true);
+  if (HEAR.btn) { HEAR.btn.textContent = '●'; HEAR.btn.style.color = '#ff5a4a'; } radioLog('YOU', '(talking…)'); }
+async function hearStop() { if (!HEAR.on) return; HEAR.on = false; pttClick(false);
+  try { HEAR.proc.disconnect(); HEAR.stream.getTracks().forEach(t => t.stop()); HEAR.ctx.close(); } catch (e) {}
+  if (HEAR.btn) { HEAR.btn.textContent = '🎙'; HEAR.btn.style.color = ''; }
+  const n = HEAR.buf.reduce((s, b) => s + b.length, 0); if (!HEAR.heard || n / HEAR.rate < .3) { radioLog('YOU', '(nothing heard)'); return; }
+  /* down to 16 kHz mono, 16-bit WAV */
+  const all = new Float32Array(n); let o = 0; for (const b of HEAR.buf) { all.set(b, o); o += b.length; } HEAR.buf = [];
+  const r = HEAR.rate / 16000, m = Math.floor(n / r), pcm = new Int16Array(m); for (let i = 0; i < m; i++) { const v = Math.max(-1, Math.min(1, all[Math.floor(i * r)])); pcm[i] = v < 0 ? v * 32768 : v * 32767; }
+  const wav = new DataView(new ArrayBuffer(44 + pcm.length * 2)), w = (p, s) => { for (let i = 0; i < s.length; i++) wav.setUint8(p + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); wav.setUint32(4, 36 + pcm.length * 2, true); w(8, 'WAVE'); w(12, 'fmt '); wav.setUint32(16, 16, true); wav.setUint16(20, 1, true); wav.setUint16(22, 1, true); wav.setUint32(24, 16000, true); wav.setUint32(28, 32000, true); wav.setUint16(32, 2, true); wav.setUint16(34, 16, true); w(36, 'data'); wav.setUint32(40, pcm.length * 2, true);
+  for (let i = 0; i < pcm.length; i++) wav.setInt16(44 + i * 2, pcm[i], true);
+  HEAR.busy = true;
+  try { const res = await fetch('https://amenti-proxy.ingram-ian.workers.dev/listen', { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav.buffer }), j = await res.json();
+    const t = (j.text || '').trim(); if (!res.ok || !t) throw new Error(j.error || 'nothing'); radioHear(t); }
+  catch (e) { radioLog('MERCER', '(static) Say again? I didn\u2019t get that.'); console.log('[moon-racer] /listen: ' + e.message); }
+  HEAR.busy = false; }
+function hearToggle(btn) { if (HEAR.on) hearStop(); else hearStart(btn); }
+/* his free answers, in his own voice through the Amenti voice engine */
+const MERCER_VOICE = { voice: 'Puck', style: 'A young fighter pilot on the intercom: quick, crisp and upbeat, a bright mid-to-high voice, light American accent.' };   /* the same voice and style as his recorded calls (voice/mercer.json) */
+async function mercerFree(text) { if (!VOICE.on) return;
+  const parts = []; for (const s of String(text).split(/(?<=[.!?])\s+/)) { if (parts.length && (parts[parts.length - 1] + ' ' + s).length <= 300) parts[parts.length - 1] += ' ' + s; else parts.push(s.slice(0, 300)); }   /* the engine's pieces stay under 320 */
+  try { const urls = []; for (const p of parts) { const r = await fetch('https://amenti-proxy.ingram-ian.workers.dev/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: p, style: MERCER_VOICE.style, voice: MERCER_VOICE.voice }) });
+      if (!r.ok) throw new Error('HTTP ' + r.status); urls.push(URL.createObjectURL(await r.blob())); }
+    mercerPlay(urls); }
+  catch (e) { console.log('[moon-racer] /speak: ' + e.message); } }
 function radioLog(who, text) { if (!RADIO.el) return; const L = RADIO.el.querySelector('[data-a=log]'), d = document.createElement('div'); d.style.margin = '0 0 6px';
   d.innerHTML = '<span style="color:' + (who === 'YOU' ? '#ffd070' : '#7fe6ff') + '">' + esc(who) + '</span> ' + esc(text); L.appendChild(d); L.scrollTop = L.scrollHeight; }
 function radioQuick(list) { if (!RADIO.el) return; const Q = RADIO.el.querySelector('[data-a=q]'); Q.innerHTML = ''; for (const [label, say] of list) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.style.padding = '4px 8px'; b.onclick = () => radioHear(say); Q.appendChild(b); } }
@@ -7260,9 +7303,44 @@ function radioSay(text, keys, secs = 6) { sayBox.innerHTML = '<span class="who">
 const AERIAL = () => (G.mission && G.mission.aerial) || [];
 function aerialXZ(a) { return toXZ(a.at[0], a.at[1]); }
 function courseTo(x, z) { const dx = x - DSS.pos.x, dz = z - DSS.pos.z, brg = ((Math.atan2(dx, -dz) / D2R) % 360 + 360) % 360, hdg = ((DSS.yaw / D2R) % 360 + 360) % 360; return { d: Math.hypot(dx, dz), brg, err: ((brg - hdg + 540) % 360) - 180 }; }
-function headingWords(c) { const h3 = String(Math.round(c.brg / 30) * 30 % 360).padStart(3, '0');
+/* (17 Dec, Ian: "when the pilot says come right 055 there is no gauge to tell what that is when flying outside the
+   cabin") a heading tape across the top while you fly the drop ship: the compass under your nose, your heading in the
+   window, and a gold bug on the heading the co-pilot last called, with which way to turn */
+const CMP = { el: null, want: null, wantT: -99 };
+function compassTape(show) {
+  if (!CMP.el) { CMP.el = document.createElement('div'); CMP.el.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);width:min(560px,70vw);height:46px;z-index:6;pointer-events:none;font:11px/1 ui-monospace,Menlo,monospace;color:#e9e2cf;background:linear-gradient(90deg,rgba(10,12,16,0),rgba(10,12,16,.62) 18%,rgba(10,12,16,.62) 82%,rgba(10,12,16,0));overflow:hidden;letter-spacing:.08em';
+    document.body.appendChild(CMP.el); }
+  CMP.el.style.display = show ? 'block' : 'none'; if (!show) return;
+  const hdg = ((DSS.yaw / D2R) % 360 + 360) % 360, W = CMP.el.clientWidth || 560, ppd = W / 120, card = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' };
+  let s = '';
+  for (let d = Math.floor((hdg - 62) / 5) * 5; d <= hdg + 62; d += 5) { const a = (d % 360 + 360) % 360, x = W / 2 + (d - hdg) * ppd, big = a % 10 === 0;
+    s += '<div style="position:absolute;left:' + x + 'px;top:' + (big ? 4 : 8) + 'px;width:1px;height:' + (big ? 9 : 5) + 'px;background:rgba(233,226,207,.7)"></div>';
+    if (a % 30 === 0 || card[a]) s += '<div style="position:absolute;left:' + (x - 14) + 'px;width:28px;text-align:center;top:16px;color:' + (card[a] ? '#ffd070' : '#e9e2cf') + '">' + (card[a] || String(a).padStart(3, '0')) + '</div>'; }
+  const fresh = CMP.want != null && T.clock - CMP.wantT < 45;
+  if (fresh) { let e = ((CMP.want - hdg + 540) % 360) - 180, x = W / 2 + Math.max(-58, Math.min(58, e)) * ppd;
+    s += '<div style="position:absolute;left:' + (x - 6) + 'px;top:0;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:9px solid #d4af50"></div>';
+    s += '<div style="position:absolute;right:8px;top:30px;color:#d4af50">' + (Math.abs(e) < 4 ? 'ON HEADING ' : (e < 0 ? '◀ LEFT TO ' : 'RIGHT TO ▶ ')) + String(CMP.want).padStart(3, '0') + '</div>'; }
+  s += '<div style="position:absolute;left:' + (W / 2 - 22) + 'px;top:28px;width:44px;text-align:center;background:#0b0d10;border:1px solid #e9e2cf;padding:2px 0;font-size:12px">' + String(Math.round(hdg) % 360).padStart(3, '0') + '</div>';
+  s += '<div style="position:absolute;left:' + (W / 2) + 'px;top:0;width:1px;height:26px;background:#ffd070"></div>';
+  CMP.el.innerHTML = s;
+}
+function headingWords(c) { const h3 = String(Math.round(c.brg / 30) * 30 % 360).padStart(3, '0'); CMP.want = +h3; CMP.wantT = T.clock;
   return { keys: [], text: (c.err < 0 ? 'Come left, heading ' : 'Come right, heading ') + h3.split('').map(q => SAYNUM(+q)).join('-') + '.' }; }
-function aerialTell(a, lead) { const keys = lead ? [lead] : [], text = []; if (lead === 'r-below') text.push('Coming up on it now.'); else if (lead === 'r-look') text.push('Take a look.');
+/* (17 Dec, Ian: "when the guide is talking about the building or the feature there should be a flashing marker on the
+   ground; right now it's just a bunch of buildings") the feature he is talking about is marked: a gold shaft of light
+   stood on it, and a ring on the ground round it pulsing, until he moves on to the next */
+const TMK = { g: null, t: 0 };
+function tourMark(a) {
+  if (!TMK.g) { const g = TMK.g = new THREE.Group();
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(3, 6, 260, 24, 1, true).translate(0, 130, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.25, .5), transparent: true, opacity: .38, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false, fog: false }));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(34, 40, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.7, 1.3, .5), transparent: true, opacity: .8, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide }));
+    ring.position.y = 1.5; g.add(beam, ring); TMK.beam = beam; TMK.ring = ring; scene.add(g); }
+  if (!a || a.look) { TMK.g.visible = false; return; }
+  const [x, z] = aerialXZ(a); TMK.g.position.set(x, groundY(x, z), z); TMK.g.visible = true; TMK.t = 0; }
+function stepTourMark(dt) { if (!TMK.g || !TMK.g.visible) return; TMK.t += dt; const p = .5 + .5 * Math.sin(TMK.t * 5);
+  TMK.ring.scale.setScalar(1 + (TMK.t * .6 % 1) * .8); TMK.ring.material.opacity = .85 * (1 - TMK.t * .6 % 1); TMK.beam.material.opacity = .18 + .3 * p;
+  if (!RADIO.tour || T.state !== 'insert') TMK.g.visible = false; }
+function aerialTell(a, lead) { tourMark(a); const keys = lead ? [lead] : [], text = []; if (lead === 'r-below') text.push('Coming up on it now.'); else if (lead === 'r-look') text.push('Take a look.');
   a.say.forEach((s, i) => { keys.push('x-' + a.id + '-' + i); text.push(s); }); radioSay(text.join(' '), keys, 4 + text.join(' ').length / 14); }
 function radioHear(t) { radioLog('YOU', t); RADIO.heardAt = T.clock;
   if (RADIO.stage < 9 && !RADIO.tour) { RADIO.stage = 9;   /* the first time you call in, whatever you say, he answers and asks */ radioSay('Loud and clear. Are you touring the area?', ['r-loud', 'r-touring'], 5); RADIO.wait = 'touring'; radioQuick([['YES, SHOW ME AROUND', 'Yes, I am touring the area.'], ['NO, THE DROP ZONE', 'No, take me to the drop zone.']]); return; }
@@ -7274,7 +7352,9 @@ function tourStart() { const L = AERIAL(); if (!L.length) { radioSay('Roger.', [
   /* the nearest first, then each nearest to the last */
   const left = L.slice(), order = []; let px = DSS.pos.x, pz = DSS.pos.z; while (left.length) { let bi = 0, bd = 1e12; left.forEach((a, i) => { const [x, z] = aerialXZ(a), d = a.look ? 1e9 + i : Math.hypot(x - px, z - pz); if (d < bd) { bd = d; bi = i; } }); const a = left.splice(bi, 1)[0]; order.push(a); if (!a.look) [px, pz] = aerialXZ(a); }
   RADIO.tour = { list: order, i: -1, next: T.clock + 7, said: false }; RADIO.stage = 0; RADIO.offT = 0; FL.limit = Math.max(FL.limit, FL.t + 60);
-  radioSay('Okay. I can show you some really cool places. Follow my calls.', ['r-yes'], 5); }
+  radioSay('Okay. I can show you some really cool places. Follow my calls.', ['r-yes'], 5);
+  /* (17 Dec, Ian: "the names of rivers should be given … north side of the city, south side leading to the ocean, some idea of where we are in the landscape") the lay of the land, first */
+  if (G.mission.lay) setTimeout(() => { if (!RADIO.tour) return; sayBox.innerHTML = '<span class="who">' + esc(CP) + '</span>' + esc(G.mission.lay); sayBox.style.display = 'block'; sayT = 4 + G.mission.lay.length / 14; radioLog('MERCER', G.mission.lay); mercerFree(G.mission.lay); RADIO.tour.next = T.clock + 4 + G.mission.lay.length / 14; }, 5200); }
 function tourStep() { const R = RADIO.tour; if (!R || T.clock < R.next || sayT > 0) return;
   const a = R.list[R.i];
   if (a && !R.told) { if (a.look) { R.told = true; aerialTell(a, 'r-look'); R.next = T.clock + 12; return; }
@@ -7283,9 +7363,9 @@ function tourStep() { const R = RADIO.tour; if (!R || T.clock < R.next || sayT >
   R.i++; R.told = false; const b = R.list[R.i];
   if (!b) { RADIO.tour = null; FL.t = Math.max(0, FL.limit - 90); radioSay('That\u2019s the tour. I\u2019ve put time back on the clock; take her to the drop zone when you\u2019re ready.', ['r-done'], 6); T.statusAt = T.clock + 20; return; }
   if (b.look) { R.next = T.clock + .5; return; }
-  const [x, z] = aerialXZ(b), h = headingWords(courseTo(x, z)); R.called = T.clock; radioSay('Next up, ' + b.name + '. ' + h.text, ['r-next', 'n-' + b.id, ...h.keys], 5); }
+  const [x, z] = aerialXZ(b), h = headingWords(courseTo(x, z)); R.called = T.clock; tourMark(b); radioSay('Next up, ' + b.name + '. ' + h.text, ['r-next', 'n-' + b.id, ...h.keys], 5); }
 /* drifting off course: he tells you, then asks if your radio works, then asks for a mic check */
-function radioStep(dt) { if (T.state !== 'insert' || T.bay || FL.home || !FL.on || FL.auto || FL.ej != null) return;
+function radioStep(dt) { stepTourMark(dt); if (T.state !== 'insert' || T.bay || FL.home || !FL.on || FL.auto || FL.ej != null) return;
   if (RADIO.tour) { tourStep(); return; }
   if (T.clock < (T.green || 0) + 16) { RADIO.offT = 0; return; }   /* let him finish the hand-over before any course call */
   const c = courseTo(...EN(G.mission.dz)); if (c.d < 900) { RADIO.offT = 0; return; }
@@ -7303,7 +7383,7 @@ async function radioAsk(q) { const L = AERIAL(), hdg = ((DSS.yaw / D2R) % 360 + 
     clearTimeout(tm); const j = await r.json(); if (!r.ok || !j.reply) throw new Error(j.error || 'HTTP ' + r.status);
     let out = { say: j.reply.trim(), feature: null }; try { const m = j.reply.match(/\{[\s\S]*\}/); if (m) out = Object.assign(out, JSON.parse(m[0])); } catch (e) {}
     RADIO.chat.push({ role: 'assistant', content: out.say }); const f = L.find(a => a.id === out.feature);
-    if (f) aerialTell(f, null); else { sayBox.innerHTML = '<span class="who">' + esc(CP) + '</span>' + esc(out.say); sayBox.style.display = 'block'; sayT = 6; radioLog('MERCER', out.say); pttClick(true); setTimeout(() => pttClick(false), 400); } }
+    if (f) aerialTell(f, null); else { sayBox.innerHTML = '<span class="who">' + esc(CP) + '</span>' + esc(out.say); sayBox.style.display = 'block'; sayT = 6; radioLog('MERCER', out.say); mercerFree(out.say); } }
   catch (e) { RADIO.chat.pop(); radioLog('MERCER', '(static) Say again?'); } }
 function copilotStatus() { if (RADIO.stage || RADIO.tour) return; if (T.state !== 'insert' || T.bay || FL.home || FL.ej != null || !DS || !T.statusAt || T.clock < T.statusAt || sayT > 0) return; T.statusAt = T.clock + 24;
   const J = jumpTarget(), dx = J.x - DSS.pos.x, dz = J.z - DSS.pos.z, d = Math.hypot(dx, dz), f = dsForward(), closing = (dx * f.x + dz * f.z) / (d || 1) * DSS.v;
@@ -7400,6 +7480,7 @@ addEventListener('keydown', e => {
   const k = KEYMAP[e.code]; if (k) { K[k] = true; e.preventDefault(); }
   if (e.code === 'KeyZ' && T.state === 'insert') { CAM.cock = !CAM.cock; CAM.init = false; }
   if (e.code === 'KeyR' && T.state === 'insert') { e.preventDefault(); radioPanel(); return; }
+  if (e.code === 'KeyT' && T.state === 'insert') { e.preventDefault(); if (!e.repeat && !HEAR.on) { radioPanel(); HEAR.hold = true; hearStart(RADIO.el && RADIO.el.querySelector('[data-a=mic]')); } return; }   /* (17 Dec) hold T to talk to Mercer */
   if (e.code === 'Space') { e.preventDefault(); if (SV.mode === 'sight') svRead(); else if (T.state === 'insert') ejectStart(); else if (T.state === 'ride') K.hop = true; }
   if (e.code === 'KeyE' && PROMPT) { const p = PROMPT; setPrompt(null); p.go(); }
   if (e.code === 'KeyM' && RF.seat) { openMenu(); return; }
@@ -7422,7 +7503,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyN') { AU.on = !AU.on; try { localStorage.setItem('moonracer.sound', AU.on ? 'on' : 'off'); } catch (err) {} auInit(); }
   if (e.code === 'KeyG') { glowOn = !glowOn; try { localStorage.setItem('moonracer.glow', glowOn ? 'on' : 'off'); } catch (err) {} }
 });
-addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) K[k] = false; KC[e.code] = false; });
+addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) K[k] = false; KC[e.code] = false; if (e.code === 'KeyT' && HEAR.hold) { HEAR.hold = false; hearStop(); } });
 addEventListener('blur', () => { for (const k in K) K[k] = false; for (const k in KC) KC[k] = false; });
 let drag = null;
 renderer.domElement.addEventListener('pointerdown', e => { auInit(); drag = { x: e.clientX, y: e.clientY, a: T.state === 'inside' || T.state === 'theater' || T.state === 'gallery' || T.state === 'roof' ? WK.yaw : SV.mode === 'sight' ? SV.az : BD.camYaw, b: T.state === 'inside' || T.state === 'theater' || T.state === 'gallery' || T.state === 'roof' ? WK.pitch : SV.mode === 'sight' ? SV.el : BD.camPitch }; renderer.domElement.setPointerCapture(e.pointerId); });
