@@ -80,6 +80,76 @@
     265,
     545,
     125
+   ],
+   [
+    -1417.4,
+    -47.8,
+    18.0
+   ],
+   [
+    -1391.9,
+    -37.2,
+    18.0
+   ],
+   [
+    -1366.4,
+    -26.6,
+    18.0
+   ],
+   [
+    -30.3,
+    456.7,
+    29.1
+   ],
+   [
+    -8.9,
+    477.3,
+    29.1
+   ],
+   [
+    211.7,
+    244.9,
+    28.7
+   ],
+   [
+    241.5,
+    275.5,
+    28.7
+   ],
+   [
+    209.8,
+    -419.4,
+    22.7
+   ],
+   [
+    235.0,
+    -404.8,
+    22.7
+   ],
+   [
+    -1378.4,
+    -56.4,
+    9
+   ],
+   [
+    -1464.0,
+    -49.0,
+    9
+   ],
+   [
+    34.9,
+    -3.7,
+    10
+   ],
+   [
+    -63.6,
+    63.6,
+    7
+   ],
+   [
+    -230.5,
+    -423.5,
+    75
    ]
   ],
   "bays": {
@@ -1073,5 +1143,191 @@
   "alt": 1500,
   "in": 240,
   "_about": "(18 Dec) after the drop the airship comes down from fifty thousand feet and circles the city about a mile up, 2.6 km out, for the flight home"
- }
+ },
+ "landmarks": [
+  {
+   "name": "San Zeno",
+   "at": [
+    -1391.9,
+    -37.2
+   ],
+   "brg": 67.4,
+   "L": 78,
+   "nave": 14,
+   "aisle": 7.5,
+   "h": 21,
+   "ah": 12,
+   "gable": 7,
+   "mat": "banded",
+   "facade": "tufa",
+   "porch": true,
+   "rose": 4.4,
+   "bell": [
+    {
+     "at": [
+      5.1,
+      22.9
+     ],
+     "s": 10.5,
+     "h": 62,
+     "mat": "banded",
+     "spire": "cone",
+     "bel": 8
+    }
+   ]
+  },
+  {
+   "kind": "tower",
+   "name": "the abbey tower of San Zeno",
+   "at": [
+    -1464.0,
+    -49.0
+   ],
+   "brg": 1,
+   "s": 10,
+   "h": 26,
+   "mat": "brick",
+   "belMat": "brick",
+   "spire": "crenel",
+   "bel": 5
+  },
+  {
+   "name": "the Duomo",
+   "at": [
+    -19.6,
+    467.0
+   ],
+   "brg": 46.3,
+   "L": 74,
+   "nave": 16,
+   "aisle": 10,
+   "h": 23,
+   "ah": 15,
+   "gable": 8,
+   "mat": "banded",
+   "facade": "tufa",
+   "porch": true,
+   "rose": 0,
+   "bell": [
+    {
+     "at": [
+      28,
+      22
+     ],
+     "s": 12,
+     "h": 72,
+     "mat": "tufa",
+     "belMat": "marble",
+     "spire": "none",
+     "bel": 11
+    }
+   ]
+  },
+  {
+   "name": "Sant'Anastasia",
+   "at": [
+    226.6,
+    260.2
+   ],
+   "brg": 44.3,
+   "L": 86,
+   "nave": 18,
+   "aisle": 12,
+   "h": 30,
+   "ah": 17,
+   "gable": 8,
+   "mat": "brick",
+   "facade": "brick",
+   "porch": false,
+   "rose": 2.6,
+   "bell": [
+    {
+     "at": [
+      34,
+      -30
+     ],
+     "s": 10,
+     "h": 72,
+     "mat": "brick",
+     "belMat": "marble",
+     "spire": "cone",
+     "bel": 9
+    }
+   ]
+  },
+  {
+   "name": "San Fermo",
+   "at": [
+    222.4,
+    -412.1
+   ],
+   "brg": 59.8,
+   "L": 62,
+   "nave": 20,
+   "aisle": 0,
+   "h": 26,
+   "gable": 9,
+   "mat": "banded",
+   "facade": "banded",
+   "porch": false,
+   "rose": 0,
+   "bell": [
+    {
+     "at": [
+      22,
+      -14
+     ],
+     "s": 8,
+     "h": 48,
+     "mat": "banded",
+     "spire": "cone",
+     "bel": 7
+    }
+   ]
+  },
+  {
+   "kind": "tower",
+   "name": "the Lamberti tower",
+   "at": [
+    34.9,
+    -3.7
+   ],
+   "brg": 10.5,
+   "s": 12.4,
+   "h": 84,
+   "mat": "banded",
+   "belMat": "marble",
+   "spire": "octagon",
+   "bel": 9
+  },
+  {
+   "kind": "tower",
+   "name": "the Gardello tower",
+   "at": [
+    -63.6,
+    63.6
+   ],
+   "brg": -7,
+   "s": 8.4,
+   "h": 44,
+   "mat": "brick",
+   "belMat": "brick",
+   "spire": "crenel",
+   "bel": 6
+  },
+  {
+   "kind": "arena",
+   "name": "the Arena",
+   "at": [
+    -230.5,
+    -423.5
+   ],
+   "brg": 160.9,
+   "a": 68.5,
+   "b": 55.5,
+   "fa": 37.5,
+   "fb": 22,
+   "ala": 3.141592653589793
+  }
+ ]
 }

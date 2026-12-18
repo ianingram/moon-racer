@@ -440,7 +440,8 @@ function buildAqueduct(A, mat) { const [ex, ez] = EN(A.at), b = (A.brg || 0) * D
   (CRS.aq ||= []).push({ x: ex, z: ez, ax: sx, az: sz, len: L2, top: deckY }); return bays; }
 function buildAqueducts(list) { const mat = new THREE.MeshStandardMaterial({ map: AQ_STONE(), color: 0xe2d2b4, roughness: .92, metalness: 0 }); let n = 0; for (const A of list) n += buildAqueduct(A, mat); console.log('[moon-racer] aqueducts: ' + list.length + ', ' + n + ' bays'); }
 /* the piers are solid: the board stops at one it meets head on */
-function pierHit(x, z, y) { for (const p of CRS.piers) { const dx = x - p.x, dz = z - p.z; if (Math.abs(dx) > 12 || Math.abs(dz) > 12) continue; const a = dx * p.ax + dz * p.az, c = -dx * p.az + dz * p.ax;
+function pierHit(x, z, y) { for (const p of CRS.piers) { const dx = x - p.x, dz = z - p.z, rr = Math.max(12, p.hw + p.hd); if (Math.abs(dx) > rr || Math.abs(dz) > rr) continue;
+    if (p.ell) { const a = dx * p.ax + dz * p.az, c = -dx * p.az + dz * p.ax; if ((a / p.hw) ** 2 + (c / p.hd) ** 2 < 1 && y < p.top) return p; continue; } const a = dx * p.ax + dz * p.az, c = -dx * p.az + dz * p.ax;
     if (Math.abs(a) < p.hw && Math.abs(c) < p.hd && y < p.top) return p; } return null; }
 function groundY(x, z) { return riverClamp(x, z, groundY0(x, z)); }
 function groundY0(x, z) {
@@ -5776,6 +5777,97 @@ function stepTownsfolk(dt) { if (!TF.on) return; const inside = T.state === 'ins
     if (d < 70 || (TF.tick + i) % 4 === 0) figurePose(F, P.walk ? FIGURE_POSE.walk(P.ph, 1) : FIGURE_POSE.stand(T.clock + P.idle)); }
 }
 
+
+/* ==== VERONA'S LANDMARKS, DRAWN (18 Dec 2026, Ian chose "the churches and landmarks": San Zeno, Sant'Anastasia, the
+   Duomo, the Lamberti tower and the Arena standing out properly, with their bell towers). From the code, on the
+   footprints OpenStreetMap gives them (where, how long, which way), in the stone and brick of their own walls: the
+   banded tufa and brick of Verona's Romanesque (San Zeno, San Fermo, the Lamberti), the red brick of the Gothic
+   friars' church (Sant'Anastasia), the pink limestone of the Arena. Each church: the nave under its gable roof, the
+   aisles lower either side, the apse at the east end, the facade at the west with its portal and porch (San Zeno's and
+   the Duomo's on their lions) and San Zeno's great rose window, the Wheel of Fortune; the bell tower beside it with its
+   open belfry and spire. The Arena: the two tiers of arches of its ring, 72 bays round, the Ala (the four arches left of
+   the outer ring, three tiers, 30 m), and inside the cavea's stepped seats down to the floor. The city's own blocks on
+   those footprints are left out (city.clear) and the walls are solid to the board. grounds/verona.json landmarks. */
+function lmTex(kind) { return canvasTex(256, 256, (q, w, hh) => {
+  const brick = (y0, rows) => { for (let r = 0; r < rows; r++) for (let c = -1; c < 9; c++) { const v = 100 + ((r * 13 + c * 7 + y0) % 9) * 8; q.fillStyle = 'rgb(' + (v + 46) + ',' + (v * .52 | 0) + ',' + (v * .36 | 0) + ')'; q.fillRect(c * 32 + ((r + y0) % 2) * 16 + 1, (y0 + r) * 10 + 1, 30, 8); } };
+  const stone = (y0, rows, base) => { for (let r = 0; r < rows; r++) for (let c = -1; c < 5; c++) { const v = base + ((r * 7 + c * 11) % 5) * 6; q.fillStyle = 'rgb(' + v + ',' + (v - 16) + ',' + (v - 46) + ')'; q.fillRect(c * 64 + ((r + y0) % 2) * 32 + 1, (y0 + r) * 16 + 1, 62, 14); } };
+  q.fillStyle = '#3a2a20'; q.fillRect(0, 0, w, hh);
+  if (kind === 'banded') { for (let b = 0; b < 4; b++) { brick(b * 6.4 | 0, 3); stone(((b * 6.4 + 3) * 10 / 16) | 0, 2, 182); } }
+  else if (kind === 'brick') brick(0, 26);
+  else if (kind === 'tufa') stone(0, 16, 160);
+  else if (kind === 'sand') { q.fillStyle = '#b59a6e'; q.fillRect(0, 0, w, hh); for (let k = 0; k < 3000; k++) { const v = 150 + Math.random() * 50; q.fillStyle = 'rgba(' + (v | 0) + ',' + (v * .82 | 0) + ',' + (v * .58 | 0) + ',.5)'; q.fillRect(Math.random() * w, Math.random() * hh, 2, 2); } }
+  else if (kind === 'pink') { for (let r = 0; r < 16; r++) for (let c = -1; c < 5; c++) { const v = 172 + ((r * 7 + c * 11) % 5) * 7; q.fillStyle = 'rgb(' + v + ',' + (v - 40) + ',' + (v - 62) + ')'; q.fillRect(c * 64 + (r % 2) * 32 + 1, r * 16 + 1, 62, 14); } }
+  else if (kind === 'roof') { for (let r = 0; r < 16; r++) for (let c = 0; c < 16; c++) { const v = 150 + ((r * 5 + c * 3) % 6) * 9; q.fillStyle = 'rgb(' + v + ',' + (v * .5 | 0) + ',' + (v * .34 | 0) + ')'; q.beginPath(); q.ellipse(c * 16 + 8 + (r % 2) * 8, r * 16 + 10, 8, 8, 0, 0, Math.PI); q.fill(); } }
+  else if (kind === 'marble') stone(0, 16, 196);
+  for (let k = 0; k < 600; k++) { q.fillStyle = 'rgba(40,30,20,' + Math.random() * .08 + ')'; q.fillRect(Math.random() * w, Math.random() * hh, 1 + Math.random() * 3, 1); } }); }
+const LM = { mats: null, solids: [] };
+function lmMats() { if (LM.mats) return LM.mats; const m = (k, r = .9) => { const t = lmTex(k); t.wrapS = t.wrapT = THREE.RepeatWrapping; return new THREE.MeshStandardMaterial({ map: t, roughness: r, flatShading: true }); };
+  LM.mats = { banded: m('banded'), brick: m('brick'), tufa: m('tufa'), sand: m('sand', 1), pink: m('pink'), roof: m('roof'), marble: m('marble', .7), dark: new THREE.MeshStandardMaterial({ color: 0x0e0b09, roughness: 1 }) }; return LM.mats; }
+/* UVs in metres: 4 m to a tile, whatever way a face looks */
+function lmUV(g, s = 4) { g = g.index ? g.toNonIndexed() : g; g.computeVertexNormals(); const p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) { const nx = Math.abs(n.getX(i)), ny = Math.abs(n.getY(i)), nz = Math.abs(n.getZ(i)), x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const [u, v] = ny > .6 ? [x, z] : nx > nz ? [z, y] : [x, y]; uv[i * 2] = u / s; uv[i * 2 + 1] = v / s; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return g; }
+function lmBuilder() { const B = {}; return { add(k, geo, mx) { if (mx) geo.applyMatrix4(mx); (B[k] ||= []).push(lmUV(geo, k === 'banded' ? 7 : k === 'sand' ? 12 : 4)); }, build(grp) { const M = lmMats(); for (const k in B) { const g = mergeGeometries(B[k].map(q => { for (const a of Object.keys(q.attributes)) if (!['position', 'normal', 'uv'].includes(a)) q.deleteAttribute(a); return q; }), false); const m = new THREE.Mesh(g, M[k]); m.castShadow = m.receiveShadow = true; grp.add(m); } } }; }
+const lmBox = (w, hh, d, x, y, z, ry = 0) => { const g = new THREE.BoxGeometry(w, hh, d); g.applyMatrix4(v3m(x, y + hh / 2, z, 0, ry)); return g; };
+function lmGable(L, W, H, x, y, z) { const s = new THREE.Shape(); s.moveTo(-W / 2 - .4, 0); s.lineTo(W / 2 + .4, 0); s.lineTo(0, H); s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth: L, bevelEnabled: false }); g.rotateY(Math.PI / 2); g.translate(x - L / 2, y, z); return g; }
+function lmArchWall(W, H, openW, openH, depth) { const s = new THREE.Shape(); s.moveTo(-W / 2, 0); s.lineTo(W / 2, 0); s.lineTo(W / 2, H); s.lineTo(-W / 2, H); s.closePath();
+  const r = openW / 2, hole = new THREE.Path(); hole.moveTo(-r, 0.01); hole.lineTo(r, 0.01); hole.lineTo(r, openH - r); hole.absarc(0, openH - r, r, 0, Math.PI, false); hole.closePath(); s.holes.push(hole);
+  return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: 8 }); }
+/* the bell tower: shaft, belfry of open arches each side, the spire */
+function lmTower(B, o) { const { x, z, s, h, mat = 'banded', spire = 'cone', ry = 0 } = o, bel = o.bel ?? Math.min(9, h * .14), shaft = h - bel - (spire === 'none' ? 0 : s * 1.3);
+  const at = (gx, gz) => [x + Math.cos(ry) * gx + Math.sin(ry) * gz, z - Math.sin(ry) * gx + Math.cos(ry) * gz];
+  B.add(mat, lmBox(s, shaft, s, x, 0, z, ry));
+  for (let f = 0; f < 4; f++) { const a = ry + f * Math.PI / 2, w = lmArchWall(s, bel, s * .26, bel * .72, .6); for (const k of [-1, 0, 1]) { const g2 = lmArchWall(s / 3, bel, s * .2, bel * .7, .6); g2.applyMatrix4(v3m(0, 0, s / 2 - .6, 0, 0)); g2.applyMatrix4(new THREE.Matrix4().makeTranslation(k * s / 3, 0, 0)); g2.applyMatrix4(v3m(x, shaft, z, 0, a)); B.add(o.belMat || 'tufa', g2); } }
+  B.add('dark', lmBox(s - 1.3, bel, s - 1.3, x, shaft, z, ry));
+  B.add(o.belMat || 'tufa', lmBox(s + .5, .6, s + .5, x, shaft + bel, z, ry));
+  const top = shaft + bel + .6;
+  if (spire === 'cone') { const c = new THREE.ConeGeometry(s * .42, s * 1.6, 10); c.translate(0, s * .8, 0); B.add('brick', c, v3m(x, top, z)); for (const [gx, gz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const [px, pz] = at(gx * s * .4, gz * s * .4); const p2 = new THREE.ConeGeometry(.5, 3, 6); p2.translate(0, 1.5, 0); B.add('brick', p2, v3m(px, top, pz)); } }
+  else if (spire === 'pyr') { const c = new THREE.ConeGeometry(s * .72, s * 1.1, 4); c.rotateY(Math.PI / 4); c.translate(0, s * .55, 0); B.add('roof', c, v3m(x, top, z, 0, ry)); }
+  else if (spire === 'crenel') { for (let f = 0; f < 4; f++) for (let k = 0; k < 4; k++) { const [px, pz] = at((k - 1.5) * s / 4, s / 2 - .4); B.add(mat, lmBox(s / 8, 1.4, .7, px, top, pz, ry + f * Math.PI / 2)); const [qx, qz] = at(-(s / 2 - .4), (k - 1.5) * s / 4); B.add(mat, lmBox(.7, 1.4, s / 8, qx, top, qz, ry)); const [rx2, rz2] = at(s / 2 - .4, (k - 1.5) * s / 4); B.add(mat, lmBox(.7, 1.4, s / 8, rx2, top, rz2, ry)); const [sx, sz] = at((k - 1.5) * s / 4, -(s / 2 - .4)); B.add(mat, lmBox(s / 8, 1.4, .7, sx, top, sz, ry)); } }
+  else if (spire === 'octagon') { const o8 = new THREE.CylinderGeometry(s * .42, s * .45, 9, 8); o8.translate(0, 4.5, 0); B.add('marble', o8, v3m(x, top, z)); const d = new THREE.SphereGeometry(s * .44, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2); B.add('roof', d, v3m(x, top + 9, z)); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; B.add('dark', lmBox(1, 4.2, .4, x + Math.cos(a) * s * .44, top + 2.5, z + Math.sin(a) * s * .44, -a + Math.PI / 2)); } }
+  LM.solids.push({ x, z, ax: Math.cos(ry), az: -Math.sin(ry), hw: s / 2 + .4, hd: s / 2 + .4, top: h, bot: -5 }); }
+function buildChurch(C) { const [cx, cz] = EN(C.at), b = C.brg * D2R, dx = Math.sin(b), dz = -Math.cos(b), ry = Math.atan2(-dz, dx), y0 = Math.min(...[[0, 0], [C.L / 2, 0], [-C.L / 2, 0], [0, C.W / 2], [0, -C.W / 2]].map(([u, v]) => groundY(cx + dx * u - dz * v, cz + dz * u + dx * v)).filter(Number.isFinite), groundY(cx, cz) || 0) - .3;
+  const B = lmBuilder(), L = C.L, Wn = C.nave, Wa = C.aisle || 0, Hn = C.h, Ha = C.ah || Hn * .55, G = C.gable || Wn * .42, mat = C.mat || 'banded';
+  B.add(mat, lmBox(L, Hn, Wn, 0, 0, 0)); B.add('roof', lmGable(L + .8, Wn, G, 0, Hn, 0));
+  if (Wa) for (const s of [-1, 1]) { B.add(mat, lmBox(L * .96, Ha, Wa, .02 * L, 0, s * (Wn + Wa) / 2)); const r = new THREE.BoxGeometry(L * .96, .5, Wa * 1.12); r.applyMatrix4(v3m(.02 * L, Ha + Wa * .17, s * (Wn + Wa) / 2, s * .32, 0, 0)); B.add('roof', r); }
+  /* the apse, east */ { const a = new THREE.CylinderGeometry(Wn * .42, Wn * .42, Hn * .78, 12, 1, false, 0, Math.PI); a.rotateY(0); a.translate(L / 2, Hn * .39, 0); B.add(mat, a); const ar = new THREE.ConeGeometry(Wn * .44, G * .6, 12, 1, false, 0, Math.PI); ar.translate(L / 2, Hn * .78 + G * .3, 0); B.add('roof', ar); }
+  /* the facade, west: a skin a little proud of the walls, the gable's raking cornice, pilaster strips, the portal */
+  const fx = -L / 2 - .35; B.add(C.facade || mat, lmBox(.7, Hn, Wn + 2 * Wa, fx, 0, 0)); { const s = new THREE.Shape(); s.moveTo(-Wn / 2, 0); s.lineTo(Wn / 2, 0); s.lineTo(0, G); s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth: .7, bevelEnabled: false }); g.rotateY(Math.PI / 2); g.translate(fx - .35, Hn, 0); B.add(C.facade || mat, g); }
+  for (const k of [-1, -.33, .33, 1]) B.add('marble', lmBox(.9, Hn - .5, .7, fx - .4, 0, k * (Wn / 2 - .4)));
+  B.add('marble', lmBox(.5, .5, Wn + 2 * Wa + .4, fx - .5, Hn - .5, 0));
+  { const pw = Math.min(6, Wn * .32), ph = Math.min(9, Hn * .36); const door = lmArchWall(pw + 1.6, ph + 1.2, pw, ph, .4); door.rotateY(-Math.PI / 2); door.translate(fx - .6, 0, 0); B.add('marble', door); B.add('dark', lmBox(.3, ph - pw / 2, pw, fx - .25, 0, 0)); { const dd = new THREE.CylinderGeometry(pw / 2, pw / 2, .3, 10, 1, false, Math.PI / 2, Math.PI); dd.rotateZ(Math.PI / 2); dd.translate(fx - .25, ph - pw / 2, 0); B.add('dark', dd); }
+    if (C.porch) { const px = fx - 3.2; for (const s of [-1, 1]) { B.add('marble', lmBox(.6, 4.8, .6, px, 1, s * (pw / 2 + .6))); B.add('pink', lmBox(1.8, 1, .9, px, 0, s * (pw / 2 + .6))); }   /* the columns on their lions */
+      B.add('marble', lmBox(3.4, .7, pw + 2.4, px + 1.4, 5.8, 0)); B.add('roof', lmGable(3.6, pw + 2.2, 1.8, px + 1.4, 6.5, 0)); } }
+  if (C.rose) { const R = C.rose, ry2 = Hn * .72; const ring = new THREE.TorusGeometry(R, .45, 6, 20); ring.rotateY(Math.PI / 2); ring.translate(fx - .7, ry2, 0); B.add('marble', ring); B.add('dark', (() => { const d = new THREE.CircleGeometry(R - .2, 20); d.rotateY(-Math.PI / 2); d.translate(fx - .66, ry2, 0); return d; })());
+    for (let k = 0; k < 12; k++) { const sp = new THREE.BoxGeometry(.25, R * 2 - .4, .25); sp.rotateX(k * Math.PI / 12); sp.translate(fx - .75, ry2, 0); B.add('marble', sp); } }
+  const grp = new THREE.Group(); grp.position.set(cx, y0, cz); grp.rotation.y = ry;
+  /* the towers were laid in world directions: they go in a group of their own, not turned with the church */
+  const tw = lmBuilder(); if (C.bell) for (const t of [].concat(C.bell)) { const [u, v] = t.at, ox = dx * u - dz * v, oz = dz * u + dx * v; lmTower(tw, { ...t, x: ox, z: oz, ry }); const s = LM.solids.at(-1); s.x = cx + ox; s.z = cz + oz; }
+  B.build(grp); scene.add(grp); const tg = new THREE.Group(); tg.position.set(cx, y0, cz); tw.build(tg); scene.add(tg);
+  LM.solids.push({ x: cx, z: cz, ax: dx, az: dz, hw: L / 2 + Wn * .42 + .5, hd: Wn / 2 + Wa + .5, top: Hn + G, bot: -5 });
+  return C.name; }
+function buildArena(C) { const [cx, cz] = EN(C.at), b = C.brg * D2R, ux = Math.sin(b), uz = -Math.cos(b), vx = -uz, vz = ux, A = C.a, Bb = C.b, y0 = groundY(cx, cz) - .2, grp = new THREE.Group(); grp.position.set(cx, y0, cz); grp.rotation.y = Math.atan2(-uz, ux);
+  const B = lmBuilder(), N = 72, tier = 9.6;
+  /* the ring: two tiers of arches round the ellipse (local x along the long axis) */
+  const E = (t, s = 0) => [Math.cos(t) * (A + s), Math.sin(t) * (Bb + s)];
+  for (let k = 0; k < N; k++) { const t0 = k / N * Math.PI * 2, t1 = (k + 1) / N * Math.PI * 2, [x0, z0] = E(t0), [x1, z1] = E(t1), w = Math.hypot(x1 - x0, z1 - z0), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, yaw = Math.atan2(-(z1 - z0), x1 - x0);
+    for (let ti = 0; ti < 2; ti++) { const g = lmArchWall(w + .05, tier, w * .62, tier * .74, 2.2); g.translate(0, ti * tier, -1.1); g.applyMatrix4(v3m(mx, 0, mz, 0, yaw)); B.add('pink', g); }
+    const cor = new THREE.BoxGeometry(w + .1, .55, 2.7); cor.applyMatrix4(v3m(mx, tier - .25, mz, 0, yaw)); B.add('pink', cor); const top = new THREE.BoxGeometry(w + .1, .7, 2.7); top.applyMatrix4(v3m(mx, tier * 2, mz, 0, yaw)); B.add('pink', top); }
+  /* the Ala: what is left of the outer ring, four arches and three tiers, on the north */
+  { const s = 9.5, t = C.ala ?? Math.PI * .5; for (let k = 0; k < 4; k++) { const ta = t - .05 + k * .033, tb = ta + .033, [x0, z0] = E(ta, s), [x1, z1] = E(tb, s), w = Math.hypot(x1 - x0, z1 - z0), yaw = Math.atan2(-(z1 - z0), x1 - x0);
+      for (let ti = 0; ti < 3; ti++) { const g = lmArchWall(w + .05, 10.2, w * .6, 10.2 * (ti < 2 ? .74 : .5), 2); g.translate(0, ti * 10.2, -1); g.applyMatrix4(v3m((x0 + x1) / 2, 0, (z0 + z1) / 2, 0, yaw)); B.add('pink', g); } } }
+  /* the cavea: stepped seats from the ring down to the podium round the floor */
+  { const fa = C.fa || 37.5, fb = C.fb || 22, rings = 34, M = 96, pos = []; const P = (k, i) => { const f = k / rings, t = i / M * Math.PI * 2, a = fa + (A - 2.4 - fa) * f, bb = fb + (Bb - 2.4 - fb) * f; return [Math.cos(t) * a, Math.sin(t) * bb, 2.6 + f * (tier * 2 - 3.2)]; };
+    for (let k = 0; k < rings; k++) for (let i = 0; i < M; i++) { const [ax, az, ay] = P(k, i), [bx, bz] = P(k, i + 1), [cx2, cz2, cy] = P(k + 1, i), [dx2, dz2] = P(k + 1, i + 1);
+      pos.push(ax, ay, az, bx, ay, bz, ax, cy, az, bx, ay, bz, bx, cy, bz, ax, cy, az);      /* the riser */
+      pos.push(ax, cy, az, bx, cy, bz, cx2, cy, cz2, bx, cy, bz, dx2, cy, dz2, cx2, cy, cz2); }   /* the tread */
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); B.add('pink', g);
+    const wall = new THREE.CylinderGeometry(1, 1, 2.6, 64, 1, true); wall.scale(fa, 1, fb); wall.translate(0, 1.3, 0); B.add('pink', wall);
+    const floor = new THREE.CircleGeometry(1, 48); floor.rotateX(-Math.PI / 2); floor.scale(fa, 1, fb); floor.translate(0, .15, 0); B.add('sand', floor); }
+  B.build(grp); for (const m of grp.children) m.material.side = THREE.DoubleSide; scene.add(grp);
+  LM.solids.push({ ell: true, x: cx, z: cz, ax: ux, az: uz, hw: A + 1.6, hd: Bb + 1.6, top: tier * 2 + 1, bot: -5 }); return 'the Arena'; }
+function buildLandmarks(L) { const done = []; for (const c of L) try { done.push(c.kind === 'arena' ? buildArena(c) : c.kind === 'tower' ? (() => { const [x, z] = EN(c.at), B = lmBuilder(), g = new THREE.Group(); g.position.set(x, groundY(x, z) - .3, z); lmTower(B, { ...c, x: 0, z: 0, ry: (c.brg || 0) * D2R }); LM.solids.at(-1).x = x; LM.solids.at(-1).z = z; B.build(g); scene.add(g); return c.name; })() : buildChurch(c)); } catch (e) { console.log('[moon-racer] landmark ' + c.name + ': ' + e.message); }
+  for (const s of LM.solids) CRS.piers.push(s); console.log('[moon-racer] Verona landmarks drawn: ' + done.join(', ')); }
 /* ==== THE MARKET, THE RIVER AND THE TRAFFIC, IN 3D (18 Dec 2026, Ian: "yes, replace with 3D" — the last of the painted
    cut-outs: stalls, boats, horses and carts). All from the code, in the same cut planes as the townsfolk:
    · the market's stalls: a striped canvas awning on four posts over a trestle counter, the goods on it (fruit in
@@ -8087,6 +8179,7 @@ async function boot() {
   /* (15 Dec) a city: its buildings, the water, the race's gates, the court, the Red Steps, the screens */
   if (G.mission.city) { try { await buildCity(G.mission.city); } catch (e) { console.log('[moon-racer] no city (' + e.message + ')'); } }
   if (G.mission.pontePietra) try { buildPontePietra(G.mission.pontePietra); } catch (e) { console.log('[moon-racer] no Ponte Pietra (' + e.message + ')'); }
+  if (G.mission.landmarks) buildLandmarks(G.mission.landmarks);
   if (G.mission.life && CITY.on) try { await buildVeronaLife(G.mission.life); if (G.mission.life.people3d) { buildTownsfolk(G.mission.life.people3d); try { buildVerona3D(); } catch (e) { console.log('[moon-racer] Verona 3D: ' + e.message); } } } catch (e) { console.log('[moon-racer] no Verona street life (' + e.message + ')'); }
   if (!AGE.want) buildProps();
   if (G.mission.water != null) buildWater(G.mission.water);
