@@ -1014,10 +1014,10 @@
    "name": "The Roman Theatre",
    "lat": 45.4479,
    "lon": 11.0007,
-   "heading": 0,
+   "heading": -155,
    "seat": "min",
-   "span": 105,
-   "note": "Built into the hillside of San Pietro across the river from Ponte Pietra, late 1st century BC. Heading and span to tune.",
+   "span": 300,
+   "note": "Built into the hillside of San Pietro across the river from Ponte Pietra, late 1st century BC. The scan came in tipped about 26° and 15°: tilt levels it (measured from the scan's own ground); heading turns the cavea to face the river.",
    "credit": {
     "title": "Teatro Romano di Verona",
     "author": "xorgol",
@@ -1045,7 +1045,11 @@
    ],
    "fetched": "2026-12-17",
    "status": "ok",
-   "fetchedUid": "9bad21100f1340c4b126e260e985ad61"
+   "fetchedUid": "9bad21100f1340c4b126e260e985ad61",
+   "tilt": [
+    26,
+    15
+   ]
   },
   {
    "id": "verona-porta-borsari",

@@ -38,8 +38,10 @@
   document.documentElement.style.background = '#f4f7fb';
   addEventListener('DOMContentLoaded', function () { var w = document.createElement('div');
     w.style.cssText = 'position:fixed;inset:0;background:#f4f7fb;z-index:99999;pointer-events:none;transition:opacity 1.6s ease .4s'; document.body.appendChild(w);
-    requestAnimationFrame(function () { requestAnimationFrame(function () { w.style.opacity = '0'; }); });
-    setTimeout(function () { w.remove(); document.documentElement.style.background = ''; }, 2400); });
+    /* (17 Dec, Ian: "the drop sequence seems interrupted by a black cut away") the white holds until the first frames of
+       the flight are drawn, so you come out of the cloud straight into the pilot's seat, never into a black loading screen */
+    var gone = false, go = function () { if (gone) return; gone = true; w.style.opacity = '0'; setTimeout(function () { w.remove(); document.documentElement.style.background = ''; }, 2200); };
+    addEventListener('mr-ready', go); setTimeout(go, 45000); });
 })();
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -685,7 +687,8 @@ const GLTF = new GLTFLoader(); GLTF.setMeshoptDecoder(MeshoptDecoder); GLTF.setC
 const STONE = new THREE.MeshStandardMaterial({ color: 0xc6a878, roughness: .9, metalness: 0 });
 function modelSpot(e) { const o = e.offset || [0, 0]; return toXZ(e.lat + o[1] / M_LAT, e.lon + o[0] / (M_LON * Math.cos(e.lat * D2R))); }
 function placeModel(e) {
-  const done = gl => { const s = gl.scene, box = new THREE.Box3().setFromObject(s, true), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+  const done = gl => { const s = gl.scene; if (e.tilt) { s.rotation.set(e.tilt[0] * D2R, 0, (e.tilt[1] || 0) * D2R); s.updateMatrixWorld(true); }   /* a scan taken off the level: stand it up (models.json tilt: [about x, about z] in degrees) */
+    const box = new THREE.Box3().setFromObject(s, true), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
     const k = e.scale || (e.span ? e.span / Math.max(size.x, size.z, 1e-6) : e.height ? e.height / Math.max(size.y, 1e-6) : 1), inner = new THREE.Group(), grp = new THREE.Group();
     s.position.set(-c.x, -box.min.y, -c.z); inner.add(s); inner.scale.set(k, k * (e.stretchY || 1), k); inner.rotation.y = (e.heading || 0) * D2R;
     const [x, z] = modelSpot(e), f = G.flats.find(f => f.model === e.id);
@@ -1153,6 +1156,7 @@ async function buildCity(C) {
     let base = Infinity, cx = 0, cz = 0;
     for (let k = 0; k < n; k++) { xs[k] = r[2 + k * 2]; zs[k] = -r[3 + k * 2]; cx += xs[k]; cz += zs[k]; }
     cx /= n; cz /= n; for (let k = 0; k < n; k++) base = Math.min(base, groundY(xs[k], zs[k]));
+    if (C.clear && C.clear.some(([e, nn, rr]) => Math.hypot(cx - e, cz + nn) < rr)) continue;   /* (17 Dec) room left for a scanned structure that brings its own buildings (Verona's Roman theatre) */
     const top = groundY(cx, cz) + h;
     if (h + lift > 140) (CITY.cols ||= []).push({ x: cx, z: cz, y: groundY(cx, cz), h: h + lift });   /* the tall ones, for their night lights */
     gridFill(CITY.coarse, xs, zs, h);
@@ -4525,8 +4529,13 @@ function buildCraftShip(kind, side) {
   const jump = new THREE.Mesh(new THREE.SphereGeometry(.16, 8, 6), M.red); jump.position.set(0, belly + .05, 2.2); g.add(jump);
   const light = new THREE.PointLight(0xffd9a0, 1.2, 8, 2); light.position.set(0, belly - .4, .6); g.add(light);
   const clamp = new THREE.Vector3(0, belly - 1.95, .6);   /* where the board rides, the rider's helmet just under the belly */
+  /* (17 Dec) the belly door the rider is thrown out through: a hull panel hinged along its left edge, the dark of the bay behind it */
+  const hatch = new THREE.Group(); hatch.position.set(-.8, belly - .04, clamp.z); g.add(hatch);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(1.6, .07, 2.6), new THREE.MeshStandardMaterial({ color: side === 'b' ? 0x1f242c : 0xe9e6de, metalness: .4, roughness: .4 })); door.position.x = .8; hatch.add(door);
+  const well = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2.6), new THREE.MeshBasicMaterial({ color: 0x07090c, side: THREE.DoubleSide })); well.rotation.x = Math.PI / 2; well.position.set(0, belly - .02, clamp.z); well.visible = false; g.add(well);
+  const warn = new THREE.Mesh(new THREE.SphereGeometry(.13, 8, 6), M.dark); warn.position.set(0, belly - .06, clamp.z - 1.5); g.add(warn);
   console.log('[moon-racer] drop ship: ' + kind + ' (' + (side === 'b' ? 'black' : 'white') + '), ' + (box.max.z - box.min.z).toFixed(1) + ' m');
-  return { g, craft: c, hinge: new THREE.Group(), jump, open: 0, light, clamp, belly };
+  return { g, craft: c, hinge: new THREE.Group(), jump, open: 0, light, clamp, belly, hatch, well, warn, hatchK: 0 };
 }
 /* ==== THE DROP SHIP: a short lifting body in the airship's colours, gunmetal with a gold line, four ducted fans glowing
    cyan, a ramp at the stern. Forward is −z. */
@@ -5674,8 +5683,8 @@ function drawMission() {
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 const RVSAY = () => (G.mission.say && G.mission.say.pickup) || 'south of the pyramids';
 function callPickup(why) {
-  if (SMOKE.on || T.state === 'insert' || T.state === 'fall') return; popSmoke(); drawMission(); DS.mode = 'rv';
-  talk(CP, why === 'all' ? 'Good work down there. Pickup is marked with red smoke, ' + RVSAY() + '. Ride in under her and she will clamp the board.' : 'Copy, coming for you. Pickup is marked with red smoke, ' + RVSAY() + '.', 8);
+  if (SMOKE.on || T.state === 'insert' || T.state === 'fall') return; popSmoke(); drawMission(); DS.mode = 'rv'; DS.rvp = 'pass'; DS.passed = false; DS.near = 1e9; DS.landed = false;
+  talk(CP, (why === 'all' ? 'Good work down there. ' : 'Copy, coming for you. ') + 'Look up: I will come over you low and fast, turn, and set her down at the red smoke, ' + RVSAY() + '. Ride in under her and she will clamp the board.', 9);
 }
 
 /* ==== state and the flow: insert (aboard, running in) → fall → ride ⇄ inside → extract → done */
@@ -5687,7 +5696,11 @@ function startInsert() {
   if (G.mission.bayJump && AIRSHIP) { T.bay = { t: 0 }; stepAirship(); bayHold(0); talk(CP, G.mission.say.open, 11); return; }
   const [ax, az] = EN(G.mission.approach), [dx, dz] = EN(G.mission.dz);
   DSS.pos.set(ax, groundY(dx, dz) + (G.mission.startAlt || DSS.alt), az); DSS.yaw = Math.atan2(dx - ax, -(dz - az)); DSS.v = 55;
-  if (G.mission.say && G.mission.say.open) { talk(CP, G.mission.say.open, 12); return; }   /* (15 Dec) a mission that starts low, cruising in */
+  /* (17 Dec, Ian: "you should already be in the pilot's seat and driving from the beginning"; "the person should be inside
+     the craft, and then ejected out"): you start at the controls, seen from the pilot's seat; the board and rider ride
+     inside, out of sight, until the belly door opens and throws you out. Z looks from outside and back. */
+  CAM.cock = true; BOARD.g.visible = false; FL.on = true; FL.auto = false; FL.by = null; FL.started = true; FL.taken = true; FL.t = 0; T.green = T.clock;
+  talk(CP, ((G.mission.say && G.mission.say.over) || 'The site is ahead') + '. You have the aircraft. W and S for speed, arrows to turn, climb and dive. H hands her to me. SPACE opens the door and ejects you, any time. Z for a look from outside.', 13); return;   /* (15 Dec) a mission that starts low, cruising in */
   talk(CP, 'Out of the bay and clear of the airship. I am Lieutenant Mercer, your co-pilot, and I have the aircraft. ' + ((G.mission.say && G.mission.say.over) || 'The site is ahead') + ', twenty thousand feet below us. Take her whenever you like, any flight key: dive her down and fly the site. Or sit back, and I will run you in for the drop from here.', 10);
 }
 /* ==== OUT OF THE AIRSHIP'S BAY (16 Dec 2026, Ian: "the mission should start from inside the airship … the airship
@@ -5710,6 +5723,8 @@ function jumpTarget() { const J = G.mission.bayJump; if (J) { const [x, z] = EN(
 function dsForward() { return new THREE.Vector3(Math.sin(DSS.yaw), 0, -Math.cos(DSS.yaw)); }
 function stepDropShip(dt) {
   const f = dsForward();
+  if (DS.hatch) { DS.hatchK = FL.ej != null ? Math.min(1, DS.hatchK + dt / .8) : Math.max(0, (DS.hatchK || 0) - dt / 2.5); DS.hatch.rotation.z = -1.75 * DS.hatchK; DS.well.visible = DS.hatchK > .05; DS.warn.material = FL.ej != null && (T.clock * 6 | 0) % 2 ? M.red : M.dark; }
+  if (FL.ej != null && T.state === 'insert') { FL.ej += dt; if (FL.ej > .75) BOARD.g.visible = true; if (FL.ej >= 1.35) { FL.ej = null; jump(); return; } }
   if (T.state === 'insert' && T.bay) return stepBay(dt);
   if (T.state === 'insert' && FL.on) flyShip(dt);
   else if (T.state === 'insert' && G.mission.bayJump) { if (KC.KeyW || KC.KeyS || KC.KeyA || KC.KeyD || KC.ArrowLeft || KC.ArrowRight || KC.ArrowUp || KC.ArrowDown) takeControl();
@@ -5728,22 +5743,37 @@ function stepDropShip(dt) {
     DSS.v = lerp(DSS.v, clamp(20 + d * .03, 20, 50), dt * .8); DSS.yaw = Math.atan2(dx - DSS.pos.x, -(dz - DSS.pos.z)) * (d > 40 ? 1 : 0) + (d > 40 ? 0 : DSS.yaw);
     if (G.mission.startAlt && d < 1800) { FL.on = true; FL.auto = true; FL.by = 'you'; FL.started = true; FL.t = 0; chime(); talk(CP, 'Over the drop zone. Get yourself ready: boots on the plates, visor down. Vortex climb to twenty thousand feet. You will get a green light at the top; SPACE when you are ready.', 9); return; }   /* (15 Dec) the cruise ends in the climb */
     if (CITY.on) { const fl = groundY(DSS.pos.x, DSS.pos.z) + cityTop(DSS.pos.x, DSS.pos.z, 60) + 60; if (DSS.pos.y < fl) DSS.pos.y = lerp(DSS.pos.y, fl, Math.min(1, dt)); }
-    DS.open = Math.min(1, DS.open + (d < 900 ? dt * .35 : 0)); if (d < 320 && !T.green) { T.green = T.clock; talk(CP + ' · GREEN LIGHT', 'Green light, over the zone. Eject on your call, SPACE, or I let you go in six seconds.', 5); } if (T.green && T.clock - T.green > 6) jump(); }
+    DS.open = Math.min(1, DS.open + (d < 900 ? dt * .35 : 0)); if (d < 320 && !T.green) { T.green = T.clock; talk(CP + ' · GREEN LIGHT', 'Green light, over the zone. Eject on your call, SPACE, or I let you go in six seconds.', 5); } if (T.green && T.clock - T.green > 6) ejectStart(); }
   else if (DS.mode === 'away') { const AW = G.mission.away, ca = AW ? EN(AW.at) : [-100, 300], OR = AW ? AW.r : 1300, OA = AW ? AW.alt : 320;   /* (15 Dec) a mission may say where she waits */
     const c = new THREE.Vector3(ca[0], 0, ca[1]), r = DSS.pos.clone().sub(c); r.y = 0; const ang = Math.atan2(r.z, r.x) + dt * 40 / OR;
     const want = new THREE.Vector3(c.x + Math.cos(ang) * OR, OA, c.z + Math.sin(ang) * OR), to = want.sub(DSS.pos); DSS.yaw = Math.atan2(to.x, -to.z); DSS.v = lerp(DSS.v, 40, dt * .3);
     DSS.pos.y += clamp(OA - DSS.pos.y, -8, 8) * dt; DS.open = Math.max(0, DS.open - dt * .3); }
+  else if (DS.mode === 'rv' && (DS.rvp === 'pass' || DS.rvp === 'bank')) { stepPickupPass(dt, f); }
   else if (DS.mode === 'rv') { const [rx, rz] = EN(G.mission.rv), tx = rx - Math.sin(DSS.yaw) * 0, gy = groundY(rx, rz);
     const to = new THREE.Vector3(rx - 22, gy + .75 + .3 - DS.clamp.y, rz).sub(DSS.pos), dh = Math.hypot(to.x, to.z);
     if (dh > 6) { DSS.yaw += Math.atan2(Math.sin(Math.atan2(to.x, -to.z) - DSS.yaw), Math.cos(Math.atan2(to.x, -to.z) - DSS.yaw)) * Math.min(1, dt * .8); DSS.v = clamp(dh * .25, 4, 60); DSS.pos.y += clamp(to.y + (G.mission.rvClear ? Math.min(G.mission.rvClear, Math.max(0, dh - 40) * 1.2) : Math.min(60, dh * .15)), -10, 10) * dt; }
-    else { DSS.v = 0; DSS.yaw += Math.atan2(Math.sin(-Math.PI / 2 - DSS.yaw), Math.cos(-Math.PI / 2 - DSS.yaw)) * Math.min(1, dt); DSS.pos.y += to.y * Math.min(1, dt); DS.open = Math.min(1, DS.open + dt * .4); DS.landed = true; } }
+    else { DSS.v = 0; DSS.yaw += Math.atan2(Math.sin(-Math.PI / 2 - DSS.yaw), Math.cos(-Math.PI / 2 - DSS.yaw)) * Math.min(1, dt); DSS.pos.y += to.y * Math.min(1, dt); DS.open = Math.min(1, DS.open + dt * .4); if (!DS.landed) { landSound(); talk(CP, 'Down. Ride in under her.', 3); } DS.landed = true; } }
   else if (DS.mode === 'home') { DSS.v = lerp(DSS.v, 40, dt * .4); DSS.pos.y += 18 * dt; DS.open = Math.max(0, DS.open - dt * .5); }
   DSS.pos.addScaledVector(dsForward(), DSS.v * dt);
-  if (T.state !== 'insert') { FL.roll *= 1 - Math.min(1, dt * 2); FL.pitch *= 1 - Math.min(1, dt * 2); }
+  if (T.state !== 'insert' && !(DS.mode === 'rv' && (DS.rvp === 'pass' || DS.rvp === 'bank'))) { FL.roll *= 1 - Math.min(1, dt * 2); FL.pitch *= 1 - Math.min(1, dt * 2); }
   DS.g.position.copy(DSS.pos); DS.g.rotation.set(FL.pitch, -DSS.yaw, -FL.roll, 'YXZ');
   buildCraft5.thrust(DS.craft, T.state === 'insert' ? (FL.on ? .25 + .7 * DSS.v / FL.vmax : .55) : DS.mode === 'home' ? .8 : DS.landed ? .3 : .45, T.clock);
   DS.jump.material = T.green ? M.green : M.red;
 }
+/* (17 Dec, Ian: "when you call for the ship it should make a high speed pass overhead, bank and land", "100-150 feet")
+   the pickup opens with a beat-up: she comes in fast, about 130 ft over your head (higher where the roofs are), goes
+   over you with a roar, rolls into a hard turn and comes round to the smoke to land. */
+function stepPickupPass(dt, f) { const rx = BD.x, rz = BD.z, gy = groundY(DSS.pos.x, DSS.pos.z), roofs = CITY.on ? cityTop(DSS.pos.x, DSS.pos.z, 30) : 0, top = gy + Math.max(40, roofs + 18);
+  const dx = rx - DSS.pos.x, dz = rz - DSS.pos.z, d = Math.hypot(dx, dz);
+  if (DS.rvp === 'pass') { const want = Math.atan2(dx, -dz), e = Math.atan2(Math.sin(want - DSS.yaw), Math.cos(want - DSS.yaw));
+    if (d > 140) { DSS.yaw += clamp(e, -1, 1) * Math.min(1, dt * 1.2); FL.roll = lerp(FL.roll, clamp(e * 1.4, -.7, .7), Math.min(1, dt * 3)); } else FL.roll = lerp(FL.roll, 0, Math.min(1, dt * 3));
+    DSS.v = lerp(DSS.v, 95, dt * .8); DS.near = Math.min(DS.near, d);
+    if (d < 70 && !DS.roared) { DS.roared = true; whoosh(1.6); thump(); }
+    if (DS.near < 120 && d > DS.near + 120) { DS.rvp = 'bank'; DS.roared = false; talk(CP, 'Turning in. Ride to the smoke.', 3.5); } }
+  else { const [sx, sz] = EN(G.mission.rv), want = Math.atan2(sx - DSS.pos.x, -(sz - DSS.pos.z)), e = Math.atan2(Math.sin(want - DSS.yaw), Math.cos(want - DSS.yaw));
+    DSS.yaw += Math.sign(e || 1) * Math.min(Math.abs(e), .85 * dt); FL.roll = lerp(FL.roll, Math.sign(e || 1) * 1.05, Math.min(1, dt * 3)); DSS.v = lerp(DSS.v, 58, dt * .8);
+    if (Math.abs(e) < .15) { DS.rvp = 'land'; } }
+  DSS.pos.y += clamp(top - DSS.pos.y, -26, 20) * Math.min(1, dt * 1.5); FL.pitch = lerp(FL.pitch, 0, Math.min(1, dt * 2)); DS.open = 0; }
 /* ==== FLYING THE DROP SHIP (30 Nov). The run-in is yours if you want it: touch a flight key and you have her — W/S
    faster and slower, ← → (or A/D) to turn, ↑ ↓ to climb and dive, SPACE to let go over the zone. Two minutes of it;
    then the autopilot takes her back, turns for the drop zone, climbs to a thousand feet and lets you go. Hands off
@@ -5792,7 +5822,7 @@ function flyShip(dt) {
     if (FL.eject == null && Math.abs(top - DSS.pos.y) < 40 && d < 400 && (JT.bay || overZone())) { FL.eject = FL.by === 'you' ? 14 : 5; FL.said = 6; T.green = T.clock;
       if (FL.by === 'you') { chime(); talk(CP + ' · GREEN LIGHT', JT.bay ? 'Green light, over the bay by the Statue. Go when you are ready, SPACE, or I will count you out.' : 'Green light. Over the zone, twenty thousand feet. Go when you are ready, SPACE. Or I will count you out.', 6); } }
     if (FL.eject != null) { FL.eject -= dt; const n = Math.ceil(FL.eject); if (n < FL.said && n > 0) { FL.said = n; chime(); talk(CP + ' · EJECTING', n === 5 ? (FL.by === 'you' ? 'Ejecting in five.' : JT.bay ? 'Over the bay. Ejecting in five.' : 'Twenty thousand feet, over the zone. Ejecting in five.') : String(n) + '…', 1.6); }
-      if (FL.eject <= 0) { jump(); return; } }
+      if (FL.eject <= 0) { ejectStart(); FL.eject = 99; return; } }
   }
   DSS.v = clamp(DSS.v + (thr > 0 ? 24 : thr < 0 ? -34 : 0) * dt, 18, FL.vmax);
   FL.roll = lerp(FL.roll, turn * .95, Math.min(1, dt * 3)); DSS.yaw += FL.roll * (.95 - DSS.v / 300) * dt;
@@ -5840,11 +5870,17 @@ function flyHome(dt) {
   { AIRSHIP.updateMatrixWorld(true); const l = AIRSHIP.worldToLocal(_fhT.copy(DSS.pos)); if (l.z > -360 && l.z < 130 && Math.hypot(l.x, (l.y - 0) / .75) < 70 && l.y > -50) { DSS.pos.y -= 30 * dt; if (!FL.bump || T.clock - FL.bump > 5) { FL.bump = T.clock; talk(CP, 'Under her, not over: the bay is in the drum, under the envelope.', 4); } } }
   buildCraft5.actuate(DS.craft, { roll: turn, pitch: (climb || 0) * .7, yaw: turn * .5, flap: DSS.v < 40 ? 1 : 0 }); DS.open = 1;
   if (!FL.said || T.clock - FL.said > 25) { FL.said = T.clock; if (FL.home && !FL.auto) talk(CP, 'Airship ' + (d3 / 1000).toFixed(1) + ' km, ' + (to.y > 40 ? 'above us: climb' : to.y < -40 ? 'below us: ease down' : 'level with us') + '. The gold ring under her drum is the bay.', 5); } }
+/* SPACE (or the co-pilot's count): the klaxon, the red light, the belly door swings down and the board is fired out
+   through it, the eye going back out of the seat to watch you go */
+function ejectStart() { if (T.state !== 'insert' || FL.home || T.bay || FL.ej != null) return;
+  if (G.mission.bayJump || !DS.hatch) { jump(); return; }
+  FL.ej = 0; CAM.init = true; chime(); setTimeout(chime, 260); setTimeout(chime, 520); thump(); talk(CP + ' · EJECTING', 'Door open. Go, go, go.', 2.4); }
 function jump() {
   if (T.state !== 'insert' || FL.home || T.bay) return;
+  BOARD.g.visible = true; FL.ej = null;
  T.state = 'fall'; const f = dsForward(), wp = new THREE.Vector3();
   DS.g.updateMatrixWorld(true); BOARD.g.getWorldPosition(wp); scene.attach(BOARD.g);
-  BD.x = wp.x; BD.y = wp.y; BD.z = wp.z; BD.yaw = DSS.yaw; BD.v = DSS.v + 6; BD.vx = f.x * (DSS.v + 6); BD.vz = f.z * (DSS.v + 6); BD.vy = Math.min(-1, FL.vy || -1); BD.air = true;   /* her speed, and the kick of the clamps */
+  BD.x = wp.x; BD.y = wp.y; BD.z = wp.z; BD.yaw = DSS.yaw; BD.v = DSS.v + 6; BD.vx = f.x * (DSS.v + 6); BD.vz = f.z * (DSS.v + 6); BD.vy = Math.min(-1, FL.vy || -1) - (DS.hatch && !G.mission.bayJump ? 9 : 0); BD.air = true;   /* her speed, and the kick of the clamps (out through the door: the charge throws you clear below her) */
   DS.mode = 'away'; thump(); whoosh();
   if (G.mission.bayJump) talk(CP, 'Clamps off. Rider away over New York Bay. Arrows steer; the board sets you down on the water. Then up the Hudson: the buoys lead to 57th Street, and the board runs fastest on open water.', 9); else
   { const out = Math.hypot(BD.x, BD.z); talk(CP, 'Clamps off. Rider away' + (out > 1800 ? ', ' + (out / 1000).toFixed(1) + ' km from the site: follow the markers in' : '') + '. ' + (BD.y - groundY(BD.x, BD.z) > 1500 ? 'W is the vortex dive, S the vortex brake; arrows steer. The board sets you down at the bottom.' : 'Arrows steer; the board sets you down.') + ' Call us with X when you want out.', 8); }
@@ -6542,7 +6578,9 @@ function svUI(quick) {
   if (SV.mode === 'sight') document.getElementById('rRead').innerHTML = 'STATION ' + SV.cur.id + '<br>ELEV ' + svFmt(SV.el / D2R, 1) + '°<br>BRG ' + svFmt(((SV.az / D2R) % 360 + 360) % 360, 1) + '°' + (SV.hit ? '<br>' + Math.round(SV.hit.d) + ' M' : '');
   if (quick) return;
   const P = document.getElementById('tab'); P.classList.toggle('on', SV.open);
-  const tabs = [['sums', 'SUMS'], ['lines', 'LINES ' + (SV.lines || []).length], ['photos', 'PHOTOS ' + SV.photos.length], ['samples', 'SAMPLES ' + SV.samples.length], ['scan', 'SCAN']];
+  /* (17 Dec, Ian found Giza's sums on the Verona tablet) the height sums belong to the pyramid: elsewhere the tablet opens on the photos */
+  const giza = !!(G.mission && G.mission.pyramid); if (!giza && SV.tab === 'sums') SV.tab = 'photos';
+  const tabs = [['sums', 'SUMS'], ['lines', 'LINES ' + (SV.lines || []).length], ['photos', 'PHOTOS ' + SV.photos.length], ['samples', 'SAMPLES ' + SV.samples.length], ['scan', 'SCAN']].filter(([k]) => giza || k !== 'sums');
   let h = '<div class="tt">' + tabs.map(([k, l]) => '<b data-t="' + k + '" class="' + (SV.tab === k ? 'on' : '') + '">' + l + '</b>').join('') + '</div><div class="bd">';
   if (SV.tab === 'sums') { const S = SV.height;
     h += '<p class="g">GIZA · GREAT PYRAMID · HEIGHT</p>';
@@ -6766,11 +6804,33 @@ function finish() {
 
 /* ==== the camera outside: behind the ship while aboard, then behind the rider; drag to look round, it eases back */
 const CAM = { pos: new THREE.Vector3(), look: new THREE.Vector3(), init: false };
+/* the pilot's seat (17 Dec): the canopy's frame round the view and the panel under it, her speed, height, heading and climb */
+const CK = { el: null };
+function cockpitUI(on) { if (!on) { if (CK.el && CK.el.style.display !== 'none') CK.el.style.display = 'none'; return; }
+  if (!CK.el) { const d = document.createElement('div'); d.id = 'cockpit'; d.style.cssText = 'position:fixed;inset:0;z-index:2;pointer-events:none';
+    d.innerHTML = '<svg viewBox="0 0 1000 600" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%"><defs><linearGradient id="ckF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1e24"/><stop offset="1" stop-color="#2b313a"/></linearGradient><linearGradient id="ckP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2f36"/><stop offset="1" stop-color="#0e1014"/></linearGradient></defs>'
+      + '<path d="M0 0 H1000 V70 Q500 -10 0 70 Z" fill="url(#ckF)"/><path d="M0 0 L70 0 L150 470 L0 520 Z" fill="url(#ckF)"/><path d="M1000 0 L930 0 L850 470 L1000 520 Z" fill="url(#ckF)"/>'
+      + '<path d="M0 600 V470 Q500 420 1000 470 V600 Z" fill="url(#ckP)"/><path d="M0 470 Q500 420 1000 470" stroke="#d4af50" stroke-width="2" fill="none" opacity=".6"/></svg>'
+      + '<div data-k="g" style="position:absolute;left:0;right:0;bottom:2.5%;display:flex;justify-content:center;gap:2.2vw;font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.14em;color:#7fe6ff"></div>';
+    document.body.appendChild(d); CK.el = d; CK.g = d.querySelector('[data-k=g]'); }
+  CK.el.style.display = 'block'; if ((CK.n = (CK.n || 0) + 1) % 6) return;
+  const agl = (DSS.pos.y - groundY(DSS.pos.x, DSS.pos.z)) * 3.281, hdg = ((DSS.yaw / D2R) % 360 + 360) % 360, vs = (FL.vy || 0) * 196.85;
+  const g = (l, v, c) => '<div style="text-align:center;background:rgba(5,8,12,.7);border:1px solid rgba(127,230,255,.35);border-radius:50%;width:88px;height:88px;display:flex;flex-direction:column;align-items:center;justify-content:center' + (c ? ';color:' + c + ';border-color:' + c : '') + '"><div style="font-size:9px;color:#9fb3c2">' + l + '</div><div style="font-size:15px;margin-top:3px">' + v + '</div></div>';
+  CK.g.innerHTML = g('KM/H', Math.round(DSS.v * 3.6)) + g('FT', Math.round(agl).toLocaleString('en-US')) + g('HDG', String(Math.round(hdg)).padStart(3, '0') + '°') + g('FT/MIN', (vs > 0 ? '+' : '') + Math.round(vs / 10) * 10)
+    + g(FL.auto ? 'CO-PILOT' : 'YOU', FL.auto ? 'HAS HER' : 'FLYING', FL.auto ? '#ffd070' : '') + g('DOOR', FL.ej != null ? 'OPEN' : T.green ? 'GREEN' : 'SHUT', FL.ej != null ? '#ff5a4a' : T.green ? '#4dff8a' : '#9fb3c2'); }
+const _cpV = new THREE.Vector3(), _cpW = new THREE.Vector3();
 function stepCamOut(dt) {
   let want, look;
   { const open = T.state === 'insert' && !FL.on && T.clock < 5.5; if (open !== CAM.open) { CAM.open = open; sayBox.style.bottom = open ? 'auto' : ''; sayBox.style.top = open ? '66px' : ''; sayBox.style.left = open ? 'auto' : ''; sayBox.style.right = open ? '22px' : ''; sayBox.style.transform = open ? 'none' : ''; sayBox.style.maxWidth = open ? '360px' : ''; } }   /* the opening shot: the co-pilot's words at the top, clear of the drop ship */
   if (T.state === 'insert' && T.bay && AIRSHIP) { AIRSHIP.updateMatrixWorld(true); const k = Math.max(0, T.bay.t - 5);
     camera.position.copy(AIRSHIP.localToWorld(_bayV.set(15, -60 - k * 2, -115 + 13))); camera.lookAt(AIRSHIP.localToWorld(new THREE.Vector3(0, -100 - k * 25, -115 - 6))); CAM.init = false; return; }
+  if (T.state === 'insert' && !T.bay && FL.ej != null) { cockpitUI(false); const f = dsForward(), side = new THREE.Vector3(-f.z, 0, f.x);   /* the ejection: from the seat back and down to the open door */
+    want = DSS.pos.clone().addScaledVector(f, -11).addScaledVector(side, 6).add(new THREE.Vector3(0, DS.belly - 3.5, 0)); look = DS.g.localToWorld(_cpV.set(0, DS.belly - 2, DS.clamp.z));
+    CAM.pos.addScaledVector(f, DSS.v * dt); CAM.look.addScaledVector(f, DSS.v * dt); CAM.pos.lerp(want, Math.min(1, dt * 3.2)); CAM.look.lerp(look, Math.min(1, dt * 5)); camera.up.set(0, 1, 0); camera.position.copy(CAM.pos); camera.lookAt(CAM.look); return; }
+  if (T.state === 'insert' && !T.bay && CAM.cock && DS) { DS.g.updateMatrixWorld(true);   /* the pilot's seat: the view banks and pitches with her */
+    camera.position.copy(DS.g.localToWorld(_cpV.set(0, 1.15, -3.2))); camera.up.set(0, 1, 0).applyQuaternion(DS.g.quaternion); camera.lookAt(DS.g.localToWorld(_cpW.set(0, .15, -40)));
+    CAM.pos.copy(camera.position); CAM.look.copy(_cpW); CAM.init = true; camera.up.set(0, 1, 0); cockpitUI(true); return; }
+  cockpitUI(false);
   if (T.state === 'insert') { const f = dsForward(), side = new THREE.Vector3(-f.z, 0, f.x);
     want = DSS.pos.clone().addScaledVector(f, -30).addScaledVector(side, 9).add(new THREE.Vector3(0, 6, 0));
     look = DSS.pos.clone().addScaledVector(f, 220).add(new THREE.Vector3(0, -95, 0));
@@ -6794,6 +6854,7 @@ function stepCamOut(dt) {
     for (let i = 1; i <= 14; i++) { const t = i / 14, x = a.x + (e.x - a.x) * t, z = a.z + (e.z - a.z) * t, y = a.y + (e.y - a.y) * t, h = cityH(x, z); if (h && groundY(x, z) + h > y) { last = (i - 1) / 14; break; } }
     if (last < 1) e.lerpVectors(a, e, Math.max(.1, last * .85)); }
   camera.lookAt(CAM.look);
+  if (window.__cam) { const R = window.__cam; if (R.rel && DS) { DS.g.updateMatrixWorld(true); camera.position.copy(DS.g.localToWorld(new THREE.Vector3(...R.p))); camera.up.copy(new THREE.Vector3(0, 1, 0).applyQuaternion(DS.g.quaternion)); camera.lookAt(DS.g.localToWorld(new THREE.Vector3(...R.l))); camera.up.set(0, 1, 0); } else { camera.position.set(...R.p); camera.lookAt(...R.l); } }   /* test hook: a fixed eye */
 }
 /* in the dig: walk from the rider's head to the eye; where the stone of the scan stands in the way, bring the eye in and lift it clear */
 const _cwA = new THREE.Vector3();
@@ -6859,8 +6920,19 @@ const CP = 'LT MERCER · CO-PILOT';
 const VOICE = { on: (() => { try { return localStorage.getItem('moonracer.voice') !== 'off'; } catch (e) { return true; } })(), list: [] };
 function loadVoices() { if ('speechSynthesis' in window) VOICE.list = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)); }
 if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+/* (17 Dec 2026, Ian: "why is the co-pilot voice so bad") Lt Mercer now speaks in the Amenti voice (Gemini Orus,
+   recorded once, sentence by sentence, on the Media Door; voice/mercer.json maps each sentence to its take). A line is
+   played as its sentences in turn; a sentence with nothing recorded (a gate's name, a time) is shown but not spoken.
+   The browser's own voice is only the fallback if the recordings cannot be reached at all. */
+const MERCER = { map: null, q: [], a: null };
+fetch('voice/mercer.json').then(r => r.ok ? r.json() : null).then(j => { if (j) MERCER.map = j; }).catch(() => {});
+function mercerSay(text) { if (MERCER.a) { MERCER.a.pause(); MERCER.a = null; } MERCER.q = [];
+  for (const p of String(text).replace(/\s+/g, ' ').trim().split(/(?<=[.!?\u2026])\s+(?=[A-Z0-9\u201c"'])/)) { const f = MERCER.map.files[p.trim()]; if (f) MERCER.q.push(MERCER.map.base + f); }
+  const next = () => { const u = MERCER.q.shift(); if (!u || !VOICE.on) { MERCER.a = null; return; } const a = new Audio(u); a.volume = .95; MERCER.a = a; a.onended = () => setTimeout(next, 120); a.onerror = next; a.play().catch(() => {}); };
+  next(); }
 function speak(text) {
-  if (!VOICE.on || !('speechSynthesis' in window)) return; try { speechSynthesis.cancel();
+  if (!VOICE.on) return; if (MERCER.map) { mercerSay(text); return; }
+  if (!('speechSynthesis' in window)) return; try { speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(String(text).replace(/[←→↑↓·…]/g, ' ').replace(/\bSPACE\b/g, 'space').replace(/\s+/g, ' ').trim());
     const male = VOICE.list.filter(v => /daniel|alex|fred|oliver|arthur|aaron|tom|gordon|george|james|david|mark|ryan|thomas|lee|bruce|\bmale/i.test(v.name)), gb = male.filter(v => /en-GB/i.test(v.lang));
     const v = gb[0] || male[0] || VOICE.list[0]; if (v) u.voice = v; u.rate = 1.08; u.pitch = .95; speechSynthesis.speak(u); } catch (e) {}
@@ -6888,6 +6960,12 @@ function auInit() {
   AU.whine = c.createGain(); AU.whine.gain.value = 0; w1.connect(mf); w2.connect(mf); mf.connect(AU.whine).connect(AU.master); w1.start(); w2.start(); AU.w1 = w1; AU.w2 = w2; AU.wf = mf;
   const w = src(), wf = c.createBiquadFilter(); wf.type = 'bandpass'; wf.frequency.value = 700; wf.Q.value = .6; AU.wind = c.createGain(); AU.wind.gain.value = 0; w.connect(wf).connect(AU.wind).connect(AU.master); AU.windF = wf;
   const s = src(), sf = c.createBiquadFilter(); sf.type = 'lowpass'; sf.frequency.value = 160; AU.ship = c.createGain(); AU.ship.gain.value = 0; s.connect(sf).connect(AU.ship).connect(AU.master);
+  /* (17 Dec, Ian: "sound effects for the ship passing overhead, and landing") her engines heard from outside: the vortex
+     roar (noise through a moving band) and the fans' whine, both bent by her speed toward or away from you (Doppler),
+     loud as she goes over and fading as she goes */
+  { const n2 = src(), bf = c.createBiquadFilter(); bf.type = 'bandpass'; bf.Q.value = .7; bf.frequency.value = 500; const o1 = c.createOscillator(), o2 = c.createOscillator(); o1.type = 'sawtooth'; o2.type = 'sawtooth'; o1.frequency.value = 310; o2.frequency.value = 466;
+    const of = c.createBiquadFilter(); of.type = 'lowpass'; of.frequency.value = 1800; const og = c.createGain(); og.gain.value = .12; o1.connect(of); o2.connect(of); of.connect(og);
+    AU.pass = c.createGain(); AU.pass.gain.value = 0; n2.connect(bf).connect(AU.pass); og.connect(AU.pass); AU.pass.connect(AU.master); o1.start(); o2.start(); AU.passF = bf; AU.passO = [o1, o2]; AU.passL = of; AU.passPrev = null; }
   const r = src(), rf = c.createBiquadFilter(); rf.type = 'lowpass'; rf.frequency.value = 220; AU.room = c.createGain(); AU.room.gain.value = 0; r.connect(rf).connect(AU.room).connect(AU.master);
 }
 function stepAudio() {
@@ -6899,7 +6977,19 @@ function stepAudio() {
   set(AU.whine, on && T.state !== 'insert' ? .008 + sk * .016 + thr * .012 : 0);
   set(AU.wind, inside ? 0 : T.state === 'fall' ? .3 : T.state === 'insert' ? .1 : Math.min(.18, sp / 30 * .16) + .015); AU.windF.frequency.setTargetAtTime(T.state === 'fall' ? 1100 : 600 + sp * 12, t, .3);
   set(AU.ship, inside ? 0 : clamp(1 - camera.position.distanceTo(DSS.pos) / 900, 0, 1) * .5); set(AU.room, inside ? .05 : 0);
+  if (AU.pass) { const d = camera.position.distanceTo(DSS.pos), out = !inside && T.state !== 'insert' && DS && DS.mode !== 'home';
+    const prev = AU.passPrev, vr = prev != null ? (prev - d) / Math.max(.016, t - (AU.passT || t)) : 0; AU.passPrev = d; AU.passT = t;   /* closing speed: + coming, − going */
+    const dop = clamp(343 / (343 - clamp(vr, -150, 150)), .6, 1.7), pw = clamp(DSS.v / 95, .25, 1), loud = out ? clamp(9000 / (d * d + 900), 0, 1) * (.35 + .65 * pw) : 0;
+    AU.pass.gain.setTargetAtTime(AU.on ? loud * .9 : 0, t, .08); AU.passF.frequency.setTargetAtTime((280 + 520 * pw) * dop, t, .08); AU.passL.frequency.setTargetAtTime(900 + 2400 * clamp(1 - d / 400, 0, 1), t, .1);
+    AU.passO[0].frequency.setTargetAtTime(310 * dop * (.8 + .3 * pw), t, .08); AU.passO[1].frequency.setTargetAtTime(466 * dop * (.8 + .3 * pw), t, .08); }
 }
+/* the landing: the fans spool down with a falling whine, the struts take her weight, the air brakes hiss */
+function landSound() { if (!AU.ctx || !AU.on) return; const c = AU.ctx, t = c.currentTime;
+  const o = c.createOscillator(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(90, t + 2.6); g.gain.setValueAtTime(.08, t); g.gain.exponentialRampToValueAtTime(.001, t + 2.8);
+  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400; o.connect(lp).connect(g).connect(AU.master); o.start(t); o.stop(t + 3);
+  setTimeout(() => { thump(); setTimeout(thump, 140); }, 350);
+  const b = c.createBufferSource(), n = c.createBuffer(1, c.sampleRate * 1.6, c.sampleRate), dd = n.getChannelData(0); for (let i = 0; i < dd.length; i++) dd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / dd.length, 1.5);
+  const hf = c.createBiquadFilter(); hf.type = 'highpass'; hf.frequency.value = 2500; const hg = c.createGain(); hg.gain.value = .12; b.buffer = n; b.connect(hf).connect(hg).connect(AU.master); b.start(t + .6); }
 function chime() { if (!AU.ctx || !AU.on) return; const c = AU.ctx, t = c.currentTime; for (const [f, k] of [[660, 0], [990, .12]]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0, t + k); g.gain.linearRampToValueAtTime(.12, t + k + .02); g.gain.exponentialRampToValueAtTime(.001, t + k + .9); o.connect(g).connect(AU.master); o.start(t + k); o.stop(t + k + 1); } }
 function thump() { if (!AU.ctx || !AU.on) return; const c = AU.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(40, t + .25); g.gain.setValueAtTime(.3, t); g.gain.exponentialRampToValueAtTime(.001, t + .35); o.connect(g).connect(AU.master); o.start(t); o.stop(t + .4); }
 function whoosh(k = 1) { if (!AU.ctx || !AU.on) return; const c = AU.ctx, t = c.currentTime, b = c.createBufferSource(), n = c.createBuffer(1, c.sampleRate, c.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
@@ -6914,7 +7004,8 @@ addEventListener('keydown', e => {
   auInit(); if (e.metaKey || e.ctrlKey) return; KC[e.code] = true;
   if (T.state !== 'insert' && T.state !== 'inside' && svKey(e.code)) { e.preventDefault(); return; }
   const k = KEYMAP[e.code]; if (k) { K[k] = true; e.preventDefault(); }
-  if (e.code === 'Space') { e.preventDefault(); if (SV.mode === 'sight') svRead(); else if (T.state === 'insert') jump(); else if (T.state === 'ride') K.hop = true; }
+  if (e.code === 'KeyZ' && T.state === 'insert') { CAM.cock = !CAM.cock; CAM.init = false; }
+  if (e.code === 'Space') { e.preventDefault(); if (SV.mode === 'sight') svRead(); else if (T.state === 'insert') ejectStart(); else if (T.state === 'ride') K.hop = true; }
   if (e.code === 'KeyE' && PROMPT) { const p = PROMPT; setPrompt(null); p.go(); }
   if (e.code === 'KeyM' && RF.seat) { openMenu(); return; }
   if (e.code === 'KeyH' && RF.seat) { harbourToggle(); return; }
@@ -6931,7 +7022,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape' && document.getElementById('obmenu')) { closeMenu(); return; }
   if (e.code === 'Escape' && RF.seat) { standUp(); return; }
   if (e.code === 'KeyP' || e.code === 'Escape') { T.paused = !T.paused; talk('', T.paused ? 'Paused — P to carry on.' : '', T.paused ? 1e9 : 0); if (!T.paused) sayBox.style.display = 'none'; }
-  if (e.code === 'KeyV') { VOICE.on = !VOICE.on; try { localStorage.setItem('moonracer.voice', VOICE.on ? 'on' : 'off'); } catch (err) {} if (!VOICE.on && 'speechSynthesis' in window) speechSynthesis.cancel(); talk('', VOICE.on ? 'Voices on.' : 'Voices off.', 2); }
+  if (e.code === 'KeyV') { VOICE.on = !VOICE.on; try { localStorage.setItem('moonracer.voice', VOICE.on ? 'on' : 'off'); } catch (err) {} if (!VOICE.on && 'speechSynthesis' in window) speechSynthesis.cancel(); if (!VOICE.on && MERCER.a) { MERCER.a.pause(); MERCER.q = []; } talk('', VOICE.on ? 'Voices on.' : 'Voices off.', 2); }
   if (e.code === 'KeyH' && T.state === 'insert') handOver();
   if (e.code === 'KeyN') { AU.on = !AU.on; try { localStorage.setItem('moonracer.sound', AU.on ? 'on' : 'off'); } catch (err) {} auInit(); }
   if (e.code === 'KeyG') { glowOn = !glowOn; try { localStorage.setItem('moonracer.glow', glowOn ? 'on' : 'off'); } catch (err) {} }
@@ -7026,6 +7117,7 @@ function frame() {
 function simulate(dt) {
   if (!T.paused) {
     T.clock += dt; if (T.pickupAt && T.clock > T.pickupAt && T.state === 'ride') { T.pickupAt = 0; callPickup('all'); }
+    if (!T.readySent && T.clock > .8) { T.readySent = true; dispatchEvent(new Event('mr-ready')); }
     ageStep(dt);
     if (T.state === 'insert') { stepDropShip(dt); stepCamOut(dt); }
     else if (T.state === 'fall') { stepDropShip(dt); stepFall(dt); stepCamOut(dt); }
@@ -7043,5 +7135,5 @@ function simulate(dt) {
   }
 }
 boot().catch(e => console.log('[moon-racer] ' + e.message));
-window.__gm = { selfieTake, SELFIE, BALL, finish, binoOn, binoOff, chSuggest, chWarn, nightOutCard, AQ, aqDrop, SNOW, RF, THREE, CE, sitAt, standUp, roofIn, roofToLobby, openMenu, FL, asx: () => AIRSHIP, airshipBay, flyHomeStart, callPickup, DS: () => DS, TH, theaterIn, theaterOut, SG, studioIn, studioOut, studioLook, studioMove, ATL, atelierSit, atelierScene, atelierTry, atelierPick, atelierStand, lifeWatch, atelierStep, openIntro, closeIntro, WK, CHESS, openChess, scene, camera, RREC, PFN, G, BD, T, DSS, SCR, LIFE, RACE, CITY, OBJ, complete, openBooth, cityH, svRockAt, svCoreDone, COL, colGo, colUI, colHas, QS, qsToggle, qsAsks, qsWho, AGE, ageBuild, LT, ltWrite, ltPrompt, ltParse, tFor, tAll, TESTIMONY_CEIL, ltUI, tFirm, NET, netCalc, netSee, netK, svRound, svLineOf, SEE_NEAR, SEE_SOFT, svLift, svPack, COV, covOf, covScore, covPhoto, covUI, covToggle, covDone, skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
+window.__gm = { selfieTake, SELFIE, BALL, finish, binoOn, binoOff, chSuggest, chWarn, nightOutCard, AQ, aqDrop, SNOW, RF, THREE, CE, sitAt, standUp, roofIn, roofToLobby, openMenu, FL, asx: () => AIRSHIP, airshipBay, flyHomeStart, callPickup, DS: () => DS, TH, theaterIn, theaterOut, SG, studioIn, studioOut, studioLook, DS, DSS, FL, CAM, BD, T, callPickup, ejectStart, stepDropShip, studioMove, ATL, atelierSit, atelierScene, atelierTry, atelierPick, atelierStand, lifeWatch, atelierStep, openIntro, closeIntro, WK, CHESS, openChess, scene, camera, RREC, PFN, G, BD, T, DSS, SCR, LIFE, RACE, CITY, OBJ, complete, openBooth, cityH, svRockAt, svCoreDone, COL, colGo, colUI, colHas, QS, qsToggle, qsAsks, qsWho, AGE, ageBuild, LT, ltWrite, ltPrompt, ltParse, tFor, tAll, TESTIMONY_CEIL, ltUI, tFirm, NET, netCalc, netSee, netK, svRound, svLineOf, SEE_NEAR, SEE_SOFT, svLift, svPack, COV, covOf, covScore, covPhoto, covUI, covToggle, covDone, skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
 </script></body></html>
