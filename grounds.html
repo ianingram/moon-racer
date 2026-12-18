@@ -338,6 +338,7 @@ function groundY0(x, z) {
   if (LID.on) { const R = G.region, e = Math.min(x - R.x[0], R.x[1] - x, z + R.n[1], -R.n[0] - z); h = lerp(h, lidarAt(x, z), sstep(clamp(e / 150, 0, 1))); } else h += relief(x, z);
   for (const f of G.flats) { const d = Math.max(Math.abs(x - f.x) - f.hx, Math.abs(z - f.z) - f.hz);
     if (d <= 0) return f.h; if (d < f.blend) h = lerp(f.h, h, sstep(d / f.blend)); }
+  if (G.cuts) for (const c of G.cuts) h = c.h(x, z, h);   /* (17 Dec) ground cut away for a structure (the Roman theatre's hillside) */
   return h;
 }
 
@@ -680,6 +681,85 @@ function sightOpen(r, body, L, ms) { T.paused = true;
   SIGHT.el.dataset.done = '0'; }
 function sightClose() { if (SIGHT.el) SIGHT.el.style.display = 'none'; T.paused = false; }
 
+/* ==== THE ROMAN THEATRE, REDRAWN (17 Dec 2026, Ian: "there is enough of the theatre to redraw it"). The Sketchfab scan
+   was too ragged to stand in the city, so the theatre is drawn from what is known of it: it is cut into the foot of the
+   San Pietro hill on the left bank of the Adige, facing the river; the orchestra is 15.30 m across; the cavea of white
+   limestone steps is divided by five small stairs of red marble into two tiers — 23 steps below a walkway, more above —
+   with a gallery partly dug into the hill behind and a gallery of small arches above it; the stage building had three
+   doors, the central one in a curved niche, the others in rectangular niches (archeoveneto, Università di Padova). The
+   church of Santi Siro e Libera stands on the eastern seats; the old convent of San Girolamo, now the archaeological
+   museum, above. The hill is cut back to the steps (G.cuts), so the seats lie in the hillside, not on it.
+   grounds/<id>.json romanTheatre: { at: [lat, lon] (the orchestra), face: bearing the stage and river lie toward }. */
+const RT = { Ro: 7.65, r0: 8.9, tread: .78, rise: .38, low: 23, walk: 1.6, balteus: 1.0, high: 14 };
+RT.R = RT.r0 + RT.low * RT.tread + RT.walk + RT.high * RT.tread;
+RT.prof = r => { const { r0, tread, rise, low, walk, balteus, high } = RT, r1 = r0 + low * tread, r2 = r1 + walk;
+  if (r < r0) return 0; if (r < r1) return (Math.floor((r - r0) / tread) + 1) * rise; if (r < r2) return low * rise;
+  if (r < r2 + high * tread) return low * rise + balteus + (Math.floor((r - r2) / tread) + 1) * rise; return low * rise + balteus + high * rise; };
+function rtPlan(C) { const [x, z] = toXZ(C.at[0], C.at[1]), f = (C.face || 200) * D2R, ax = Math.sin(f), az = -Math.cos(f);
+  const y0 = Math.min(...[[0, 0], [6, 0], [-6, 0], [0, 6]].map(([u, v]) => groundY(x + ax * u - az * v, z + az * u + ax * v)));
+  const cut = { x, z, ax, az, y0, R: RT.R, top: RT.prof(RT.R + 1) };
+  /* the cut: behind the diameter, the hill comes down to just under each step; in front, the stage ground is levelled */
+  cut.h = (px, pz, h) => { const dx = px - x, dz = pz - z, u = dx * ax + dz * az, v = dx * -az + dz * ax, r = Math.hypot(u, v);
+    if (u <= 0 && r <= RT.R + 1.2) return Math.min(h, y0 + RT.prof(Math.min(r, RT.R + .1)) - .35);
+    /* behind and beside the cavea the hill is made up to the terraces and the convent, so the theatre sits in a hillside (the scan under it is too coarse to show the slope) */
+    if (u <= 8 && r < RT.R + 90) { const k = r - RT.R, hill = y0 + cut.top + (k < 6 ? 9 : k < 12 ? 9.3 : k < 22 ? 13.2 : 13.2 + (k - 22) * .35), w = sstep(clamp((r - RT.R - 1.2) / 2, 0, 1)) * (1 - sstep(clamp((k - 40) / 50, 0, 1))) * (u > 0 ? 1 - u / 8 : 1);
+      return Math.max(h, lerp(h, hill, w)); }
+    if (u > 0 && u < 16 && Math.abs(v) < RT.R + 4) { const e = Math.max(u - 12, Math.abs(v) - RT.R); return e <= 0 ? y0 : lerp(y0, h, sstep(e / 4)); }
+    return h; };
+  (G.cuts ||= []).push(cut); RT.cut = cut; return cut; }
+function buildRomanTheatre(C) { const K = RT.cut, g = new THREE.Group(); g.position.set(K.x, K.y0, K.z); g.rotation.y = Math.atan2(-K.ax, -K.az); scene.add(g);
+  /* in the group: the cavea lies on +z (into the hill), the stage and the river on −z; x across */
+  const stoneT = canvasTex(256, 256, (q, w, h) => { q.fillStyle = '#b3a88f'; q.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { const v = 180 + Math.random() * 60 | 0; q.fillStyle = `rgba(${v},${v - 6},${v - 18},.35)`; q.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 5, 2); }
+    q.strokeStyle = 'rgba(90,80,64,.35)'; q.lineWidth = 2; for (let x = 0; x < w; x += 64) { q.beginPath(); q.moveTo(x, 0); q.lineTo(x, h); q.stroke(); } });
+  stoneT.wrapS = stoneT.wrapT = THREE.RepeatWrapping; stoneT.repeat.set(.25, .25);
+  const limeTop = new THREE.MeshStandardMaterial({ map: stoneT, roughness: .85 }), limeSide = new THREE.MeshStandardMaterial({ color: 0x8c8370, roughness: .95 }), lime = [limeTop, limeSide], redM = new THREE.MeshStandardMaterial({ color: 0x9c4a36, roughness: .6 }), tufa = [new THREE.MeshStandardMaterial({ color: 0xa8987a, roughness: .95 }), new THREE.MeshStandardMaterial({ color: 0x7e7058, roughness: 1 })],
+    tile = new THREE.MeshStandardMaterial({ color: 0xa4553a, roughness: .8 }), plaster = new THREE.MeshStandardMaterial({ color: 0xe2d3b4, roughness: .9 });
+  const sector = (ri, ro, y1, mat, a0 = Math.PI, a1 = 2 * Math.PI) => { const s = new THREE.Shape(); s.absarc(0, 0, ro, a0, a1, false); s.absarc(0, 0, ri, a1, a0, true);
+    const geo = new THREE.ExtrudeGeometry(s, { depth: y1 + 3, bevelEnabled: false, curveSegments: 48 }); geo.rotateX(-Math.PI / 2); geo.translate(0, -3, 0); const m = new THREE.Mesh(geo, Array.isArray(mat) ? mat : [mat, mat]); g.add(m); return m; };   /* the caps take the first material (the treads), the sides the second (the risers, darker) */
+  /* a shape's angles π…2π land on +z once it is laid flat */
+  const { r0, tread, rise, low, walk, balteus, high, Ro } = RT, r1 = r0 + low * tread, r2 = r1 + walk;
+  /* the orchestra, paved in coloured marble, and its rim */
+  { const t = canvasTex(256, 256, (q, w, h) => { const cols = ['#b8a78c', '#8a3a2e', '#d8cfbf', '#5a6a5a', '#c9a24a']; for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { q.fillStyle = cols[(i * 3 + j * 2 + (i * j) % 3) % cols.length]; q.fillRect(i * 32, j * 32, 31, 31); } });
+    const o = new THREE.Mesh(new THREE.CircleGeometry(Ro, 48, Math.PI, Math.PI), new THREE.MeshStandardMaterial({ map: t, roughness: .5 })); o.rotation.x = -Math.PI / 2; o.position.y = .03; g.add(o);
+    const o2 = new THREE.Mesh(new THREE.PlaneGeometry(Ro * 2, 1.2), o.material); o2.rotation.x = -Math.PI / 2; o2.position.set(0, .03, -.6); g.add(o2);
+    sector(Ro, r0, .25, tufa); }
+  for (let k = 0; k < low; k++) sector(r0 + k * tread, r0 + (k + 1) * tread, (k + 1) * rise, lime);
+  sector(r1, r2, low * rise, tufa); sector(r2, r2 + .5, low * rise + balteus, plaster);
+  for (let k = 0; k < high; k++) sector(r2 + .5 + k * tread, r2 + .5 + (k + 1) * tread, low * rise + balteus + (k + 1) * rise, lime);
+  const Rt = r2 + .5 + high * tread, yTop = low * rise + balteus + high * rise;
+  /* the five stairs of red marble, and the upper stairs between them */
+  for (const da of [-72, -36, 0, 36, 72]) { const a = (da - 90) * D2R, ca = Math.cos(a), sa = Math.sin(a);
+    for (let k = 0; k < low; k++) { const r = r0 + (k + .5) * tread, b = new THREE.Mesh(new THREE.BoxGeometry(1.0, rise / 2, tread * .98), redM); b.position.set(ca * r, (k + 1) * rise + rise / 4, -sa * r); b.rotation.y = Math.atan2(ca, -sa); g.add(b); } }
+  for (const da of [-54, -18, 18, 54]) { const a = (da - 90) * D2R, ca = Math.cos(a), sa = Math.sin(a);
+    for (let k = 0; k < high; k++) { const r = r2 + .5 + (k + .5) * tread, b = new THREE.Mesh(new THREE.BoxGeometry(.9, rise / 2, tread * .98), redM); b.position.set(ca * r, low * rise + balteus + (k + 1) * rise + rise / 4, -sa * r); b.rotation.y = Math.atan2(ca, -sa); g.add(b); } }
+  /* the gallery behind the top step, partly in the hill, and the gallery of small arches above it */
+  { const arch = canvasTex(512, 256, (q, w, h) => { q.fillStyle = '#cbbd9e'; q.fillRect(0, 0, w, h); for (let i = 0; i < 8; i++) { const x = 18 + i * 64; q.fillStyle = '#2a241c'; q.beginPath(); q.moveTo(x, h - 20); q.lineTo(x, 120); q.arc(x + 14, 120, 14, Math.PI, 0); q.lineTo(x + 28, h - 20); q.closePath(); q.fill(); q.strokeStyle = '#a89878'; q.lineWidth = 4; q.stroke(); }
+      q.fillStyle = 'rgba(80,70,52,.25)'; for (let i = 0; i < 600; i++) q.fillRect(Math.random() * w, Math.random() * h, 3, 2); q.fillStyle = '#b5a685'; q.fillRect(0, 0, w, 40); });
+    arch.wrapS = THREE.RepeatWrapping; arch.repeat.set(10, 1);
+    const wall = new THREE.Mesh(new THREE.CylinderGeometry(Rt + .6, Rt + .6, 9, 72, 1, true, -Math.PI / 2, Math.PI), new THREE.MeshStandardMaterial({ map: arch, roughness: .9, side: THREE.DoubleSide })); wall.position.y = yTop + 4.5; g.add(wall);
+    sector(Rt, Rt + .6, yTop + 9, tufa).visible = false; sector(Rt + .6, Rt + 4, yTop + 9, tufa); sector(Rt, Rt + .6, yTop + .4, tufa);
+    /* the terraces above, stepping up the hill */
+    sector(Rt + 4, Rt + 10, yTop + 9.3, tufa); sector(Rt + 10, Rt + 10.8, yTop + 13, plaster); sector(Rt + 10.8, Rt + 16, yTop + 13.2, tufa); }
+  /* the stage building: its foundations, the front wall and the wall of the three doors */
+  { const L = Rt * 2 * .92, front = new THREE.Mesh(new THREE.BoxGeometry(L, 1.3, .8), tufa[0]); front.position.set(0, .65, -1.6); g.add(front);
+    for (let i = -6; i <= 6; i++) { const n = new THREE.Mesh(new THREE.BoxGeometry(1.4, .9, .1), new THREE.MeshStandardMaterial({ color: 0x5a5040 })); n.position.set(i * 4.6, .6, -2.03); g.add(n); }
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(L, 7), new THREE.MeshStandardMaterial({ color: 0x8a8462, roughness: 1 })); floor.rotation.x = -Math.PI / 2; floor.position.set(0, .2, -5.4); g.add(floor);
+    const back = -9.2; for (const [x0, x1] of [[-L / 2, -14], [-10.5, -4.6], [4.6, 10.5], [14, L / 2]]) { const w = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 3.2, 1.4), tufa[0]); w.position.set((x0 + x1) / 2, 1.6, back); g.add(w); }
+    const ex = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.6, 3.2, 24, 1, true, Math.PI / 2, Math.PI), new THREE.MeshStandardMaterial({ color: 0xb8a88a, roughness: .95, side: THREE.DoubleSide })); ex.position.set(0, 1.6, back); g.add(ex);   /* the curved royal door */
+    for (const s of [-1, 1]) { const nW = new THREE.Mesh(new THREE.BoxGeometry(.6, 3.2, 3.4), tufa[0]); nW.position.set(s * 14, 1.6, back - 1.0); g.add(nW); nW.clone(); const nB = new THREE.Mesh(new THREE.BoxGeometry(3.5, 3.2, .6), tufa[0]); nB.position.set(s * 12.25, 1.6, back - 2.4); g.add(nB); }
+    for (const s of [-1, 1]) { const side = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.6, 9), tufa[0]); side.position.set(s * (L / 2 + .7), 1.3, -5.2); g.add(side); }
+    for (let i = 0; i < 6; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.35, .38, 2.2 + (i % 3) * 1.4, 12), limeTop); c.position.set(-16 + i * 6.4, (2.2 + (i % 3) * 1.4) / 2, back + 1.3); g.add(c); } }
+  /* the church of Santi Siro e Libera on the eastern seats, and the convent of San Girolamo on the hill above */
+  const house = (w, d, h, x, y, z, ry, wallM, bell) => { const b = new THREE.Group(); b.position.set(x, y, z); b.rotation.y = ry; g.add(b);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallM); body.position.y = h / 2; b.add(body);
+    const roof = new THREE.Mesh(new THREE.CylinderGeometry(w * .62, w * .62, d + .6, 3, 1), tile); roof.rotation.z = Math.PI / 2; roof.rotation.y = Math.PI / 2; roof.scale.set(.42, 1, 1); roof.position.y = h + w * .13; b.add(roof);
+    for (let i = 0; i < Math.floor(d / 3.2); i++) for (const s of [-1, 1]) { const wn = new THREE.Mesh(new THREE.PlaneGeometry(.8, 1.4), new THREE.MeshStandardMaterial({ color: 0x2a2420 })); wn.position.set(s * (w / 2 + .02), h * .62, -d / 2 + 1.6 + i * 3.2); wn.rotation.y = s * Math.PI / 2; b.add(wn); }
+    if (bell) { const t = new THREE.Mesh(new THREE.BoxGeometry(2.6, h * 1.9, 2.6), wallM); t.position.set(w / 2 + 1.3, h * .95, -d / 2 + 1.3); b.add(t); const cap = new THREE.Mesh(new THREE.ConeGeometry(2.1, 2.6, 4), tile); cap.rotation.y = Math.PI / 4; cap.position.set(w / 2 + 1.3, h * 1.9 + 1.3, -d / 2 + 1.3); b.add(cap); }
+    return b; };
+  { const a = (-62 - 90) * D2R, r = r2 + 4, ca = Math.cos(a), sa = Math.sin(a); house(9, 17, 8, ca * r, RT.prof(r) - .2, -sa * r, Math.atan2(ca, -sa), plaster, true); }
+  house(12, 38, 9, 0, yTop + 13.2, Rt + 13.4, Math.PI / 2, new THREE.MeshStandardMaterial({ color: 0xe8d6b0, roughness: .9 }), false);
+  console.log('[moon-racer] the Roman theatre: drawn, ' + (RT.R * 2).toFixed(0) + ' m across the cavea, orchestra at ' + K.y0.toFixed(1) + ' m'); window.__rt = { x: K.x, z: K.z, y0: K.y0, ax: K.ax, az: K.az };
+}
 /* ==== THE STRUCTURES: the site's Sketchfab models, placed as the cockpit places them (models.json: span or height or
    scale, heading, offset east/north, stretchY), each seated on the levelled ground under it; and any primitive
    monument (the Sphinx) the models do not replace. The authors are credited along the foot of the screen. */
@@ -7185,6 +7265,7 @@ async function boot() {
   covLoad();
   const models = (mj.models || []).filter(e => e.site === G.site.id && e.status === 'ok' && e.file);
   planGround(models); if (G.mission.pyramid) pyramidFrame();
+  if (G.mission.romanTheatre) rtPlan(G.mission.romanTheatre);
   buildSky(); loadSky(G.site); buildGround(); buildBackground();
   if (!AGE.want) for (const e of models) placeModel(e);
   const sph = (G.site.monuments || []).find(m => m.id === 'sphinx'), sf = G.flats.find(f => f.monument === 'sphinx');
@@ -7196,6 +7277,7 @@ async function boot() {
   if (!AGE.want) buildProps();
   if (G.mission.water != null) buildWater(G.mission.water);
   if (G.mission.theater) try { buildTheater(G.mission.theater); buildRoof(G.mission.theater); } catch (e) { console.log('[moon-racer] no theater (' + e.message + ')'); }
+  if (G.mission.romanTheatre) try { buildRomanTheatre(G.mission.romanTheatre); } catch (e) { console.log('[moon-racer] no Roman theatre (' + e.message + ')'); }
   if (G.mission.gallery) try { buildStudioGallery(G.mission.gallery); } catch (e) { console.log('[moon-racer] no gallery (' + e.message + ')'); }
   if (G.mission.chess) buildChess(G.mission.chess).catch(e => console.log('[moon-racer] no chess (' + e.message + ')'));
   if (G.mission.streets) { let SJ = null; try { SJ = await loadJSON(G.mission.streets); buildStreets(SJ); } catch (e) { console.log('[moon-racer] no street paint (' + e.message + ')'); }
