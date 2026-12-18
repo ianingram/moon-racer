@@ -2129,7 +2129,7 @@ function down() { say('Down the ladder to the briefing room…'); stopSpeech(); 
 
 /* ==== the panel */
 const panel = document.getElementById('panel'), pTitle = document.getElementById('pTitle'), pSub = document.getElementById('pSub'), pBody = document.getElementById('pBody');
-function closePanel() { panel.classList.remove('on'); }
+function closePanel() { panel.classList.remove('on'); try { if (CONVO.O) convoEnd(); } catch (e) {} }
 function el(tag, attrs = {}, html = '') { const e = document.createElement(tag); Object.assign(e, attrs); if (html) e.innerHTML = html; return e; }
 function btn(label, fn, cls) { const b = el('button', { type: 'button', className: cls || '' }); b.innerHTML = label; b.onclick = fn; return b; }
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
@@ -2179,8 +2179,50 @@ function askBox(O) {
   const row = el('div', { id: 'askRow' }), inp = el('input', { id: 'askIn', type: 'text', placeholder: 'Ask the ' + c.title.toLowerCase() + '…', autocomplete: 'off' });
   const go = () => { const q = inp.value.trim(); inp.value = ''; if (q) ask(O, q, box); };
   inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') go(); if (e.key === 'Escape') inp.blur(); });
-  row.appendChild(inp); row.appendChild(btn('ASK', go, 'primary')); pBody.appendChild(row);
+  row.appendChild(inp); row.appendChild(btn('ASK', go, 'primary'));
+  const mic = btn(CONVO.O === O ? '■ END TALK' : '🎙 TALK', () => CONVO.O === O ? convoEnd() : convoStart(O, box, mic)); mic.title = 'talk to them through your microphone: a conversation, by the Amenti interface'; row.appendChild(mic);
+  if (CONVO.O === O) { CONVO.box = box; CONVO.btn = mic; } pBody.appendChild(row);
 }
+/* ==== TALKING TO THE CREW (18 Dec 2026, Ian: "I should be able to talk to the crew members through my Mac's microphone
+   and have a conversation instead of just typing, using the Amenti conversation engine"). 🎙 TALK opens a conversation:
+   the mic listens; when you stop talking (a second and a bit of quiet) what you said goes to the Amenti Worker's /listen
+   (Gemini hears it) and is asked as if typed; the officer answers aloud (/speak); when they finish, the mic opens again.
+   Talking while they talk cuts them off. Two silences in a row, ■ END TALK, Esc or leaving them ends it. */
+const CONVO = { O: null, box: null, btn: null, on: false, ctx: null, stream: null, proc: null, buf: [], rate: 48000, heard: false, quiet: 0, t0: 0, empty: 0, busy: false };
+async function convoStart(O, box, mic) {
+  if (CONVO.O) convoEnd(true);
+  try { CONVO.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+  catch (e) { addMsg(box, 'a', 'The microphone is shut. Allow it for this page in the browser, then press TALK again.', 'MICROPHONE'); return; }
+  const C = window.AudioContext || window.webkitAudioContext; CONVO.ctx = new C(); CONVO.rate = CONVO.ctx.sampleRate;
+  const src = CONVO.ctx.createMediaStreamSource(CONVO.stream), proc = CONVO.proc = CONVO.ctx.createScriptProcessor(4096, 1, 1);
+  proc.onaudioprocess = ev => { const d = ev.inputBuffer.getChannelData(0); let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] * d[i]; const rms = Math.sqrt(s / (d.length / 4));
+    if (O.speaking) { if (rms > .06 && performance.now() - (CONVO.spokeAt || 0) > 700) { stopSpeech(); O.speaking = false; CONVO.on = true; CONVO.buf = []; CONVO.heard = false; CONVO.quiet = 0; CONVO.t0 = performance.now(); convoState('LISTENING'); } else return; }   /* you talk over them: they stop and listen */
+    if (!CONVO.on) return; CONVO.buf.push(new Float32Array(d));
+    if (rms > .02) { CONVO.heard = true; CONVO.quiet = 0; } else { CONVO.quiet += d.length / CONVO.rate; if (CONVO.heard && CONVO.quiet > 1.2) convoSend(); else if (!CONVO.heard && CONVO.quiet > 9) convoSend(); }
+    if (performance.now() - CONVO.t0 > 20000) convoSend(); };
+  src.connect(proc); proc.connect(CONVO.ctx.destination);
+  CONVO.O = O; CONVO.box = box; CONVO.btn = mic; CONVO.empty = 0; mic.textContent = '■ END TALK'; try { SND.fx && SND.fx('radio'); } catch (e) {}
+  console.log('[moon-racer] talking to ' + O.c.name); convoListen(); }
+function convoState(s) { if (CONVO.btn) CONVO.btn.textContent = s === 'LISTENING' ? '● LISTENING · END' : s === 'HEARING' ? '… HEARING YOU' : '■ END TALK'; }
+function convoListen() { if (!CONVO.O) return; CONVO.buf = []; CONVO.heard = false; CONVO.quiet = 0; CONVO.t0 = performance.now(); CONVO.on = true; convoState('LISTENING'); }
+async function convoSend() { if (!CONVO.on) return; CONVO.on = false; const O = CONVO.O, box = CONVO.box; if (!O) return;
+  if (!CONVO.heard) { if (++CONVO.empty >= 2) { addMsg(box, 'a', 'Talk ended. Press TALK to start again.', 'MICROPHONE'); convoEnd(); } else convoListen(); return; }
+  CONVO.empty = 0; convoState('HEARING');
+  const n = CONVO.buf.reduce((s, b) => s + b.length, 0), all = new Float32Array(n); let o = 0; for (const b of CONVO.buf) { all.set(b, o); o += b.length; } CONVO.buf = [];
+  const r = CONVO.rate / 16000, m = Math.floor(n / r), wav = new DataView(new ArrayBuffer(44 + m * 2)), w = (p, s) => { for (let i = 0; i < s.length; i++) wav.setUint8(p + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); wav.setUint32(4, 36 + m * 2, true); w(8, 'WAVE'); w(12, 'fmt '); wav.setUint32(16, 16, true); wav.setUint16(20, 1, true); wav.setUint16(22, 1, true); wav.setUint32(24, 16000, true); wav.setUint32(28, 32000, true); wav.setUint16(32, 2, true); wav.setUint16(34, 16, true); w(36, 'data'); wav.setUint32(40, m * 2, true);
+  for (let i = 0; i < m; i++) { const v = Math.max(-1, Math.min(1, all[Math.floor(i * r)])); wav.setInt16(44 + i * 2, v < 0 ? v * 32768 : v * 32767, true); }
+  let text = '';
+  try { const res = await fetch(PROXY + '/listen', { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav.buffer }), j = await res.json(); text = (j.text || '').trim(); if (!res.ok) throw new Error(j.error || 'HTTP ' + res.status); }
+  catch (e) { console.log('[moon-racer] /listen: ' + e.message); }
+  if (CONVO.O !== O) return;
+  if (!text) { addMsg(box, 'a', 'Say again? I didn\u2019t catch that.', RANK_SHORT[O.c.rank] + ' ' + O.c.name); convoListen(); return; }
+  await ask(O, text, box); }
+/* after their answer has been spoken, listen again */
+function convoAfter(O) { if (CONVO.O === O) setTimeout(() => { if (CONVO.O === O && !O.speaking) convoListen(); }, 350); }
+function convoEnd(quiet) { const O = CONVO.O; CONVO.on = false; CONVO.O = null;
+  try { CONVO.proc && CONVO.proc.disconnect(); CONVO.stream && CONVO.stream.getTracks().forEach(t => t.stop()); CONVO.ctx && CONVO.ctx.close(); } catch (e) {}
+  CONVO.proc = CONVO.stream = CONVO.ctx = null; if (CONVO.btn) CONVO.btn.textContent = '🎙 TALK'; if (O && !quiet) console.log('[moon-racer] talk with ' + O.c.name + ' ended'); }
 function addMsg(box, cls, text, tag) { const m = el('div', { className: cls }); if (tag) m.appendChild(el('span', { className: 't' }, tag)); m.appendChild(document.createTextNode(text)); box.appendChild(m); m.scrollIntoView({ block: 'end' }); return m; }
 async function ask(O, q, box) {
   const c = O.c; chats[c.id].push(['q', q, '']); addMsg(box, 'q', q); const wait = addMsg(box, 'a', '…', 'ASK AMENTI · THINKING');
@@ -2196,9 +2238,9 @@ async function ask(O, q, box) {
     if (timer) clearTimeout(timer); const j = await r.json(); if (!r.ok || !j.reply) throw new Error(j.error || 'HTTP ' + r.status);
     const reply = j.reply.trim(), tag = RANK_SHORT[c.rank] + ' ' + c.name + ' · ASK AMENTI';
     wait.lastChild.textContent = reply; wait.firstChild.textContent = tag; chats[c.id].push(['a', reply, tag]);
-    O.chat = true; speakText(reply, O.voice, () => { O.speaking = true; }, () => { O.speaking = false; });
+    O.chat = true; speakText(reply, O.voice, () => { O.speaking = true; CONVO.spokeAt = performance.now(); }, () => { O.speaking = false; convoAfter(O); });
   } catch (err) { console.log('[moon-racer] Ask Amenti failed: ' + err.message); chats[c.id].pop();
-    wait.lastChild.textContent = 'The radio to Amenti is quiet from here (it answers on the live site).'; wait.firstChild.textContent = 'AMENTI UNREACHABLE'; }
+    wait.lastChild.textContent = 'The radio to Amenti is quiet from here (it answers on the live site).'; wait.firstChild.textContent = 'AMENTI UNREACHABLE'; convoAfter(O); }
 }
 
 /* ==== sound: the engines through the hull, the air on the glass, the deck's small noises. N mutes (moonracer.sound) */
