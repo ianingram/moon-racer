@@ -1209,7 +1209,7 @@ function rotateBoneTo(b, from, to) {
   const q = Q().setFromUnitVectors(from.normalize(), to.normalize()), wq = b.getWorldQuaternion(Q());
   const pq = b.parent.getWorldQuaternion(Q()).invert(); b.quaternion.copy(pq.multiply(q.multiply(wq))); b.updateMatrixWorld(true);
 }
-function reach(O, side, T, w, t) {
+function reach(O, side, T, w, t, grip) {
   if (w <= .001) return;
   const B = O.bone, up = B['UpperArm' + side], lo = B['LowerArm' + side], ha = B['Hand' + side], tip = B['Middle2' + side];
   const q0 = [up.quaternion.clone(), lo.quaternion.clone(), ha.quaternion.clone()];
@@ -1227,8 +1227,15 @@ function reach(O, side, T, w, t) {
   rotateBoneTo(ha, F2.clone().sub(H2), fore.clone().add(new THREE.Vector3(0, -.45, 0)));
   const ik = [up.quaternion.clone(), lo.quaternion.clone(), ha.quaternion.clone()];
   [up, lo, ha].forEach((b, i) => b.quaternion.copy(q0[i]).slerp(ik[i], w)); up.updateMatrixWorld(true);
-  /* the fingers: a tap now and then, each in its own time */
   const axis = fore.clone().cross(new THREE.Vector3(0, 1, 0)).normalize();
+  /* (17 Dec, Ian: "the airship pilot is doing funny things with his hands") a hand on the yoke or the throttles closes
+     round it and stays closed: the fingers curled joint by joint, the thumb across, and no tapping */
+  if (grip) { const curl = [.95, 1.05, .75];
+    for (const f of ['Index', 'Middle', 'Ring', 'Pinky', 'Thumb']) for (let j = 2; j <= 4; j++) { const fb = B[f + j + side]; if (!fb) continue;
+      const ang = (f === 'Thumb' ? .45 : curl[j - 2]) * w, wq = fb.getWorldQuaternion(Q()), q = Q().setFromAxisAngle(axis, -ang);
+      fb.quaternion.copy(fb.parent.getWorldQuaternion(Q()).invert().multiply(q.multiply(wq))); fb.updateMatrixWorld(true); }
+    return; }
+  /* the fingers: a tap now and then, each in its own time */
   ['Index2', 'Middle2', 'Ring2', 'Pinky2'].forEach((f, i) => { const fb = B[f + side]; if (!fb) return;
     const tap = Math.max(0, Math.sin(t * (13 + i * 2.3) + i * 1.9 + (side === 'L' ? 0 : 2.2))) ** 6 * .45 * w;
     if (tap < .01) return; const wq = fb.getWorldQuaternion(Q()), q = Q().setFromAxisAngle(axis, -tap * (side === 'L' ? 1 : 1));
@@ -2010,7 +2017,7 @@ function stepCrew(dt, t) {
     O.model.updateMatrixWorld(true);
     /* the hands: the pilot's left on the yoke and right on the throttles; the others at their touch panels */
     if (O.c.id === 'pilot') { const P = ST.pilot;
-      reach(O, 'L', P.grips[0].getWorldPosition(V()), 1, t + 3); reach(O, 'R', P.levers[1].localToWorld(new THREE.Vector3(-.02, .15, 0)), 1, t + 7); }
+      reach(O, 'L', P.grips[0].getWorldPosition(V()), 1, t + 3, true); reach(O, 'R', P.levers[1].localToWorld(new THREE.Vector3(-.02, .15, 0)), 1, t + 7, true); }
     else { const tp = O.post.touch; for (const [s, x] of [['L', -.13], ['R', .13]]) reach(O, s, tp.localToWorld(new THREE.Vector3(x, -.08, .03)), .95, t + O.k); }
   }
   /* the yoke follows the roll a little, the throttles sit where the engines are */
