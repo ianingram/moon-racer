@@ -2351,7 +2351,7 @@ async function atelierAsk(q) { atelierSay('YOU', q, 'you'); const fit = ATL.seat
 /* the people: visitors walking the house's round and stopping at the pictures, the painters at their easels, the
    apprentice carrying canvases. Each is a painted figure cut from a turnaround (front, side, back), stood up as a card
    that turns to the camera, showing the view that matches how they face you. */
-const ROUND = [[0, -3], [0, -6], [0, -12], [9.5, -12], [11, -13], [11, -22], [11, -26], [6, -30], [0, -31.5], [-6, -30], [-11, -26], [-11, -22], [-11, -17], [-11, -13], [-11, -10], [-10, -6], [-6, -5], [-3, -5], [0, -4]];
+const ROUND = [[0, -3], [0, -6], [0, -10.8], [2.6, -13.8], [9.5, -13.8], [11, -14.6], [11, -22], [11, -26], [6, -30.2], [0, -30.2], [-6, -30.2], [-11, -26], [-11, -22], [-11, -17], [-11, -13], [-11, -10], [-10, -6], [-6, -5], [-3, -5], [0, -4]];
 async function buildStudioPeople(C) { if (!C.people) return;
   const J = await loadJSON(C.people), dir = C.people.replace(/[^/]+$/, ''), L = new THREE.TextureLoader();
   const tex = {}; const T = (k, v) => { const key = k + v; if (!tex[key]) { const t = L.load(dir + J[k][v][0]); t.colorSpace = THREE.SRGBColorSpace; tex[key] = t; } return tex[key]; };
@@ -2377,22 +2377,23 @@ function roundAt(s) { const { cum, len } = SG.round; s = ((s % len) + len) % len
 function stepStudioPeople(dt) { if (!SG.people) return; const cx = SG.x, cz = SG.z, tint = SG.tint || .95;
   for (const P of SG.people) { let moving = false;
     if (P.path) { if (P.pause > 0) P.pause -= dt; else { const [tx, tz] = P.path[P.pi], dx = tx - P.x, dz = tz - P.z, d = Math.hypot(dx, dz);
-        if (d < .15) { P.pi = (P.pi + 1) % P.path.length; P.pause = P.pi === 0 || P.pi === 4 ? 4 + Math.random() * 4 : 0; } else { P.x += dx / d * P.sp * dt; P.z += dz / d * P.sp * dt; P.yaw = Math.atan2(dx, -dz); moving = true; } } }
+        if (d < .15) { P.pi = (P.pi + 1) % P.path.length; P.pause = P.pi === 0 || P.pi === 4 ? 4 + Math.random() * 4 : 0; } else { P.x += dx / d * P.sp * dt; P.z += dz / d * P.sp * dt; P.yawT = Math.atan2(dx, -dz); moving = true; } } }
     else if (!P.fixed) {
       if (P.pause > 0) { P.pause -= dt; if (P.pause <= 0) P.look = null; }
-      else { P.s += P.sp * dt; const [x, z, yaw] = roundAt(P.s); P.x = x; P.z = z; P.yaw = yaw; moving = true;
+      else { P.s += P.sp * dt; const [x, z, yaw] = roundAt(P.s); P.x = x; P.z = z; P.yawT = yaw; moving = true;
         /* a picture close by that they have not looked at on this round: they stop and look */
-        for (const r of SG.pics) { if (P.seen.has(r)) continue; if (Math.hypot(r.at.x - x, r.at.z - z) < 1.4) { P.seen.add(r); if (Math.random() < .7) { P.pause = 5 + Math.random() * 9; P.look = r; P.yaw = Math.atan2(r.wall.x - x, -(r.wall.z - z)); } break; } }
+        for (const r of SG.pics) { if (P.seen.has(r)) continue; if (Math.hypot(r.at.x - x, r.at.z - z) < 1.4) { P.seen.add(r); if (Math.random() < .7) { P.pause = 5 + Math.random() * 9; P.look = r; P.yawT = Math.atan2(r.wall.x - x, -(r.wall.z - z)); } break; } }
         if (P.s % SG.round.len < P.sp * dt * 2) P.seen.clear(); } }
     else if (P.work !== undefined) { P.work += dt; }
     /* never stand inside the player */
+    if (P.yawT != null) { const e = Math.atan2(Math.sin(P.yawT - P.yaw), Math.cos(P.yawT - P.yaw)); P.yaw += clamp(e, -2.4 * dt, 2.4 * dt); }   /* turns eased, so the view changes (front, side, back) come one at a time */
     const same = Math.abs((P.y || 0) - (SG.fy || 0)) < 2 && !P.still, ddx = P.x - cx, ddz = P.z - cz, dd = Math.hypot(ddx, ddz); const px = same && dd < .6 ? cx + ddx / (dd || 1) * .6 : P.x, pz = same && dd < .6 ? cz + ddz / (dd || 1) * .6 : P.z;
     /* which view: front, back or side, by where the camera stands to them */
     const vx = camera.position.x - px, vz = camera.position.z - pz, vl = Math.hypot(vx, vz) || 1, fx = Math.sin(P.yaw), fz = -Math.cos(P.yaw), dot = (fx * vx + fz * vz) / vl;
-    const view = dot > .7 ? 'front' : dot < -.7 ? 'back' : 'side';
+    const hi = P.view === 'side' ? .8 : .6, view = dot > hi ? 'front' : dot < -hi ? 'back' : 'side';   /* a little give either side, so a figure doesn't flicker between two views */
     if (view !== P.view) { P.view = view; P.mesh.material.map = P.tex(view); P.mesh.material.needsUpdate = true; }
     const rx = -(-vz / vl), rz = -vx / vl, toRight = fx * (vz / vl) - fz * (vx / vl) < 0;   /* which way they face on the screen */
-    const w = P.h * P.ratio(view), bob = moving ? Math.abs(Math.sin(T.clock * 7 + P.h * 9)) * .03 : 0;
+    const w = P.h * P.ratio(view), bob = 0;   /* (17 Dec, Ian: "figures hopping around") a painted figure glides; a bounce read as hopping */
     P.mesh.scale.set(view === 'side' ? w * (toRight ? P.faces : -P.faces) : w, P.h, 1);
     P.mesh.position.set(px, (P.y || 0) + bob, pz); P.mesh.rotation.y = Math.atan2(vx, vz); P.mesh.material.color.setScalar(tint);
     P.sh.position.set(px, (P.y || 0) + .012, pz); }
