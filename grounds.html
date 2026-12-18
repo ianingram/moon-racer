@@ -7251,7 +7251,7 @@ async function boot() {
   { const m = G.mission.ground && G.mission.ground.minH; if (m != null) for (let i = 0; i < G.H.a.length; i++) if (G.H.a[i] < m) G.H.a[i] = m; }   /* (15 Dec) the scan's no-data under the harbour */
   if (G.mission.lidar) { try { await loadLidar(G.mission.lidar); } catch (e) { console.log('[moon-racer] no laser scan (' + e.message + ')'); } }
   covLoad();
-  const models = (mj.models || []).filter(e => e.site === G.site.id && e.status === 'ok' && e.file);
+  const models = (mj.models || []).filter(e => e.site === G.site.id && e.status === 'ok' && e.file && !(G.mission.skipModels || []).includes(e.id));   /* (17 Dec) a mission can leave out a structure it draws itself (Verona's Roman theatre) */
   planGround(models); if (G.mission.pyramid) pyramidFrame();
   buildSky(); loadSky(G.site); buildGround(); buildBackground();
   if (!AGE.want) for (const e of models) placeModel(e);
