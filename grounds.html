@@ -7707,6 +7707,7 @@ function tourMark(a) {
   if (!a || a.look) { TMK.g.visible = false; return; }
   const [x, z] = aerialXZ(a); TMK.g.position.set(x, groundY(x, z), z); TMK.g.visible = true; TMK.t = 0; }
 function stepTourMark(dt) { if (!TMK.g || !TMK.g.visible) return; TMK.t += dt; const p = .5 + .5 * Math.sin(TMK.t * 5);
+  TMK.g.scale.setScalar(Math.max(1, Math.min(30, (DSS.pos.y - TMK.g.position.y) / 380)));   /* seen from high up, the marker grows with the height */
   TMK.ring.scale.setScalar(1 + (TMK.t * .6 % 1) * .8); TMK.ring.material.opacity = .85 * (1 - TMK.t * .6 % 1); TMK.beam.material.opacity = .18 + .3 * p;
   if (!RADIO.tour || T.state !== 'insert') TMK.g.visible = false; }
 function aerialTell(a, lead) { tourMark(a); const keys = lead ? [lead] : [], text = []; if (lead === 'r-below') text.push('Coming up on it now.'); else if (lead === 'r-look') text.push('Take a look.');
@@ -7717,13 +7718,13 @@ function radioHear(t) { radioLog('YOU', t); RADIO.heardAt = T.clock;
   if (/\b(mic|radio) check\b|can you hear|do you read|testing/i.test(t)) { radioSay('Loud and clear.', ['r-loud'], 3); return; }
   if (/\b(tour|show me around|show me)\b/i.test(t) && !RADIO.tour) { tourStart(); return; }
   radioAsk(t); }
-function tourStart() { const L = AERIAL(); if (!L.length) { radioSay('Roger.', ['r-roger'], 2); return; }
+function tourStart(auto) { const L = AERIAL(); if (!L.length) { radioSay('Roger.', ['r-roger'], 2); return; } RADIO.toured = true;
   /* the nearest first, then each nearest to the last */
   const left = L.slice(), order = []; let px = DSS.pos.x, pz = DSS.pos.z; while (left.length) { let bi = 0, bd = 1e12; left.forEach((a, i) => { const [x, z] = aerialXZ(a), d = a.look ? 1e9 + i : Math.hypot(x - px, z - pz); if (d < bd) { bd = d; bi = i; } }); const a = left.splice(bi, 1)[0]; order.push(a); if (!a.look) [px, pz] = aerialXZ(a); }
   RADIO.tour = { list: order, i: -1, next: T.clock + 7, said: false }; RADIO.stage = 0; RADIO.offT = 0; FL.limit = Math.max(FL.limit, FL.t + 60);
-  radioSay('Okay. I can show you some really cool places. Follow my calls.', ['r-yes'], 5);
+  radioSay(auto ? 'On the way down I\u2019ll show you the ground. Follow my calls.' : 'Okay. I can show you some really cool places. Follow my calls.', ['r-yes'], 5);
   /* (17 Dec, Ian: "the names of rivers should be given … north side of the city, south side leading to the ocean, some idea of where we are in the landscape") the lay of the land, first */
-  if (G.mission.lay) setTimeout(() => { if (!RADIO.tour) return; sayBox.innerHTML = '<span class="who">' + esc(CP) + '</span>' + esc(G.mission.lay); sayBox.style.display = 'block'; sayT = 4 + G.mission.lay.length / 14; radioLog('MERCER', G.mission.lay); mercerFree(G.mission.lay); RADIO.tour.next = T.clock + 4 + G.mission.lay.length / 14; }, 5200); }
+  if (G.mission.lay) setTimeout(() => { if (!RADIO.tour) return; sayBox.innerHTML = '<span class="who">' + esc(CP) + '</span>' + esc(G.mission.lay); sayBox.style.display = 'block'; sayT = 4 + G.mission.lay.length / 14; radioLog('MERCER', G.mission.lay); speak(G.mission.lay); RADIO.tour.next = T.clock + 4 + G.mission.lay.length / 14; }, 5200); }
 function tourStep() { const R = RADIO.tour; if (!R || T.clock < R.next || sayT > 0) return;
   const a = R.list[R.i];
   if (a && !R.told) { if (a.look) { R.told = true; aerialTell(a, 'r-look'); R.next = T.clock + 12; return; }
@@ -7736,7 +7737,11 @@ function tourStep() { const R = RADIO.tour; if (!R || T.clock < R.next || sayT >
 /* drifting off course: he tells you, then asks if your radio works, then asks for a mic check */
 function radioStep(dt) { stepTourMark(dt); if (T.state !== 'insert' || T.bay || FL.home || !FL.on || FL.auto || FL.ej != null) return;
   if (RADIO.tour) { tourStep(); return; }
-  if (T.clock < (T.green || 0) + 16) { RADIO.offT = 0; return; }   /* let him finish the hand-over before any course call */
+  if (T.clock < (T.green || 0) + 16) { RADIO.offT = 0; return; }
+  /* (18 Dec, Ian: "each mission should have an aerial tour of the site; it will help brief the user") once the hand-over
+     and the brief are said, he takes you round the ground from the air, every mission, before the drop zone */
+  if (T.briefLater || (G.mission.descent && (DESC.i || 0) < G.mission.descent.length)) { RADIO.offT = 0; return; }   /* the brief first (and Verona's descent lines) */
+  if (!RADIO.toured && AERIAL().length) { RADIO.offT = 0; if (sayT <= 0 && !(MERCER.a && !MERCER.a.paused)) tourStart(true); return; }   /* let him finish the hand-over before any course call */
   const c = courseTo(...EN(G.mission.dz)); if (c.d < 900) { RADIO.offT = 0; return; }
   if (Math.abs(c.err) > 50) RADIO.offT += dt; else if (Math.abs(c.err) < 25) { if (RADIO.stage > 0 && RADIO.stage < 9 && sayT <= 0) radioSay('That\u2019s better. Continue on your present course.', ['r-better'], 4); if (RADIO.stage < 9) RADIO.stage = 0; RADIO.offT = 0; }
   if (RADIO.stage === 0 && RADIO.offT > 6) { RADIO.stage = 1; const h = headingWords(c); radioSay('You\u2019re drifting off course for the drop zone. ' + h.text, ['r-off', ...h.keys], 5); }
@@ -7766,7 +7771,9 @@ function descentLine() { const L = G.mission.descent; if (!L || DESC.i >= L.leng
   const c = L[DESC.i]; if (!c || !(ft < c.ft || T.clock > DESC.last + 30)) return false;
   DESC.i++; DESC.last = T.clock; talk(CP, c.say, Math.max(5, c.say.length / 15 + 1)); T.statusAt = T.clock + 20; return true; }
 function copilotStatus() { if (RADIO.stage || RADIO.tour) return; if (T.state !== 'insert' || T.bay || FL.home || FL.ej != null || !DS || !T.statusAt || sayT > 0) return; if (T.briefLater && T.clock > T.green + 11) { const b = T.briefLater; T.briefLater = null; talk(CP, b, Math.max(6, b.length / 15 + 1)); T.statusAt = T.clock + 20; DESC.last = T.clock; return; }
-  if (T.clock > T.green + 12 && descentLine()) return; if (T.clock < T.statusAt) return; T.statusAt = T.clock + 24;
+  if (T.clock > T.green + 12 && descentLine()) return;
+  if (!RADIO.toured && AERIAL().length) return;   /* the tour comes before the status calls */
+  if (T.clock < T.statusAt) return; T.statusAt = T.clock + 24;
   const J = jumpTarget(), dx = J.x - DSS.pos.x, dz = J.z - DSS.pos.z, d = Math.hypot(dx, dz), f = dsForward(), closing = (dx * f.x + dz * f.z) / (d || 1) * DSS.v;
   const ft = (DSS.pos.y - groundY(DSS.pos.x, DSS.pos.z)) * 3.281, kts = Math.round(DSS.v * 1.944 / 10) * 10, vs = FL.vy || 0, brg = ((Math.atan2(dx, -dz) / D2R) % 360 + 360) % 360, hdg = ((DSS.yaw / D2R) % 360 + 360) % 360, err = ((brg - hdg + 540) % 360) - 180;
   /* (17 Dec, Ian: "too slow, it sounds staggered") whole sentences now, each recorded in one breath: heights by the

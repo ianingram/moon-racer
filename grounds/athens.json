@@ -431,5 +431,133 @@
     "far": 18
    }
   ]
- }
+ },
+ "lay": "The lay of the land: Athens sits in a basin ringed by mountains, Hymettus to the east, Penteli to the north-east, Parnitha to the north and Aigaleo to the west. The sea is south-west, at Piraeus, about eight kilometres off. The rock of the Acropolis stands in the middle of it all.",
+ "aerial": [
+  {
+   "id": "parthenon",
+   "name": "The Acropolis",
+   "at": [
+    37.9715,
+    23.7262
+   ],
+   "say": [
+    "That's the Acropolis, and the Parthenon on top of it, built between 447 and 432 BC for Athena.",
+    "It stood almost whole for two thousand years, until a Venetian shell blew up the Ottoman powder store inside it in 1687."
+   ]
+  },
+  {
+   "id": "dionysus",
+   "name": "The Theatre of Dionysus",
+   "at": [
+    37.9703,
+    23.7278
+   ],
+   "say": [
+    "Below you is the Theatre of Dionysus, on the south slope.",
+    "The plays of Aeschylus, Sophocles, Euripides and Aristophanes were first staged here."
+   ]
+  },
+  {
+   "id": "odeon",
+   "name": "The Odeon of Herodes Atticus",
+   "at": [
+    37.9708,
+    23.7245
+   ],
+   "say": [
+    "That's the Odeon of Herodes Atticus, a Roman theatre built in AD 161; it still holds concerts every summer."
+   ]
+  },
+  {
+   "id": "areopagus",
+   "name": "The Areopagus",
+   "at": [
+    37.9724,
+    23.7237
+   ],
+   "say": [
+    "The bare rock just west of the Acropolis is the Areopagus, the hill of Ares, where the old council tried murder cases.",
+    "Saint Paul preached here."
+   ]
+  },
+  {
+   "id": "agora",
+   "name": "The Agora",
+   "at": [
+    37.9746,
+    23.7225
+   ],
+   "say": [
+    "Below you is the Agora, the city's marketplace and meeting ground, where Socrates talked in the colonnades."
+   ]
+  },
+  {
+   "id": "hephaestus",
+   "name": "The Temple of Hephaestus",
+   "at": [
+    37.9756,
+    23.7215
+   ],
+   "say": [
+    "That's the Temple of Hephaestus, above the Agora: the best preserved Doric temple in Greece."
+   ]
+  },
+  {
+   "id": "pnyx",
+   "name": "The Pnyx",
+   "at": [
+    37.9719,
+    23.7193
+   ],
+   "say": [
+    "That's the Pnyx, where the assembly of citizens met and voted."
+   ]
+  },
+  {
+   "id": "kerameikos",
+   "name": "The Kerameikos",
+   "at": [
+    37.9781,
+    23.7184
+   ],
+   "say": [
+    "Below you is the Kerameikos, the potters' quarter and the city's great cemetery, outside the Dipylon Gate."
+   ]
+  },
+  {
+   "id": "olympieion",
+   "name": "The Temple of Olympian Zeus",
+   "at": [
+    37.9693,
+    23.7331
+   ],
+   "say": [
+    "The Temple of Olympian Zeus: begun in the sixth century BC, and finished only by the emperor Hadrian, six hundred years later."
+   ]
+  },
+  {
+   "id": "lycabettus",
+   "name": "Mount Lycabettus",
+   "at": [
+    37.9819,
+    23.7433
+   ],
+   "say": [
+    "That's Mount Lycabettus, the highest hill in the city, with the chapel of Saint George on top."
+   ]
+  },
+  {
+   "id": "piraeus",
+   "name": "Piraeus",
+   "at": [
+    37.94,
+    23.64
+   ],
+   "look": true,
+   "say": [
+    "South-west is the port of Piraeus, joined to Athens in Pericles' day by the Long Walls."
+   ]
+  }
+ ]
 }

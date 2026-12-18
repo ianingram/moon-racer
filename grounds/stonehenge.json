@@ -1170,5 +1170,102 @@
     "far": 0
    }
   ]
- }
+ },
+ "lay": "The lay of the land: this is Salisbury Plain, open chalk downland. The River Avon runs north to south about two kilometres east of the stones, past Amesbury, down to Salisbury and the sea. The stones stand on a gentle rise, with burial mounds along every ridge around them.",
+ "aerial": [
+  {
+   "id": "stones",
+   "name": "Stonehenge",
+   "at": [
+    51.1789,
+    -1.8262
+   ],
+   "say": [
+    "That's Stonehenge. The circular ditch and bank came first, about 3000 BC; the great sarsens went up about 2500 BC.",
+    "Its axis runs north-east to the midsummer sunrise, and south-west to the midwinter sunset."
+   ]
+  },
+  {
+   "id": "avenue",
+   "name": "The Avenue",
+   "at": [
+    51.1806,
+    -1.8229
+   ],
+   "say": [
+    "Below you is the Avenue: two low banks running north-east from the entrance, on the line of the solstices.",
+    "It runs on for almost three kilometres, down to the River Avon."
+   ]
+  },
+  {
+   "id": "cursus",
+   "name": "The Cursus",
+   "at": [
+    51.186,
+    -1.826
+   ],
+   "say": [
+    "That long strip running east to west is the Cursus, a bank and ditch about two point seven kilometres long.",
+    "It was dug around 3500 BC, five hundred years before the first Stonehenge. William Stukeley named it, taking it for a Roman racecourse."
+   ]
+  },
+  {
+   "id": "kingbarrow",
+   "name": "King Barrow Ridge",
+   "at": [
+    51.1785,
+    -1.8105
+   ],
+   "say": [
+    "That's King Barrow Ridge: a line of Bronze Age burial mounds on the skyline east of the stones."
+   ]
+  },
+  {
+   "id": "normanton",
+   "name": "Normanton Down",
+   "at": [
+    51.1714,
+    -1.8287
+   ],
+   "say": [
+    "Below you are the Normanton Down barrows, south of the stones.",
+    "In one of them, Bush Barrow, a chieftain was buried with a gold lozenge on his chest, about 1900 BC."
+   ]
+  },
+  {
+   "id": "woodhenge",
+   "name": "Woodhenge",
+   "at": [
+    51.1891,
+    -1.7856
+   ],
+   "say": [
+    "That's Woodhenge: six rings of timber posts, marked today by concrete stumps."
+   ]
+  },
+  {
+   "id": "durrington",
+   "name": "Durrington Walls",
+   "at": [
+    51.1925,
+    -1.7863
+   ],
+   "say": [
+    "Below you is Durrington Walls, a henge nearly five hundred metres across.",
+    "Many archaeologists think the builders of Stonehenge lived here; it held hundreds of houses."
+   ]
+  },
+  {
+   "id": "avon",
+   "name": "The River Avon",
+   "at": [
+    51.18,
+    -1.78
+   ],
+   "look": true,
+   "say": [
+    "Off to the east is the valley of the River Avon."
+   ]
+  }
+ ]
 }

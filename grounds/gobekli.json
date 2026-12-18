@@ -392,5 +392,82 @@
     "far": 0.3
    }
   ]
- }
+ },
+ "lay": "The lay of the land: we are over the Germuş hills, about fifteen kilometres north-east of Şanlıurfa. South of us the Harran plain runs flat all the way to Syria. On a clear day you can see the Taurus Mountains to the north, and Karacadağ to the north-east.",
+ "aerial": [
+  {
+   "id": "tepe",
+   "name": "Göbekli Tepe",
+   "at": [
+    37.2236,
+    38.9217
+   ],
+   "say": [
+    "That's Göbekli Tepe, Potbelly Hill: a mound about three hundred metres across, built up over a thousand years.",
+    "Its oldest enclosures are more than eleven thousand years old, built by hunter-gatherers, before pottery or writing."
+   ]
+  },
+  {
+   "id": "quarry",
+   "name": "The quarry plateau",
+   "at": [
+    37.2222,
+    38.9196
+   ],
+   "say": [
+    "Below you is the limestone plateau where they cut the pillars.",
+    "One is still lying in the rock, unfinished: about seven metres long."
+   ]
+  },
+  {
+   "id": "orencik",
+   "name": "Örencik",
+   "at": [
+    37.2236,
+    38.893
+   ],
+   "say": [
+    "That's the village of Örencik.",
+    "In 1994 the archaeologist Klaus Schmidt came out past here and saw that the broken stones in the fields were Neolithic."
+   ]
+  },
+  {
+   "id": "harran",
+   "name": "The Harran plain",
+   "at": [
+    37.0,
+    38.95
+   ],
+   "look": true,
+   "say": [
+    "To the south, the Harran plain, watered by the head springs of the Balikh, a branch of the Euphrates."
+   ]
+  },
+  {
+   "id": "karacadag",
+   "name": "Karacadağ",
+   "at": [
+    37.75,
+    39.8
+   ],
+   "look": true,
+   "say": [
+    "North-east, on the horizon, is Karacadağ.",
+    "The wild einkorn wheat on its slopes is the closest kin of the first farmed wheat."
+   ]
+  },
+  {
+   "id": "urfa",
+   "name": "Şanlıurfa",
+   "at": [
+    37.159,
+    38.791
+   ],
+   "look": true,
+   "say": [
+    "West-south-west is Şanlıurfa, ancient Edessa.",
+    "A statue found there, the Urfa Man, is about as old as these pillars."
+   ]
+  }
+ ]
 }

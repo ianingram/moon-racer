@@ -673,5 +673,92 @@
    ]
   ],
   "datum": "the Great Pyramid"
- }
+ },
+ "lay": "The lay of the land: we are over the Giza plateau, a shelf of limestone at the edge of the Western Desert. The Nile runs north a few kilometres to the east, with Cairo spread along both banks. North of us the valley opens into the Delta; south along the desert edge are Saqqara and Dahshur.",
+ "aerial": [
+  {
+   "id": "khufu",
+   "name": "The Great Pyramid",
+   "at": [
+    29.9792,
+    31.1342
+   ],
+   "say": [
+    "That's the Great Pyramid, built for the pharaoh Khufu around 2560 BC.",
+    "It stood about a hundred and forty-six metres high, the tallest building on Earth for nearly four thousand years.",
+    "The mission goes in through its entrance, on the north face."
+   ]
+  },
+  {
+   "id": "queens",
+   "name": "The queens' pyramids",
+   "at": [
+    29.9781,
+    31.1355
+   ],
+   "say": [
+    "Those three small pyramids on the east side were built for Khufu's queens."
+   ]
+  },
+  {
+   "id": "khafre",
+   "name": "Khafre's pyramid",
+   "at": [
+    29.9761,
+    31.1308
+   ],
+   "say": [
+    "Below you is the pyramid of Khafre, Khufu's son.",
+    "It looks the taller of the two because it stands on higher rock, and near the top it still keeps some of its smooth white casing."
+   ]
+  },
+  {
+   "id": "menkaure",
+   "name": "Menkaure's pyramid",
+   "at": [
+    29.9725,
+    31.1281
+   ],
+   "say": [
+    "That's Menkaure's pyramid, the smallest of the three, about sixty-five metres high.",
+    "Its lowest courses were cased in red granite brought down the Nile from Aswan."
+   ]
+  },
+  {
+   "id": "sphinx",
+   "name": "The Sphinx",
+   "at": [
+    29.9753,
+    31.1376
+   ],
+   "say": [
+    "There's the Great Sphinx, carved out of the bedrock, facing due east.",
+    "It is seventy-three metres long, and most scholars think it was made for Khafre."
+   ]
+  },
+  {
+   "id": "ghurab",
+   "name": "Heit el-Ghurab",
+   "at": [
+    29.9719,
+    31.1373
+   ],
+   "say": [
+    "Heit el-Ghurab means the Wall of the Crow: the great stone wall south of the Sphinx.",
+    "Beyond it archaeologists found the town where the pyramid builders lived, with its bakeries and barracks."
+   ]
+  },
+  {
+   "id": "nile",
+   "name": "The Nile",
+   "at": [
+    29.99,
+    31.21
+   ],
+   "look": true,
+   "say": [
+    "Off to the east, that green strip is the Nile valley, and Cairo beyond it."
+   ]
+  }
+ ]
 }
