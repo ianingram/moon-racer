@@ -2618,13 +2618,13 @@ document.body.appendChild(misPanel);
 { const b = document.createElement('button'); b.type = 'button'; b.textContent = '☰ MISSIONS'; b.onclick = () => { if (!drop && !flight && !run) misPanel.style.display = misPanel.style.display === 'none' ? 'flex' : 'none'; }; bar.appendChild(b); }
 function launchMission(id) {
   const M = MISSIONS[id]; if (!M || drop || flight || run) return;
-  if (id === 'ashore') { say(misTitle(id, M), 'TO THE BAY · ' + String(ASH.site || '').toUpperCase(), 'Down to the bay: the drop ship is in the clamps over the keel ring.'); goMission(id); return; }   /* (17 Dec, Ian: "we drop out of the ship and then skip to above Verona") every site now opens in the airship's own bay (grounds.html): no second drop here */   /* (16 Dec) Manhattan opens in the airship's own bay (grounds.html bayJump): no second drop here */
+  if (id === 'ashore') { startRun(false, id); say(misTitle(id, M), 'OUT THROUGH THE BAY', 'The deck lets her go and she drops out through the bay; out of the cloud she is yours. Any key skips the launch; Esc stays in the hangar.'); return; }   /* (18 Dec, Ian: "I don't see the ship drop from the deck, and the camera shot of the craft falling away") the hangar's own drop is back for going ashore; the mission picks up as she falls clear (?fall=1) */   /* (17 Dec, Ian: "we drop out of the ship and then skip to above Verona") every site now opens in the airship's own bay (grounds.html): no second drop here */   /* (16 Dec) Manhattan opens in the airship's own bay (grounds.html bayJump): no second drop here */
   startRun(false, id);
   say(misTitle(id, M), 'MISSION · OUT THROUGH THE BAY', M.about + ' Any key skips the launch; Esc stays in the hangar.');
 }
 function goMission(id) { whiteout.style.transition = 'opacity .35s'; whiteout.style.opacity = '1'; setTimeout(() => { location.href = missionURL(id); }, 380); }
 function missionURL(id) { if (id === 'ashore') { const hq = new URLSearchParams(location.search), rc = hq.get('race'), nt = hq.get('night');   /* (16 Dec) a Manhattan race and its hour, from the start screen */
-    return 'grounds.html?bay=1&site=' + encodeURIComponent(ASH.site || 'giza') + '&craft=' + PIECES[at][0] + '&side=' + side + (rc ? '&race=' + encodeURIComponent(rc) : '') + (nt === '1' ? '&night=1' : ''); }
+    return 'grounds.html?bay=1&site=' + encodeURIComponent(ASH.site || 'giza') + '&craft=' + PIECES[at][0] + '&side=' + side + (rc ? '&race=' + encodeURIComponent(rc) : '') + (nt === '1' ? '&night=1' : '') + '&fall=1'; }
   const q = new URLSearchParams(location.search).get('q'); return MISSIONS[id].page + '?bay=1' + (q ? '&' + q : ''); }
 /* ==== going ashore (30 Nov): the cockpit's GO ASHORE (or the missions list) brings you down the fire pole with ?ashore=<site>.
    Choose the drop ship from the five on the stand (the piece buttons, or ← →), then launch her through the bay. */
@@ -2832,6 +2832,7 @@ const easeIO = x => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
 function startRun(asFlight, mission) {
   if (run) return endRun();
   if (drop || rise || flight || !turn.children[0]) return;
+  for (const id of ['mrHost', 'mrHostTab']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; }   /* (18 Dec) the deck chief steps aside for the launch */
   drop = { t: 0, snd: {}, flight: !!asFlight, mission: mission || null, yaw0: turn.rotation.y, cam0: camera.position.clone(), tgt0: controls.target.clone(), pos: new THREE.Vector3(), under: false };
   controls.enabled = false; spin = false;
   (asFlight ? btn.flight : btn.run).textContent = '▼ OUT THROUGH THE BAY'; (asFlight ? btn.flight : btn.run).classList.add('on');

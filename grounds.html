@@ -6137,7 +6137,9 @@ const ftClimb = low => (DSS.alt > 2500 ? (low ? 'vortex climb to ' : 'Vortex cli
    let go, she falls clear, her engines light, and she is yours all the way down. (Manhattan keeps its own run-in.) */
 function startInsert() {
   BOARD.g.visible = false; CAM.cock = false; if (G.mission.ejectAlt) DSS.alt = G.mission.ejectAlt; if (G.mission.flyLimit) FL.limit = G.mission.flyLimit;   /* (18 Dec) a long way down from fifty thousand feet */
-  if (AIRSHIP) { const brief = (G.mission.say && (G.mission.say.brief || G.mission.say.open)) || ''; T.bay = { t: 0, fly: !G.mission.bayJump, hold: Math.max(5, Math.min(26, brief.length / 15 + 2)) }; stepAirship(); bayHold(0); if (brief) talk(CP, brief, T.bay.hold); return; }
+  if (AIRSHIP) { const brief = (G.mission.say && (G.mission.say.brief || G.mission.say.open)) || '';
+    if (new URLSearchParams(location.search).get('fall') === '1') { T.bay = { t: 1.2, fly: !G.mission.bayJump, hold: 1.2 }; T.briefLater = G.mission.descent ? null : brief; stepAirship(); bayHold(0); return; }   /* (18 Dec) the hangar has just shown the drop: she is already falling clear; the brief comes once the engines are lit */
+    T.bay = { t: 0, fly: !G.mission.bayJump, hold: Math.max(5, Math.min(26, brief.length / 15 + 2)) }; stepAirship(); bayHold(0); if (brief) talk(CP, brief, T.bay.hold); return; }
   const [ax, az] = EN(G.mission.approach), [dx, dz] = EN(G.mission.dz);
   DSS.pos.set(ax, groundY(dx, dz) + (G.mission.startAlt || DSS.alt), az); DSS.yaw = Math.atan2(dx - ax, -(dz - az)); DSS.v = 55;
   /* (17 Dec, Ian: "you should already be in the pilot's seat and driving from the beginning"; "the person should be inside
@@ -7272,7 +7274,7 @@ const _cpV = new THREE.Vector3(), _cpW = new THREE.Vector3();
 function stepCamOut(dt) {
   let want, look;
   { const open = T.state === 'insert' && !FL.on && T.clock < 5.5; if (open !== CAM.open) { CAM.open = open; sayBox.style.bottom = open ? 'auto' : ''; sayBox.style.top = open ? '66px' : ''; sayBox.style.left = open ? 'auto' : ''; sayBox.style.right = open ? '22px' : ''; sayBox.style.transform = open ? 'none' : ''; sayBox.style.maxWidth = open ? '360px' : ''; } }   /* the opening shot: the co-pilot's words at the top, clear of the drop ship */
-  if (T.state === 'insert' && T.bay && AIRSHIP) { AIRSHIP.updateMatrixWorld(true); const k = Math.max(0, T.bay.t - 5);
+  if (T.state === 'insert' && T.bay && AIRSHIP) { AIRSHIP.updateMatrixWorld(true); const k = Math.max(0, T.bay.t - (T.bay.hold || 5));   /* (18 Dec) from the release: a long brief had the camera sinking onto the bay deck, a grey screen */
     camera.position.copy(AIRSHIP.localToWorld(_bayV.set(15, -60 - k * 2, -115 + 13))); camera.lookAt(AIRSHIP.localToWorld(new THREE.Vector3(0, -100 - k * 25, -115 - 6))); CAM.init = false; return; }
   if (T.state === 'insert' && !T.bay && FL.ej != null) { cockpitUI(false); const f = dsForward(), side = new THREE.Vector3(-f.z, 0, f.x);   /* the ejection: from the seat back and down to the open door */
     want = DSS.pos.clone().addScaledVector(f, -11).addScaledVector(side, 6).add(new THREE.Vector3(0, DS.belly - 3.5, 0)); look = DS.g.localToWorld(_cpV.set(0, DS.belly - 2, DS.clamp.z));
@@ -7580,7 +7582,8 @@ function descentLine() { const L = G.mission.descent; if (!L || DESC.i >= L.leng
   while (DESC.i < L.length && L[DESC.i].skip && ft < L[DESC.i].ft - 7000) DESC.i++;
   const c = L[DESC.i]; if (!c || !(ft < c.ft || T.clock > DESC.last + 30)) return false;
   DESC.i++; DESC.last = T.clock; talk(CP, c.say, Math.max(5, c.say.length / 15 + 1)); T.statusAt = T.clock + 20; return true; }
-function copilotStatus() { if (RADIO.stage || RADIO.tour) return; if (T.state !== 'insert' || T.bay || FL.home || FL.ej != null || !DS || !T.statusAt || sayT > 0) return; if (T.clock > T.green + 12 && descentLine()) return; if (T.clock < T.statusAt) return; T.statusAt = T.clock + 24;
+function copilotStatus() { if (RADIO.stage || RADIO.tour) return; if (T.state !== 'insert' || T.bay || FL.home || FL.ej != null || !DS || !T.statusAt || sayT > 0) return; if (T.briefLater && T.clock > T.green + 11) { const b = T.briefLater; T.briefLater = null; talk(CP, b, Math.max(6, b.length / 15 + 1)); T.statusAt = T.clock + 20; DESC.last = T.clock; return; }
+  if (T.clock > T.green + 12 && descentLine()) return; if (T.clock < T.statusAt) return; T.statusAt = T.clock + 24;
   const J = jumpTarget(), dx = J.x - DSS.pos.x, dz = J.z - DSS.pos.z, d = Math.hypot(dx, dz), f = dsForward(), closing = (dx * f.x + dz * f.z) / (d || 1) * DSS.v;
   const ft = (DSS.pos.y - groundY(DSS.pos.x, DSS.pos.z)) * 3.281, kts = Math.round(DSS.v * 1.944 / 10) * 10, vs = FL.vy || 0, brg = ((Math.atan2(dx, -dz) / D2R) % 360 + 360) % 360, hdg = ((DSS.yaw / D2R) % 360 + 360) % 360, err = ((brg - hdg + 540) % 360) - 180;
   /* (17 Dec, Ian: "too slow, it sounds staggered") whole sentences now, each recorded in one breath: heights by the
