@@ -6332,9 +6332,11 @@ function flyShip(dt) {
    co-pilot for the whole way. Docked, the mission ends and the debrief is aboard. Same controls as on the way in:
    W/S throttle, A/D or ←→ turn, ↑↓ climb and dive. No ejecting: SPACE does nothing on the way home. */
 const _fhB = new THREE.Vector3(), _fhT = new THREE.Vector3();
-function flyHomeStart() { T.state = 'insert'; FL.on = true; FL.home = true; FL.auto = false; FL.by = null; FL.eject = null; FL.dock = 0; DS.mode = 'fly'; DS.landed = false; DSS.v = Math.max(DSS.v, 20); CAM.init = false;
+function flyHomeStart() { T.bay = null; FL.said = T.clock + 6; T.state = 'insert'; FL.on = true; FL.home = true; FL.auto = false; FL.by = null; FL.eject = null; FL.dock = 0; DS.mode = 'fly'; DS.landed = false; DSS.v = Math.max(DSS.v, 20); CAM.init = false;
   const d = airshipBay(_fhB).distanceTo(DSS.pos); chime();
-  talk(CP, 'Board clamped. She is yours again. The airship is circling Manhattan, ' + (d / 1000).toFixed(1) + ' km off and ' + Math.round((_fhB.y - groundY(DSS.pos.x, DSS.pos.z)) * 3.281 / 100) * 100 + ' feet up: fly us to her and up into the ring under the drum. Or H and I will take us home.', 10); }
+  talkLive('Board clamped. She is yours again. The airship is circling ' + (G.site.id === 'nyc' ? 'Manhattan' : G.site.name.charAt(0) + G.site.name.slice(1).toLowerCase()) + ', ' + (d / 1000).toFixed(1) + ' kilometres off and ' + (Math.round((_fhB.y - groundY(DSS.pos.x, DSS.pos.z)) * 3.281 / 100) * 100).toLocaleString('en-US') + ' feet up: fly us to her and up into the ring under the drum. Or H, and I will take us home.', 11); }
+/* a line with numbers in it nobody recorded: spoken live in his voice */
+function talkLive(text, secs = 6) { sayBox.innerHTML = '<span class="who">' + esc(CP) + '</span>' + esc(text); sayBox.style.display = 'block'; sayT = secs; radioLog('MERCER', text); mercerFree(text); }
 function flyHome(dt) {
   airshipBay(_fhB, 0); airshipBay(_fhT, 45);                                   /* the bay, and a point forty-five metres under it */
   const to = _fhT.clone().sub(DSS.pos), dh = Math.hypot(to.x, to.z), d3 = to.length(), gy = groundY(DSS.pos.x, DSS.pos.z);
@@ -6358,7 +6360,7 @@ function flyHome(dt) {
   /* the airship's envelope is solid: under it, round it, never through it */
   { AIRSHIP.updateMatrixWorld(true); const l = AIRSHIP.worldToLocal(_fhT.copy(DSS.pos)); if (l.z > -360 && l.z < 130 && Math.hypot(l.x, (l.y - 0) / .75) < 70 && l.y > -50) { DSS.pos.y -= 30 * dt; if (!FL.bump || T.clock - FL.bump > 5) { FL.bump = T.clock; talk(CP, 'Under her, not over: the bay is in the drum, under the envelope.', 4); } } }
   buildCraft5.actuate(DS.craft, { roll: turn, pitch: (climb || 0) * .7, yaw: turn * .5, flap: DSS.v < 40 ? 1 : 0 }); DS.open = 1;
-  if (!FL.said || T.clock - FL.said > 25) { FL.said = T.clock; if (FL.home && !FL.auto) talk(CP, 'Airship ' + (d3 / 1000).toFixed(1) + ' km, ' + (to.y > 40 ? 'above us: climb' : to.y < -40 ? 'below us: ease down' : 'level with us') + '. The gold ring under her drum is the bay.', 5); } }
+  if (!FL.said || T.clock - FL.said > 25) { FL.said = T.clock; if (FL.home && !FL.auto) talkLive('Airship ' + (d3 / 1000).toFixed(1) + ' kilometres, ' + (to.y > 40 ? 'above us: climb' : to.y < -40 ? 'below us: ease down' : 'level with us') + '. The gold ring under her drum is the bay.', 5); } }
 /* SPACE (or the co-pilot's count): the klaxon, the red light, the belly door swings down and the board is fired out
    through it, the eye going back out of the seat to watch you go */
 function ejectStart() { if (T.state !== 'insert' || FL.home || T.bay || FL.ej != null) return;
@@ -7211,9 +7213,9 @@ function stepExtract(dt) {
   const k = clamp(T.t / 2.2, 0, 1), k2 = clamp((T.t - 2.2) / 1.6, 0, 1), p = k < 1 ? T.ex.from.clone().lerp(rampEnd, sstep(k)) : rampEnd.clone().lerp(inBay, sstep(k2));
   if (T.t <= 3.9) { BD.x = p.x; BD.y = p.y; BD.z = p.z; placeBoard(dt); }
   else { if (BOARD.g.parent !== DS.g) DS.g.add(BOARD.g); BOARD.g.position.copy(DS.clamp); BOARD.g.rotation.set(0, 0, 0); }
-  if (T.t > 4 && G.mission.flyHome && AIRSHIP && !T.homeward) { T.homeward = true; vxBurst(DSS.pos.x, DSS.pos.z, 1.6, 12); flyHomeStart(); return; }
-  if (T.t > 4 && !G.mission.flyHome) { if (DS.mode !== 'home') vxBurst(DSS.pos.x, DSS.pos.z, 1.6, 12); DS.mode = 'home'; }
-  if (T.t > 6.5 && !T.ended && !G.mission.flyHome) { T.ended = true; finish(); }
+  if (T.t > 4 && G.mission.flyHome !== false && AIRSHIP && !T.homeward) {   /* (18 Dec, Ian: "after I board the drop ship I should fly her back to the airship") every mission now, not only Manhattan */ T.homeward = true; vxBurst(DSS.pos.x, DSS.pos.z, 1.6, 12); flyHomeStart(); return; }
+  if (T.t > 4 && G.mission.flyHome === false) { if (DS.mode !== 'home') vxBurst(DSS.pos.x, DSS.pos.z, 1.6, 12); DS.mode = 'home'; }
+  if (T.t > 6.5 && !T.ended && G.mission.flyHome === false) { T.ended = true; finish(); }
 }
 /* ==== THE MISSION LOG (3 Dec 2026): every mission's field tablet, kept for the cabin's tablet shelf (cabin.html). One
    copy in each page that writes or reads it (grounds, quarters, drum, cabin): keep the copies the same.
