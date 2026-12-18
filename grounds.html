@@ -818,16 +818,21 @@ RT.prof = r => { const { r0, tread, rise, low, walk, balteus, high } = RT, r1 = 
   if (r < r0) return 0; if (r < r1) return (Math.floor((r - r0) / tread) + 1) * rise; if (r < r2) return low * rise;
   if (r < r2 + high * tread) return low * rise + balteus + (Math.floor((r - r2) / tread) + 1) * rise; return low * rise + balteus + high * rise; };
 function rtPlan(C) { const [x, z] = toXZ(C.at[0], C.at[1]), f = (C.face || 200) * D2R, ax = Math.sin(f), az = -Math.cos(f);
-  const y0 = Math.min(...[[0, 0], [6, 0], [-6, 0], [0, 6]].map(([u, v]) => groundY(x + ax * u - az * v, z + az * u + ax * v)));
+  let y0 = Math.min(...[[0, 0], [6, 0], [-6, 0], [0, 6]].map(([u, v]) => groundY(x + ax * u - az * v, z + az * u + ax * v)));
+  { let low = Infinity; for (let u = 50; u <= 150; u += 20) for (let v = -40; v <= 40; v += 20) low = Math.min(low, groundY(x + ax * u - az * v, z + az * u + ax * v)); if (low < Infinity) y0 = Math.max(y0, low + 3.5); }   /* (18 Dec) the stage stands a street's height above the Adige */
   const cut = { x, z, ax, az, y0, R: RT.R, top: RT.prof(RT.R + 1) };
   /* the cut: behind the diameter, the hill comes down to just under each step; in front, the stage ground is levelled */
   cut.h = (px, pz, h) => { const dx = px - x, dz = pz - z, u = dx * ax + dz * az, v = dx * -az + dz * ax, r = Math.hypot(u, v);
     if (u <= 0 && r <= RT.R + 1.2) return Math.min(h, y0 + RT.prof(Math.min(r, RT.R + .1)) - .35);
-    /* behind and beside the cavea the hill is made up to the terraces and the convent, so the theatre sits in a hillside (the scan under it is too coarse to show the slope) */
-    if (u <= 45 && r < RT.R + 90) {   /* (17 Dec, Ian: the hill beside the theatre was "warped": it fell to the street within 8 m, a steep sheet; now it eases down over 45 m) */ const k = r - RT.R, hill = y0 + cut.top + (k < 6 ? 9 : k < 12 ? 9.3 : k < 22 ? 13.2 : 13.2 + (k - 22) * .35), w = sstep(clamp((r - RT.R - 1.2) / 2, 0, 1)) * (1 - sstep(clamp((k - 40) / 50, 0, 1))) * (u > 0 ? 1 - sstep(clamp(u / 45, 0, 1)) : 1);
-      return Math.max(h, lerp(h, hill, w)); }
-    if (u > 0 && u < 16 && Math.abs(v) < RT.R + 4) { const e = Math.max(u - 12, Math.abs(v) - RT.R); return e <= 0 ? y0 : lerp(y0, h, sstep(e / 4)); }
-    return h; };
+    /* (18 Dec, Ian: "the ground does not seem to be level around the Roman theatre") level ground, not slopes: beside
+       and behind the cavea the hill is made up in flat terraces (the walkway's level, then the gallery's, then the
+       convent's), each ending in a short steep grassy bank, not a long paved incline; in front, a level street at the
+       stage's height runs out to the river and along it (the river's own cut still makes the embankment) */
+    let out = h;
+    if (u > 0 && u < 40 && Math.abs(v) < RT.R + 80) { const e = Math.max(u - 30, Math.abs(v) - (RT.R + 70)); out = e <= 0 ? y0 : lerp(y0, h, sstep(clamp(e / 10, 0, 1))); }
+    if (u <= 8 && r < RT.R + 46) { const k = r - RT.R, hill = y0 + cut.top + (k < 6 ? 9 : k < 12 ? 9.3 : 13.2), w = sstep(clamp((r - RT.R - 1.2) / 2, 0, 1)) * (1 - sstep(clamp((k - 40) / 6, 0, 1))) * (u > 0 ? 1 - sstep(clamp((u - 2) / 6, 0, 1)) : 1);
+      out = Math.max(out, lerp(out, hill, w)); }
+    return out; };
   (G.cuts ||= []).push(cut); RT.cut = cut; return cut; }
 function buildRomanTheatre(C) { const K = RT.cut, g = new THREE.Group(); g.position.set(K.x, K.y0, K.z); g.rotation.y = Math.atan2(-K.ax, -K.az); scene.add(g);
   /* in the group: the cavea lies on +z (into the hill), the stage and the river on −z; x across */
