@@ -5960,8 +5960,13 @@ const T = { state: 'insert', clock: 0, paused: false, t: 0 };
 const BD = { x: 0, y: 0, z: 0, vy: 0, yaw: 0, v: 0, air: false, roll: 0, pitch: 0, camYaw: 0, camPitch: .18, camT: 0, hop: 0 };
 let DS, BOARD;
 const DSS = { pos: new THREE.Vector3(), yaw: 0, v: 50, alt: 6096 };   /* twenty thousand feet over the zone */
+/* (17 Dec, Ian: "we drop out of the ship and then skip to above Verona — we should be flying the craft down from the drop
+   out of the mother ship; the co-pilot should also do a quick mission brief"): every mission opens in the airship's bay
+   at altitude, the drop ship in the clamps. The co-pilot gives the brief while she hangs there, counts three, the clamps
+   let go, she falls clear, her engines light, and she is yours all the way down. (Manhattan keeps its own run-in.) */
 function startInsert() {
-  if (G.mission.bayJump && AIRSHIP) { T.bay = { t: 0 }; stepAirship(); bayHold(0); talk(CP, G.mission.say.open, 11); return; }
+  BOARD.g.visible = false; CAM.cock = false;
+  if (AIRSHIP) { const brief = (G.mission.say && (G.mission.say.brief || G.mission.say.open)) || ''; T.bay = { t: 0, fly: !G.mission.bayJump, hold: Math.max(5, Math.min(26, brief.length / 15 + 2)) }; stepAirship(); bayHold(0); if (brief) talk(CP, brief, T.bay.hold); return; }
   const [ax, az] = EN(G.mission.approach), [dx, dz] = EN(G.mission.dz);
   DSS.pos.set(ax, groundY(dx, dz) + (G.mission.startAlt || DSS.alt), az); DSS.yaw = Math.atan2(dx - ax, -(dz - az)); DSS.v = 55;
   /* (17 Dec, Ian: "you should already be in the pilot's seat and driving from the beginning"; "the person should be inside
@@ -5980,10 +5985,13 @@ function startInsert() {
    key once she is clear of the airship and she is yours, as on every run-in. */
 const _bayV = new THREE.Vector3();
 function bayHold(below) { airshipBay(_bayV, below); DSS.pos.copy(_bayV); DSS.yaw = -AIRSHIP.rotation.y; DSS.v = (AIRSHIP.userData.vel || _bayV.set(0, 0, 0)).length(); FL.pitch = 0; FL.roll = 0; }
-function stepBay(dt) { const B = T.bay; B.t += dt; DS.open = 0;
-  if (B.t < 5) { bayHold(0); if (B.t > 2.2 && !B.c3) { B.c3 = true; chime(); } if (B.t > 3.2 && !B.c2) { B.c2 = true; chime(); } if (B.t > 4.2 && !B.c1) { B.c1 = true; chime(); } }
-  else { const k = B.t - 5; if (!B.rel) { B.rel = true; thump(); whoosh(); talk(CP, 'Clamps away. She is falling clear of the airship.', 4); } bayHold(.5 * 9.81 * k * k); }
-  if (B.t >= 8) { const v = AIRSHIP.userData.vel ? AIRSHIP.userData.vel.length() : 26; T.bay = null; DSS.v = Math.max(40, v); FL.vy = -.5 * 9.81 * 6; CAM.init = false; whoosh(); talk(CP, 'Engines lit. Taking her down to the bay. Hands off and I fly; any flight key and she is yours.', 6); }
+function stepBay(dt) { const B = T.bay, H = B.hold || 5; B.t += dt; DS.open = 0;
+  if (B.t < H) { bayHold(0); if (B.t > H - 2.8 && !B.c3) { B.c3 = true; chime(); } if (B.t > H - 1.8 && !B.c2) { B.c2 = true; chime(); } if (B.t > H - .8 && !B.c1) { B.c1 = true; chime(); } }
+  else { const k = B.t - H; if (!B.rel) { B.rel = true; thump(); whoosh(); talk(CP, 'Clamps away. She is falling clear of the airship.', 3); } bayHold(.5 * 9.81 * k * k); }
+  if (B.t >= H + 3) { const v = AIRSHIP.userData.vel ? AIRSHIP.userData.vel.length() : 26; T.bay = null; DSS.v = Math.max(40, v); FL.vy = -.5 * 9.81 * 6; CAM.init = false; whoosh();
+    if (B.fly) { FL.on = true; FL.auto = false; FL.by = null; FL.started = true; FL.taken = true; FL.t = 0; T.green = T.clock; T.statusAt = T.clock + 14;
+      talk(CP, 'Engines lit. Clear of the mother ship. You have the aircraft. W and S for speed, arrows to turn, climb and dive. H hands her to me. SPACE opens the door and ejects you, any time. R for the radio.', 11); }
+    else talk(CP, 'Engines lit. Taking her down to the bay. Hands off and I fly; any flight key and she is yours.', 6); }
   DS.g.position.copy(DSS.pos); DS.g.rotation.set(FL.pitch, -DSS.yaw, -FL.roll, 'YXZ'); buildCraft5.thrust(DS.craft, B.t > 6.5 ? .8 : 0, T.clock); DS.jump.material = M.red; }
 /* where the run-in ends: the bay jump (low over the water) or the drop zone (at twenty thousand feet) */
 function jumpTarget() { const J = G.mission.bayJump; if (J) { const [x, z] = EN(J.at); return { x, z, top: (G.water ? G.water.position.y : groundY(x, z)) + (J.alt || 150), bay: true }; }
@@ -7193,7 +7201,7 @@ if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged
    played as its sentences in turn; a sentence with nothing recorded (a gate's name, a time) is shown but not spoken.
    The browser's own voice is only the fallback if the recordings cannot be reached at all. */
 const MERCER = { map: null, q: [], a: null };
-fetch('voice/mercer.json').then(r => r.ok ? r.json() : null).then(j => { if (j) MERCER.map = j; }).catch(() => {});
+fetch('voice/mercer.json').then(r => r.ok ? r.json() : null).then(j => { if (j) { MERCER.map = j; if (MERCER.pending) { const t = MERCER.pending; MERCER.pending = null; mercerSay(t); } } }).catch(() => {});
 /* (17 Dec, Ian: "he should sound like he is coming through an HD headset; right now it sounds too sound-booth"):
    every take goes through a headset chain — the low end cut, the top rolled off past 5 kHz, a presence lift, a touch of
    drive and a compressor — with a press-to-talk click before and a squelch tail after, and a faint hiss under him */
@@ -7210,8 +7218,10 @@ function pttClick(open) { if (!AU.ctx || !AU.on) return; const c = AU.ctx, t = c
     const hf = c.createBiquadFilter(); hf.type = 'bandpass'; hf.frequency.value = 3200; hf.Q.value = .5; MERCER.hiss = c.createGain(); MERCER.hiss.gain.value = 0; hs.connect(hf).connect(MERCER.hiss).connect(AU.master); hs.start(); }
   MERCER.hiss.gain.setTargetAtTime(open && AU.on ? .012 : 0, t, open ? .02 : .12); }
 function mercerPlay(urls) { if (MERCER.a) { MERCER.a.pause(); MERCER.a = null; } MERCER.q = urls.slice(); if (!MERCER.q.length) return; pttClick(true);
-  const next = () => { const u = MERCER.q.shift(); if (!u || !VOICE.on) { MERCER.a = null; pttClick(false); return; } const gap = typeof u === 'object' ? u.gap : 0, url = typeof u === 'object' ? u.url : u;
-    const a = new Audio(); headset(a); a.src = url; a.volume = .95; MERCER.a = a; a.onended = () => setTimeout(next, gap || 110); a.onerror = next; a.play().catch(() => {}); };
+  /* every sentence of the call is loaded at once, so each follows the last without waiting on the network (17 Dec: "staggered") */
+  MERCER.q = MERCER.q.map(u => { const url = typeof u === 'object' ? u.url : u, a = new Audio(); a.preload = 'auto'; headset(a); a.src = url; a.volume = .95; return { a, gap: typeof u === 'object' ? u.gap : 0 }; });
+  const next = () => { const u = MERCER.q.shift(); if (!u || !VOICE.on) { MERCER.a = null; pttClick(false); return; }
+    const a = u.a; MERCER.a = a; a.onended = () => setTimeout(next, u.gap || 120); a.onerror = next; a.play().catch(() => {}); };
   setTimeout(next, 90); }
 /* the clips of a status call: recorded words (digits read the pilot's way, one by one) joined in order */
 function mercerClips(keys) { if (!MERCER.map) return; mercerPlay(keys.map(k => ({ url: MERCER.map.base + (MERCER.map.files[k] || ''), gap: /^d\d$/.test(k) ? 30 : 90 })).filter(u => !u.url.endsWith('/'))); }
@@ -7246,12 +7256,12 @@ function radioLog(who, text) { if (!RADIO.el) return; const L = RADIO.el.querySe
   d.innerHTML = '<span style="color:' + (who === 'YOU' ? '#ffd070' : '#7fe6ff') + '">' + esc(who) + '</span> ' + esc(text); L.appendChild(d); L.scrollTop = L.scrollHeight; }
 function radioQuick(list) { if (!RADIO.el) return; const Q = RADIO.el.querySelector('[data-a=q]'); Q.innerHTML = ''; for (const [label, say] of list) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.style.padding = '4px 8px'; b.onclick = () => radioHear(say); Q.appendChild(b); } }
 /* he says it: the words on the screen and in the log, his recorded clips in your headset */
-function radioSay(text, keys, secs = 6) { sayBox.innerHTML = '<span class="who">' + esc(CP) + '</span>' + esc(text); sayBox.style.display = 'block'; sayT = secs; radioLog('MERCER', text); if (VOICE.on) mercerClips(keys); }
+function radioSay(text, keys, secs = 6) { sayBox.innerHTML = '<span class="who">' + esc(CP) + '</span>' + esc(text); sayBox.style.display = 'block'; sayT = secs; radioLog('MERCER', text); speak(text); }
 const AERIAL = () => (G.mission && G.mission.aerial) || [];
 function aerialXZ(a) { return toXZ(a.at[0], a.at[1]); }
 function courseTo(x, z) { const dx = x - DSS.pos.x, dz = z - DSS.pos.z, brg = ((Math.atan2(dx, -dz) / D2R) % 360 + 360) % 360, hdg = ((DSS.yaw / D2R) % 360 + 360) % 360; return { d: Math.hypot(dx, dz), brg, err: ((brg - hdg + 540) % 360) - 180 }; }
-function headingWords(c) { const h3 = String(Math.round(c.brg / 5) * 5 % 360).padStart(3, '0');
-  return { keys: [c.err < 0 ? 'p-left' : 'p-right', ...h3.split('').map(q => 'd' + q)], text: (c.err < 0 ? 'Come left, heading ' : 'Come right, heading ') + h3.split('').map(q => SAYNUM(+q)).join('-') + '.' }; }
+function headingWords(c) { const h3 = String(Math.round(c.brg / 30) * 30 % 360).padStart(3, '0');
+  return { keys: [], text: (c.err < 0 ? 'Come left, heading ' : 'Come right, heading ') + h3.split('').map(q => SAYNUM(+q)).join('-') + '.' }; }
 function aerialTell(a, lead) { const keys = lead ? [lead] : [], text = []; if (lead === 'r-below') text.push('Coming up on it now.'); else if (lead === 'r-look') text.push('Take a look.');
   a.say.forEach((s, i) => { keys.push('x-' + a.id + '-' + i); text.push(s); }); radioSay(text.join(' '), keys, 4 + text.join(' ').length / 14); }
 function radioHear(t) { radioLog('YOU', t); RADIO.heardAt = T.clock;
@@ -7297,20 +7307,24 @@ async function radioAsk(q) { const L = AERIAL(), hdg = ((DSS.yaw / D2R) % 360 + 
 function copilotStatus() { if (RADIO.stage || RADIO.tour) return; if (T.state !== 'insert' || T.bay || FL.home || FL.ej != null || !DS || !T.statusAt || T.clock < T.statusAt || sayT > 0) return; T.statusAt = T.clock + 24;
   const J = jumpTarget(), dx = J.x - DSS.pos.x, dz = J.z - DSS.pos.z, d = Math.hypot(dx, dz), f = dsForward(), closing = (dx * f.x + dz * f.z) / (d || 1) * DSS.v;
   const ft = (DSS.pos.y - groundY(DSS.pos.x, DSS.pos.z)) * 3.281, kts = Math.round(DSS.v * 1.944 / 10) * 10, vs = FL.vy || 0, brg = ((Math.atan2(dx, -dz) / D2R) % 360 + 360) % 360, hdg = ((DSS.yaw / D2R) % 360 + 360) % 360, err = ((brg - hdg + 540) % 360) - 180;
-  const keys = [], txt = [];
-  if (!T.saidClear) { T.saidClear = true; keys.push('p-clear'); txt.push('We are clear of the mother ship.'); }
-  if (ft > 1500) { const th = Math.floor(ft / 1000); keys.push(vs < -3 ? 'p-desc' : vs > 3 ? 'p-climb' : 'p-level', ...DIGITS(th), 'p-thousand'); txt.push((vs < -3 ? 'Descending through ' : vs > 3 ? 'Climbing through ' : 'Level at ') + SAYNUM(th) + ' thousand,'); }
-  keys.push('p-speed', ...DIGITS(kts), 'p-knots'); txt.push('speed ' + SAYNUM(kts) + ' knots.');
+  /* (17 Dec, Ian: "too slow, it sounds staggered") whole sentences now, each recorded in one breath: heights by the
+     thousand, speeds by twenty knots, times rounded to what a pilot would call, headings by thirty degrees */
+  const txt = [];
+  if (ft > 1500 && Math.abs(vs) > 3) txt.push((vs < 0 ? 'Descending through ' : 'Climbing through ') + NUMW(Math.min(22, Math.floor(ft / 1000))) + ' thousand.');
+  txt.push('Speed ' + SAYNUM(clamp(Math.round(DSS.v * 1.944 / 20) * 20, 40, 240)) + ' knots.');
   const eta = closing > 5 ? d / closing : 1e9;
-  if (d < 350) { keys.push('p-over'); txt.push('Over the drop zone.'); }
-  else if (eta < 400) { const e5 = Math.max(5, Math.round(eta / 5) * 5); keys.push('p-eta', ...DIGITS(e5), 'p-seconds'); txt.push('At this rate we make the drop zone in ' + SAYNUM(e5) + ' seconds.'); }
-  if (d >= 350) { if (Math.abs(err) < 15) { keys.push('p-course'); txt.push('Continue on your present course.'); } else { const h3 = String(Math.round(brg / 5) * 5 % 360).padStart(3, '0'); keys.push(err < 0 ? 'p-left' : 'p-right', ...h3.split('').map(c => 'd' + c)); txt.push((err < 0 ? 'Come left, heading ' : 'Come right, heading ') + h3.split('').map(c => SAYNUM(+c)).join('-') + '.'); } }
-  sayBox.innerHTML = '<span class="who">' + esc(CP) + '</span>' + esc(txt.join(' ')); sayBox.style.display = 'block'; sayT = 7; if (VOICE.on) mercerClips(keys); }
+  if (d < 350) txt.push('Over the drop zone.');
+  else if (eta < 400) txt.push('At this rate we make the drop zone in ' + ETAW(eta) + '.');
+  if (d >= 350) txt.push(Math.abs(err) < 15 ? 'Continue on your present course.' : headingWords({ brg, err }).text);
+  talk(CP, txt.join(' '), 7); }
+const NUMW = n => ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty', 'twenty-one', 'twenty-two'][n];
+const ETAW = e => e < 12 ? 'ten seconds' : e < 17 ? 'fifteen seconds' : e < 25 ? 'twenty seconds' : e < 35 ? 'thirty seconds' : e < 45 ? 'forty seconds' : e < 55 ? 'fifty seconds' : e < 67 ? 'sixty seconds' : e < 82 ? 'seventy-five seconds' : e < 100 ? 'ninety seconds' : e < 150 ? 'two minutes' : e < 210 ? 'three minutes' : e < 270 ? 'four minutes' : 'five minutes';
 function mercerSay(text) {
   const urls = []; for (const p of String(text).replace(/\s+/g, ' ').trim().split(/(?<=[.!?\u2026])\s+(?=[A-Z0-9\u201c"'])/)) { const f = MERCER.map.files[p.trim()]; if (f) urls.push(MERCER.map.base + f); }
   mercerPlay(urls); }
 function speak(text) {
   if (!VOICE.on) return; if (MERCER.map) { mercerSay(text); return; }
+  MERCER.pending = text; return;   /* (17 Dec, Ian: "it's two different voices") never the browser's voice: until his recordings load, the line waits for them */
   if (!('speechSynthesis' in window)) return; try { speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(String(text).replace(/[←→↑↓·…]/g, ' ').replace(/\bSPACE\b/g, 'space').replace(/\s+/g, ' ').trim());
     const male = VOICE.list.filter(v => /daniel|alex|fred|oliver|arthur|aaron|tom|gordon|george|james|david|mark|ryan|thomas|lee|bruce|\bmale/i.test(v.name)), gb = male.filter(v => /en-GB/i.test(v.lang));
