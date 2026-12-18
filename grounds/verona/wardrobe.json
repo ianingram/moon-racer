@@ -1,0 +1,63 @@
+{
+ "director": "the art director",
+ "hello": "Sit, sit — there, beside me. We dress the figures before we paint a single one. Colour tells the eye whose house a man belongs to, the cut tells his rank, and the light tells you where to look. Which scene are we dressing today?",
+ "scenes": [
+  {
+   "id": "feast", "title": "Juliet at the Capulet feast", "act": "Act I, scene 5", "model": "jul",
+   "brief": "Romeo sees her across a crowded hall, and the whole play turns on that look. The hall is full of Capulet crimson and gold, torchlight, dancers. In the painting the eye must find her before it finds anything else. And she is not yet fourteen: she must read young and still, not as a bride.",
+   "aim": "One quiet figure in a loud room: the eye lands on her first.",
+   "outfits": [
+    {"key": "jul-a", "name": "Ivory silk, one string of pearls", "best": true,
+     "says": "The quiet one. In a hall of crimson and gold the pale figure is where the eye lands — Veronese does exactly this at his feasts: one light figure among the reds. Plain cut, so she reads young.",
+     "pick": "Yes. Ivory it is — and keep the jewellery small, the pearls only. We'll put the torchlight on her and let the crimson fall into shadow around her."},
+    {"key": "jul-b", "name": "Capulet crimson and gold brocade",
+     "says": "Correct for the house, and that is the trouble: dressed like her mother she disappears into her family. In a room of crimson she becomes one more crimson figure.",
+     "pick": "I'd argue against it — but if you want her to belong to her house, then we place her at the edge of the crowd with the only clear light on her face, so the light does what the gown won't. Noted."},
+    {"key": "jul-c", "name": "Rose pink with ribbons and a lace cap",
+     "says": "Young, yes — but it tips her toward a child at a party. She has to hold the room through a whole sonnet with Romeo; the ribbons make her fidget.",
+     "pick": "Then we'll calm it: lose the cap, keep the rose. It will read young and soft. I'll want a darker background behind her so the pink doesn't go sweet. Noted."}
+   ]
+  },
+  {
+   "id": "duel", "title": "Mercutio in the square", "act": "Act III, scene 1", "model": "mer",
+   "brief": "A hot day, the Capulets abroad, the mad blood stirring. Mercutio belongs to neither house — he is the Prince's kinsman — so he must not wear either colour. He is the brightest, quickest thing in the square, and within the hour he is dead. The costume has to carry both.",
+   "aim": "Neither house's colour; bright and dangerous; and the same man we've already painted.",
+   "outfits": [
+    {"key": "mer-a", "name": "Mustard gold and black, white-feathered bonnet", "best": true,
+     "says": "This is the Mercutio we have already painted — his portrait is on the easel downstairs in the bottega. Wasp colours: bright, dangerous, never still. And it keeps him the same man from scene to scene, which matters more than any one picture.",
+     "pick": "Good. Gold and black. Under that sun the gold will burn and the black will hold the shadow — and when he falls, the gold on the stones will tell it."},
+    {"key": "mer-b", "name": "Montague blue",
+     "says": "It makes him one of Romeo's house. Anyone looking would read the fight as Montague against Capulet — and the whole point of 'a plague o' both your houses' is that he is neither.",
+     "pick": "I'll paint it if you want it, but I'll put a note in the margin: people will take him for a Montague. If that's the reading you want — the friend who has become family — then blue. Noted."},
+    {"key": "mer-c", "name": "All black with a white ruff",
+     "says": "Handsome, and it tells the end too early. Black says death before he has drawn his sword. We want the shock of it.",
+     "pick": "Then the black has to be light-hearted somewhere — the feather, the ruff, a flash of lining. Otherwise he is mourning himself. Noted."}
+   ]
+  },
+  {
+   "id": "orchard", "title": "Romeo under the balcony", "act": "Act II, scene 2", "model": "rom",
+   "brief": "Night, the Capulet orchard. He has leapt the wall; she is at her window above. In a night painting dark cloth goes to nothing — we need a figure who catches the moon, with his face open and turned up to her. And he must still look like a young man who has just climbed a wall, not a courtier at a ball.",
+   "aim": "A figure that holds the moonlight, face uncovered, young and a little reckless.",
+   "outfits": [
+    {"key": "rom-a", "name": "Montague blue doublet and black cloak",
+     "says": "The house colour, but at night deep blue and black become one shape. We'd be painting a face floating in the dark.",
+     "pick": "Then we give him something to catch the light — the shirt at his throat, the moon on his cheek and hands — and let the cloak go into the dark on purpose. A harder picture, but it can be done. Noted."},
+    {"key": "rom-b", "name": "Pale grey-blue, white shirt open at the neck", "best": true,
+     "says": "This catches the moon. The white at the throat gives us the light on his face, and the grey-blue still whispers Montague. No hat — nothing between his face and hers.",
+     "pick": "Yes. Grey-blue in the moonlight, the white shirt for the face. I'll put a little leaf-shadow from the orchard across him so he isn't too clean — he's just come over a wall."},
+    {"key": "rom-c", "name": "The feast mask, plumed hat and cloak",
+     "says": "He did come from the feast masked — but here the mask is off. He is showing her who he is. And the hat throws his face into shadow: exactly what this scene cannot have.",
+     "pick": "Then it's the moment before: the mask in his hand, the hat pushed back. We paint him just taking it off. Noted — and I like that more than I expected."}
+   ]
+  }
+ ],
+ "life": {
+  "title": "The sitting",
+  "lines": [
+   "The painter: “Juliet, for the feast. I have her eyes only by the morning light from the courtyard — so we work till noon, and then she rests.”",
+   "The painter: “The fruit and the wine are not decoration. The pomegranate is the Capulet table; the wine is the feast she is about to walk into.”",
+   "The painter: “I lay in the ivory last. White is the hardest colour to keep alive: too much and it's chalk, too little and it's grey.”",
+   "The painter: “Keep still, signorina — just the eyes toward the arcade. There. That's the look.”"
+  ]
+ }
+}

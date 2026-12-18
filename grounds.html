@@ -1920,6 +1920,7 @@ function stepTheaterFront(dt) { if (!TH.on) return; const k = Math.floor(T.clock
    corner, an easel with a portrait in hand. Walk up to a picture and press E to see it close, full screen. */
 const SG = { on: false, inside: false, pics: [], x: 0, z: -3, prev: null, hidden: [] };
 const SG_W = 11, SG_L = 44, SG_H = 7.2, SG_Y = -2700;
+const UP_Y = 5.4, HOLE = [13.5, 15, -11.4, -22.6];   /* the piano nobile's floor; the stairwell in the loggia [x0, x1, z top, z foot] */
 function buildStudioGallery(C) {
   const [ax, az] = EN(C.wall[0]), [bx, bz] = EN(C.wall[1]), [tx, tz] = EN(C.toward), L = Math.hypot(bx - ax, bz - az);
   let nx = -(bz - az) / L, nz = (bx - ax) / L; const mx = (ax + bx) / 2, mz = (az + bz) / 2;
@@ -1990,18 +1991,22 @@ function buildStudioHall(C) {
   const ROOMS = {
     bottega: [-15, -4, 0, -10, 5.2, '#c4a272', 'oak'], androne: [-4, 4, 0, -10, 5.6, '#cdb894', 'stone'], room1: [4, 15, 0, -10, 5.2, '#7f8f6c', 'oak'],
     room2: [-15, -7, -10, -17, 5.2, '#a8402e', 'oak'], room3: [-15, -7, -17, -24, 5.2, '#3e5568', 'oak'], loggia: [7, 15, -10, -24, 5.2, '#cfb184', 'stone'],
-    court: [-7, 7, -10, -24, 0, null, 'court'], hall: [-15, 15, -24, -36, 9, '#6e1c1c', 'oak'] };
+    court: [-7, 7, -10, -24, 0, null, 'court'], hall: [-15, 15, -24, -36, 9, '#6e1c1c', 'oak'],
+    /* (17 Dec) the piano nobile, up the stair in the loggia: the life room over the loggia, the wardrobe over the Prologue room */
+    lifeup: [7, 15, -10, -24, 4.4, '#d8c4a0', 'oak', UP_Y], guard: [4, 15, 0, -10, 4.4, '#d6ccb9', 'oak', UP_Y] };
   SG.rooms = ROOMS;
-  for (const [k, [x0, x1, z0, z1, h, col, fl]] of Object.entries(ROOMS)) {
-    const w = x1 - x0, d = z0 - z1, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-    const f = new THREE.Mesh(new THREE.PlaneGeometry(w, d), fl === 'oak' ? floorM(oakT, w / 4, d / 4, .45) : floorM(stoneT, w / 2, d / 2, .8)); f.rotation.x = -Math.PI / 2; f.position.set(cx, 0, cz); G2.add(f);
-    if (fl === 'court') { f.material.color.setHex(0xd8cbb0); continue; }
+  const pieces = (x0, x1, z0, z1, hole) => hole ? [[x0, hole[0], z0, z1], [hole[0], x1, z0, hole[2]], [hole[0], x1, hole[3], z1]] : [[x0, x1, z0, z1]];
+  for (const [k, [x0, x1, z0, z1, h, col, fl, y0 = 0]] of Object.entries(ROOMS)) {
+    const flr = (a, b, c0, c1) => { const ww = b - a, dd = c0 - c1, f = new THREE.Mesh(new THREE.PlaneGeometry(ww, dd), fl === 'oak' ? floorM(oakT, ww / 4, dd / 4, .45) : floorM(stoneT, ww / 2, dd / 2, .8)); f.rotation.x = -Math.PI / 2; f.position.set((a + b) / 2, y0, (c0 + c1) / 2); G2.add(f); return f; };
+    if (fl === 'court') { flr(x0, x1, z0, z1).material.color.setHex(0xd8cbb0); continue; }
+    for (const pc of pieces(x0, x1, z0, z1, k === 'lifeup' ? HOLE : null)) flr(...pc);
     /* the ceiling: walnut beams across, painted boards between (the hall's is coffered, with its skylights) */
     if (k !== 'hall') { const ct = canvasTex(256, 256, (q, cw, chh) => { q.fillStyle = '#5a3420'; q.fillRect(0, 0, cw, chh); q.fillStyle = k === 'room3' ? '#2a3a4a' : k === 'room2' ? '#4a1a12' : '#6a4a2a'; q.fillRect(0, 40, cw, 176);
         for (let i = 0; i < 4; i++) { q.fillStyle = '#d8b25a'; q.beginPath(); q.moveTo(32 + i * 64, 108); q.lineTo(44 + i * 64, 128); q.lineTo(32 + i * 64, 148); q.lineTo(20 + i * 64, 128); q.closePath(); q.fill(); } });
-      ct.wrapS = ct.wrapT = THREE.RepeatWrapping; ct.repeat.set(w / 2.6, d / 2.6);
-      const c = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: ct, roughness: .85 })); c.rotation.x = Math.PI / 2; c.position.set(cx, h, cz); G2.add(c);
-      for (let z = z0 - 1.3; z > z1 + .3; z -= 2.6) box(w, .26, .22, walnutD, cx, h - .13, z); }
+      
+      for (const [a, b, c0, c1] of pieces(x0, x1, z0, z1, k === 'loggia' ? HOLE : null)) { const t = ct.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set((b - a) / 2.6, (c0 - c1) / 2.6);
+        const c = new THREE.Mesh(new THREE.PlaneGeometry(b - a, c0 - c1), new THREE.MeshStandardMaterial({ map: t, roughness: .85 })); c.rotation.x = Math.PI / 2; c.position.set((a + b) / 2, y0 + h, (c0 + c1) / 2); G2.add(c); }
+      const bx1 = k === 'loggia' ? HOLE[0] : x1; for (let z = z0 - 1.3; z > z1 + .3; z -= 2.6) box(bx1 - x0, .26, .22, walnutD, (x0 + bx1) / 2, y0 + h - .13, z); }
   }
   /* the hall's coffered ceiling, open in three skylights; their glass takes the sky's colour */
   { const [x0, x1, z0, z1, h] = ROOMS.hall, cz = (z0 + z1) / 2;
@@ -2022,7 +2027,8 @@ function buildStudioHall(C) {
       const pa = new THREE.Mesh(new THREE.PlaneGeometry(sw, sd), new THREE.MeshBasicMaterial({ color: 0xfff0d0, transparent: true, opacity: .2, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); pa.rotation.x = -Math.PI / 2; pa.position.set(sx, .02, cz); G2.add(pa);
       SG.sunPatches.push({ m: pa, x: sx, z: cz, y: h }); } }
   /* ---- the walls: [x0, z0, x1, z1, height, colour key, doors [[at, width]], windows [[at]] ] — a door is 3 m high */
-  const W = (x0, z0, x1, z1, h, col, doors = [], wins = [], both) => SG.walls.push({ x0, z0, x1, z1, h, col, doors, wins, both });
+  const W = (x0, z0, x1, z1, h, col, doors = [], wins = [], both, y0 = 0) => SG.walls.push({ x0, z0, x1, z1, h, col, doors, wins, both, y0, lvl: y0 > 3 ? 1 : 0 });
+  const WX = (x0, z0, x1, z1, lvl) => SG.walls.push({ x0, z0, x1, z1, h: 1, doors: [], wins: [], lvl, ghost: true });   /* walking limits only: rails, the stair's side */
   W(-15, 0, -4, 0, 5.2, 'bottega', [], [[2.2], [5.5], [8.8]]); W(-4, 0, 4, 0, 5.6, 'androne', [[4, 3.2]]); W(4, 0, 15, 0, 5.2, 'room1', [], [[2.5], [5.5], [8.5]]);
   W(-15, 0, -15, -10, 5.2, 'bottega'); W(-15, -10, -15, -17, 5.2, 'room2', [], [[3.5]]); W(-15, -17, -15, -24, 5.2, 'room3', [], [[3.5]]); W(-15, -24, -15, -36, 9, 'hall', [], [[3], [6], [9]]);
   W(15, 0, 15, -10, 5.2, 'room1'); W(15, -10, 15, -24, 5.2, 'loggia'); W(15, -24, 15, -36, 9, 'hall', [], [[3], [6], [9]]);
@@ -2031,25 +2037,30 @@ function buildStudioHall(C) {
   W(-15, -10, -4, -10, 5.2, 'bottega', [[4, 1.8]], [], 'room2'); W(4, -10, 7, -10, 5.2, 'room1', [], [], 'court'); W(7, -10, 15, -10, 5.2, 'room1', [[4, 1.8]], [], 'loggia');
   W(-7, -10, -7, -24, 5.2, 'court', [[3.5, 2], [10.5, 2]], [], 'roomL'); W(-15, -17, -7, -17, 5.2, 'room2', [[4, 1.8]], [], 'room3');
   W(-15, -24, 15, -24, 9, 'court', [[4, 1.8], [15, 3.2], [26, 2]], [], 'hall');
-  const colOf = { bottega: ROOMS.bottega[5], androne: ROOMS.androne[5], room1: ROOMS.room1[5], room2: ROOMS.room2[5], room3: ROOMS.room3[5], loggia: ROOMS.loggia[5], hall: ROOMS.hall[5], court: '#c99a64', roomL: '#a8402e' };
+  /* upstairs: the life room's outer wall, the wardrobe round its four sides (door from the life room) */
+  W(15, -10, 15, -24, 4.4, 'lifeup', [], [[3.5], [7], [10.5]], null, UP_Y); W(7, -10, 15, -10, 4.4, 'guard', [[4, 1.8]], [], 'lifeup', UP_Y);
+  W(4, 0, 15, 0, 4.4, 'guard', [], [[2.5], [5.5], [8.5]], null, UP_Y); W(15, 0, 15, -10, 4.4, 'guard', [], [[5]], null, UP_Y); W(4, 0, 4, -10, 4.4, 'guard', [], [], null, UP_Y); W(4, -10, 7, -10, 4.4, 'guard', [], [], null, UP_Y);
+  WX(HOLE[0] - .05, HOLE[3], HOLE[0] - .05, -10, 0);                        /* below: the stair's solid side */
+  WX(7, -10, 7, -24, 1); WX(HOLE[0] - .05, HOLE[2], HOLE[0] - .05, HOLE[3], 1); WX(HOLE[0] - .05, HOLE[3], 15, HOLE[3], 1);   /* above: the balustrades */
+  const colOf = { lifeup: ROOMS.lifeup[5], guard: ROOMS.guard[5], bottega: ROOMS.bottega[5], androne: ROOMS.androne[5], room1: ROOMS.room1[5], room2: ROOMS.room2[5], room3: ROOMS.room3[5], loggia: ROOMS.loggia[5], hall: ROOMS.hall[5], court: '#c99a64', roomL: '#a8402e' };
   const mats = {}; const mat = k => mats[k] ||= plaster(colOf[k] || '#e9dcc4');
-  for (const w of SG.walls) { const L = Math.hypot(w.x1 - w.x0, w.z1 - w.z0), ux = (w.x1 - w.x0) / L, uz = (w.z1 - w.z0) / L, ry = Math.atan2(-uz, ux);
+  for (const w of SG.walls) { if (w.ghost) continue; const Y = w.y0 || 0; const L = Math.hypot(w.x1 - w.x0, w.z1 - w.z0), ux = (w.x1 - w.x0) / L, uz = (w.z1 - w.z0) / L, ry = Math.atan2(-uz, ux);
     const cuts = w.doors.map(([a, dw]) => [a - dw / 2, a + dw / 2, 3.0]).sort((a, b) => a[0] - b[0]);
-    let t = 0; const seg = (a, b, y0, y1) => { if (b - a < .02) return; const m = (a + b) / 2; box(b - a, y1 - y0, .32, mat(w.col), w.x0 + ux * m, (y0 + y1) / 2, w.z0 + uz * m, ry); };
+    let t = 0; const seg = (a, b, y0, y1) => { if (b - a < .02) return; const m = (a + b) / 2; box(b - a, y1 - y0, .32, mat(w.col), w.x0 + ux * m, (y0 + y1) / 2 + Y, w.z0 + uz * m, ry); };
     for (const [a, b, dh] of cuts) { seg(t, a, 0, w.h); seg(a, b, dh, w.h);
       /* the doorcase: a stone frame and a walnut lintel */
-      for (const e of [a, b]) box(.18, dh, .42, stoneM, w.x0 + ux * e, dh / 2, w.z0 + uz * e, ry);
-      box(b - a + .36, .24, .44, stoneM, w.x0 + ux * (a + b) / 2, dh + .12, w.z0 + uz * (a + b) / 2, ry); t = b; }
+      for (const e of [a, b]) box(.18, dh, .42, stoneM, w.x0 + ux * e, dh / 2 + Y, w.z0 + uz * e, ry);
+      box(b - a + .36, .24, .44, stoneM, w.x0 + ux * (a + b) / 2, dh + .12 + Y, w.z0 + uz * (a + b) / 2, ry); t = b; }
     seg(t, L, 0, w.h);
     /* the walnut dado and the painted frieze, both faces */
     for (const sd of [-1, 1]) { const nx = -uz * sd, nz = ux * sd, open = [0, ...cuts.flatMap(c => [c[0], c[1]]), L];
       for (let i = 0; i < open.length; i += 2) { const a = open[i], b = open[i + 1]; if (b - a < .05) continue; const m = (a + b) / 2;
-        if (w.col !== 'court' || sd === 1) box(b - a, .95, .04, walnut, w.x0 + ux * m + nx * .18, .475, w.z0 + uz * m + nz * .18, ry); }
-      if (w.h > 5) { const fr = frieze.clone(); fr.needsUpdate = true; fr.wrapS = THREE.RepeatWrapping; fr.repeat.set(L / 3, 1);
-        const p = new THREE.Mesh(new THREE.PlaneGeometry(L, .45), new THREE.MeshStandardMaterial({ map: fr, roughness: .7 })); p.position.set((w.x0 + w.x1) / 2 + nx * .17, w.h - .55, (w.z0 + w.z1) / 2 + nz * .17); p.rotation.y = ry + (sd > 0 ? 0 : Math.PI); G2.add(p); } }
+        if (w.col !== 'court' || sd === 1) box(b - a, .95, .04, walnut, w.x0 + ux * m + nx * .18, .475 + Y, w.z0 + uz * m + nz * .18, ry); }
+      if (w.h > 4) { const fr = frieze.clone(); fr.needsUpdate = true; fr.wrapS = THREE.RepeatWrapping; fr.repeat.set(L / 3, 1);
+        const p = new THREE.Mesh(new THREE.PlaneGeometry(L, .45), new THREE.MeshStandardMaterial({ map: fr, roughness: .7 })); p.position.set((w.x0 + w.x1) / 2 + nx * .17, w.h - .55 + Y, (w.z0 + w.z1) / 2 + nz * .17); p.rotation.y = ry + (sd > 0 ? 0 : Math.PI); G2.add(p); } }
     /* the windows: tall and narrow, deep in the wall, the day showing through */
     for (const [a] of w.wins) { const sky = new THREE.MeshBasicMaterial({ color: 0xbcd4ec, toneMapped: false }); SG.skyMats.push(sky);
-      const wy = w.h > 6 ? 6.2 : 2.9, wh = w.h > 6 ? 3.2 : 2.8, inn = -1;
+      const wy = (w.h > 6 ? 6.2 : 2.9) + Y, wh = w.h > 6 ? 3.2 : 2.8, inn = -1;
       const g = new THREE.Mesh(new THREE.PlaneGeometry(.75, wh), sky); g.position.set(w.x0 + ux * a, wy, w.z0 + uz * a); g.rotation.y = ry; G2.add(g);
       const g2 = g.clone(); g2.rotation.y = ry + Math.PI; G2.add(g2);
       for (const e of [-.42, .42]) box(.1, wh + .2, .4, stoneM, w.x0 + ux * (a + e), wy, w.z0 + uz * (a + e), ry);
@@ -2057,7 +2068,7 @@ function buildStudioHall(C) {
       box(.04, wh, .05, walnutD, w.x0 + ux * a, wy, w.z0 + uz * a, ry); box(.75, .04, .05, walnutD, w.x0 + ux * a, wy + .3, w.z0 + uz * a, ry);
       /* its patch of sun on the floor, thrown by the sun's bearing */
       for (const sd of [-1, 1]) { const pa = new THREE.Mesh(new THREE.PlaneGeometry(.7, 2.6), new THREE.MeshBasicMaterial({ color: 0xfff0d0, transparent: true, opacity: .0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-        pa.rotation.x = -Math.PI / 2; pa.position.set(w.x0 + ux * a, .025, w.z0 + uz * a); G2.add(pa); SG.sunPatches.push({ m: pa, x: w.x0 + ux * a, z: w.z0 + uz * a, y: wy, nx: -uz * sd, nz: ux * sd, win: true }); } } }
+        pa.rotation.x = -Math.PI / 2; pa.position.set(w.x0 + ux * a, .025 + Y, w.z0 + uz * a); G2.add(pa); SG.sunPatches.push({ m: pa, x: w.x0 + ux * a, z: w.z0 + uz * a, y: wy, fy: Y, nx: -uz * sd, nz: ux * sd, win: true }); } } }
   /* ---- the courtyard: open to the sky, a stone well, lemon trees in pots, the loggia's arcade */
   { const skyC = new THREE.MeshBasicMaterial({ color: 0xbcd4ec, toneMapped: false, side: THREE.DoubleSide }); SG.skyMats.push(skyC); SG.skyC = skyC;
     const sky = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), skyC); sky.rotation.x = Math.PI / 2; sky.position.set(0, 14, -17); G2.add(sky);
@@ -2066,7 +2077,7 @@ function buildStudioHall(C) {
       q.fillStyle = '#9b5438'; q.fillRect(0, 0, w, 18); q.fillStyle = 'rgba(60,40,20,.1)'; for (let i = 0; i < 400; i++) q.fillRect(Math.random() * w, Math.random() * h, 4, 4); });
     upT.wrapS = THREE.RepeatWrapping;
     for (const [x, z, ry, L] of [[0, -10, Math.PI, 14], [0, -24, 0, 14], [-7, -17, Math.PI / 2, 14], [7, -17, -Math.PI / 2, 14]]) { const t = upT.clone(); t.needsUpdate = true; t.wrapS = THREE.RepeatWrapping; t.repeat.set(L / 8, 1);
-      const p = new THREE.Mesh(new THREE.PlaneGeometry(L, z === -24 ? 4.8 : 8.6), new THREE.MeshStandardMaterial({ map: t, roughness: .9, side: THREE.DoubleSide })); p.position.set(x, z === -24 ? 11.4 : 9.5, z); p.rotation.y = ry; G2.add(p); }
+      const ph = z === -24 ? 4.8 : x === 7 ? 4 : 8.6; const p = new THREE.Mesh(new THREE.PlaneGeometry(L, ph), new THREE.MeshStandardMaterial({ map: t, roughness: .9, side: THREE.DoubleSide })); p.position.set(x, z === -24 ? 11.4 : x === 7 ? 11.8 : 9.5, z); p.rotation.y = ry; G2.add(p); }
     const well = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.2, .9, 20, 1, true), stoneM); well.position.set(0, .45, -17); G2.add(well);
     const rim = new THREE.Mesh(new THREE.TorusGeometry(1.12, .1, 8, 24), stoneM); rim.rotation.x = Math.PI / 2; rim.position.set(0, .9, -17); G2.add(rim);
     const water = new THREE.Mesh(new THREE.CircleGeometry(1.05, 20), new THREE.MeshStandardMaterial({ color: 0x1a2a2a, roughness: .1, metalness: .4 })); water.rotation.x = -Math.PI / 2; water.position.set(0, .5, -17); G2.add(water);
@@ -2079,7 +2090,12 @@ function buildStudioHall(C) {
     /* the loggia's arcade along x = 7: columns with capitals, round arches, and the court's sun patch */
     for (let z = -10.4; z >= -23.6; z -= 2.64) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.2, .24, 3.6, 14), stoneM); c.position.set(7, 1.8, z); G2.add(c); box(.6, .3, .6, stoneM, 7, 3.75, z); box(.55, .18, .55, stoneM, 7, .09, z); }
     for (let z = -10.4 - 1.32; z > -23.6; z -= 2.64) { const a = new THREE.Mesh(new THREE.TorusGeometry(1.1, .18, 6, 16, Math.PI), stoneM); a.rotation.y = Math.PI / 2; a.position.set(7, 3.9, z); G2.add(a); }
-    box(.4, 1.3, 14, mat('loggia'), 7, 4.55, -17);
+    box(.4, 1.3, 14, mat('loggia'), 7, 4.55, -17); box(.62, .3, 14.2, stoneM, 7, 5.3, -17);
+    /* the life room's arcade above it, open to the courtyard behind a stone balustrade */
+    for (let z = -10.4; z >= -23.6; z -= 2.64) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.16, .2, 2.7, 14), stoneM); c.position.set(7, UP_Y + 1.5, z); G2.add(c); box(.5, .24, .5, stoneM, 7, UP_Y + 2.95, z); }
+    for (let z = -10.4 - 1.32; z > -23.6; z -= 2.64) { const a = new THREE.Mesh(new THREE.TorusGeometry(1.05, .15, 6, 16, Math.PI), stoneM); a.rotation.y = Math.PI / 2; a.position.set(7, UP_Y + 3.05, z); G2.add(a);
+      for (let k = -4; k <= 4; k++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(.05, .07, .78, 8), stoneM); b.position.set(7, UP_Y + .5, z + k * .24); G2.add(b); } }
+    box(.34, .1, 14, stoneM, 7, UP_Y + .94, -17); box(.34, .1, 14, stoneM, 7, UP_Y + .08, -17); box(.4, 1.2, 14, mat('lifeup'), 7, UP_Y + 3.8, -17);
     const pa = new THREE.Mesh(new THREE.PlaneGeometry(13.6, 13.6), new THREE.MeshBasicMaterial({ color: 0xfff0d0, transparent: true, opacity: .2, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); pa.rotation.x = -Math.PI / 2; pa.position.set(0, .015, -17); G2.add(pa); SG.court = pa; }
   /* ---- the pictures: each room's list hung on its walls at eye height and a little above, gilt frames, picture lamps */
   const lampGlow = canvasTex(64, 64, (q, w, h) => { const g = q.createRadialGradient(32, 0, 0, 32, 0, 60); g.addColorStop(0, 'rgba(255,228,170,.55)'); g.addColorStop(1, 'rgba(255,228,170,0)'); q.fillStyle = g; q.fillRect(0, 0, w, h); });
@@ -2101,7 +2117,7 @@ function buildStudioHall(C) {
     room1: [[6.5, -9.82, 0, 2.2], [13.4, -9.82, 0, 2.0], [14.82, -3, -Math.PI / 2, 2.2], [14.82, -7.2, -Math.PI / 2, 2.2], [4.18, -2.4, Math.PI / 2, 1.6]],
     room2: [[-14.82, -11.4, Math.PI / 2, 2.0], [-14.82, -15.6, Math.PI / 2, 2.0], [-13.2, -10.18, Math.PI, 1.8], [-8.6, -10.18, Math.PI, 1.6], [-13.4, -16.82, 0, 1.9], [-8.6, -16.82, 0, 1.6]],
     room3: [[-14.82, -18.6, Math.PI / 2, 2.0], [-14.82, -22.6, Math.PI / 2, 2.0], [-13.2, -17.18, Math.PI, 1.8], [-8.6, -17.18, Math.PI, 1.6], [-8.6, -23.82, 0, 1.6], [-13.4, -23.82, 0, 1.6]],
-    loggia: [[14.82, -11.8, -Math.PI / 2, 2.0], [14.82, -14.9, -Math.PI / 2, 2.0], [14.82, -18.0, -Math.PI / 2, 2.0], [14.82, -21.1, -Math.PI / 2, 2.0]],
+    loggia: [[8.6, -10.18, Math.PI, 2.0], [HOLE[0] - .07, -12.7, -Math.PI / 2, 1.8], [HOLE[0] - .07, -15.0, -Math.PI / 2, 1.8], [8.6, -23.82, 0, 2.0]],
     hall: [[0, -35.82, 0, 6.4], [-14.82, -27.8, Math.PI / 2, 2.6], [-14.82, -32.8, Math.PI / 2, 2.6], [14.82, -27.8, -Math.PI / 2, 2.6], [14.82, -32.8, -Math.PI / 2, 2.6], [-8.5, -35.82, 0, 2.6], [8.5, -35.82, 0, 2.6]] };
   for (const [room, list] of Object.entries(R)) { const sp = SPOTS[room] || []; list.forEach((p, i) => { const s = sp[i]; if (!s) return; hang(p, s[0], s[1], s[2], s[3], s[3] > 4 ? 4.7 : room === 'hall' ? 2.75 : 2.4); }); }
   /* ---- the hall's furniture: two walnut benches, a rope before the great picture; the doors to the screening beside it */
@@ -2112,13 +2128,13 @@ function buildStudioHall(C) {
   { const sc = new THREE.Mesh(new THREE.PlaneGeometry(2.4, .36), new THREE.MeshBasicMaterial({ map: canvasTex(512, 80, (q, w, h) => { q.fillStyle = '#1b2a22'; q.fillRect(0, 0, w, h); q.fillStyle = '#e8c66a'; q.font = '700 28px Georgia, serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('THE OPENING · ROMEO AND JULIET', w / 2, h / 2 + 2); }), toneMapped: false })); sc.position.set(-12.4, 3.05, -35.78); G2.add(sc); }
   /* ---- the bottega: easels, a long table of pots and brushes, a canvas being primed; the painters come with the people */
   SG.easels = [];
-  const easel = (x, z, ry, img, scale = 1) => { const E = new THREE.Group(); E.position.set(x, 0, z); E.rotation.y = ry; G2.add(E);
+  const easel = (x, z, ry, img, scale = 1, y = 0) => { const E = new THREE.Group(); E.position.set(x, y, z); E.rotation.y = ry; G2.add(E);
     for (const [ex, r] of [[-.45, -.12], [.45, .12]]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(.06, 2.2, .06), walnut); leg.position.set(ex, 1.1, 0); leg.rotation.z = r; E.add(leg); }
     const back = new THREE.Mesh(new THREE.BoxGeometry(.06, 2.1, .06), walnut); back.position.set(0, 1.05, -.42); back.rotation.x = -.2; E.add(back);
     const sh = new THREE.Mesh(new THREE.BoxGeometry(1.2, .05, .12), walnut); sh.position.set(0, .88, .06); E.add(sh);
     if (img) { const t = new THREE.TextureLoader().load(img); t.colorSpace = THREE.SRGBColorSpace; const land = /arena/.test(img), cw = land ? 1.5 : .95, ch = land ? .84 : 1.25; const cv = new THREE.Mesh(new THREE.PlaneGeometry(cw * scale, ch * scale), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); cv.position.set(0, .9 + ch / 2 * scale + .02, .1); cv.rotation.x = -.06; E.add(cv); }
     else { const cv = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.3), new THREE.MeshStandardMaterial({ color: 0xf2ead8 })); cv.position.set(0, 1.55, .1); E.add(cv); }
-    SG.easels.push({ x, z, ry }); return E; };
+    if (!y) SG.easels.push({ x, z, ry }); return E; };
   /* the easels turned toward the door from the androne, so a visitor coming in sees the work and the painter beside it */
   const face = (x, z) => Math.atan2(-4.5 - x, -5.5 - z);
   (C.easels || []).forEach((im, i) => { const x = [-12.6, -9.6, -7.2][i] ?? -10, z = [-3.2, -7.6, -2.6][i] ?? -5; easel(x, z, face(x, z), im); });
@@ -2130,11 +2146,12 @@ function buildStudioHall(C) {
   { const exitT = canvasTex(1024, 220, (q, w, h) => { q.fillStyle = '#e6dccb'; q.fillRect(0, 0, w, h); q.fillStyle = '#2a1c10'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.font = '700 84px Georgia, serif'; q.fillText('AMENTI STUDIOS', w / 2, 80); q.font = 'italic 40px Georgia, serif'; q.fillStyle = '#7a3e2a'; q.fillText(C.name || 'Verona', w / 2, 160); });
     const ex = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.3), new THREE.MeshBasicMaterial({ map: exitT, toneMapped: false })); ex.position.set(0, 4.3, -.2); ex.rotation.y = Math.PI; G2.add(ex);
     const out = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3), new THREE.MeshBasicMaterial({ color: 0xfff2d8, toneMapped: false })); out.position.set(0, 1.5, -.05); out.rotation.y = Math.PI; G2.add(out); SG.skyMats.push(out.material); }
+  buildUpstairs(C, { box, walnut, walnutD, gilt, brass, stoneM, mat, easel, G2 });
   /* ---- the light: a warm fill, the sky's own blue from above, and the sun through the courtyard */
   SG.amb = new THREE.AmbientLight(0xfff0dc, .9); G2.add(SG.amb);
   SG.hemi = new THREE.HemisphereLight(0xcfe0f4, 0x5a3a22, .6); G2.add(SG.hemi);
   SG.sunL = new THREE.DirectionalLight(0xfff0d8, 1.2); SG.sunL.position.set(-6, 14, -6); SG.sunL.target.position.set(0, 0, -17); G2.add(SG.sunL); G2.add(SG.sunL.target);
-  for (const [x, z, k] of [[-9.5, -5, .7], [9.5, -5, .7], [-11, -13.5, .6], [-11, -20.5, .6], [11, -17, .6], [0, -30, 1.4]]) { const l = new THREE.PointLight(0xffc988, 4.2 * k, 13, 1.7); l.position.set(x, 4.2, z); G2.add(l); }
+  for (const [x, z, k, y = 4.2] of [[-9.5, -5, .7], [9.5, -5, .7], [-11, -13.5, .6], [-11, -20.5, .6], [11, -17, .6], [0, -30, 1.4], [9.5, -4.5, .8, UP_Y + 3.6], [10.5, -19, .6, UP_Y + 3.6]]) { const l = new THREE.PointLight(0xffc988, 4.2 * k, 13, 1.7); l.position.set(x, y, z); G2.add(l); }
   /* ---- the people: painted visitors and the house's painters, cut from their turnarounds (front, side, back) */
   buildStudioPeople(C);
 }
@@ -2155,22 +2172,178 @@ function studioRelight() {
   const lean = Math.min(2.2, 1 / Math.max(.25, Math.tan(Math.max(4, el) * D2R)));
   for (const p of SG.sunPatches) { p.m.material.color.copy(warm);
     if (p.win) { const facing = p.nx * dx + p.nz * dz; const on = facing > .05 ? up * Math.min(1, facing * 1.5) : 0; p.m.material.opacity = .32 * on;
-      p.m.position.set(p.x + p.nx * (1.4 + lean * .9) - dx * .3, .025, p.z + p.nz * (1.4 + lean * .9) - dz * .3); p.m.rotation.z = Math.atan2(p.nx, p.nz); }
+      p.m.position.set(p.x + p.nx * (1.4 + lean * .9) - dx * .3, (p.fy || 0) + .025, p.z + p.nz * (1.4 + lean * .9) - dz * .3); p.m.rotation.z = Math.atan2(p.nx, p.nz); }
     else { p.m.material.opacity = .28 * up; p.m.position.set(p.x - dx * lean * 2.2, .02, p.z - dz * lean * 2.2); } }
   for (const sh of SG.shafts) { sh.m.material.color.copy(warm); sh.m.material.opacity = .07 * up; sh.m.position.set(sh.x - dx * lean * 1.1, sh.h / 2, sh.z - dz * lean * 1.1); sh.m.rotation.set(-dz * .25 * lean / 2.2, 0, dx * .25 * lean / 2.2); }
   if (SG.court) { SG.court.material.color.copy(warm); SG.court.material.opacity = .22 * up * noon + .06 * up; SG.court.position.set(-dx * lean * 1.2, .015, -17 - dz * lean * 1.2); }
 }
 /* the walls, for walking: a circle of 0.35 m kept out of every solid stretch (doors are gaps) */
-function studioCollide(x, z) {
-  for (const w of SG.walls) { const L = Math.hypot(w.x1 - w.x0, w.z1 - w.z0), ux = (w.x1 - w.x0) / L, uz = (w.z1 - w.z0) / L;
-    let t = (x - w.x0) * ux + (z - w.z0) * uz; if (t < -.4 || t > L + .4) continue; t = clamp(t, 0, L);
+function studioCollide(x, z) { const L = SG.lvl || 0;
+  for (const w of SG.walls) { if (!(w.lvl === L || (L === 1 && w.h > 8))) continue; const Lw = Math.hypot(w.x1 - w.x0, w.z1 - w.z0), ux = (w.x1 - w.x0) / Lw, uz = (w.z1 - w.z0) / Lw;
+    let t = (x - w.x0) * ux + (z - w.z0) * uz; if (t < -.4 || t > Lw + .4) continue; t = clamp(t, 0, Lw);
     if (w.doors.some(([a, dw]) => t > a - dw / 2 + .3 && t < a + dw / 2 - .3)) continue;
     const px = w.x0 + ux * t, pz = w.z0 + uz * t, dx = x - px, dz = z - pz, d = Math.hypot(dx, dz);
     if (d < .5) { const k = (.5 - d) / (d || 1); x += dx * k; z += dz * k; } }
-  /* the well and the lemon pots */
-  for (const [cx, cz, r] of [[0, -17, 1.6], [-5, -12, .9], [5, -12, .9], [-5, -22, .9], [5, -22, .9]]) { const dx = x - cx, dz = z - cz, d = Math.hypot(dx, dz); if (d < r) { x = cx + dx / (d || 1) * r; z = cz + dz / (d || 1) * r; } }
-  return [clamp(x, -14.6, 14.6), clamp(z, -35.6, -.4)];
+  /* the well and the lemon pots below; the furniture above */
+  for (const [cx, cz, r] of (L ? SG.up || [] : [[0, -17, 1.6], [-5, -12, .9], [5, -12, .9], [-5, -22, .9], [5, -22, .9]])) { const dx = x - cx, dz = z - cz, d = Math.hypot(dx, dz); if (d < r) { x = cx + dx / (d || 1) * r; z = cz + dz / (d || 1) * r; } }
+  return L ? [clamp(x, 4.4, 14.6), clamp(z, -23.6, -.4)] : [clamp(x, -14.6, 14.6), clamp(z, -35.6, -.4)];
 }
+/* one step: on the stair, the floor follows it; at its foot or head you step off onto that floor */
+function studioMove(nx, nz) { const [X0, X1, ZT, ZB] = HOLE, onX = x => x > X0 + .1 && x < X1 - .05;
+  if (SG.lvl === 2) { SG.x = clamp(nx, X0 + .3, X1 - .3); SG.z = nz;
+    if (nz < ZB - .05) SG.lvl = 0; else if (nz > ZT + .05) SG.lvl = 1; }
+  else if (SG.lvl === 0 && onX(SG.x) && SG.z <= ZB && nz > ZB && onX(nx)) { SG.lvl = 2; SG.x = nx; SG.z = nz; }
+  else if (SG.lvl === 1 && onX(SG.x) && SG.z >= ZT && nz < ZT && onX(nx)) { SG.lvl = 2; SG.x = nx; SG.z = nz; }
+  else [SG.x, SG.z] = studioCollide(nx, nz);
+  SG.fy = SG.lvl === 1 ? UP_Y : SG.lvl === 2 ? UP_Y * clamp((SG.z - ZB) / (ZT - ZB), 0, 1) : 0; }
+/* ==== UPSTAIRS (17 Dec 2026, Ian: "a room where the painters are posing subjects and painting them in a live setting,
+   maybe on the balcony, a table with fruit and wine … another room with models trying on different outfits under the art
+   director's instruction; a user can sit in with the art director and help choose … a conversation about what scene we
+   are choosing this for, and the art direction the director is trying to achieve"). The stair rises in the loggia to the
+   piano nobile: the life room over the loggia, open on the courtyard behind its balustrade, where the model for Juliet sits
+   beside a table of fruit and wine and the painter works at his easel; through the door at its north end the wardrobe,
+   neutral-walled so colours read true, with the dais, the costume rail, the screen the models change behind, and the art
+   director's chair. The scenes, briefs, outfits and the director's notes are in grounds/verona/wardrobe.json. ==== */
+const ATL = { seat: null, scene: null, oi: 0, model: null, phase: 'hidden', picks: {}, chat: [], wr: null, el: null, lineT: 0, li: 0 };
+const ATL_DAIS = { x: 6.2, z: -4.6 }, ATL_SEAT = { x: 9.6, z: -5.4 }, ATL_DIR = { x: 9.35, z: -3.7 }, ATL_HIDE = { x: 4.9, z: -9.25 },
+  ATL_PATH = [[4.9, -9.25], [7.7, -9.35], [7.5, -6.0], [6.2, -4.6]], ATL_SIT = { x: 10.0, z: -21.6 }, ATL_PAINT = { x: 10.95, z: -17.35 }, ATL_WATCH = { x: 11.8, z: -15.2 };
+try { ATL.picks = JSON.parse(localStorage.getItem('moonracer.verona.wardrobe') || '{}') || {}; } catch (e) { ATL.picks = {}; }
+function buildUpstairs(C, K2) { const { box, walnut, walnutD, gilt, brass, stoneM, mat, easel, G2 } = K2, Y = UP_Y, [X0, X1, ZT, ZB] = HOLE;
+  const props = C.props || 'grounds/verona/props/', L = new THREE.TextureLoader(), tx = f => { const t = L.load(props + f); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+  const card = (f, w, h, x, y, z, ry, bill) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tx(f), transparent: true, alphaTest: .3, side: THREE.DoubleSide, toneMapped: false, color: new THREE.Color(.92, .9, .86) })); m.position.set(x, y, z); m.rotation.y = ry; G2.add(m); if (bill) (SG.bills ||= []).push(m); return m; };
+  /* ---- the stair: a stone flight on solid masonry along the loggia's outer wall, a walnut handrail on iron balusters */
+  const N = 32, rise = UP_Y / N, run = (ZT - ZB) / N, sx = (X0 + X1) / 2, sw = X1 - X0;
+  for (let i = 0; i < N; i++) { const top = (i + 1) * rise, z = ZB + (i + .5) * run; box(sw, top, run, mat('loggia'), sx, top / 2, z); box(sw + .06, .06, run + .05, stoneM, sx - .03, top - .02, z); }
+  const iron = new THREE.MeshStandardMaterial({ color: 0x1a1714, roughness: .6, metalness: .5 }), Lr = Math.hypot(ZT - ZB, UP_Y), ang = Math.atan2(UP_Y, ZT - ZB);
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(.08, .08, Lr), walnut); rail.position.set(X0 + .02, UP_Y / 2 + .95, (ZT + ZB) / 2); rail.rotation.x = -ang; G2.add(rail);
+  for (let z = ZB + .3; z < ZT; z += .7) { const y0 = UP_Y * (z - ZB) / (ZT - ZB); const b = new THREE.Mesh(new THREE.CylinderGeometry(.018, .018, .95, 6), iron); b.position.set(X0 + .02, y0 + .47, z); G2.add(b); }
+  /* round the stairwell upstairs: a balustrade */
+  box(.08, .08, ZT - ZB, walnut, X0 - .02, Y + .95, (ZT + ZB) / 2); box(sw, .08, .08, walnut, sx, Y + .95, ZB - .02);
+  for (let z = ZB + .2; z < ZT; z += .35) { const b = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, .92, 6), iron); b.position.set(X0 - .02, Y + .46, z); G2.add(b); }
+  for (let x = X0 + .3; x < X1; x += .35) { const b = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, .92, 6), iron); b.position.set(x, Y + .46, ZB - .02); G2.add(b); }
+  /* the sign at its foot */
+  { const t = canvasTex(512, 180, (q, w, h) => { q.fillStyle = '#efe6d4'; q.fillRect(0, 0, w, h); q.strokeStyle = '#8a6a2a'; q.lineWidth = 6; q.strokeRect(6, 6, w - 12, h - 12); q.fillStyle = '#2a1c10'; q.textAlign = 'center'; q.font = '700 40px Georgia, serif'; q.fillText('\u2191  AL PIANO NOBILE', w / 2, 66); q.font = 'italic 28px Georgia, serif'; q.fillStyle = '#7a3e2a'; q.fillText('the life room \u00b7 the wardrobe', w / 2, 120); });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.3, .46), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); m.position.set(sx, 2.3, -23.82); G2.add(m); }
+  /* ---- the wardrobe */
+  { const rug = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 3.6), new THREE.MeshStandardMaterial({ roughness: .95, map: canvasTex(256, 180, (q, w, h) => { q.fillStyle = '#6a1e1a'; q.fillRect(0, 0, w, h); q.strokeStyle = '#c9a24a'; q.lineWidth = 5; q.strokeRect(10, 10, w - 20, h - 20); q.strokeStyle = '#2a3a4a'; q.lineWidth = 3; q.strokeRect(22, 22, w - 44, h - 44); q.fillStyle = '#c9a24a'; for (let i = 0; i < 5; i++) { q.beginPath(); q.arc(48 + i * 40, h / 2, 9, 0, 7); q.fill(); } }) }));
+    rug.rotation.x = -Math.PI / 2; rug.position.set(7.8, Y + .012, -4.8); G2.add(rug); }
+  { const d = new THREE.Mesh(new THREE.CylinderGeometry(.9, .95, .25, 28), walnut); d.position.set(ATL_DAIS.x, Y + .125, ATL_DAIS.z); G2.add(d);
+    const top = new THREE.Mesh(new THREE.CircleGeometry(.86, 28), new THREE.MeshStandardMaterial({ color: 0x7a1e1a, roughness: .9 })); top.rotation.x = -Math.PI / 2; top.position.set(ATL_DAIS.x, Y + .252, ATL_DAIS.z); G2.add(top); }
+  card('rack.webp', 3.94, 2.2, 4.22, Y + 1.1, -2.3, Math.PI / 2);
+  /* the tall mirror beside the dais */
+  { const g = new THREE.Group(); g.position.set(4.2, Y, -6.6); g.rotation.y = Math.PI / 2; G2.add(g);
+    const fr = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.1, .08), gilt); fr.position.set(0, 1.25, .05); g.add(fr);
+    const gl = new THREE.Mesh(new THREE.PlaneGeometry(.84, 1.94), new THREE.MeshBasicMaterial({ toneMapped: false, map: canvasTex(128, 256, (q, w, h) => { const gr = q.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#d9d6cc'); gr.addColorStop(.45, '#8f8b80'); gr.addColorStop(.55, '#b9b5aa'); gr.addColorStop(1, '#6f6b62'); q.fillStyle = gr; q.fillRect(0, 0, w, h); }) })); gl.position.set(0, 1.25, .1); g.add(gl); }
+  /* the screen the models change behind: four painted panels, folded */
+  { const t = tx('screen.webp'), a0 = { x: 4.3, z: -7.5 }, a1 = { x: 6.95, z: -9.05 }, dx = a1.x - a0.x, dz = a1.z - a0.z, Lw = Math.hypot(dx, dz), base = Math.atan2(-dz, dx), pw = Lw / 4 * 1.06, ph = 1.95;
+    for (let i = 0; i < 4; i++) { const g = new THREE.PlaneGeometry(pw, ph), uv = g.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setX(k, (i + uv.getX(k)) / 4); uv.needsUpdate = true;
+      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: .3, side: THREE.DoubleSide, toneMapped: false, color: new THREE.Color(.9, .88, .84) }));
+      const f = (i + .5) / 4; m.position.set(a0.x + dx * f, Y + ph / 2 + .02, a0.z + dz * f); m.rotation.y = base + (i % 2 ? -.32 : .32); G2.add(m); } }
+  /* your chair beside the director's: high-backed walnut, a red velvet seat */
+  { const g = new THREE.Group(); g.position.set(ATL_SEAT.x, Y, ATL_SEAT.z); g.rotation.y = Math.atan2(ATL_DAIS.x - ATL_SEAT.x, ATL_DAIS.z - ATL_SEAT.z); G2.add(g);
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(.56, .08, .52), new THREE.MeshStandardMaterial({ color: 0x7a1e1a, roughness: .9 })); seat.position.y = .48; g.add(seat);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(.56, 1.0, .06), walnut); back.position.set(0, 1.0, -.26); g.add(back);
+    for (const [x, z] of [[-.25, -.23], [.25, -.23], [-.25, .23], [.25, .23]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.05, .46, .05), walnutD); l.position.set(x, .23, z); g.add(l); }
+    for (const x of [-.27, .27]) { const a = new THREE.Mesh(new THREE.BoxGeometry(.05, .05, .5), walnut); a.position.set(x, .72, 0); g.add(a); } }
+  /* the director's table: drawings of the costumes, red chalk */
+  box(1.6, .06, .8, walnut, 11.2, Y + .78, -7.6); for (const [x, z] of [[10.5, -7.3], [11.9, -7.3], [10.5, -7.9], [11.9, -7.9]]) box(.06, .76, .06, walnutD, x, Y + .38, z);
+  for (let i = 0; i < 4; i++) { const t = canvasTex(160, 210, (q, w, h) => { q.fillStyle = '#efe4cc'; q.fillRect(0, 0, w, h); q.strokeStyle = 'rgba(150,60,40,.75)'; q.lineWidth = 2; const cx = w / 2 + (Math.random() - .5) * 20;
+      q.beginPath(); q.arc(cx, 40, 12, 0, 7); q.moveTo(cx, 52); q.lineTo(cx - 22, 110); q.lineTo(cx - 34, 190); q.moveTo(cx, 52); q.lineTo(cx + 22, 110); q.lineTo(cx + 34, 190); q.moveTo(cx - 22, 110); q.lineTo(cx + 22, 110); q.moveTo(cx - 18, 70); q.lineTo(cx - 40, 120); q.moveTo(cx + 18, 70); q.lineTo(cx + 40, 120); q.stroke(); });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(.34, .44), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.rotation.z = (Math.random() - .5) * .5; m.position.set(10.7 + i * .34, Y + .815, -7.6 + (Math.random() - .5) * .2); G2.add(m); }
+  /* ---- the life room: the sitter's table of fruit and wine, the easel with the portrait under way */
+  { const tx0 = ATL_SIT.x + 1.25, tz0 = ATL_SIT.z + .3; box(1.0, .05, .64, walnut, tx0, Y + .76, tz0); for (const [x, z] of [[-.42, -.26], [.42, -.26], [-.42, .26], [.42, .26]]) box(.05, .74, .05, walnutD, tx0 + x, Y + .37, tz0 + z);
+    const cloth = new THREE.MeshStandardMaterial({ color: 0xf2ede2, roughness: .95 }); box(1.08, .02, .72, cloth, tx0, Y + .79, tz0); box(1.08, .32, .02, cloth, tx0, Y + .64, tz0 + .36); box(.02, .32, .72, cloth, tx0 - .54, Y + .64, tz0); box(.02, .32, .72, cloth, tx0 + .54, Y + .64, tz0);
+    const sl = card('stilllife.webp', .98, .495, tx0, Y + .8 + .247, tz0, 0, true); sl.geometry.translate(0, 0, 0); }
+  easel(ATL_PAINT.x - .7, ATL_PAINT.z - .75, Math.atan2(.7, .75), C.canvas || null, 1, Y);
+  /* where you can't walk upstairs */
+  SG.up = [[ATL_DAIS.x, ATL_DAIS.z, 1.15], [ATL_DIR.x, ATL_DIR.z, .7], [ATL_SEAT.x, ATL_SEAT.z, .5], [11.2, -7.6, .95], [4.75, -7.75, .45], [5.6, -8.25, .45], [6.45, -8.75, .45],
+    [ATL_SIT.x, ATL_SIT.z, .65], [ATL_SIT.x + 1.25, ATL_SIT.z + .3, .65], [ATL_PAINT.x - .7, ATL_PAINT.z - .75, .55], [ATL_PAINT.x, ATL_PAINT.z, .35]];
+}
+/* the people upstairs come from the same painted turnarounds as the visitors */
+function atelierPeople() { const mk = SG.makePerson, J = SG.peopleJ; if (!mk || !J) return; const Y = UP_Y;
+  const fix = (k, x, z, toX, toZ, extra = {}) => { if (!J[k]) return null; const P = mk(k); Object.assign(P, { x, z, y: Y, yaw: Math.atan2(toX - x, -(toZ - z)), fixed: true, still: true }, extra); SG.people.push(P); return P; };
+  fix('director', ATL_DIR.x, ATL_DIR.z, ATL_DAIS.x, ATL_DAIS.z);
+  fix('painter', ATL_PAINT.x, ATL_PAINT.z, ATL_SIT.x, ATL_SIT.z);
+  fix('sitter', ATL_SIT.x, ATL_SIT.z, ATL_SIT.x, ATL_SIT.z + 5);
+  const M = fix('jul-a', ATL_HIDE.x, ATL_HIDE.z, ATL_DAIS.x, ATL_DAIS.z); if (M) { M.mesh.visible = M.sh.visible = false; ATL.model = M; }
+  loadJSON(SG.C.wardrobe || 'grounds/verona/wardrobe.json').then(w => { ATL.wr = w; }).catch(e => console.log('[moon-racer] wardrobe: ' + e.message));
+}
+function atelierPrompt() {
+  if (Math.hypot(SG.x - ATL_SEAT.x, SG.z - ATL_SEAT.z) < 1.9 || Math.hypot(SG.x - ATL_DIR.x, SG.z - ATL_DIR.z) < 1.6) return { say: 'E — sit in with the art director', go: atelierSit };
+  if (Math.hypot(SG.x - ATL_WATCH.x, SG.z - ATL_WATCH.z) < 2.4 || Math.hypot(SG.x - ATL_PAINT.x, SG.z - ATL_PAINT.z) < 2.2) return { say: 'E — watch the sitting', go: lifeWatch };
+  return null; }
+/* the model: out from behind the screen to the dais, turns slowly for you, and back behind the screen to change */
+function atelierSetKey(k) { const M = ATL.model; if (!M || !SG.peopleJ[k]) return false; M.k = k; M.h = SG.H[k] || 1.72; M.view = null; return true; }
+function atelierStep(dt) { const M = ATL.model; if (!M) return;
+  if (ATL.seat && ATL.seat.kind === 'life' && ATL.wr) { ATL.lineT -= dt; if (ATL.lineT <= 0) { const L = ATL.wr.life.lines; atelierSay('THE PAINTER', L[ATL.li++ % L.length].replace(/^The painter: /, '')); ATL.lineT = 11; } }
+  if (SG.bills) for (const b of SG.bills) b.rotation.y = Math.atan2(camera.position.x - b.position.x, camera.position.z - b.position.z);
+  const walk = (pts, done) => { const [tx, tz] = pts[M.pi], dx = tx - M.x, dz = tz - M.z, d = Math.hypot(dx, dz);
+    if (d < .08) { if (++M.pi >= pts.length) { done(); return; } } else { const s = Math.min(d, .95 * dt); M.x += dx / d * s; M.z += dz / d * s; M.yaw = Math.atan2(dx, -dz); }
+    M.y = UP_Y + (Math.hypot(M.x - ATL_DAIS.x, M.z - ATL_DAIS.z) < .8 ? .25 : 0); };
+  if (ATL.phase === 'out') walk(ATL_PATH, () => { ATL.phase = 'turn'; M.t = 0; const o = atelierOutfit(); if (o) atelierSay('THE ART DIRECTOR', o.says); atelierButtons(); });
+  else if (ATL.phase === 'in') walk(ATL_PATH.slice().reverse(), () => { M.mesh.visible = M.sh.visible = false; ATL.phase = 'hidden'; if (ATL.next) { const k = ATL.next; ATL.next = null; if (atelierSetKey(k)) atelierOut(); } });
+  else if (ATL.phase === 'turn') { M.t += dt; const base = Math.atan2(ATL_SEAT.x - ATL_DAIS.x, -(ATL_SEAT.z - ATL_DAIS.z)), c = M.t % 11, a = c < 3 ? 0 : c < 9 ? (c - 3) / 6 * Math.PI * 2 : 0; M.yaw = base + a; }
+}
+function atelierOut() { const M = ATL.model; M.pi = 0; M.x = ATL_HIDE.x; M.z = ATL_HIDE.z; M.mesh.visible = M.sh.visible = true; ATL.phase = 'out'; }
+function atelierIn(nextKey) { const M = ATL.model; if (!M) return; ATL.next = nextKey || null;
+  if (ATL.phase === 'hidden') { if (nextKey && atelierSetKey(nextKey)) atelierOut(); ATL.next = null; return; }
+  ATL.phase = 'in'; M.pi = ATL.phase === 'in' ? 0 : M.pi;
+  /* start back from wherever she or he is on the way */ const pts = ATL_PATH.slice().reverse(); let best = 0, bd = 1e9; pts.forEach(([x, z], i) => { const d = Math.hypot(x - M.x, z - M.z); if (d < bd) { bd = d; best = i; } }); M.pi = best; }
+const atelierOutfit = () => ATL.scene && ATL.scene.outfits[ATL.oi];
+/* ---- the panel beside you: the conversation, the outfits, your choice */
+function atelierPanel(title) { atelierClose(); const el = document.createElement('div'); el.id = 'atelier';
+  el.style.cssText = 'position:fixed;right:14px;top:64px;bottom:64px;width:380px;z-index:15;display:flex;flex-direction:column;background:rgba(24,16,10,.9);border:1px solid rgba(212,175,80,.55);border-radius:6px;color:#efe4cc;font:15px/1.45 Georgia,serif;box-shadow:0 10px 40px rgba(0,0,0,.5)';
+  el.innerHTML = '<div style="display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid rgba(212,175,80,.35);font:600 11px Helvetica,sans-serif;letter-spacing:.18em;color:#d8b25a"><b style="flex:1">' + esc(title) + '</b><button type="button" data-a="stand" style="background:none;border:1px solid rgba(212,175,80,.5);color:#d8b25a;font:600 10px Helvetica,sans-serif;letter-spacing:.14em;padding:4px 8px;border-radius:3px;cursor:pointer">STAND UP · ESC</button></div>'
+    + '<div data-a="log" style="flex:1;overflow-y:auto;padding:10px 14px"></div><div data-a="strip" style="display:flex;gap:6px;padding:0 12px"></div><div data-a="btns" style="display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px"></div>'
+    + '<form data-a="ask" style="display:flex;gap:6px;padding:8px 12px 12px;border-top:1px solid rgba(212,175,80,.25)"><input type="text" placeholder="Say something…" style="flex:1;background:#140d08;border:1px solid rgba(212,175,80,.4);color:#efe4cc;font:14px Georgia,serif;padding:6px 8px;border-radius:3px"><button type="submit" style="background:#d8b25a;border:0;color:#1a120a;font:700 11px Helvetica,sans-serif;letter-spacing:.12em;padding:0 10px;border-radius:3px;cursor:pointer">ASK</button></form>';
+  el.querySelector('[data-a=stand]').onclick = () => atelierStand();
+  el.querySelector('[data-a=ask]').onsubmit = e => { e.preventDefault(); const i = e.target.querySelector('input'), q = i.value.trim(); if (q) { i.value = ''; atelierAsk(q); } };
+  document.body.appendChild(el); ATL.el = el; return el; }
+function atelierClose() { if (ATL.el) { ATL.el.remove(); ATL.el = null; } }
+function atelierSay(who, text, cls) { if (!ATL.el) return null; const log = ATL.el.querySelector('[data-a=log]'), d = document.createElement('div'); d.style.cssText = 'margin:0 0 10px' + (cls === 'you' ? ';color:#bcd4ec;font-style:italic' : '');
+  d.innerHTML = (who ? '<div style="font:600 10px Helvetica,sans-serif;letter-spacing:.16em;color:' + (cls === 'you' ? '#8fb0d0' : '#d8b25a') + ';margin-bottom:2px">' + esc(who) + '</div>' : '') + '<span>' + esc(text) + '</span>'; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; }
+function atelierBtn(label, fn, main) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.style.cssText = 'background:' + (main ? '#d8b25a' : 'none') + ';color:' + (main ? '#1a120a' : '#d8b25a') + ';border:1px solid #d8b25a;border-radius:3px;font:600 11px Helvetica,sans-serif;letter-spacing:.1em;padding:6px 9px;cursor:pointer'; b.onclick = fn; return b; }
+function atelierButtons() { if (!ATL.el) return; const B = ATL.el.querySelector('[data-a=btns]'), S = ATL.el.querySelector('[data-a=strip]'); B.innerHTML = ''; S.innerHTML = '';
+  if (ATL.seat.kind === 'life') return;
+  if (!ATL.scene) { for (const sc of (ATL.wr ? ATL.wr.scenes : [])) B.appendChild(atelierBtn(sc.title + (ATL.picks[sc.id] ? ' \u2713' : ''), () => atelierScene(sc), true)); return; }
+  const sc = ATL.scene, base = (SG.C.people || '').replace(/[^/]+$/, '');
+  sc.outfits.forEach((o, i) => { const ok = !!SG.peopleJ[o.key], f = document.createElement('div'); f.title = o.name;
+    f.style.cssText = 'flex:1;text-align:center;cursor:' + (ok ? 'pointer' : 'default') + ';padding:4px;border-radius:3px;border:1px solid ' + (i === ATL.oi ? '#d8b25a' : 'rgba(212,175,80,.2)') + ';opacity:' + (ok ? 1 : .35);
+    f.innerHTML = (ok ? '<img src="' + base + SG.peopleJ[o.key].front[0] + '" style="height:92px">' : '<div style="height:92px"></div>') + '<div style="font:10px/1.2 Helvetica,sans-serif;color:#d8c8a8">' + esc(o.name) + (ATL.picks[sc.id] === o.key ? ' \u2713' : '') + '</div>';
+    if (ok) f.onclick = () => atelierTry(i); S.appendChild(f); });
+  B.appendChild(atelierBtn('\u25c0', () => atelierTry((ATL.oi + sc.outfits.length - 1) % sc.outfits.length)));
+  B.appendChild(atelierBtn('NEXT OUTFIT \u25b6', () => atelierTry((ATL.oi + 1) % sc.outfits.length)));
+  B.appendChild(atelierBtn('THIS ONE FOR THE PAINTING', atelierPick, true));
+  B.appendChild(atelierBtn('ANOTHER SCENE', () => { ATL.scene = null; atelierIn(null); atelierSay('THE ART DIRECTOR', 'Which scene next?'); atelierButtons(); })); }
+function atelierScene(sc) { ATL.scene = sc; ATL.oi = Math.max(0, sc.outfits.findIndex(o => o.key === ATL.picks[sc.id]));
+  atelierSay('YOU', sc.title, 'you'); atelierSay('THE ART DIRECTOR', sc.title + ' \u2014 ' + sc.act + '. ' + sc.brief); atelierSay('WHAT WE ARE AFTER', sc.aim);
+  const o = sc.outfits[ATL.oi]; atelierSay('', 'The model goes behind the screen\u2026'); atelierIn(o.key); atelierButtons(); }
+function atelierTry(i) { const sc = ATL.scene; if (!sc) return; let n = 0; while (!SG.peopleJ[sc.outfits[i].key] && n++ < 3) i = (i + 1) % sc.outfits.length;
+  if (i === ATL.oi && ATL.phase !== 'hidden') return; ATL.oi = i; atelierSay('THE ART DIRECTOR', 'Next: ' + sc.outfits[i].name.toLowerCase() + '.'); atelierIn(sc.outfits[i].key); atelierButtons(); }
+function atelierPick() { const sc = ATL.scene, o = atelierOutfit(); if (!sc || !o) return; ATL.picks[sc.id] = o.key; try { localStorage.setItem('moonracer.verona.wardrobe', JSON.stringify(ATL.picks)); } catch (e) {}
+  atelierSay('YOU', 'This one: ' + o.name.toLowerCase() + '.', 'you'); atelierSay('THE ART DIRECTOR', o.pick); atelierButtons(); }
+function atelierSit() { if (!ATL.wr) { talk('AMENTI STUDIOS', 'The art director is still sorting his drawings — a moment.', 3); return; }
+  ATL.seat = { kind: 'fit', x: ATL_SEAT.x, z: ATL_SEAT.z, eye: 1.18 }; WK.yaw = Math.atan2(ATL_DAIS.x - ATL_SEAT.x, -(ATL_DAIS.z - ATL_SEAT.z)); WK.pitch = -.04;
+  atelierPanel('THE WARDROBE \u00b7 WITH THE ART DIRECTOR'); ATL.chat = []; atelierSay('THE ART DIRECTOR', ATL.wr.hello); ATL.scene = null; atelierButtons(); }
+function lifeWatch() { if (!ATL.wr) return; ATL.seat = { kind: 'life', x: ATL_WATCH.x, z: ATL_WATCH.z, eye: 1.62 }; WK.yaw = Math.atan2(ATL_SIT.x - ATL_WATCH.x, -(ATL_SIT.z - ATL_WATCH.z)); WK.pitch = -.12;
+  atelierPanel('THE LIFE ROOM \u00b7 ' + ATL.wr.life.title.toUpperCase()); ATL.chat = []; ATL.lineT = 0; atelierButtons(); }
+function atelierStand(silent) { if (!ATL.seat) return; const k = ATL.seat.kind; ATL.seat = null; atelierClose(); if (k === 'fit') { ATL.scene = null; atelierIn(null); }
+  SG.x = k === 'fit' ? ATL_SEAT.x + .9 : ATL_WATCH.x; SG.z = k === 'fit' ? ATL_SEAT.z - .7 : ATL_WATCH.z + .6; }
+/* talk to the director or the painter: Ask Amenti (the briefing room's proxy), in character */
+const ATL_PROXY = 'https://amenti-proxy.ingram-ian.workers.dev', ATL_MODEL = 'claude-haiku-4-5-20251001';
+async function atelierAsk(q) { atelierSay('YOU', q, 'you'); const fit = ATL.seat && ATL.seat.kind === 'fit', who = fit ? 'THE ART DIRECTOR' : 'THE PAINTER', wait = atelierSay(who, '\u2026');
+  const sc = ATL.scene, o = atelierOutfit(), wr = ATL.wr || {};
+  const sys = fit
+    ? 'You are the art director of Amenti Studios\u2019 workshop in Verona in 1597 (a time-travel setting in the game Moon Racer), dressing models for the studio\u2019s oil paintings of Shakespeare\u2019s Romeo and Juliet. A visitor sits beside you while a model tries on costumes on the dais. Answer as the art director in two to four short sentences: warm, practical and specific about colour, cut, light, composition and the play\u2019s text. You may speak of painters (Veronese, Titian, Moroni, Carpaccio, Bellini). If asked something unrelated, steer gently back to the fitting. The house colours of the production: Montague blue, Capulet crimson. '
+      + (sc ? 'Scene being dressed: ' + sc.title + ' (' + sc.act + '). Brief: ' + sc.brief + ' Aim: ' + sc.aim + ' Outfits: ' + sc.outfits.map(x => x.name + ' \u2014 your view: ' + x.says).join(' | ') + ' On the dais now: ' + (o ? o.name : 'nobody') + '.' : 'No scene chosen yet; the scenes: ' + (wr.scenes || []).map(x => x.title + ' (' + x.act + ')').join('; ') + '.')
+      + ' Choices the visitor has made: ' + (Object.entries(ATL.picks).map(([k, v]) => k + ' = ' + v).join(', ') || 'none') + '.'
+    : 'You are the painter at Amenti Studios\u2019 workshop in Verona in 1597 (a time-travel setting in the game Moon Racer), painting from life in the upper loggia over the courtyard: the model for Juliet sits in plain ivory silk and pearls beside a table of grapes, figs, a split pomegranate, bread, peaches and a carafe of red wine; the portrait is for Act I, scene 5, the Capulet feast. A visitor is watching you work. Answer in two or three short sentences, in character, about the sitting, the technique (drawing, underpainting, lead white, glazing, the light from the courtyard) and what the picture must do in the play. Keep working as you talk.';
+  ATL.chat.push({ role: 'user', content: q });
+  try { const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 25000);
+    const r = await fetch(ATL_PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal, body: JSON.stringify({ model: ATL_MODEL, system: sys, messages: ATL.chat.slice(-8), max_tokens: 260 }) });
+    clearTimeout(tm); const j = await r.json(); if (!r.ok || !j.reply) throw new Error(j.error || 'HTTP ' + r.status);
+    ATL.chat.push({ role: 'assistant', content: j.reply.trim() }); if (wait) wait.lastChild.textContent = j.reply.trim(); }
+  catch (e) { ATL.chat.pop(); console.log('[moon-racer] atelier ask: ' + e.message); if (wait) wait.lastChild.textContent = fit ? '(He is called away to the pins for a moment \u2014 ask again.)' : '(He is mixing a colour \u2014 ask again in a moment.)'; } }
 /* the people: visitors walking the house's round and stopping at the pictures, the painters at their easels, the
    apprentice carrying canvases. Each is a painted figure cut from a turnaround (front, side, back), stood up as a card
    that turns to the camera, showing the view that matches how they face you. */
@@ -2181,16 +2354,18 @@ async function buildStudioPeople(C) { if (!C.people) return;
   const H = { p1: 1.76, p2: 1.66, p3: 1.74, p4: 1.72, p5: 1.62, p6: 1.75, p7: 1.70, p8: 1.64, q1: 1.74, q2: 1.78, q3: 1.70, v1: 1.64, v2: 1.82, v3: 1.66, v4: 1.72, v5: 1.76, v6: 1.68, v7: 1.75, v8: 1.63, s1: 1.78, s2: 1.66, s3: 1.74 };
   const cum = [0]; for (let i = 1; i < ROUND.length; i++) cum.push(cum[i - 1] + Math.hypot(ROUND[i][0] - ROUND[i - 1][0], ROUND[i][1] - ROUND[i - 1][1])); const len = cum[cum.length - 1] + Math.hypot(ROUND[0][0] - ROUND.at(-1)[0], ROUND[0][1] - ROUND.at(-1)[1]);
   SG.round = { cum, len }; SG.people = [];
+  Object.assign(H, { 'jul-a': 1.64, 'jul-b': 1.64, 'jul-c': 1.64, 'mer-a': 1.8, 'mer-b': 1.8, 'mer-c': 1.8, 'rom-a': 1.76, 'rom-b': 1.76, 'rom-c': 1.78, painter: 1.76, director: 1.42, sitter: 1.36 }); SG.H = H;
   const make = (k) => { const h = H[k] || 1.7, m = new THREE.MeshBasicMaterial({ map: T(k, 'front'), transparent: true, alphaTest: .35, side: THREE.DoubleSide, toneMapped: false });
     const g = new THREE.PlaneGeometry(1, 1); g.translate(0, .5, 0); const mesh = new THREE.Mesh(g, m); SG.hall.add(mesh);
     const sh = new THREE.Mesh(new THREE.CircleGeometry(.32, 14), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .22, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.scale.set(1, .55, 1); SG.hall.add(sh);
-    return { k, h, mesh, sh, view: 'front', tex: v => T(k, v), ratio: v => J[k][v][1], faces: J[k].faces || 1 }; };
+    const P = { k, h, mesh, sh, view: 'front', faces: J[k].faces || 1 }; P.tex = v => T(P.k, v); P.ratio = v => J[P.k][v][1]; return P; };
   /* who is about: the house in 1597 (period dress) by default, today's visitors when the time dial says so */
   const era = (C.cast && C.cast[new URLSearchParams(location.search).get('era') || C.cast.now]) || { visitors: ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8'], staff: ['s1', 's2', 's3'] };
   era.visitors.forEach((k, i) => { const P = make(k); Object.assign(P, { s: i * len / era.visitors.length + Math.random() * 3, sp: .7 + Math.random() * .35, pause: 0, seen: new Set(), x: 0, z: 0, yaw: 0 }); SG.people.push(P); });
   /* the painters at their easels, side-on to their canvases; the apprentice between the store and the court */
   (SG.easels || []).slice(0, 2).forEach((E, i) => { const P = make(era.staff[i]); const fwd = .75, side = i ? -.85 : .85; P.x = E.x + Math.sin(E.ry) * fwd + Math.cos(E.ry) * side; P.z = E.z + Math.cos(E.ry) * fwd - Math.sin(E.ry) * side; P.yaw = Math.atan2(E.x - P.x, -(E.z - P.z)); P.fixed = true; P.work = 0; SG.people.push(P); });
   { const P = make(era.staff[2]); Object.assign(P, { path: [[-13.5, -3], [-9, -5], [-4, -5], [0, -8], [-3, -12], [-6, -9], [-9, -5]], pi: 0, x: -13.5, z: -3, yaw: 0, sp: .8, pause: 0 }); SG.people.push(P); }
+  SG.makePerson = make; SG.peopleJ = J; atelierPeople();
   console.log('[moon-racer] gallery people: ' + SG.people.length);
 }
 function roundAt(s) { const { cum, len } = SG.round; s = ((s % len) + len) % len; let i = 0; while (i < cum.length - 1 && cum[i + 1] < s) i++;
@@ -2205,35 +2380,39 @@ function stepStudioPeople(dt) { if (!SG.people) return; const cx = SG.x, cz = SG
         /* a picture close by that they have not looked at on this round: they stop and look */
         for (const r of SG.pics) { if (P.seen.has(r)) continue; if (Math.hypot(r.at.x - x, r.at.z - z) < 1.4) { P.seen.add(r); if (Math.random() < .7) { P.pause = 5 + Math.random() * 9; P.look = r; P.yaw = Math.atan2(r.wall.x - x, -(r.wall.z - z)); } break; } }
         if (P.s % SG.round.len < P.sp * dt * 2) P.seen.clear(); } }
-    else { P.work += dt; }
+    else if (P.work !== undefined) { P.work += dt; }
     /* never stand inside the player */
-    const ddx = P.x - cx, ddz = P.z - cz, dd = Math.hypot(ddx, ddz); const px = dd < .6 ? cx + ddx / (dd || 1) * .6 : P.x, pz = dd < .6 ? cz + ddz / (dd || 1) * .6 : P.z;
+    const same = Math.abs((P.y || 0) - (SG.fy || 0)) < 2 && !P.still, ddx = P.x - cx, ddz = P.z - cz, dd = Math.hypot(ddx, ddz); const px = same && dd < .6 ? cx + ddx / (dd || 1) * .6 : P.x, pz = same && dd < .6 ? cz + ddz / (dd || 1) * .6 : P.z;
     /* which view: front, back or side, by where the camera stands to them */
-    const vx = cx - px, vz = cz - pz, vl = Math.hypot(vx, vz) || 1, fx = Math.sin(P.yaw), fz = -Math.cos(P.yaw), dot = (fx * vx + fz * vz) / vl;
+    const vx = camera.position.x - px, vz = camera.position.z - pz, vl = Math.hypot(vx, vz) || 1, fx = Math.sin(P.yaw), fz = -Math.cos(P.yaw), dot = (fx * vx + fz * vz) / vl;
     const view = dot > .7 ? 'front' : dot < -.7 ? 'back' : 'side';
     if (view !== P.view) { P.view = view; P.mesh.material.map = P.tex(view); P.mesh.material.needsUpdate = true; }
     const rx = -(-vz / vl), rz = -vx / vl, toRight = fx * (vz / vl) - fz * (vx / vl) < 0;   /* which way they face on the screen */
     const w = P.h * P.ratio(view), bob = moving ? Math.abs(Math.sin(T.clock * 7 + P.h * 9)) * .03 : 0;
     P.mesh.scale.set(view === 'side' ? w * (toRight ? P.faces : -P.faces) : w, P.h, 1);
-    P.mesh.position.set(px, bob, pz); P.mesh.rotation.y = Math.atan2(vx, vz); P.mesh.material.color.setScalar(tint);
-    P.sh.position.set(px, .012, pz); }
+    P.mesh.position.set(px, (P.y || 0) + bob, pz); P.mesh.rotation.y = Math.atan2(vx, vz); P.mesh.material.color.setScalar(tint);
+    P.sh.position.set(px, (P.y || 0) + .012, pz); }
 }
 function studioIn() { if (SG.inside) return; SG.prev = T.state; setPrompt(null);
   fade(() => { SG.inside = true; SG.hidden = []; for (const o of scene.children) if (o !== SG.hall && !o.isLight && o.visible) { o.visible = false; SG.hidden.push(o); }
     SG.hall.visible = true; SG.fog = scene.fog; scene.fog = null; SG.hemiWas = hemi.intensity; SG.sunWas = sunL.intensity; hemi.intensity = 0; sunL.intensity = 0;
-    T.state = 'gallery'; SG.x = 0; SG.z = -2; WK.yaw = 0; WK.pitch = 0; BD.v = 0; try { studioRelight(); } catch (e) { console.log('[moon-racer] relight: ' + e.message); }
+    T.state = 'gallery'; SG.x = 0; SG.z = -2; SG.lvl = 0; SG.fy = 0; WK.yaw = 0; WK.pitch = 0; BD.v = 0; try { studioRelight(); } catch (e) { console.log('[moon-racer] relight: ' + e.message); }
     if (OBJ.studio && !OBJ.studio.done) complete('studio');
-    talk('THE CURATOR', 'Benvenuti. Amenti Studios in Verona: the paintings of our Romeo and Juliet, room by room round the courtyard, in the play\u2019s order. The painters are at work in the bottega on your left. Walk up to a picture and press E to see it close.', 7); }); }
-function studioOut() { if (!SG.inside) return; setPrompt(null);
+    talk('THE CURATOR', 'Benvenuti. Amenti Studios in Verona: the paintings of our Romeo and Juliet, room by room round the courtyard, in the play\u2019s order. The painters are at work in the bottega on your left; upstairs, by the stair in the loggia, a portrait is being painted from life and the art director is dressing the models. Walk up to a picture and press E to see it close.', 9); }); }
+function studioOut() { if (!SG.inside) return; setPrompt(null); atelierStand(true);
   fade(() => { SG.inside = false; for (const o of SG.hidden) o.visible = true; SG.hidden = []; SG.hall.visible = false; scene.fog = SG.fog; hemi.intensity = SG.hemiWas; sunL.intensity = SG.sunWas;
     T.state = SG.prev === 'foot' ? 'foot' : 'ride'; BD.x = SG.door.x + SG.nx * 2.5; BD.z = SG.door.z + SG.nz * 2.5; BD.y = groundY(BD.x, BD.z) + (T.state === 'ride' ? .75 : 0); BD.yaw = Math.atan2(SG.nx, -SG.nz); BD.v = 0; BD.camYaw = 0; if (T.state === 'ride') placeBoard(0); }); }
 const studioDoorNear = () => SG.on && !SG.inside && Math.hypot(BD.x - SG.door.x, BD.z - SG.door.z) < 6;
 function stepStudio(dt) {
   const fw = (K.f ? 1 : 0) - (K.b ? 1 : 0), sd = (K.sr ? 1 : 0) - (K.sl ? 1 : 0); WK.yaw += ((K.tr ? 1 : 0) - (K.tl ? 1 : 0)) * 1.8 * dt;
-  const sp = K.boost ? 3.6 : 1.9; if (fw || sd) { const nx = SG.x + (Math.sin(WK.yaw) * fw + Math.cos(WK.yaw) * sd) * sp * dt, nz = SG.z + (-Math.cos(WK.yaw) * fw + Math.sin(WK.yaw) * sd) * sp * dt; [SG.x, SG.z] = studioCollide(nx, nz); SG.bob = (SG.bob || 0) + dt * sp * 5; }
-  camera.position.set(SG.x, SG_Y + 1.65 + Math.sin(SG.bob || 0) * .02, SG.z); camera.rotation.set(WK.pitch, -WK.yaw, 0, 'YXZ');
-  stepStudioPeople(dt);
-  let p = null; if (SG.z > -1.6 && Math.abs(SG.x) < 2) p = { say: 'E — back out to the Piazza delle Erbe', go: studioOut };
+  const sp = K.boost ? 3.6 : 1.9; if ((fw || sd) && !ATL.seat) { const nx = SG.x + (Math.sin(WK.yaw) * fw + Math.cos(WK.yaw) * sd) * sp * dt, nz = SG.z + (-Math.cos(WK.yaw) * fw + Math.sin(WK.yaw) * sd) * sp * dt; studioMove(nx, nz); SG.bob = (SG.bob || 0) + dt * sp * 5; }
+  if (ATL.seat) camera.position.set(ATL.seat.x, SG_Y + UP_Y + ATL.seat.eye, ATL.seat.z); else camera.position.set(SG.x, SG_Y + (SG.fy || 0) + 1.65 + Math.sin(SG.bob || 0) * .02, SG.z);
+  camera.rotation.set(WK.pitch, -WK.yaw, 0, 'YXZ');
+  stepStudioPeople(dt); atelierStep(dt);
+  if (ATL.seat) { setPrompt(null); return; }
+  let p = null; if (SG.lvl === 1) { p = atelierPrompt(); setPrompt(p); return; }
+  if (SG.lvl === 2) { setPrompt(null); return; }
+  if (SG.z > -1.6 && Math.abs(SG.x) < 2) p = { say: 'E — back out to the Piazza delle Erbe', go: studioOut };
   if (SG.screen && Math.hypot(SG.x - SG.screen.x, SG.z - SG.screen.z) < 1.8 && SG.C.intro) p = { say: 'E — watch the opening of Romeo and Juliet', go: () => { TH.base = ''; openIntro({ key: SG.C.intro, title: 'Romeo and Juliet' }); } };
   let best = null, bd = 2.3; for (const r of SG.pics) { const d = Math.hypot(SG.x - r.at.x, SG.z - r.at.z); if (d < bd) { bd = d; best = r; } }
   if (best && !(p && p.say.includes('opening'))) p = { say: 'E — ' + best.p.title, go: () => studioLook(best.p) };
@@ -6730,6 +6909,8 @@ function whoosh(k = 1) { if (!AU.ctx || !AU.on) return; const c = AU.ctx, t = c.
 const K = {};
 const KEYMAP = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'sl', KeyD: 'sr', ArrowLeft: 'tl', ArrowRight: 'tr', ShiftLeft: 'boost', ShiftRight: 'boost' };
 addEventListener('keydown', e => {
+  if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+  if (e.code === 'Escape' && ATL.seat) { atelierStand(); return; }
   auInit(); if (e.metaKey || e.ctrlKey) return; KC[e.code] = true;
   if (T.state !== 'insert' && T.state !== 'inside' && svKey(e.code)) { e.preventDefault(); return; }
   const k = KEYMAP[e.code]; if (k) { K[k] = true; e.preventDefault(); }
@@ -6862,5 +7043,5 @@ function simulate(dt) {
   }
 }
 boot().catch(e => console.log('[moon-racer] ' + e.message));
-window.__gm = { selfieTake, SELFIE, BALL, finish, binoOn, binoOff, chSuggest, chWarn, nightOutCard, AQ, aqDrop, SNOW, RF, THREE, CE, sitAt, standUp, roofIn, roofToLobby, openMenu, FL, asx: () => AIRSHIP, airshipBay, flyHomeStart, callPickup, DS: () => DS, TH, theaterIn, theaterOut, SG, studioIn, studioOut, studioLook, openIntro, closeIntro, WK, CHESS, openChess, scene, camera, RREC, PFN, G, BD, T, DSS, SCR, LIFE, RACE, CITY, OBJ, complete, openBooth, cityH, svRockAt, svCoreDone, COL, colGo, colUI, colHas, QS, qsToggle, qsAsks, qsWho, AGE, ageBuild, LT, ltWrite, ltPrompt, ltParse, tFor, tAll, TESTIMONY_CEIL, ltUI, tFirm, NET, netCalc, netSee, netK, svRound, svLineOf, SEE_NEAR, SEE_SOFT, svLift, svPack, COV, covOf, covScore, covPhoto, covUI, covToggle, covDone, skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
+window.__gm = { selfieTake, SELFIE, BALL, finish, binoOn, binoOff, chSuggest, chWarn, nightOutCard, AQ, aqDrop, SNOW, RF, THREE, CE, sitAt, standUp, roofIn, roofToLobby, openMenu, FL, asx: () => AIRSHIP, airshipBay, flyHomeStart, callPickup, DS: () => DS, TH, theaterIn, theaterOut, SG, studioIn, studioOut, studioLook, studioMove, ATL, atelierSit, atelierScene, atelierTry, atelierPick, atelierStand, lifeWatch, atelierStep, openIntro, closeIntro, WK, CHESS, openChess, scene, camera, RREC, PFN, G, BD, T, DSS, SCR, LIFE, RACE, CITY, OBJ, complete, openBooth, cityH, svRockAt, svCoreDone, COL, colGo, colUI, colHas, QS, qsToggle, qsAsks, qsWho, AGE, ageBuild, LT, ltWrite, ltPrompt, ltParse, tFor, tAll, TESTIMONY_CEIL, ltUI, tFirm, NET, netCalc, netSee, netK, svRound, svLineOf, SEE_NEAR, SEE_SOFT, svLift, svPack, COV, covOf, covScore, covPhoto, covUI, covToggle, covDone, skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
 </script></body></html>
