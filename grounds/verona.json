@@ -39,12 +39,13 @@
    0.36,
    0.31,
    0.26
-  ]
+  ],
+  "paving": "slabs"
  },
  "city": {
   "file": "grounds/verona/city.json",
   "fac": "grounds/verona/fac/",
-  "shops": false,
+  "shops": "verona",
   "roof": "#9b5438",
   "tiles": {
    "ochre": [
@@ -79,7 +80,16 @@
     545,
     125
    ]
-  ]
+  ],
+  "bays": {
+   "ochre": 2,
+   "rose": 3,
+   "fresco": 3,
+   "brick": 4,
+   "stripes": 6,
+   "stone": 4
+  },
+  "tint": 0.16
  },
  "objectives": [
   {
@@ -605,12 +615,5 @@
     "It runs clear across the north of Italy, from the Alps to the Adriatic."
    ]
   }
- ],
- "romanTheatre": {
-  "at": [
-   45.4479,
-   11.0007
-  ],
-  "face": 200
- }
+ ]
 }

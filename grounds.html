@@ -338,7 +338,6 @@ function groundY0(x, z) {
   if (LID.on) { const R = G.region, e = Math.min(x - R.x[0], R.x[1] - x, z + R.n[1], -R.n[0] - z); h = lerp(h, lidarAt(x, z), sstep(clamp(e / 150, 0, 1))); } else h += relief(x, z);
   for (const f of G.flats) { const d = Math.max(Math.abs(x - f.x) - f.hx, Math.abs(z - f.z) - f.hz);
     if (d <= 0) return f.h; if (d < f.blend) h = lerp(f.h, h, sstep(d / f.blend)); }
-  if (G.cuts) for (const c of G.cuts) h = c.h(x, z, h);   /* (17 Dec) ground cut away for a structure (the Roman theatre's hillside) */
   return h;
 }
 
@@ -412,8 +411,13 @@ function cityGround(mat) {
         { float dc = length(vWp - cameraPosition), near = 1.0 - smoothstep(30.0, 700.0, dc);
           float g1 = texture2D(sand, vWp.xz / 9.0).r - 0.6, g2 = texture2D(sand, vWp.xz / 90.0 + 0.3).b - 0.5;
           vec3 street = vec3(${(G.mission.ground && G.mission.ground.street || [0.21, 0.21, 0.205]).map(v => v.toFixed(3)).join(', ')}) * (1.0 + 0.35 * g1 + 0.25 * g2);   /* (17 Dec) Verona's paving is warm stone */
+          ${G.mission.ground && G.mission.ground.paving === 'slabs' ? `/* (17 Dec, Ian: "the ground seems very plain") Verona's lastre: big slabs of pink and pale Verona marble in running bond, each its own shade, dark joints */
+          { vec2 sp = vWp.xz / vec2(1.8, 0.95); float row = floor(sp.y); sp.x += mod(row, 2.0) * 0.5; vec2 cl = floor(sp), fr = fract(sp);
+            float rr = fract(sin(dot(cl, vec2(12.9898, 78.233))) * 43758.5453), jt = smoothstep(0.0, 0.035, fr.x) * smoothstep(1.0, 0.965, fr.x) * smoothstep(0.0, 0.06, fr.y) * smoothstep(1.0, 0.94, fr.y);
+            vec3 slab = mix(vec3(0.47, 0.38, 0.33), vec3(0.52, 0.49, 0.44), smoothstep(0.3, 0.7, rr)) * (0.9 + 0.14 * fract(rr * 7.31)) * (1.0 + 0.3 * g1);
+            street = mix(street, slab * mix(0.62, 1.0, jt), 1.0 - smoothstep(35.0, 150.0, dc)); }` : ''}
           diffuseColor.rgb = mix(diffuseColor.rgb * 1.08, street, near * 0.75); }`); };
-  mat.customProgramCacheKey = () => 'city-ground'; return mat;
+  mat.customProgramCacheKey = () => 'city-ground' + (G.mission.ground && G.mission.ground.paving || ''); return mat;
 }
 const GROUND = { near: null, far: null, base: null };
 function buildGround() {
@@ -681,85 +685,6 @@ function sightOpen(r, body, L, ms) { T.paused = true;
   SIGHT.el.dataset.done = '0'; }
 function sightClose() { if (SIGHT.el) SIGHT.el.style.display = 'none'; T.paused = false; }
 
-/* ==== THE ROMAN THEATRE, REDRAWN (17 Dec 2026, Ian: "there is enough of the theatre to redraw it"). The Sketchfab scan
-   was too ragged to stand in the city, so the theatre is drawn from what is known of it: it is cut into the foot of the
-   San Pietro hill on the left bank of the Adige, facing the river; the orchestra is 15.30 m across; the cavea of white
-   limestone steps is divided by five small stairs of red marble into two tiers — 23 steps below a walkway, more above —
-   with a gallery partly dug into the hill behind and a gallery of small arches above it; the stage building had three
-   doors, the central one in a curved niche, the others in rectangular niches (archeoveneto, Università di Padova). The
-   church of Santi Siro e Libera stands on the eastern seats; the old convent of San Girolamo, now the archaeological
-   museum, above. The hill is cut back to the steps (G.cuts), so the seats lie in the hillside, not on it.
-   grounds/<id>.json romanTheatre: { at: [lat, lon] (the orchestra), face: bearing the stage and river lie toward }. */
-const RT = { Ro: 7.65, r0: 8.9, tread: .78, rise: .38, low: 23, walk: 1.6, balteus: 1.0, high: 14 };
-RT.R = RT.r0 + RT.low * RT.tread + RT.walk + RT.high * RT.tread;
-RT.prof = r => { const { r0, tread, rise, low, walk, balteus, high } = RT, r1 = r0 + low * tread, r2 = r1 + walk;
-  if (r < r0) return 0; if (r < r1) return (Math.floor((r - r0) / tread) + 1) * rise; if (r < r2) return low * rise;
-  if (r < r2 + high * tread) return low * rise + balteus + (Math.floor((r - r2) / tread) + 1) * rise; return low * rise + balteus + high * rise; };
-function rtPlan(C) { const [x, z] = toXZ(C.at[0], C.at[1]), f = (C.face || 200) * D2R, ax = Math.sin(f), az = -Math.cos(f);
-  const y0 = Math.min(...[[0, 0], [6, 0], [-6, 0], [0, 6]].map(([u, v]) => groundY(x + ax * u - az * v, z + az * u + ax * v)));
-  const cut = { x, z, ax, az, y0, R: RT.R, top: RT.prof(RT.R + 1) };
-  /* the cut: behind the diameter, the hill comes down to just under each step; in front, the stage ground is levelled */
-  cut.h = (px, pz, h) => { const dx = px - x, dz = pz - z, u = dx * ax + dz * az, v = dx * -az + dz * ax, r = Math.hypot(u, v);
-    if (u <= 0 && r <= RT.R + 1.2) return Math.min(h, y0 + RT.prof(Math.min(r, RT.R + .1)) - .35);
-    /* behind and beside the cavea the hill is made up to the terraces and the convent, so the theatre sits in a hillside (the scan under it is too coarse to show the slope) */
-    if (u <= 8 && r < RT.R + 90) { const k = r - RT.R, hill = y0 + cut.top + (k < 6 ? 9 : k < 12 ? 9.3 : k < 22 ? 13.2 : 13.2 + (k - 22) * .35), w = sstep(clamp((r - RT.R - 1.2) / 2, 0, 1)) * (1 - sstep(clamp((k - 40) / 50, 0, 1))) * (u > 0 ? 1 - u / 8 : 1);
-      return Math.max(h, lerp(h, hill, w)); }
-    if (u > 0 && u < 16 && Math.abs(v) < RT.R + 4) { const e = Math.max(u - 12, Math.abs(v) - RT.R); return e <= 0 ? y0 : lerp(y0, h, sstep(e / 4)); }
-    return h; };
-  (G.cuts ||= []).push(cut); RT.cut = cut; return cut; }
-function buildRomanTheatre(C) { const K = RT.cut, g = new THREE.Group(); g.position.set(K.x, K.y0, K.z); g.rotation.y = Math.atan2(-K.ax, -K.az); scene.add(g);
-  /* in the group: the cavea lies on +z (into the hill), the stage and the river on −z; x across */
-  const stoneT = canvasTex(256, 256, (q, w, h) => { q.fillStyle = '#b3a88f'; q.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { const v = 180 + Math.random() * 60 | 0; q.fillStyle = `rgba(${v},${v - 6},${v - 18},.35)`; q.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 5, 2); }
-    q.strokeStyle = 'rgba(90,80,64,.35)'; q.lineWidth = 2; for (let x = 0; x < w; x += 64) { q.beginPath(); q.moveTo(x, 0); q.lineTo(x, h); q.stroke(); } });
-  stoneT.wrapS = stoneT.wrapT = THREE.RepeatWrapping; stoneT.repeat.set(.25, .25);
-  const limeTop = new THREE.MeshStandardMaterial({ map: stoneT, roughness: .85 }), limeSide = new THREE.MeshStandardMaterial({ color: 0x8c8370, roughness: .95 }), lime = [limeTop, limeSide], redM = new THREE.MeshStandardMaterial({ color: 0x9c4a36, roughness: .6 }), tufa = [new THREE.MeshStandardMaterial({ color: 0xa8987a, roughness: .95 }), new THREE.MeshStandardMaterial({ color: 0x7e7058, roughness: 1 })],
-    tile = new THREE.MeshStandardMaterial({ color: 0xa4553a, roughness: .8 }), plaster = new THREE.MeshStandardMaterial({ color: 0xe2d3b4, roughness: .9 });
-  const sector = (ri, ro, y1, mat, a0 = Math.PI, a1 = 2 * Math.PI) => { const s = new THREE.Shape(); s.absarc(0, 0, ro, a0, a1, false); s.absarc(0, 0, ri, a1, a0, true);
-    const geo = new THREE.ExtrudeGeometry(s, { depth: y1 + 3, bevelEnabled: false, curveSegments: 48 }); geo.rotateX(-Math.PI / 2); geo.translate(0, -3, 0); const m = new THREE.Mesh(geo, Array.isArray(mat) ? mat : [mat, mat]); g.add(m); return m; };   /* the caps take the first material (the treads), the sides the second (the risers, darker) */
-  /* a shape's angles π…2π land on +z once it is laid flat */
-  const { r0, tread, rise, low, walk, balteus, high, Ro } = RT, r1 = r0 + low * tread, r2 = r1 + walk;
-  /* the orchestra, paved in coloured marble, and its rim */
-  { const t = canvasTex(256, 256, (q, w, h) => { const cols = ['#b8a78c', '#8a3a2e', '#d8cfbf', '#5a6a5a', '#c9a24a']; for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { q.fillStyle = cols[(i * 3 + j * 2 + (i * j) % 3) % cols.length]; q.fillRect(i * 32, j * 32, 31, 31); } });
-    const o = new THREE.Mesh(new THREE.CircleGeometry(Ro, 48, Math.PI, Math.PI), new THREE.MeshStandardMaterial({ map: t, roughness: .5 })); o.rotation.x = -Math.PI / 2; o.position.y = .03; g.add(o);
-    const o2 = new THREE.Mesh(new THREE.PlaneGeometry(Ro * 2, 1.2), o.material); o2.rotation.x = -Math.PI / 2; o2.position.set(0, .03, -.6); g.add(o2);
-    sector(Ro, r0, .25, tufa); }
-  for (let k = 0; k < low; k++) sector(r0 + k * tread, r0 + (k + 1) * tread, (k + 1) * rise, lime);
-  sector(r1, r2, low * rise, tufa); sector(r2, r2 + .5, low * rise + balteus, plaster);
-  for (let k = 0; k < high; k++) sector(r2 + .5 + k * tread, r2 + .5 + (k + 1) * tread, low * rise + balteus + (k + 1) * rise, lime);
-  const Rt = r2 + .5 + high * tread, yTop = low * rise + balteus + high * rise;
-  /* the five stairs of red marble, and the upper stairs between them */
-  for (const da of [-72, -36, 0, 36, 72]) { const a = (da - 90) * D2R, ca = Math.cos(a), sa = Math.sin(a);
-    for (let k = 0; k < low; k++) { const r = r0 + (k + .5) * tread, b = new THREE.Mesh(new THREE.BoxGeometry(1.0, rise / 2, tread * .98), redM); b.position.set(ca * r, (k + 1) * rise + rise / 4, -sa * r); b.rotation.y = Math.atan2(ca, -sa); g.add(b); } }
-  for (const da of [-54, -18, 18, 54]) { const a = (da - 90) * D2R, ca = Math.cos(a), sa = Math.sin(a);
-    for (let k = 0; k < high; k++) { const r = r2 + .5 + (k + .5) * tread, b = new THREE.Mesh(new THREE.BoxGeometry(.9, rise / 2, tread * .98), redM); b.position.set(ca * r, low * rise + balteus + (k + 1) * rise + rise / 4, -sa * r); b.rotation.y = Math.atan2(ca, -sa); g.add(b); } }
-  /* the gallery behind the top step, partly in the hill, and the gallery of small arches above it */
-  { const arch = canvasTex(512, 256, (q, w, h) => { q.fillStyle = '#cbbd9e'; q.fillRect(0, 0, w, h); for (let i = 0; i < 8; i++) { const x = 18 + i * 64; q.fillStyle = '#2a241c'; q.beginPath(); q.moveTo(x, h - 20); q.lineTo(x, 120); q.arc(x + 14, 120, 14, Math.PI, 0); q.lineTo(x + 28, h - 20); q.closePath(); q.fill(); q.strokeStyle = '#a89878'; q.lineWidth = 4; q.stroke(); }
-      q.fillStyle = 'rgba(80,70,52,.25)'; for (let i = 0; i < 600; i++) q.fillRect(Math.random() * w, Math.random() * h, 3, 2); q.fillStyle = '#b5a685'; q.fillRect(0, 0, w, 40); });
-    arch.wrapS = THREE.RepeatWrapping; arch.repeat.set(10, 1);
-    const wall = new THREE.Mesh(new THREE.CylinderGeometry(Rt + .6, Rt + .6, 9, 72, 1, true, -Math.PI / 2, Math.PI), new THREE.MeshStandardMaterial({ map: arch, roughness: .9, side: THREE.DoubleSide })); wall.position.y = yTop + 4.5; g.add(wall);
-    sector(Rt, Rt + .6, yTop + 9, tufa).visible = false; sector(Rt + .6, Rt + 4, yTop + 9, tufa); sector(Rt, Rt + .6, yTop + .4, tufa);
-    /* the terraces above, stepping up the hill */
-    sector(Rt + 4, Rt + 10, yTop + 9.3, tufa); sector(Rt + 10, Rt + 10.8, yTop + 13, plaster); sector(Rt + 10.8, Rt + 16, yTop + 13.2, tufa); }
-  /* the stage building: its foundations, the front wall and the wall of the three doors */
-  { const L = Rt * 2 * .92, front = new THREE.Mesh(new THREE.BoxGeometry(L, 1.3, .8), tufa[0]); front.position.set(0, .65, -1.6); g.add(front);
-    for (let i = -6; i <= 6; i++) { const n = new THREE.Mesh(new THREE.BoxGeometry(1.4, .9, .1), new THREE.MeshStandardMaterial({ color: 0x5a5040 })); n.position.set(i * 4.6, .6, -2.03); g.add(n); }
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(L, 7), new THREE.MeshStandardMaterial({ color: 0x8a8462, roughness: 1 })); floor.rotation.x = -Math.PI / 2; floor.position.set(0, .2, -5.4); g.add(floor);
-    const back = -9.2; for (const [x0, x1] of [[-L / 2, -14], [-10.5, -4.6], [4.6, 10.5], [14, L / 2]]) { const w = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 3.2, 1.4), tufa[0]); w.position.set((x0 + x1) / 2, 1.6, back); g.add(w); }
-    const ex = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.6, 3.2, 24, 1, true, Math.PI / 2, Math.PI), new THREE.MeshStandardMaterial({ color: 0xb8a88a, roughness: .95, side: THREE.DoubleSide })); ex.position.set(0, 1.6, back); g.add(ex);   /* the curved royal door */
-    for (const s of [-1, 1]) { const nW = new THREE.Mesh(new THREE.BoxGeometry(.6, 3.2, 3.4), tufa[0]); nW.position.set(s * 14, 1.6, back - 1.0); g.add(nW); nW.clone(); const nB = new THREE.Mesh(new THREE.BoxGeometry(3.5, 3.2, .6), tufa[0]); nB.position.set(s * 12.25, 1.6, back - 2.4); g.add(nB); }
-    for (const s of [-1, 1]) { const side = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.6, 9), tufa[0]); side.position.set(s * (L / 2 + .7), 1.3, -5.2); g.add(side); }
-    for (let i = 0; i < 6; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.35, .38, 2.2 + (i % 3) * 1.4, 12), limeTop); c.position.set(-16 + i * 6.4, (2.2 + (i % 3) * 1.4) / 2, back + 1.3); g.add(c); } }
-  /* the church of Santi Siro e Libera on the eastern seats, and the convent of San Girolamo on the hill above */
-  const house = (w, d, h, x, y, z, ry, wallM, bell) => { const b = new THREE.Group(); b.position.set(x, y, z); b.rotation.y = ry; g.add(b);
-    const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallM); body.position.y = h / 2; b.add(body);
-    const roof = new THREE.Mesh(new THREE.CylinderGeometry(w * .62, w * .62, d + .6, 3, 1), tile); roof.rotation.z = Math.PI / 2; roof.rotation.y = Math.PI / 2; roof.scale.set(.42, 1, 1); roof.position.y = h + w * .13; b.add(roof);
-    for (let i = 0; i < Math.floor(d / 3.2); i++) for (const s of [-1, 1]) { const wn = new THREE.Mesh(new THREE.PlaneGeometry(.8, 1.4), new THREE.MeshStandardMaterial({ color: 0x2a2420 })); wn.position.set(s * (w / 2 + .02), h * .62, -d / 2 + 1.6 + i * 3.2); wn.rotation.y = s * Math.PI / 2; b.add(wn); }
-    if (bell) { const t = new THREE.Mesh(new THREE.BoxGeometry(2.6, h * 1.9, 2.6), wallM); t.position.set(w / 2 + 1.3, h * .95, -d / 2 + 1.3); b.add(t); const cap = new THREE.Mesh(new THREE.ConeGeometry(2.1, 2.6, 4), tile); cap.rotation.y = Math.PI / 4; cap.position.set(w / 2 + 1.3, h * 1.9 + 1.3, -d / 2 + 1.3); b.add(cap); }
-    return b; };
-  { const a = (-62 - 90) * D2R, r = r2 + 4, ca = Math.cos(a), sa = Math.sin(a); house(9, 17, 8, ca * r, RT.prof(r) - .2, -sa * r, Math.atan2(ca, -sa), plaster, true); }
-  house(12, 38, 9, 0, yTop + 13.2, Rt + 13.4, Math.PI / 2, new THREE.MeshStandardMaterial({ color: 0xe8d6b0, roughness: .9 }), false);
-  console.log('[moon-racer] the Roman theatre: drawn, ' + (RT.R * 2).toFixed(0) + ' m across the cavea, orchestra at ' + K.y0.toFixed(1) + ' m'); window.__rt = { x: K.x, z: K.z, y0: K.y0, ax: K.ax, az: K.az };
-}
 /* ==== THE STRUCTURES: the site's Sketchfab models, placed as the cockpit places them (models.json: span or height or
    scale, heading, offset east/north, stretchY), each seated on the levelled ground under it; and any primitive
    monument (the Sphinx) the models do not replace. The authors are credited along the foot of the screen. */
@@ -1225,6 +1150,56 @@ function shopfrontTex(variant) {
     q.fillStyle = 'rgba(255,255,255,.12)'; q.fillRect(0, 0, w, h * .04);
     q.fillStyle = '#4a4640'; q.fillRect(0, h * .92, w, h * .08); q.fillStyle = 'rgba(0,0,0,.25)'; q.fillRect(0, h * .92, w, 3); });
 }
+/* (17 Dec, Ian: "doorway entrances are few") Verona's street floor, drawn: a rusticated stone base (bugnato) with an
+   arched portal in each half (6 m) of the 12 m picture, pilasters at the edges and the middle so a wall can end on one.
+   Three kinds of portal: a studded wooden door, an open bottega (a shop's dark interior, a counter, wares), a barred
+   window beside a small door. A wrought lantern on the middle pilaster. The picture is 12 m of wall by 4.2 m. */
+function veronaShopTex(variant) {
+  return canvasTex(1024, 360, (q, w, h) => { let sd = 311 + variant * 53; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    const stone = ['#b9ab93', '#c4b49a', '#a99c86'][variant];
+    q.fillStyle = stone; q.fillRect(0, 0, w, h);
+    /* the bugnato: courses of dressed blocks, each a little different, deep joints */
+    const cH = h / 7; for (let r = 0; r < 7; r++) { let x = (r % 2) * -40; while (x < w) { const bw = 70 + rnd() * 40, v = (rnd() - .5) * 26;
+        q.fillStyle = 'rgb(' + [185 + v, 171 + v, 147 + v].map(c => c | 0).join(',') + ')'; if (variant === 2) q.fillStyle = 'rgb(' + [168 + v, 156 + v, 134 + v].map(c => c | 0).join(',') + ')';
+        q.fillRect(x + 3, r * cH + 3, bw - 6, cH - 6); q.fillStyle = 'rgba(255,255,255,.10)'; q.fillRect(x + 3, r * cH + 3, bw - 6, 3); x += bw; } }
+    q.fillStyle = 'rgba(60,45,30,.35)'; for (let r = 0; r <= 7; r++) q.fillRect(0, r * cH - 1, w, 3);
+    /* the string course at the top, the plinth at the foot */
+    q.fillStyle = '#d8ccb4'; q.fillRect(0, 0, w, h * .07); q.fillStyle = 'rgba(0,0,0,.3)'; q.fillRect(0, h * .07, w, 4);
+    q.fillStyle = '#8c8070'; q.fillRect(0, h * .93, w, h * .07);
+    /* the pilasters at 0, ½ and 1 */
+    for (const px of [0, w / 2, w]) { q.fillStyle = '#d6c9af'; q.fillRect(px - 26, h * .07, 52, h * .86); q.fillStyle = 'rgba(0,0,0,.18)'; q.fillRect(px + 22, h * .07, 4, h * .86); }
+    for (let half = 0; half < 2; half++) { const cx = (half + .5) * w / 2, kind = (variant + half * 2) % 3, pw = w * .2, top = h * .2, sp = h * .93;
+      const arch = (x0, x1, y0, y1) => { const r = (x1 - x0) / 2; q.beginPath(); q.moveTo(x0, y1); q.lineTo(x0, y0 + r); q.arc(x0 + r, y0 + r, r, Math.PI, 0); q.lineTo(x1, y1); q.closePath(); };
+      /* the stone surround and its voussoirs */
+      q.fillStyle = '#e2d7c0'; arch(cx - pw / 2 - 14, cx + pw / 2 + 14, top - 14, sp); q.fill();
+      q.strokeStyle = 'rgba(90,70,50,.5)'; q.lineWidth = 2; for (let a = 0; a <= 8; a++) { const t = Math.PI + a * Math.PI / 8, r0 = pw / 2, r1 = pw / 2 + 14; q.beginPath(); q.moveTo(cx + Math.cos(t) * r0, top + pw / 2 + Math.sin(t) * r0); q.lineTo(cx + Math.cos(t) * r1, top + pw / 2 + Math.sin(t) * r1); q.stroke(); }
+      if (kind === 0) { /* a studded wooden door, two leaves */
+        const g = q.createLinearGradient(cx - pw / 2, 0, cx + pw / 2, 0); g.addColorStop(0, '#3d2616'); g.addColorStop(.5, '#5a3820'); g.addColorStop(1, '#3a2414'); q.fillStyle = g; arch(cx - pw / 2, cx + pw / 2, top, sp); q.fill();
+        q.fillStyle = 'rgba(0,0,0,.35)'; q.fillRect(cx - 2, top + pw * .2, 4, sp - top - pw * .2);
+        for (let i = 0; i < 6; i++) { q.fillStyle = 'rgba(0,0,0,.25)'; q.fillRect(cx - pw / 2, top + pw / 2 + i * (sp - top - pw / 2) / 6, pw, 3); }
+        q.fillStyle = '#2a1a0e'; for (let i = 0; i < 5; i++) for (let j = 0; j < 6; j++) { q.beginPath(); q.arc(cx - pw * .4 + i * pw * .2, top + pw * .62 + j * (sp - top - pw * .7) / 6, 3, 0, 7); q.fill(); }
+        q.fillStyle = '#b08a4a'; q.beginPath(); q.arc(cx - 14, (top + sp) / 2 + 20, 7, 0, 7); q.arc(cx + 14, (top + sp) / 2 + 20, 7, 0, 7); q.fill(); }
+      else if (kind === 1) { /* an open bottega: the dark shop inside, a counter of planks, wares on it, an awning cloth */
+        const g = q.createLinearGradient(0, top, 0, sp); g.addColorStop(0, '#1b130c'); g.addColorStop(1, '#3a2a1a'); q.fillStyle = g; arch(cx - pw / 2, cx + pw / 2, top, sp); q.fill();
+        q.fillStyle = 'rgba(255,200,120,.16)'; q.fillRect(cx - pw * .4, top + pw * .6, pw * .8, (sp - top) * .35);
+        q.fillStyle = '#6b4a2a'; q.fillRect(cx - pw / 2, sp - (sp - top) * .32, pw, (sp - top) * .32); q.fillStyle = '#8a6438'; q.fillRect(cx - pw / 2, sp - (sp - top) * .32, pw, 8);
+        const wares = [['#c8862e', '#e0b040', '#9c3a1e'], ['#d8d0b8', '#8a7a5a', '#b7a37a'], ['#4e6a2a', '#a23a2a', '#d9b54a']][variant];
+        for (let i = 0; i < 7; i++) { q.fillStyle = wares[i % 3]; q.beginPath(); q.arc(cx - pw * .4 + i * pw * .13, sp - (sp - top) * .34, 9 + rnd() * 5, Math.PI, 0); q.fill(); }
+        q.fillStyle = ['#7d2a22', '#2a4a6a', '#6a5a22'][variant]; q.beginPath(); q.moveTo(cx - pw / 2 - 20, top + pw * .45); q.lineTo(cx + pw / 2 + 20, top + pw * .45); q.lineTo(cx + pw / 2 + 4, top + pw * .7); q.lineTo(cx - pw / 2 - 4, top + pw * .7); q.fill();
+        for (let i = 0; i < 6; i++) { q.fillStyle = 'rgba(255,255,255,.12)'; q.fillRect(cx - pw / 2 + i * pw / 6 + 6, top + pw * .45, pw / 12, pw * .25); } }
+      else { /* a barred window over a sill, a small door beside it */
+        q.fillStyle = '#20180f'; q.fillRect(cx - pw * .5, top + pw * .25, pw * .52, (sp - top) * .42); q.strokeStyle = '#151515'; q.lineWidth = 5;
+        for (let i = 1; i < 5; i++) { q.beginPath(); q.moveTo(cx - pw * .5 + i * pw * .104, top + pw * .25); q.lineTo(cx - pw * .5 + i * pw * .104, top + pw * .25 + (sp - top) * .42); q.stroke(); }
+        q.beginPath(); q.moveTo(cx - pw * .5, top + pw * .25 + (sp - top) * .21); q.lineTo(cx + pw * .02, top + pw * .25 + (sp - top) * .21); q.stroke();
+        q.fillStyle = '#d9cdb5'; q.fillRect(cx - pw * .55, top + pw * .25 + (sp - top) * .42, pw * .62, 10);
+        q.fillStyle = '#4a2e1a'; q.fillRect(cx + pw * .12, sp - (sp - top) * .62, pw * .34, (sp - top) * .62); q.fillStyle = 'rgba(0,0,0,.3)'; q.fillRect(cx + pw * .12, sp - (sp - top) * .62, pw * .34, 6);
+        q.fillStyle = '#b08a4a'; q.beginPath(); q.arc(cx + pw * .4, sp - (sp - top) * .3, 5, 0, 7); q.fill(); }
+      /* the worn step under each portal */
+      q.fillStyle = '#9d907a'; q.fillRect(cx - pw / 2 - 18, sp - 6, pw + 36, 10); }
+    /* a wrought-iron lantern on the middle pilaster */
+    q.strokeStyle = '#1b1b1b'; q.lineWidth = 4; q.beginPath(); q.moveTo(w / 2, h * .3); q.lineTo(w / 2 + 30, h * .3); q.stroke();
+    q.fillStyle = '#1b1b1b'; q.fillRect(w / 2 + 22, h * .3, 18, 30); q.fillStyle = 'rgba(255,210,130,.75)'; q.fillRect(w / 2 + 25, h * .3 + 4, 12, 22); });
+}
 async function buildCity(C) {
   const J = await loadJSON(C.file), skins = J.skins, R = G.region;
   CITY.fine = cityGrid(R.x[0], -R.n[1], R.x[1], -R.n[0], 2);
@@ -1232,7 +1207,7 @@ async function buildCity(C) {
     CITY.coarse = cityGrid(x0 - 20, z0 - 20, x1 + 20, z1 + 20, 10); }
   const S = skins.map(() => ({ pos: [], nrm: [], uv: [], idx: [] })), RF = { pos: [], idx: [] }, F = CITY.fine, SF = [0, 1, 2].map(() => ({ pos: [], nrm: [], uv: [], idx: [] }));
   const WALK = { pos: [], uv: [], idx: [] };
-  const SHOP = 4.6, SHOPW = 12;   /* the street floor: 4.6 m of shopfront, one picture per 12 m of wall */
+  const SHOP = C.shops === 'verona' ? 4.2 : 4.6, SHOPW = 12, BAYS = C.bays || null;   /* (17 Dec) C.bays: window bays per facade picture, so a wall begins and ends on a pier */   /* the street floor: 4.6 m of shopfront, one picture per 12 m of wall */
   const wall = (B, ax, az, bx, bz, ya0, yb0, ya1, yb1, u0, u1, va0, vb0, va1, vb1, nx, nz) => { const v0 = B.pos.length / 3;
     B.pos.push(ax, ya0, az, bx, yb0, bz, bx, yb1, bz, ax, ya1, az); for (let q = 0; q < 4; q++) B.nrm.push(nx, 0, nz);
     B.uv.push(u0, va0, u1, vb0, u1, vb1, u0, va1); B.idx.push(v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 3); };
@@ -1251,16 +1226,27 @@ async function buildCity(C) {
     /* (15 Dec, Ian: the ground floors looked buried) each wall stands on the street under each of its corners: its floors are
        counted up from the sidewalk, so the skin's first floor meets the pavement whole, and near the race the street floor
        is a shopfront: glass, doors, a sign band, a granite plinth at the foot */
-    const [tw, th] = C.tiles[skins[sk]] || [20, 20], B = S[sk], shops = C.shops !== false && cx > F.x0 && cz > F.z0 && cx < F.x0 + F.nx * F.cell && cz < F.z0 + F.nz * F.cell && h > SHOP + 2 && !lift;
+    const [tw, th] = C.tiles[skins[sk]] || [20, 20], B = S[sk], shops = C.shops === 'verona' ? h > SHOP + 2 && !lift : C.shops !== false && cx > F.x0 && cz > F.z0 && cx < F.x0 + F.nx * F.cell && cz < F.z0 + F.nz * F.cell && h > SHOP + 2 && !lift;
     let run = (hash(cx, cz, 5) * 997) % tw, srun = (hash(cx, cz, 9) * 997) % SHOPW; const SB = SF[Math.floor(hash(cx, cz, 13) * 3) % 3];
+    const tint = C.tint ? [1 - C.tint * hash(cx, cz, 21), 1 - C.tint * hash(cx, cz, 22) * 1.1, 1 - C.tint * hash(cx, cz, 23) * 1.3] : null;   /* (17 Dec) each building its own shade of its skin */
     for (let k = 0; k < n; k++) { const k2 = (k + 1) % n, ax = xs[k], az = zs[k], bx = xs[k2], bz = zs[k2], L = Math.hypot(bx - ax, bz - az); if (L < .05) continue;
       /* footprints run counter-clockwise in (east, north), so the outside is on the right of a → b: (dn, −de), which is (−dz, dx) here */
-      const nx = -(bz - az) / L, nz = (bx - ax) / L, ga = groundY(ax, az), gb = groundY(bx, bz), foot = .35;
+      const nx = -(bz - az) / L, nz = (bx - ax) / L, ga = groundY(ax, az), gb = groundY(bx, bz);
+      /* (17 Dec, Ian: "the places where the building meets the ground are not seated") the wall goes down past the lowest
+         ground under the whole building, so a slope never shows a gap under it */
+      const fa = C.bays ? ga - base + .8 : .35, fb = C.bays ? gb - base + .8 : .35;
+      /* (17 Dec, Ian: windows "on the corner of some of the buildings") with C.bays each wall takes a whole number of bays,
+         starting on a pier; a wall too short for a bay shows only a pier */
+      let u0 = run / tw, u1 = (run + L) / tw, s0 = srun / SHOPW, s1 = (srun + L) / SHOPW;
+      if (BAYS) { const nb = BAYS[skins[sk]] || 2, bw = tw / nb, k = Math.round(L / bw), st = Math.floor(hash(ax, az, 31) * nb);
+        if (k < 1) { u0 = -.12 / nb; u1 = .12 / nb; } else { u0 = st / nb; u1 = (st + k) / nb; }
+        const ks = Math.round(L / (SHOPW / 2)); if (ks < 1) { s0 = -.03; s1 = .03; } else { s0 = (Math.floor(hash(ax, az, 33) * 2)) / 2; s1 = s0 + ks / 2; } }
       if (shops) {
-        wall(SB, ax, az, bx, bz, ga - foot, gb - foot, ga + SHOP, gb + SHOP, srun / SHOPW, (srun + L) / SHOPW, -foot / SHOP, -foot / SHOP, 1, 1, nx, nz);
-        wall(B, ax, az, bx, bz, ga + SHOP, gb + SHOP, top, top, run / tw, (run + L) / tw, 0, 0, (top - ga - SHOP) / th, (top - gb - SHOP) / th, nx, nz);
+        wall(SB, ax, az, bx, bz, ga - fa, gb - fb, ga + SHOP, gb + SHOP, s0, s1, -fa / SHOP, -fb / SHOP, 1, 1, nx, nz);
+        wall(B, ax, az, bx, bz, ga + SHOP, gb + SHOP, top, top, u0, u1, 0, 0, (top - ga - SHOP) / th, (top - gb - SHOP) / th, nx, nz);
       } else if (lift) wall(B, ax, az, bx, bz, ga + lift, gb + lift, top, top, run / tw, (run + L) / tw, lift / th, lift / th, (top - ga) / th, (top - gb) / th, nx, nz);
-      else wall(B, ax, az, bx, bz, ga - foot, gb - foot, top, top, run / tw, (run + L) / tw, -foot / th, -foot / th, (top - ga) / th, (top - gb) / th, nx, nz);
+      else wall(B, ax, az, bx, bz, ga - fa, gb - fb, top, top, u0, u1, -fa / th, -fb / th, (top - ga) / th, (top - gb) / th, nx, nz);
+      if (tint) { const T = shops ? [SB, B] : [B]; for (const Q of T) { Q.col ||= []; while (Q.col.length < Q.pos.length) Q.col.push(...tint); } }
       if (C.walk && !lift) { const w = C.walk, ya = ga + .13, yb = gb + .13, v0 = WALK.pos.length / 3;   /* (17 Dec) the pavement along the wall, and its kerb */
         WALK.pos.push(ax, ya, az, bx, yb, bz, bx + nx * w, yb, bz + nz * w, ax + nx * w, ya, az + nz * w, ax + nx * w, ga - .1, az + nz * w, bx + nx * w, gb - .1, bz + nz * w);
         WALK.uv.push(run / 2, 0, (run + L) / 2, 0, (run + L) / 2, w / 2, run / 2, w / 2, run / 2, w / 2 + .1, (run + L) / 2, w / 2 + .1);
@@ -1278,13 +1264,15 @@ async function buildCity(C) {
   CITY.mats = [];
   skins.forEach((name, i) => { const B = S[i]; if (!B.idx.length) return;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(B.nrm, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(B.uv, 2)); g.setIndex(B.idx);
-    const m = shadowed(new THREE.MeshLambertMaterial({ color: 0xffffff })), mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; scene.add(mesh); CITY.mats.push(m);
+    if (B.col && B.col.length === B.pos.length) g.setAttribute('color', new THREE.Float32BufferAttribute(B.col, 3));
+    const m = shadowed(new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: !!(B.col && B.col.length === B.pos.length) })), mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; scene.add(mesh); CITY.mats.push(m);
     if (G.night) nightWindows(m, name, C.fac + name + '-win.webp');
     loadTex(C.fac + name + '.webp', t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; m.map = t; m.needsUpdate = true; }); });
   SF.forEach((B, i) => { if (!B.idx.length) return;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(B.nrm, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(B.uv, 2)); g.setIndex(B.idx);
-    const t = shopfrontTex(i); t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 8;
-    const mesh = new THREE.Mesh(g, shadowed(new THREE.MeshLambertMaterial({ map: t }))); mesh.frustumCulled = false; scene.add(mesh); (CITY.shops ||= []).push(mesh.material); });
+    if (B.col && B.col.length === B.pos.length) g.setAttribute('color', new THREE.Float32BufferAttribute(B.col, 3));
+    const t = C.shops === 'verona' ? veronaShopTex(i) : shopfrontTex(i); t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 8;
+    const mesh = new THREE.Mesh(g, shadowed(new THREE.MeshLambertMaterial({ map: t, vertexColors: !!(B.col && B.col.length === B.pos.length) }))); mesh.frustumCulled = false; scene.add(mesh); (CITY.shops ||= []).push(mesh.material); });
   { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(RF.pos, 3)); g.setIndex(RF.idx); g.computeVertexNormals();
     const m = new THREE.Mesh(g, shadowed(new THREE.MeshLambertMaterial({ color: C.roof ? parseInt(C.roof.slice(1), 16) : 0x6f7276, side: THREE.DoubleSide }))); m.frustumCulled = false; scene.add(m); }   /* (17 Dec) Verona's roofs are terracotta */
   CITY.on = true;
@@ -7265,7 +7253,6 @@ async function boot() {
   covLoad();
   const models = (mj.models || []).filter(e => e.site === G.site.id && e.status === 'ok' && e.file);
   planGround(models); if (G.mission.pyramid) pyramidFrame();
-  if (G.mission.romanTheatre) rtPlan(G.mission.romanTheatre);
   buildSky(); loadSky(G.site); buildGround(); buildBackground();
   if (!AGE.want) for (const e of models) placeModel(e);
   const sph = (G.site.monuments || []).find(m => m.id === 'sphinx'), sf = G.flats.find(f => f.monument === 'sphinx');
@@ -7277,7 +7264,6 @@ async function boot() {
   if (!AGE.want) buildProps();
   if (G.mission.water != null) buildWater(G.mission.water);
   if (G.mission.theater) try { buildTheater(G.mission.theater); buildRoof(G.mission.theater); } catch (e) { console.log('[moon-racer] no theater (' + e.message + ')'); }
-  if (G.mission.romanTheatre) try { buildRomanTheatre(G.mission.romanTheatre); } catch (e) { console.log('[moon-racer] no Roman theatre (' + e.message + ')'); }
   if (G.mission.gallery) try { buildStudioGallery(G.mission.gallery); } catch (e) { console.log('[moon-racer] no gallery (' + e.message + ')'); }
   if (G.mission.chess) buildChess(G.mission.chess).catch(e => console.log('[moon-racer] no chess (' + e.message + ')'));
   if (G.mission.streets) { let SJ = null; try { SJ = await loadJSON(G.mission.streets); buildStreets(SJ); } catch (e) { console.log('[moon-racer] no street paint (' + e.message + ')'); }
