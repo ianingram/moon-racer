@@ -126,7 +126,7 @@ function spLap(x, zr, foot) { const r = Math.hypot(x, zr); if (r < SP.ri - .4 ||
   for (let k = 0; k < SP.laps; k++) { const th = spTheta(x, zr, k); if (th < -2 || th > SP.end + 2) continue; if (Math.abs(spY(th) - foot) < 1.2) return { k, th, r }; } return null; }
 const M = { steel: new THREE.MeshStandardMaterial({ color: 0x4a5462, metalness: .8, roughness: .45 }), dark: new THREE.MeshStandardMaterial({ color: 0x1b2028, metalness: .6, roughness: .5 }),
   gold: new THREE.MeshStandardMaterial({ color: 0xd4af50, metalness: .9, roughness: .3 }) };
-const ST = 1.5, HULLG = new THREE.Group(); HULLG.scale.z = ST; scene.add(HULLG);   /* the drum is half as long again fore and aft as it is wide: built round, stretched */
+const ST = 1.5, faceIn = o => o.lookAt(0, o.position.y, o.position.z * (1 - 1 / (ST * ST))), HULLG = new THREE.Group(); HULLG.scale.z = ST; scene.add(HULLG);   /* the drum is half as long again fore and aft as it is wide: built round, stretched */
 { /* the shell: the flared wall from the keel to the ring deck's ceiling, ribbed */
   const pts = []; for (let h = 0; h <= DR.d3; h += 1.5) pts.push(new THREE.Vector2(DR.rad(h), h));
   const tex = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#2a323c'; x.fillRect(0, 0, w, h); x.fillStyle = '#39434f'; x.fillRect(0, 0, 14, h); x.fillStyle = '#1c232b'; x.fillRect(14, 0, 3, h); x.strokeStyle = '#222a33'; for (let y = 0; y < h; y += 64) { x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); } });
@@ -152,14 +152,31 @@ const ST = 1.5, HULLG = new THREE.Group(); HULLG.scale.z = ST; scene.add(HULLG);
   const d2 = new THREE.Mesh(new THREE.RingGeometry(DR.well, DR.rad(DR.d2), 96, 1), new THREE.MeshStandardMaterial({ map: deckTex, metalness: .4, roughness: .4, side: THREE.DoubleSide })); d2.rotation.x = -Math.PI / 2; d2.position.y = DR.d2; HULLG.add(d2);
   { const uv = d2.geometry.attributes.uv, p = d2.geometry.attributes.position; for (let i = 0; i < p.count; i++) uv.setXY(i, .5 + p.getX(i) / 73, .5 + p.getY(i) / 73); }
   const lip = new THREE.Mesh(new THREE.CylinderGeometry(DR.well, DR.well, .7, 96, 1, true), new THREE.MeshStandardMaterial({ color: 0x3a4250, metalness: .8, roughness: .4, side: THREE.DoubleSide })); lip.position.y = DR.d2 - .35; HULLG.add(lip);
-  const wtex = canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#303945'; x.fillRect(0, 0, w, h); x.fillStyle = '#262e38'; x.fillRect(0, 0, 10, h); x.fillRect(w - 10, 0, 10, h); x.fillStyle = '#11161c'; x.fillRect(w / 2 - 70, h - 250, 140, 250);
-    x.strokeStyle = '#d4af50'; x.lineWidth = 6; x.strokeRect(w / 2 - 70, h - 250, 140, 252); x.fillStyle = 'rgba(127,230,255,.5)'; x.fillRect(w / 2 - 3, h - 250, 6, 250); x.fillStyle = '#ffe9b0'; x.fillRect(40, 40, w - 80, 8); });
+  const wtex = canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#303945'; x.fillRect(0, 0, w, h); x.fillStyle = '#262e38'; x.fillRect(0, 0, 10, h); x.fillRect(w - 10, 0, 10, h); 
+    /* (18 Dec) no door painted here any more: the texture is stretched 1.5x fore and aft, so painted doors came out
+       half as wide again at bow and stern. Real doorways are built below, all one size. */ x.fillStyle = '#ffe9b0'; x.fillRect(40, 40, w - 80, 8); });
   wtex.wrapS = THREE.RepeatWrapping; wtex.repeat.set(12, 1);
   const wall = new THREE.Mesh(new THREE.CylinderGeometry(DR.wall, DR.wall, DR.d3 - DR.d2, 96, 1, true), new THREE.MeshStandardMaterial({ map: wtex, metalness: .5, roughness: .5, side: THREE.BackSide, emissive: 0xffffff, emissiveMap: wtex, emissiveIntensity: .12 }));
   wall.position.y = (DR.d2 + DR.d3) / 2; wall.rotation.y = -Math.PI / 2; HULLG.add(wall);
+  /* (18 Dec 2026, Ian: "the doors are badly designed, with room labels sticking out at odd angles"). The labels were
+     turned toward a point that is not the wall's normal on a drum stretched 1.5x, so away from bow, stern and beam they
+     stood out of the wall at a slant, one end buried. Each door is now built on the wall's true normal (wallFrame):
+     a recessed doorway of one size all round, gold jambs and lintel, a lit seam, and its name plate flush above it. */
+  const ringDoor = (sign, a, i) => { const F_ = (() => { const p = P(DR.wall - .06, a, DR.d2); p.z *= ST; const n = new THREE.Vector3(-p.x, 0, -p.z / (ST * ST)).normalize(); return { p, n, ry: Math.atan2(n.x, n.z) }; })();
+    const g = new THREE.Group(); g.position.copy(F_.p); g.rotation.y = F_.ry; scene.add(g);
+    const W = 2.6, H = 3.5;
+    if (i) { const recess = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshStandardMaterial({ color: 0x0f1419, metalness: .6, roughness: .35 })); recess.position.set(0, H / 2, .02); g.add(recess);
+      for (const s of [-1, 1]) { const leaf = new THREE.Mesh(new THREE.BoxGeometry(W / 2 - .06, H - .08, .05), new THREE.MeshStandardMaterial({ color: 0x1d252e, metalness: .75, roughness: .3 })); leaf.position.set(s * (W / 4), H / 2, .06); g.add(leaf);
+        const pull = new THREE.Mesh(new THREE.BoxGeometry(.04, .7, .04), DGOLD); pull.position.set(s * .16, 1.15, .1); g.add(pull); }
+      const seam = new THREE.Mesh(new THREE.BoxGeometry(.03, H - .1, .02), glowMat(0x7fe6ff, 1.4)); seam.position.set(0, H / 2, .09); g.add(seam); }
+    for (const s of [-1, 1]) { const j = new THREE.Mesh(new THREE.BoxGeometry(.14, H + .14, .16), DGOLD); j.position.set(s * (W / 2 + .07), (H + .14) / 2, .08); g.add(j); }
+    const lin = new THREE.Mesh(new THREE.BoxGeometry(W + .42, .16, .18), DGOLD); lin.position.set(0, H + .14, .09); g.add(lin);
+    const sill = new THREE.Mesh(new THREE.BoxGeometry(W + .42, .04, .3), DGOLD); sill.position.set(0, .02, .15); g.add(sill);
+    sign.scale.set(.86, .86, 1); sign.position.set(0, H + .72, .06); sign.rotation.set(0, 0, 0); g.add(sign); };
+  const DGOLD = new THREE.MeshStandardMaterial({ color: 0xd4af50, metalness: .9, roughness: .3 });
   const NAMES = NAMES_ALL = ['DROP BOARD STUDIO', 'AMENTI INTERFACE', 'ASK AMENTI', 'THE MAP ROOM · ATTICA', 'LIBRARY OF LEGENDS', 'AMENTI STUDIOS', 'THE COURT', 'TREASURE CHESS', 'MOON RACER', 'GANNLAB', 'HARBOR · BROADCAST', 'ARCHIVES'];
   NAMES.forEach((n, i) => { const t = canvasTex(512, 96, (x, w, h) => { x.fillStyle = i ? '#10151b' : '#0d2a33'; x.fillRect(0, 0, w, h); x.strokeStyle = i ? '#d4af50' : '#7fe6ff'; x.lineWidth = 4; x.strokeRect(3, 3, w - 6, h - 6); x.fillStyle = i ? '#e8dcc0' : '#bff3ff'; x.font = 'bold 30px Menlo, monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n, w / 2, h / 2 + 2); });
-    const s = new THREE.Mesh(new THREE.PlaneGeometry(3.6, .68), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); const a = 15 + 30 * i; s.position.copy(P(DR.wall - .12, a, DR.d2 + 4.9)); s.position.z *= ST; s.lookAt(s.position.x * .2, DR.d2 + 4.9, s.position.z * (1 - .8 * ST * ST) ); scene.add(s); if (!i) s.visible = false; });   /* the studio's: its shop front has its own sign (2 Dec) */
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(3.6, .68), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); const a = 15 + 30 * i; ringDoor(s, a, i); if (!i) s.visible = false; });   /* the studio's: its shop front has its own sign (2 Dec) */
   const ceil = new THREE.Mesh(new THREE.RingGeometry(DR.well, DR.wall, 96, 1), M.dark); ceil.rotation.x = Math.PI / 2; ceil.position.y = DR.d3; HULLG.add(ceil);
   { const lip3 = new THREE.Mesh(new THREE.CylinderGeometry(DR.well, DR.well, .5, 96, 1, true), new THREE.MeshStandardMaterial({ color: 0x3a4250, metalness: .8, roughness: .4, side: THREE.DoubleSide })); lip3.position.y = DR.d3 - .25; HULLG.add(lip3); }
   for (const r of [18.5]) { const st = new THREE.Mesh(new THREE.TorusGeometry(r, .08, 6, 96), glowMat(0xfff0d0, 1.5)); st.rotation.x = Math.PI / 2; st.position.y = DR.d3 - .05; HULLG.add(st); }
@@ -252,7 +269,7 @@ const ST = 1.5, HULLG = new THREE.Group(); HULLG.scale.z = ST; scene.add(HULLG);
     const skr = new THREE.Mesh(new THREE.TorusGeometry(8, .25, 8, 64), M.gold); skr.rotation.x = Math.PI / 2; skr.position.y = 32.95; HULLG.add(skr);
     for (const r of [12.5, 18.5]) { const st = new THREE.Mesh(new THREE.TorusGeometry(r, .08, 6, 96), glowMat(0xfff0d0, 1.5)); st.rotation.x = Math.PI / 2; st.position.y = 32.9; HULLG.add(st); }
     for (const [a, n] of [[0, 'THE BRIEFING ROOM'], [180, 'THE OBSERVATION DECK']]) { const t = canvasTex(512, 96, (x, w, h) => { x.fillStyle = '#10151b'; x.fillRect(0, 0, w, h); x.strokeStyle = '#d4af50'; x.lineWidth = 4; x.strokeRect(3, 3, w - 6, h - 6); x.fillStyle = '#e8dcc0'; x.font = 'bold 30px Menlo, monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n, w / 2, h / 2 + 2); });
-      const sg = new THREE.Mesh(new THREE.PlaneGeometry(5, .95), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); sg.position.copy(P(DR.wall - .15, a, 31.6)); sg.position.z *= ST; sg.lookAt(0, 31.6, 0); scene.add(sg); } }
+      const sg = new THREE.Mesh(new THREE.PlaneGeometry(5, .95), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); sg.position.copy(P(DR.wall - .15, a, 31.6)); sg.position.z *= ST; faceIn(sg); scene.add(sg); } }
 }
 
 /* ==== THE FLEET, five on the drop deck round the bow side of the bay (src/js/craft5.js, pasted) */
@@ -4348,7 +4365,7 @@ try { const v = localStorage.getItem('moonracer.drumlights'); if (v != null) LIG
     scene.add(im); }
   /* the portholes: a brass ring and the bright sky in it */
   const skyM = glowMat(0xeaf4ff, 1.9), brass = M.gold, pts = [];
-  for (const a of ports) { const p = P(DR.wall - .1, a, 30.8); p.z *= ST; const grp = new THREE.Group(); grp.position.copy(p); grp.lookAt(0, 30.8, 0); scene.add(grp);
+  for (const a of ports) { const p = P(DR.wall - .1, a, 30.8); p.z *= ST; const grp = new THREE.Group(); grp.position.copy(p); faceIn(grp); scene.add(grp);
     const d = new THREE.Mesh(new THREE.CircleGeometry(.62, 24), skyM); d.position.z = .02; grp.add(d); const r = new THREE.Mesh(new THREE.TorusGeometry(.66, .09, 8, 24), brass); grp.add(r); pts.push(p); }
   /* the shafts: open cones from each porthole to the ball, bright where you look across them, fading along their length */
   const beamM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { k: { value: 1 } },
@@ -4424,7 +4441,7 @@ function deck4At(x, zr, r, put) { if (r > DR.wall) return; if (r > 12.6 && r < 1
   /* deck 4's doors: the cockpit forward, the suite to port, crew only aft (the lift's door is with the lift) */
   const dm = new THREE.MeshStandardMaterial({ color: 0x2b333e, metalness: .7, roughness: .4 });
   for (const [a, txt, col] of [[0, 'THE COCKPIT', '#7fe6ff'], [270, 'CAPTAIN INGRAM’S SUITE', '#ffd070'], [180, 'CREW COUNTRY · CABINS', '#8fa0b0']]) {
-    const p = P(DR.wall - .08, a, D4); p.z *= ST; const grp = new THREE.Group(); grp.position.copy(p); grp.lookAt(0, D4, 0); scene.add(grp);
+    const p = P(DR.wall - .08, a, D4); p.z *= ST; const grp = new THREE.Group(); grp.position.copy(p); faceIn(grp); scene.add(grp);
     for (const s of [-1, 1]) { const leaf = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2.7), dm); leaf.position.set(s * .57, 1.35, .01); grp.add(leaf); }
     const seam = new THREE.Mesh(new THREE.PlaneGeometry(.05, 2.7), glowMat(new THREE.Color(col).getHex(), 1.3)); seam.position.set(0, 1.35, .03); grp.add(seam);
     for (const s of [-1, 1]) { const j = new THREE.Mesh(new THREE.BoxGeometry(.15, 2.95, .15), M.gold); j.position.set(s * 1.22, 1.47, .04); grp.add(j); }
@@ -4547,7 +4564,7 @@ function galCaption(path, folder) { let n = path.split('/').pop().replace(/\.(pn
   return n.length > 78 ? n.slice(0, 76).replace(/\s+\S*$/, '') + ' …' : n; }
 /* the doors: on deck 3's wall at the four corners, each with its plate and a board rack */
 { const dm = new THREE.MeshStandardMaterial({ color: 0x2b333e, metalness: .7, roughness: .4 });
-  GAL.list.forEach((G, gi) => { const p = P(DR.wall - .08, G.a, DR.d3); p.z *= ST; const g = new THREE.Group(); g.position.copy(p); g.lookAt(0, DR.d3, 0); scene.add(g);
+  GAL.list.forEach((G, gi) => { const p = P(DR.wall - .08, G.a, DR.d3); p.z *= ST; const g = new THREE.Group(); g.position.copy(p); faceIn(g); scene.add(g);
     for (const s of [-1, 1]) { const leaf = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 2.9), dm); leaf.position.set(s * .6, 1.45, .01); g.add(leaf); }
     const seam = new THREE.Mesh(new THREE.PlaneGeometry(.05, 2.9), glowMat(new THREE.Color(G.col).getHex(), 1.3)); seam.position.set(0, 1.45, .03); g.add(seam);
     for (const s of [-1, 1]) { const j = new THREE.Mesh(new THREE.BoxGeometry(.16, 3.15, .16), M.gold); j.position.set(s * 1.27, 1.57, .04); g.add(j); }
