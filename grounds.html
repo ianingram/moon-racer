@@ -417,6 +417,9 @@ function cityGround(mat) {
             float rr = fract(sin(dot(cl, vec2(12.9898, 78.233))) * 43758.5453), jt = smoothstep(0.0, 0.035, fr.x) * smoothstep(1.0, 0.965, fr.x) * smoothstep(0.0, 0.06, fr.y) * smoothstep(1.0, 0.94, fr.y);
             vec3 slab = mix(vec3(0.47, 0.38, 0.33), vec3(0.52, 0.49, 0.44), smoothstep(0.3, 0.7, rr)) * (0.9 + 0.14 * fract(rr * 7.31)) * (1.0 + 0.3 * g1);
             street = mix(street, slab * mix(0.62, 1.0, jt), 1.0 - smoothstep(35.0, 150.0, dc)); }` : ''}
+          ${G.mission.ground && G.mission.ground.paving === 'slabs' ? `/* (17 Dec) a hillside is not paved: where the ground is steep, grass and scrub */
+          { vec3 gn = normalize(cross(dFdx(vWp), dFdy(vWp))); float steep = smoothstep(0.12, 0.3, 1.0 - abs(gn.y));
+            street = mix(street, vec3(0.30, 0.34, 0.18) * (1.0 + 0.5 * g1 + 0.3 * g2), steep); }` : ''}
           diffuseColor.rgb = mix(diffuseColor.rgb * 1.08, street, near * 0.75); }`); };
   mat.customProgramCacheKey = () => 'city-ground' + (G.mission.ground && G.mission.ground.paving || ''); return mat;
 }
@@ -707,7 +710,7 @@ function rtPlan(C) { const [x, z] = toXZ(C.at[0], C.at[1]), f = (C.face || 200) 
   cut.h = (px, pz, h) => { const dx = px - x, dz = pz - z, u = dx * ax + dz * az, v = dx * -az + dz * ax, r = Math.hypot(u, v);
     if (u <= 0 && r <= RT.R + 1.2) return Math.min(h, y0 + RT.prof(Math.min(r, RT.R + .1)) - .35);
     /* behind and beside the cavea the hill is made up to the terraces and the convent, so the theatre sits in a hillside (the scan under it is too coarse to show the slope) */
-    if (u <= 8 && r < RT.R + 90) { const k = r - RT.R, hill = y0 + cut.top + (k < 6 ? 9 : k < 12 ? 9.3 : k < 22 ? 13.2 : 13.2 + (k - 22) * .35), w = sstep(clamp((r - RT.R - 1.2) / 2, 0, 1)) * (1 - sstep(clamp((k - 40) / 50, 0, 1))) * (u > 0 ? 1 - u / 8 : 1);
+    if (u <= 45 && r < RT.R + 90) {   /* (17 Dec, Ian: the hill beside the theatre was "warped": it fell to the street within 8 m, a steep sheet; now it eases down over 45 m) */ const k = r - RT.R, hill = y0 + cut.top + (k < 6 ? 9 : k < 12 ? 9.3 : k < 22 ? 13.2 : 13.2 + (k - 22) * .35), w = sstep(clamp((r - RT.R - 1.2) / 2, 0, 1)) * (1 - sstep(clamp((k - 40) / 50, 0, 1))) * (u > 0 ? 1 - sstep(clamp(u / 45, 0, 1)) : 1);
       return Math.max(h, lerp(h, hill, w)); }
     if (u > 0 && u < 16 && Math.abs(v) < RT.R + 4) { const e = Math.max(u - 12, Math.abs(v) - RT.R); return e <= 0 ? y0 : lerp(y0, h, sstep(e / 4)); }
     return h; };
