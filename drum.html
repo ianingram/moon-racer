@@ -4463,8 +4463,9 @@ function poseRider(R, dt) { const p = riderAt(R.r, R.th, HOVER + R.yo), q = ride
 function stepRider(R, dt) {
   if (R.st === 'wait' || R.st === 'done') { if (R.st === 'wait') { R.yo = 0; R.spin = 0; } poseRider(R, dt); return; }
   const dth = R.v / (R.r * D2R) / 1.25 * dt;
-  if (R.st === 'fall') { R.t += dt; R.yo = -(SP.per) * Math.min(1, (R.t / 1.15) ** 2); R.spin = (R.trick || 0) * Math.min(1, R.t / 1.1); R.air = 1; R.th += dth * .4;
-    if (R.t >= 1.15) { R.st = 'ride'; R.th += 360; R.yo = 0; R.spin = 0; R.air = 0; } poseRider(R, dt); return; }
+  if (R.st === 'fall') { R.t += dt; if (R.dropH == null) R.dropH = Math.min(SP.per, spY(R.th));   /* (17 Dec, Ian: riders "passing through the floor") a drop on the last lap lands on the drop deck */
+    R.yo = -R.dropH * Math.min(1, (R.t / 1.15) ** 2); R.spin = (R.trick || 0) * Math.min(1, R.t / 1.1); R.air = 1; R.th += dth * .4;
+    if (R.t >= 1.15) { R.st = 'ride'; if (R.th + 360 >= SP.end) R.th = SP.end - 1; else R.th += 360; R.yo = 0; R.spin = 0; R.air = 0; R.dropH = null; } poseRider(R, dt); return; }
   if (R.st === 'jump') { R.t += dt; R.th += dth; R.yo = Math.max(0, R.base + 6.8 * R.t - 7 * R.t * R.t); R.spin = 2 * Math.PI * Math.min(1, R.t / 1.0); R.air = 1;
     if (R.t > .3 && R.yo <= 0) { R.st = 'ride'; R.yo = 0; R.spin = 0; R.air = 0; } poseRider(R, dt); return; }
   R.th += dth; R.air = 0; R.yo = 0;
@@ -4759,12 +4760,66 @@ const MRLOG = (() => {
     plate.position.set(0, 4.75, .05); g.add(plate); } }
 const nearDeck3Door = () => { if (S.room || S.air || Math.abs(S.y - (S.foot ? 0 : HOVER) - DR.d3) > .8) return null; const zr = S.z / ST, r = Math.hypot(S.x, zr), a = angOf(S.x, zr); if (r < DR.wall - 3.2) return null; return a < 9 || a > 351 ? 'brief' : Math.abs(a - 180) < 9 ? 'obs' : null; };
 function useDeck3Door(w) { const url = (w === 'brief' ? 'briefing.html' : 'observation.html') + (TOUR.stop ? '?tour=6' : ''); fadeEl.style.opacity = 1; setTimeout(() => { location.href = url; }, 420); }
+/* ==== THE GALLEY (17 Dec 2026, Ian: "the food court should not be in the hangar bay; it should be behind a door — it
+   looks weird placed in a landing zone"). The court stays where it was, the stern half of the drop deck against the hull,
+   but it is now a room of its own: a curved wall along its inner edge, a ceiling over it with downlights, end walls to
+   the hull, and one door facing the bay — glass doors that slide apart as you come up, THE GALLEY lit over them. The
+   deck crew, once they have saluted you in, walk round and go in to eat. */
+const GALLEY = { a0: 98, a1: 242, r: 17, h: 4.6, door: 172, half: 4.2, doors: [], open: 0 };
+{ const W_ = (r, a, y = 0) => { const p = P(r, a, y); p.z *= ST; return p; }, G = GALLEY, N = 72;
+  const wallM = new THREE.MeshStandardMaterial({ color: 0x1d2633, roughness: .55, metalness: .35, side: THREE.DoubleSide }), ceilM = new THREE.MeshStandardMaterial({ color: 0x2a2420, roughness: .8, side: THREE.DoubleSide });
+  const ribbon = (aa, ab, r, y0, y1, mat) => { const pos = [], idx = []; const n = Math.max(2, Math.round((ab - aa) / 2)); for (let i = 0; i <= n; i++) { const a = aa + (ab - aa) * i / n, p0 = W_(r, a, y0), p1 = W_(r, a, y1); pos.push(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z); if (i < n) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); scene.add(m); return m; };
+  /* the wall, either side of the door, and a gold band along it at rail height */
+  for (const [aa, ab] of [[G.a0, G.door - G.half], [G.door + G.half, G.a1]]) { ribbon(aa, ab, G.r, 0, G.h, wallM); ribbon(aa, ab, G.r - .02, 1.0, 1.06, M.gold); ribbon(aa, ab, G.r - .02, G.h - .12, G.h, M.gold); }
+  ribbon(G.door - G.half, G.door + G.half, G.r, 2.7, G.h, wallM);   /* over the door */
+  /* the ceiling, out to the hull, with rows of downlights */
+  { const pos = [], idx = []; for (let i = 0; i <= N; i++) { const a = G.a0 + (G.a1 - G.a0) * i / N, p0 = W_(G.r, a, G.h), p1 = W_(DR.rad(G.h) + .5, a, G.h); pos.push(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z); if (i < N) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); scene.add(new THREE.Mesh(g, ceilM));
+    const dl = glowMat(0xffe2b0, 1.8), dg = new THREE.CircleGeometry(.16, 14); for (const r of [19.5, 23, 26.5]) for (let a = G.a0 + 5; a < G.a1 - 3; a += 9) { const p = W_(r, a + (r === 23 ? 4.5 : 0), G.h - .02), d = new THREE.Mesh(dg, dl); d.rotation.x = Math.PI / 2; d.position.copy(p); scene.add(d); } }
+  /* the end walls, from the wall to the hull */
+  for (const a of [G.a0, G.a1]) { const p0 = W_(G.r, a), p1 = W_(DR.rad(G.h) + .5, a), L = p0.distanceTo(p1), w = new THREE.Mesh(new THREE.PlaneGeometry(L, G.h), wallM); w.position.set((p0.x + p1.x) / 2, G.h / 2, (p0.z + p1.z) / 2); w.rotation.y = Math.atan2(-(p1.z - p0.z), p1.x - p0.x); scene.add(w); }
+  /* the door: a frame, two glass leaves that slide apart, the sign over it */
+  const c = W_(G.r, G.door), t = W_(G.r, G.door + 1).sub(W_(G.r, G.door - 1)).normalize(), nrm = new THREE.Vector3(-c.x, 0, -c.z).normalize(), ry = Math.atan2(-t.z, t.x);
+  const dw = W_(G.r, G.door - G.half).distanceTo(W_(G.r, G.door + G.half));
+  for (const s of [-1, 1]) { const post = new THREE.Mesh(new THREE.BoxGeometry(.14, 2.7, .3), M.gold); post.position.copy(c).addScaledVector(t, s * dw / 2).setY(1.35); post.rotation.y = ry; scene.add(post); }
+  { const lin = new THREE.Mesh(new THREE.BoxGeometry(dw + .3, .16, .32), M.gold); lin.position.copy(c).setY(2.7); lin.rotation.y = ry; scene.add(lin); }
+  const glass = new THREE.MeshStandardMaterial({ color: 0xbfe8ff, transparent: true, opacity: .28, roughness: .05, metalness: .2, side: THREE.DoubleSide, depthWrite: false });
+  for (const s of [-1, 1]) { const leaf = new THREE.Group(), pane = new THREE.Mesh(new THREE.PlaneGeometry(dw / 2, 2.6), glass), frame = new THREE.Mesh(new THREE.BoxGeometry(dw / 2, .06, .06), M.gold); frame.position.y = -1.27; leaf.add(pane, frame);
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(.04, 2.6, .05), M.gold); bar.position.x = -s * dw / 4; leaf.add(bar); leaf.rotation.y = ry; scene.add(leaf); G.doors.push({ leaf, s }); }
+  G.c = c; G.t = t; G.dw = dw; G.nrm = nrm;
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.6, .74), new THREE.MeshBasicMaterial({ toneMapped: false, map: canvasTex(1024, 220, (x, w, h) => { x.fillStyle = '#10151b'; x.fillRect(0, 0, w, h); x.strokeStyle = '#d4af50'; x.lineWidth = 6; x.strokeRect(6, 6, w - 12, h - 12);
+    x.fillStyle = '#ffd070'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'bold 88px Menlo, monospace'; x.fillText('THE GALLEY', w / 2, 84); x.fillStyle = '#e8dcc0'; x.font = '32px Menlo, monospace'; x.fillText('FOOD COURT · FRÜTON · FIVE KITCHENS OF THE TOUR', w / 2, 168); }) }));
+  sign.position.copy(c).addScaledVector(nrm, .2).setY(3.12);   /* low, under the Spiral's last lap, which passes in front of the door at about 3 m */ sign.lookAt(sign.position.clone().add(nrm)); scene.add(sign);
+  /* and a lit sign on the wall either side of the door, at eye height, where the Spiral can't hide it */
+  const side = new THREE.MeshBasicMaterial({ toneMapped: false, map: canvasTex(640, 240, (x, w, h) => { x.fillStyle = '#10151b'; x.fillRect(0, 0, w, h); x.strokeStyle = '#d4af50'; x.lineWidth = 5; x.strokeRect(5, 5, w - 10, h - 10);
+    x.fillStyle = '#ffd070'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'bold 76px Menlo, monospace'; x.fillText('THE GALLEY', w / 2, 92); x.fillStyle = '#e8dcc0'; x.font = '30px Menlo, monospace'; x.fillText('FOOD COURT · FRÜTON', w / 2, 172); }) });
+  for (const s of [-1, 1]) { const q = W_(G.r - .25, G.door + s * (G.half + 4.6), 1.85), n2 = new THREE.Vector3(-q.x, 0, -q.z).normalize(), m = new THREE.Mesh(new THREE.PlaneGeometry(1.7, .64), side); m.position.copy(q); m.lookAt(q.clone().add(n2)); scene.add(m); } }
+function galleyStep(dt) { const G = GALLEY, near = Math.hypot(S.x - G.c.x, S.z - G.c.z) < 4.5 && S.y < 3 || CREW_LINE.some(c => c.walk && c.F.g.visible && Math.hypot(c.F.g.position.x - G.c.x, c.F.g.position.z - G.c.z) < 3.5);
+  G.open = clamp(G.open + (near ? dt : -dt) * 1.6, 0, 1); const k = G.open * G.open * (3 - 2 * G.open);
+  for (const d of G.doors) d.leaf.position.copy(G.c).addScaledVector(G.t, d.s * G.dw / 4 * (1 + 1.9 * k)).setY(1.32); }
+/* walking into the galley's wall: kept out of it, except through the open door */
+function galleyKeep() { const G = GALLEY; if (S.y > 3 || S.room) return; const zr = S.z / ST, r = Math.hypot(S.x, zr), a = angOf(S.x, zr);
+  if (a < G.a0 - 2 || a > G.a1 + 2) return; const pr = GALLEY.pr == null ? r : GALLEY.pr; GALLEY.pr = r;
+  const inDoor = Math.abs(a - G.door) < G.half - .9 && G.open > .6;
+  if (!inDoor && a > G.a0 && a < G.a1 && Math.abs(r - G.r) < .45) { const k = (pr < G.r ? G.r - .45 : G.r + .45) / (r || 1); S.x *= k; S.z *= k; GALLEY.pr = pr < G.r ? G.r - .45 : G.r + .45; }
+  if (r > G.r) for (const ae of [G.a0, G.a1]) { const off = (a - ae) * D2R * r; if (Math.abs(off) < .45) { const a2 = (ae + Math.sign(off || (ae === G.a0 ? 1 : -1)) * (.45 / r) / D2R), p = P(r, a2); S.x = p.x; S.z = p.z * ST; } } }
 /* ---- the deck crew and the deck officer, lined up starboard of the bay along the path to the lift */
 const CREW_LINE = [];
 { const spots = [[13.6, 1.75, Math.PI], [16.1, 1.75, Math.PI], [13.6, -1.75, 0], [16.1, -1.75, 0], [18.5, -2.6, -Math.PI / 2 + .5]];
   spots.forEach(([x, z, yaw], i) => { const look = i === 4 ? { suit: 0x2c3a52, under: 0x161b24, trim: 0xd4af50, light: 0xffd070, skin: 0x8a5a3c, hair: 0x1a120c } : STU.CREW[(i * 3 + 1) % STU.CREW.length];
-    const F = buildFigure(look); figureHelmet(F, 'off'); F.g.position.set(x, 0, z); F.g.rotation.y = yaw; F.g.visible = false; scene.add(F.g); CREW_LINE.push({ F, ph: i * 1.7, k: 0, want: 0, delay: i * .12 + (i === 4 ? .25 : 0) }); }); }
-function stepCrew(dt) { for (const c of CREW_LINE) { if (!c.F.g.visible) continue; c.k = clamp(c.k + (c.want > c.k ? dt * 3.5 : -dt * 2.2) * (c.delay > 0 ? 0 : 1), 0, 1); if (c.want && c.delay > 0) c.delay -= dt; figurePose(c.F, FIGURE_POSE.salute(T + c.ph, c.k * c.k * (3 - 2 * c.k))); } }
+    const F = buildFigure(look); figureHelmet(F, 'off'); F.g.position.set(x, 0, z); F.g.rotation.y = yaw; F.g.visible = false; scene.add(F.g); CREW_LINE.push({ F, ph: i * 1.7, k: 0, want: 0, delay: i * .12 + (i === 4 ? .25 : 0), home: [x, z, yaw] }); }); }
+/* (17 Dec, Ian: "the crew salute and then stand there — maybe they go and get something to eat in the new food court")
+   the four deck hands walk round the bay to the galley door and in; the deck officer keeps his post by the lift */
+function crewToGalley() { const W_ = (r, a) => { const p = P(r, a); p.z *= ST; return p; };
+  CREW_LINE.forEach((c, i) => { if (i === 4) return; c.walk = { i: 0, t: 0, wait: 3 + i * 2.2, path: [W_(14.6 + (i % 2) * .8, 104), W_(14.6 + (i % 2) * .8, 130), W_(14.8, 152), W_(15.4, GALLEY.door - 1 + i * .7), W_(19.5, GALLEY.door - 2 + i * 1.3)] }; }); }
+function crewHome() { for (const c of CREW_LINE) { c.walk = null; c.F.g.position.set(c.home[0], 0, c.home[1]); c.F.g.rotation.y = c.home[2]; } }
+function stepCrew(dt) { for (const c of CREW_LINE) { if (!c.F.g.visible) continue;
+    if (c.walk) { const W = c.walk; if (W.wait > 0) { W.wait -= dt; figurePose(c.F, FIGURE_POSE.stand(T + c.ph, false)); continue; }
+      const g = c.F.g.position, q = W.path[W.i], dx = q.x - g.x, dz = q.z - g.z, d = Math.hypot(dx, dz);
+      if (d < .2) { if (++W.i >= W.path.length) { c.F.g.visible = false; } continue; }
+      const st = Math.min(d, 1.35 * dt); g.x += dx / d * st; g.z += dz / d * st; const want = Math.atan2(dx, dz), e = Math.atan2(Math.sin(want - c.F.g.rotation.y), Math.cos(want - c.F.g.rotation.y)); c.F.g.rotation.y += clamp(e, -3 * dt, 3 * dt);
+      W.t += dt; figurePose(c.F, FIGURE_POSE.walk(W.t * 5.2, 1, 0, false)); continue; } c.k = clamp(c.k + (c.want > c.k ? dt * 3.5 : -dt * 2.2) * (c.delay > 0 ? 0 : 1), 0, 1); if (c.want && c.delay > 0) c.delay -= dt; figurePose(c.F, FIGURE_POSE.salute(T + c.ph, c.k * c.k * (3 - 2 * c.k))); } }
 const crewShow = on => { for (const c of CREW_LINE) c.F.g.visible = on; };
 /* ---- your craft: the piece you fly, from the hangar's choice; its twin steps off the fleet's stand while you are aboard */
 let MYCRAFT = null;
@@ -4790,10 +4845,10 @@ function tourGo(n) { TOUR.stop = n; if (MRT) MRT.go(n); const card = (k, buttons
 function toSuite() { if (MRT && TOUR.done) MRT.go(9); fadeEl.style.opacity = 1; setTimeout(() => { location.href = 'quarters.html' + (TOUR.done ? '?tour=9' : ''); }, 420); }
 function tourEnd() { TOUR.stop = 0; TOUR.done = true; beacons([BEACON.lift1]); if (MRT) { MRT.go(9); MRT.card(0, { title: 'TOUR COMPLETE', k: 'THE SHIP TOUR', noLeave: true, text: 'Bay to flight deck and home again. Captain Ingram is expecting you: his suite is on the flight deck, beside the cockpit. Take the lift up (the gold beacon), or go straight there.', buttons: [{ label: '▴ TO THE CAPTAIN’S SUITE', go: true, fn: toSuite }, { label: 'STAY ABOARD', fn: () => { MRT.set(null); MRT.hide(); TOUR.done = false; beacons([]); } }] }); } call('TOUR COMPLETE'); }
 /* each frame on the decks: what moves the tour on */
-function tourStep(dt) { stepCrew(dt); gardenPush(); lightsStep(dt); raceStep(dt); stepGuide(dt);
+function tourStep(dt) { stepCrew(dt); galleyStep(dt); galleyKeep(); gardenPush(); lightsStep(dt); raceStep(dt); stepGuide(dt);
   /* things you walk round on the drop deck: the lift's glass, your craft, the crew */
   if (S.y < 2 && !S.room) { const out = (cx, cz, r) => { const dx = S.x - cx, dz = S.z - cz, d = Math.hypot(dx, dz); if (d < r && d > 1e-4) { S.x = cx + dx / d * r; S.z = cz + dz / d * r; } };
-    out(LIFT.x, LIFT.z, LIFT.r + .45); for (const [cx_, cz_, r_] of COURT.solids) out(cx_, cz_, r_); if (CREW_LINE[0].F.g.visible) for (const c of CREW_LINE) out(c.F.g.position.x, c.F.g.position.z, .5);
+    out(LIFT.x, LIFT.z, LIFT.r + .45); for (const [cx_, cz_, r_] of COURT.solids) out(cx_, cz_, r_); for (const c of CREW_LINE) if (c.F.g.visible) out(c.F.g.position.x, c.F.g.position.z, .5);
     if (MYCRAFT && S.foot && Math.abs(S.x) < 2.6 && Math.abs(S.z) < 6.4) { const ex = 2.6 - Math.abs(S.x), ez = 6.4 - Math.abs(S.z); if (ex < ez) S.x = Math.sign(S.x || 1) * 2.6; else S.z = Math.sign(S.z || 1) * 6.4; } }
   if (MYCRAFT && TOUR.stop) { MYCRAFT.userData.k = Math.max(0, (MYCRAFT.userData.k || 0) - dt * .4); buildCraft5.thrust(MYCRAFT, MYCRAFT.userData.k, T); }
   for (const b of TOUR.beacons) { const d = Math.hypot(b.position.x - S.x, b.position.z - S.z, (b.position.y - S.y) * 3); b.children[0].visible = d > 2.2; b.children[0].scale.set(1, 1, 1); } BEAM_M.opacity = .22 + .1 * Math.sin(T * 3);
@@ -4806,7 +4861,7 @@ function tourKey(e) { if (LIFT.menu) { if (e.code === 'Escape') closeLift(); con
 /* ---- THE ARRIVAL: the iris opens, your craft rises through the keel and sets down; the iris closes under her; you step
    down, and the moment your feet touch the deck the crew salute. Cinema times in seconds. */
 const ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
-function startCine(arrive) { const c = myCraft(); c.rotation.set(0, 0, 0); c.position.set(0, -42, 0); crewShow(true); for (const q of CREW_LINE) { q.want = 0; q.k = 0; }
+function startCine(arrive) { const c = myCraft(); c.rotation.set(0, 0, 0); c.position.set(0, -42, 0); crewHome(); crewShow(true); for (const q of CREW_LINE) { q.want = 0; q.k = 0; }
   S.foot = true; setFoot(true); ME.g.visible = false; BRD.mode = 'idle'; BRD.x = 11.8; BRD.z = 3.4; BRD.y = .305; BRD.yaw = Math.PI / 2; B.g.position.set(BRD.x, BRD.y, BRD.z); B.g.rotation.set(0, BRD.yaw, 0);
   TOUR.cine = { t: 0, touched: false, arrive }; TOUR.stop = 1; if (MRT && !arrive) { MRT.go(1); MRT.card(1, { buttons: [{ label: 'SKIP ▸', fn: () => { if (TOUR.cine) TOUR.cine.t = Math.max(TOUR.cine.t, 11.3); } }], onLeave: () => { TOUR.stop = 0; } }); }
   document.getElementById('zone').textContent = arrive ? 'BACK ABOARD' : 'THE SHIP TOUR'; document.getElementById('dk').textContent = '1 · the drop deck'; }
@@ -4832,7 +4887,7 @@ function stepCine(dt) { const C = TOUR.cine; C.t += dt; T += dt; const t = C.t, 
   const cut = (t >= 10.4 && t - dt < 10.4) || t < .05; CAMP.lerp(cp, Math.min(1, dt * 2.5)); if (cut) CAMP.copy(cp); camera.position.copy(CAMP); TOUR.look = TOUR.look && !cut ? TOUR.look.lerp(cl, Math.min(1, dt * 3)) : cl.clone(); camera.lookAt(TOUR.look);
   if (callT > 0) { callT -= dt; if (callT <= 0) document.getElementById('call').style.opacity = 0; }
   if (C.skip && C.touched && !C.jumped) { C.jumped = true; C.t = Math.max(C.t, 14.4); }
-  if (C.t > 15.2) { TOUR.cine = null; setIris(0); for (const q of CREW_LINE) q.want = 0; if (C.arrive) { TOUR.stop = 0; aboardCard(C.arrive); }
+  if (C.t > 15.2) { TOUR.cine = null; setIris(0); for (const q of CREW_LINE) q.want = 0; crewToGalley(); if (C.arrive) { TOUR.stop = 0; aboardCard(C.arrive); }
     Object.assign(S, { x: 6.2, z: .4, y: 0, yaw: -Math.PI / 2, v: 0, vy: 0, air: false, foot: true, room: null }); FOOT.ph = 0; BRD.mode = 'idle'; ME.g.visible = true; CAMP.copy(camera.position); } }
 /* ---- on load */
 /* ---- BACK FROM A SITE (2 Dec 2026): grounds.html's BACK ABOARD opens drum.html?arrive=<site>&n=<name>. The arrival plays
