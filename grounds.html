@@ -1560,6 +1560,7 @@ async function buildVeronaLife(C) {
   for (let k = P.length - 1; k >= 0; k--) { const q = P[k]; if (C.people3d && !q.boat && !q.stall) { P.splice(k, 1); continue; }   /* (18 Dec) the people are 3D now (buildTownsfolk); the painted cut-outs go */
     if (q.boat) continue; if (riverTop(q.e, -q.n) !== null) { P.splice(k, 1); continue; }
     if (q.walk) { const [ue, un, len] = q.walk; for (const s of [-.5, .5]) if (riverTop(q.e + ue * len * s, -(q.n + un * len * s)) !== null) { q.walk = null; break; } } }
+  if (C.people3d) { VL.stalls = P.filter(q => q.stall).map(q => ({ x: q.e, z: -q.n })); VL.boats = P.filter(q => q.boat).map(q => ({ x: q.e, z: -q.n, y: q.y, walk: q.walk })); P.length = 0; }   /* (18 Dec) stalls and boats in 3D too (buildVerona3D); no cards at all */
   const [AW, AH] = A.size, n4 = P.length * 4, pos = new Float32Array(n4 * 3), ctr = new Float32Array(n4 * 3), cor = new Float32Array(n4 * 2), uv = new Float32Array(n4 * 2), wk = new Float32Array(n4 * 4), idx = new Uint32Array(P.length * 6);
   P.forEach((p, k) => { const [sx, sy, sw, sh, m] = S[p.i], x = p.e, z = -p.n, y = p.y != null ? p.y : groundY(x, z), hgt = m * (p.stall ? 1 : .96 + rnd() * .1), w = hgt * sw / sh, flip = rnd() < .5;
     const u0 = sx / AW, u1 = (sx + sw) / AW, v0 = 1 - (sy + sh) / AH, v1 = 1 - sy / AH;
@@ -5774,6 +5775,150 @@ function stepTownsfolk(dt) { if (!TF.on) return; const inside = T.state === 'ins
     F.g.position.set(P.x, groundY(P.x, P.z), P.z); F.g.rotation.y = P.yaw;
     if (d < 70 || (TF.tick + i) % 4 === 0) figurePose(F, P.walk ? FIGURE_POSE.walk(P.ph, 1) : FIGURE_POSE.stand(T.clock + P.idle)); }
 }
+
+/* ==== THE MARKET, THE RIVER AND THE TRAFFIC, IN 3D (18 Dec 2026, Ian: "yes, replace with 3D" — the last of the painted
+   cut-outs: stalls, boats, horses and carts). All from the code, in the same cut planes as the townsfolk:
+   · the market's stalls: a striped canvas awning on four posts over a trestle counter, the goods on it (fruit in
+     baskets, cloth in bolts, jugs and bowls, loaves), crates and sacks beside; the stallholder behind;
+   · on the Adige: the floating mills Verona was known for (two hulls, the mill house on one, the great paddle wheel
+     turning in the current between them), the river barges with a deck house and a lateen sail, little rowing boats;
+   · in the streets: horses pulling two-wheeled carts (hay, barrels, sacks) and coaches, horsemen, a horse led by the
+     bridle — the horses walk, four-beat, the wheels turn with the ground they cover; the drivers and riders are
+     townsfolk, seated. They keep to the larger streets, turning down the next street at a corner, and come round again
+     ahead of you like the walkers. They are solid: the board stops at a cart. */
+const V3 = { traffic: [], segs: [], ends: new Map(), grid: new Map(), boats: [], wheels: [], t: 0 };
+const V3M = (() => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .86, metalness: 0 }); return m; })();
+function v3part(geo, col, mx) { const g = (geo.index ? geo.toNonIndexed() : geo.clone()); if (mx) g.applyMatrix4(mx); g.deleteAttribute('uv'); if (g.attributes.uv1) g.deleteAttribute('uv1');
+  const c = new THREE.Color(col), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const k = .92 + ((i / 3 | 0) % 4) * .03; a[i * 3] = c.r * k; a[i * 3 + 1] = c.g * k; a[i * 3 + 2] = c.b * k; }
+  g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }
+const v3m = (x, y, z, rx = 0, ry = 0, rz = 0, s = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(s, s, s));
+const v3ms = (x, y, z, sx, sy, sz, ry = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), new THREE.Vector3(sx, sy, sz));
+function v3mesh(parts) { const g = mergeGeometries(parts, false); g.computeVertexNormals(); const m = new THREE.Mesh(g, V3M); m.castShadow = true; m.receiveShadow = true; return m; }
+/* a stripe for the awnings */
+const V3_CANVAS = [[0xb8342a, 0xeee4cc], [0x2a4a7a, 0xe8dcc0], [0x3a6a3a, 0xe6dcc4], [0xc08a2a, 0xf0e6cc], [0x7a2a4a, 0xe8dcc6]].map(([a, b]) => canvasTex(64, 64, (q, w, hh) => { for (let i = 0; i < 8; i++) { q.fillStyle = '#' + new THREE.Color(i % 2 ? b : a).getHexString(); q.fillRect(i * 8, 0, 8, hh); } q.fillStyle = 'rgba(0,0,0,.06)'; for (let k = 0; k < 40; k++) q.fillRect(Math.random() * 64, Math.random() * 64, 2, 1); }));
+/* ---- a seated figure: on a bench, a cart's front, a saddle (astride) */
+function poseSit(F, t, astride) { const P = FIGURE_POSE.stand(t), hy = .5; P.hips = [0, hy, -.05]; P.bend = .08;
+  P.feet = astride ? [{ p: [.3, hy - .52, .12], yaw: .2 }, { p: [-.3, hy - .52, .12], yaw: -.2 }] : [{ p: [.13, FIG.ankle, .42], yaw: .1 }, { p: [-.13, FIG.ankle, .42], yaw: -.1 }];
+  P.knees = astride ? [[1, 0, 1], [-1, 0, 1]] : [[.1, 0, 1], [-.1, 0, 1]]; const sy = hy + FIG.spine + FIG.chest + FIG.shY - .02;
+  P.hands = [{ p: [.16, sy - .42, .34], roll: .1 }, { p: [-.16, sy - .42, .34], roll: -.1 }]; P.elbows = [[.6, -.3, -1], [-.6, -.3, -1]]; figurePose(F, P); }
+function v3Figure(i) { const L = TF_LOOKS[i % 8], F = buildFigure({ sex: 'm', skin: L.skin, hair: L.hair, suit: L.coat, under: L.sleeve }); townsDress(F, L); return F; }
+/* ---- the stalls */
+function buildStalls3D(list) { const by = V3_CANVAS.map(() => []), goods = [], wood = 0x6a4a30, dark = 0x4a3422; const vendors = [];
+  list.forEach((s, k) => { const yaw = Math.atan2(-s.x, -s.z) + (k % 3 - 1) * .25, y = groundY(s.x, s.z), M0 = v3m(s.x, y, s.z, 0, yaw), at = (x, yy, z, rx = 0, ry = 0, rz = 0) => M0.clone().multiply(v3m(x, yy, z, rx, ry, rz));
+    for (const [x, z, hgt] of [[-1.35, .6, 2.3], [1.35, .6, 2.3], [-1.35, -.65, 2.75], [1.35, -.65, 2.75]]) goods.push(v3part(new THREE.BoxGeometry(.08, hgt, .08), dark, at(x, hgt / 2, z)));
+    goods.push(v3part(new THREE.BoxGeometry(2.6, .07, 1.0), wood, at(0, .86, .05)));                       /* the counter's top */
+    goods.push(v3part(new THREE.BoxGeometry(2.5, .78, .06), 0x5a3e28, at(0, .45, .52)));                   /* its front board */
+    for (const x of [-1.1, 1.1]) goods.push(v3part(new THREE.BoxGeometry(.06, .82, .9), dark, at(x, .42, .05)));
+    const aw = new THREE.PlaneGeometry(3.1, 1.95); aw.applyMatrix4(at(0, 2.52, -.02, -Math.PI / 2 + .26)); by[k % by.length].push(aw);   /* the awning, sloping to the front */
+    const val = new THREE.PlaneGeometry(3.1, .3); val.applyMatrix4(at(0, 2.13, .92)); by[k % by.length].push(val);                       /* its valance */
+    const kind = k % 4;                                                                                    /* what they sell */
+    if (kind === 0) for (let b = 0; b < 5; b++) { const bx = -1 + b * .5; goods.push(v3part(new THREE.CylinderGeometry(.2, .16, .14, 8), 0x8a6a3a, at(bx, .97, .1)));
+      const fc = [0xd8701a, 0xb8201a, 0x7a9a2a, 0xe0c02a, 0x6a2a5a][b]; for (let f = 0; f < 6; f++) goods.push(v3part(new THREE.IcosahedronGeometry(.055, 0), fc, at(bx + Math.cos(f) * .08, 1.06 + (f > 3 ? .05 : 0), .1 + Math.sin(f) * .08))); }
+    else if (kind === 1) for (let b = 0; b < 6; b++) goods.push(v3part(new THREE.BoxGeometry(.36, .1 + (b % 3) * .05, .5), [0x7a1e2a, 0x2a3e6a, 0xc8a24a, 0x3a5a2a, 0xe8dcc4, 0x5a2a5a][b], at(-1 + (b % 3) * .5 + (b > 2 ? .25 : 0), .95 + (b > 2 ? .12 : 0), .05)));
+    else if (kind === 2) for (let b = 0; b < 7; b++) { const jug = new THREE.LatheGeometry([[0, 0], [.07, .01], [.1, .08], [.09, .17], [.05, .23], [.06, .27], [0, .27]].map(([a, c]) => new THREE.Vector2(a, c)), 7); goods.push(v3part(jug, b % 2 ? 0xa8522a : 0xc89a5a, at(-1.05 + b * .35, .9, .1 + (b % 2) * .15))); }
+    else for (let b = 0; b < 9; b++) { const l = new THREE.SphereGeometry(.1, 7, 4); l.scale(1.3, .55, 1); goods.push(v3part(l, 0xc08a48, at(-1 + (b % 5) * .45, .95, -.08 + (b > 4 ? .22 : 0)))); }
+    goods.push(v3part(new THREE.BoxGeometry(.5, .4, .45), 0x7a5a38, at(1.75, .2, .3, 0, .3))); { const sk = new THREE.SphereGeometry(.24, 7, 5); sk.scale(1, 1.3, .9); goods.push(v3part(sk, 0xb8a27a, at(-1.75, .3, .2))); }
+    vendors.push([s.x, y, s.z, yaw]); });
+  if (goods.length) scene.add(v3mesh(goods));
+  by.forEach((list2, i) => { if (!list2.length) return; const g = mergeGeometries(list2, false); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: V3_CANVAS[i], side: THREE.DoubleSide, roughness: .9, flatShading: true })); m.castShadow = true; m.receiveShadow = true; scene.add(m); });
+  /* a stallholder behind each of the first twenty */
+  vendors.slice(0, 20).forEach(([x, y, z, yaw], i) => { const F = v3Figure(i + 3), bx = x - Math.sin(yaw) * .75, bz = z - Math.cos(yaw) * .75; F.g.position.set(bx, groundY(bx, bz), bz); F.g.rotation.y = yaw; scene.add(F.g); figurePose(F, FIGURE_POSE.stand(i)); V3.vendors = (V3.vendors || []).concat([F]); });
+  console.log('[moon-racer] Verona market: ' + list.length + ' stalls in 3D'); }
+/* ---- the river */
+function v3Hull(L, B, H, col) { const s = new THREE.Shape(); s.moveTo(-B / 2, -L / 2 + B * .5); s.quadraticCurveTo(-B / 2, -L / 2, 0, -L / 2 - .1); s.quadraticCurveTo(B / 2, -L / 2, B / 2, -L / 2 + B * .5); s.lineTo(B / 2, L / 2 - B * .9); s.quadraticCurveTo(B / 2, L / 2, 0, L / 2 + .3); s.quadraticCurveTo(-B / 2, L / 2, -B / 2, L / 2 - B * .9); s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: H, bevelEnabled: false, curveSegments: 5 }); g.rotateX(-Math.PI / 2); g.translate(0, -H * .45, 0); return v3part(g, col); }
+function buildBoats3D(list) { list.forEach((b, k) => { const g = new THREE.Group(), parts = [], kind = k % 5 === 0 || k % 5 === 3 ? 'mill' : k % 5 === 1 ? 'barge' : 'row';
+    let wheel = null;
+    if (kind === 'mill') { for (const x of [-2.6, 2.6]) { const h2 = v3Hull(11, 2.4, 1.1, 0x5a4230); h2.translate(x, 0, 0); parts.push(h2); }
+      parts.push(v3part(new THREE.BoxGeometry(2.6, 2.6, 4), 0xb8a27a, v3m(-2.6, 1.9, -1.5)));                                  /* the mill house */
+      { const r = new THREE.CylinderGeometry(.01, 2.1, 1.3, 4, 1); r.rotateY(Math.PI / 4); r.scale(1, 1, 1.55); parts.push(v3part(r, 0x9a4a2a, v3m(-2.6, 3.85, -1.5))); }
+      for (const z of [-3.5, 3.5]) parts.push(v3part(new THREE.BoxGeometry(7.6, .18, .4), 0x4a3422, v3m(0, .75, z)));               /* the beams across */
+      parts.push(v3part(new THREE.BoxGeometry(.3, 1.4, .3), 0x4a3422, v3m(0, 1.3, 0)));
+      const wg = []; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; wg.push(v3part(new THREE.BoxGeometry(2.3, .08, .9), 0x5a4230, v3m(0, Math.sin(a) * 2.1, Math.cos(a) * 2.1, a))); wg.push(v3part(new THREE.BoxGeometry(.12, 4.2, .1), 0x3a2a1a, v3m(.9 * (i % 2 ? 1 : -1), 0, 0, a))); }
+      wg.push(v3part(new THREE.CylinderGeometry(.18, .18, 2.6, 8), 0x3a2a1a, v3m(0, 0, 0, 0, 0, Math.PI / 2)));
+      wheel = v3mesh(wg); wheel.position.set(0, .6, 0); g.add(wheel); }
+    else if (kind === 'barge') { parts.push(v3Hull(13, 3, 1.1, 0x5e4630)); parts.push(v3part(new THREE.BoxGeometry(2.4, 1.5, 3), 0x7a5a3a, v3m(0, 1.2, -3.4)));
+      { const r = new THREE.CylinderGeometry(.01, 1.9, .9, 4, 1); r.rotateY(Math.PI / 4); r.scale(.95, 1, 1.15); parts.push(v3part(r, 0x6a3a22, v3m(0, 2.35, -3.4))); }
+      parts.push(v3part(new THREE.CylinderGeometry(.08, .11, 8, 6), 0x4a3422, v3m(0, 4.3, 1.5)));
+      for (let i = 0; i < 4; i++) parts.push(v3part(new THREE.CylinderGeometry(.32, .32, .8, 8), 0x7a5232, v3m(-.7 + (i % 2) * 1.4, .9, 3 + (i > 1 ? 1 : 0), Math.PI / 2)));   /* barrels */
+      const sail = new THREE.BufferGeometry(); sail.setAttribute('position', new THREE.Float32BufferAttribute([0, 7.9, 1.5, 0, 1.6, -2.2, 0, 1.6, 5.6], 3)); sail.computeVertexNormals();
+      const sm = new THREE.Mesh(sail, new THREE.MeshStandardMaterial({ color: 0xe2d4b0, side: THREE.DoubleSide, roughness: .95, flatShading: true })); sm.position.x = .12; g.add(sm); }
+    else { parts.push(v3Hull(5, 1.4, .55, 0x6a4c32)); for (const s of [-1, 1]) parts.push(v3part(new THREE.CylinderGeometry(.025, .025, 2.6, 4), 0x8a6a40, v3m(s * 1.1, .35, .2, 0, 0, s * 1.25))); }
+    g.add(v3mesh(parts));
+    if (kind !== 'mill') { const F = v3Figure(k + 5); g.add(F.g); F.g.position.set(0, .22, kind === 'row' ? -.2 : 0); if (kind === 'row') poseSit(F, k); else figurePose(F, FIGURE_POSE.stand(k)); }
+    const rx = b.x, rz = b.z, lv = riverTop(rx, rz) ?? b.y; g.position.set(rx, lv, rz);
+    /* the boats lie along the current: the river's direction from its banks, near enough by the walk vector, or the bank's slope */
+    let yaw = 0; { let best = 0; for (let a = 0; a < 12; a++) { const q = a * Math.PI / 12; let run = 0; for (const s of [-1, 1]) for (let d = 4; d < 40; d += 4) { if (riverTop(rx + Math.sin(q) * d * s, rz + Math.cos(q) * d * s) === null) break; run++; } if (run > best) { best = run; yaw = q; } } }
+    g.rotation.y = yaw; scene.add(g); V3.boats.push({ g, wheel, kind, x: rx, z: rz, yaw, ph: Math.random() * 6, move: kind !== 'mill' && b.walk ? 18 : 0 }); });
+  console.log('[moon-racer] the Adige: ' + V3.boats.length + ' boats in 3D (' + V3.boats.filter(b => b.kind === 'mill').length + ' floating mills)'); }
+/* ---- horses */
+function makeHorse(col) { const g = new THREE.Group(), dark = new THREE.Color(col).multiplyScalar(.45).getHex(), mane = 0x1a1410, P = [];
+  const body = new THREE.CylinderGeometry(.33, .31, 1.45, 8); body.rotateX(Math.PI / 2); body.scale(1, 1.15, 1); P.push(v3part(body, col, v3m(0, 1.2, 0)));
+  P.push(v3part(new THREE.IcosahedronGeometry(.38, 0), col, v3ms(0, 1.24, .62, .95, 1, 1)), v3part(new THREE.IcosahedronGeometry(.4, 0), col, v3ms(0, 1.27, -.62, 1, 1, 1)));
+  P.push(v3part(new THREE.CylinderGeometry(.16, .27, .85, 7), col, v3m(0, 1.62, .9, .62)));
+  const head = new THREE.CylinderGeometry(.09, .15, .58, 6); P.push(v3part(head, col, v3m(0, 1.86, 1.27, 1.95)));
+  for (const s of [-1, 1]) P.push(v3part(new THREE.ConeGeometry(.04, .14, 4), col, v3m(s * .07, 2.12, 1.08, -.2)));
+  P.push(v3part(new THREE.BoxGeometry(.05, .2, .8), mane, v3m(0, 1.78, .84, .62)));
+  const tail = new THREE.CylinderGeometry(.07, .025, .8, 5); tail.translate(0, -.4, 0); const tm = new THREE.Mesh(tail, V3M); tm.geometry = v3part(tail, mane); tm.position.set(0, 1.38, -1.0); tm.rotation.x = .35; g.add(tm);
+  g.add(v3mesh(P)); const legs = [];
+  for (const [x, z, ph] of [[.2, .55, .25], [-.2, .55, .75], [.2, -.6, 0], [-.2, -.6, .5]]) { const hip = new THREE.Group(); hip.position.set(x, 1.05, z); g.add(hip);
+    const up = new THREE.CylinderGeometry(.085, .06, .5, 6); up.translate(0, -.25, 0); hip.add(new THREE.Mesh(v3part(up, col), V3M));
+    const knee = new THREE.Group(); knee.position.y = -.5; hip.add(knee); const lo = new THREE.CylinderGeometry(.05, .045, .45, 6); lo.translate(0, -.225, 0); const hf = new THREE.CylinderGeometry(.06, .07, .08, 6); hf.translate(0, -.47, 0);
+    knee.add(new THREE.Mesh(mergeGeometries([v3part(lo, dark), v3part(hf, 0x14100c)]), V3M)); legs.push({ hip, knee, ph, front: z > 0 }); }
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return { g, legs, tail: tm }; }
+function stepHorse(H, ph, k) { for (const L of H.legs) { const p = (ph + L.ph) * Math.PI * 2, s = Math.sin(p); L.hip.rotation.x = s * .34 * k; L.knee.rotation.x = (L.front ? -1 : 1) * Math.max(0, Math.cos(p)) * .7 * k * (L.front ? -1 : 1) + (L.front ? 0 : 0); L.knee.rotation.x = Math.max(0, Math.sin(p + 1.2)) * .75 * k * (L.front ? 1 : -.6); }
+  H.tail.rotation.z = Math.sin(ph * 3) * .08; }
+/* ---- carts and coaches */
+function makeWheel(r) { const P = [], rim = new THREE.TorusGeometry(r, .045, 4, 14); rim.rotateY(Math.PI / 2); P.push(v3part(rim, 0x3a2a1a));
+  for (let i = 0; i < 8; i++) P.push(v3part(new THREE.BoxGeometry(.04, r * 2, .04), 0x4a3422, v3m(0, 0, 0, i * Math.PI / 8)));
+  P.push(v3part(new THREE.CylinderGeometry(.08, .08, .16, 8), 0x2a1e14, v3m(0, 0, 0, 0, 0, Math.PI / 2))); return v3mesh(P); }
+function makeRig(kind, i) { const R = { kind, g: new THREE.Group(), wheels: [], horses: [], len: 2.6, figs: [] }, P = [], wood = 0x6a4a30;
+  const cols = [0x6a3e22, 0x3a2418, 0x8a5a32, 0x2a2420, 0xa89a88, 0x5a3420];
+  if (kind === 'cart' || kind === 'coach') { const H = makeHorse(cols[i % cols.length]); H.g.position.z = 2.0; R.g.add(H.g); R.horses.push(H); R.len = 5.2; }
+  if (kind === 'cart') { P.push(v3part(new THREE.BoxGeometry(1.35, .12, 2.0), wood, v3m(0, .82, -.4))); for (const s of [-1, 1]) { P.push(v3part(new THREE.BoxGeometry(.05, .35, 2.0), 0x5a3e28, v3m(s * .66, 1.05, -.4))); P.push(v3part(new THREE.BoxGeometry(.06, .06, 2.4), 0x5a3e28, v3m(s * .42, .92, 1.4, -.04))); }
+    const load = i % 3; if (load === 0) P.push(v3part(new THREE.BoxGeometry(1.25, .6, 1.8), 0xc8a85a, v3m(0, 1.2, -.4)));
+    else if (load === 1) for (let b = 0; b < 4; b++) P.push(v3part(new THREE.CylinderGeometry(.27, .27, .62, 8), 0x7a5232, v3m(-.32 + (b % 2) * .64, 1.2, -.9 + (b > 1 ? .8 : 0))));
+    else for (let b = 0; b < 5; b++) { const s2 = new THREE.SphereGeometry(.26, 7, 5); s2.scale(1, .8, 1.3); P.push(v3part(s2, 0xb8a27a, v3m(-.3 + (b % 2) * .6, 1.08 + (b > 3 ? .3 : 0), -1.1 + (b >> 1) * .6))); }
+    for (const s of [-1, 1]) { const w = makeWheel(.65); w.position.set(s * .78, .65, -.4); R.g.add(w); R.wheels.push({ m: w, r: .65 }); }
+    const F = v3Figure(i); F.g.position.set(0, .88, .55); R.g.add(F.g); R.figs.push(F); }
+  if (kind === 'coach') { const c = [0x2a1e1a, 0x3a1e22, 0x1e2a22][i % 3]; P.push(v3part(new THREE.BoxGeometry(1.4, 1.25, 2.0), c, v3m(0, 1.55, -.6)), v3part(new THREE.BoxGeometry(1.55, .1, 2.2), 0x1a1410, v3m(0, 2.22, -.6)));
+    for (const s of [-1, 1]) { P.push(v3part(new THREE.BoxGeometry(.02, .5, .7), 0x14100c, v3m(s * .71, 1.75, -.6))); P.push(v3part(new THREE.BoxGeometry(.06, .06, 2.6), 0x3a2a1a, v3m(s * .42, .9, 1.1, -.04))); }
+    P.push(v3part(new THREE.BoxGeometry(1.2, .1, .6), 0x3a2a1a, v3m(0, 1.3, .7)), v3part(new THREE.BoxGeometry(1.5, .08, 2.6), 0x2a1e14, v3m(0, .85, -.4)));
+    for (const [z, r] of [[.5, .45], [-1.4, .6]]) for (const s of [-1, 1]) { const w = makeWheel(r); w.position.set(s * .8, r, z); R.g.add(w); R.wheels.push({ m: w, r }); }
+    const F = v3Figure(i + 1); F.g.position.set(0, 1.0, .9); R.g.add(F.g); R.figs.push(F); }
+  if (kind === 'rider' || kind === 'led') { const H = makeHorse(cols[(i + 2) % cols.length]); R.g.add(H.g); R.horses.push(H);
+    if (kind === 'rider') { P.push(v3part(new THREE.BoxGeometry(.5, .12, .62), 0x4a2a18, v3m(0, 1.6, .05))); const F = v3Figure(i + 2); F.g.position.set(0, 1.1, .02); R.g.add(F.g); R.figs.push(F); R.astride = true; }
+    else { const F = v3Figure(i + 4); F.g.position.set(.55, 0, 1.0); R.g.add(F.g); R.figs.push(F); R.leader = F; } }
+  if (P.length) R.g.add(v3mesh(P)); scene.add(R.g); return R; }
+function v3Plan() { const L = VL.L; for (const s of L.streets) { if (s[0] !== 1) continue;
+    for (let i = 1; i + 3 < s.length; i += 2) { const ax = s[i], az = -s[i + 1], bx = s[i + 2], bz = -s[i + 3], len = Math.hypot(bx - ax, bz - az); if (len < 3) continue;
+      const g = { ax, az, bx, bz, len }; V3.segs.push(g); for (const [x, z] of [[ax, az], [bx, bz]]) { const k = Math.round(x / 3) + ',' + Math.round(z / 3); if (!V3.ends.has(k)) V3.ends.set(k, []); V3.ends.get(k).push(g); }
+      const gk = Math.round((ax + bx) / 120) + ',' + Math.round((az + bz) / 120); if (!V3.grid.has(gk)) V3.grid.set(gk, []); V3.grid.get(gk).push(g); } } }
+function rigPlace(R, cx, cz, rMin, rMax) { for (let t = 0; t < 30; t++) { const a = Math.random() * 6.283, r = rMin + Math.random() * (rMax - rMin), list = V3.grid.get(Math.round((cx + Math.cos(a) * r) / 60) + ',' + Math.round((cz + Math.sin(a) * r) / 60));
+    if (!list || !list.length) continue; const s = list[(Math.random() * list.length) | 0]; const x = (s.ax + s.bx) / 2, z = (s.az + s.bz) / 2; if (cityH(x, z) || riverTop(x, z) !== null) continue;
+    Object.assign(R, { s, t: .5, dir: Math.random() < .5 ? 1 : -1, x, z, yaw: 0, sp: R.kind === 'coach' ? 2.2 : R.kind === 'rider' ? 1.9 : 1.5, ph: Math.random(), dist: 0 }); R.g.visible = true; return; } R.g.visible = false; }
+function buildTraffic() { v3Plan(); if (!V3.segs.length) return; const kinds = ['cart', 'cart', 'cart', 'coach', 'rider', 'rider', 'led', 'cart', 'coach', 'rider', 'cart', 'led', 'cart', 'rider'];
+  kinds.forEach((k, i) => { const R = makeRig(k, i); V3.traffic.push(R); rigPlace(R, 0, 0, 0, 150); }); console.log('[moon-racer] Verona traffic: ' + V3.traffic.length + ' horses, carts and coaches in 3D'); }
+function buildVerona3D() { if (VL.stalls) buildStalls3D(VL.stalls); if (VL.boats) buildBoats3D(VL.boats); buildTraffic(); }
+function trafficHit(x, z) { for (const R of V3.traffic) { if (!R.g.visible) continue; const dx = x - R.x, dz = z - R.z; if (Math.abs(dx) > 6 || Math.abs(dz) > 6) continue; const fx = Math.sin(R.yaw), fz = Math.cos(R.yaw), a = dx * fx + dz * fz, c = -dx * fz + dz * fx;
+    if (Math.abs(c) < .95 && a > -R.len * .5 - .4 && a < R.len * .5 + .6) return R; } return null; }
+function stepTraffic(dt) { if (!V3.traffic.length && !V3.boats.length) return; const c = T.state === 'ride' || T.state === 'foot' || T.state === 'fall' ? BD : camera.position, high = camera.position.y - groundY(camera.position.x, camera.position.z) > 160, inside = T.state === 'inside' || T.state === 'gallery';
+  V3.t += dt;
+  for (const R of V3.traffic) { if (inside || high) { R.g.visible = false; continue; } const d = Math.hypot(R.x - c.x, R.z - c.z); if (!R.g.visible || d > 190) { rigPlace(R, c.x, c.z, 50, 170); continue; }
+    const s = R.s; let go = R.sp * dt; if (c === BD && d < R.len + 4 && Math.abs(BD.v) > 1) go *= .3;   /* they slow for the board */
+    R.t += R.dir * go / s.len;
+    if (R.t > 1 || R.t < 0) { const ex = R.t > 1 ? s.bx : s.ax, ez = R.t > 1 ? s.bz : s.az, nx = (V3.ends.get(Math.round(ex / 3) + ',' + Math.round(ez / 3)) || []).filter(q => q !== s);
+      if (nx.length) { const q = nx[(Math.random() * nx.length) | 0]; R.s = q; const fromA = Math.hypot(q.ax - ex, q.az - ez) < 3.5; R.dir = fromA ? 1 : -1; R.t = fromA ? 0 : 1; } else { R.dir *= -1; R.t = clamp(R.t, 0, 1); } }
+    const q = R.s, px = q.ax + (q.bx - q.ax) * R.t, pz = q.az + (q.bz - q.az) * R.t, want = Math.atan2((q.bx - q.ax) * R.dir, (q.bz - q.az) * R.dir);
+    R.yaw += Math.atan2(Math.sin(want - R.yaw), Math.cos(want - R.yaw)) * Math.min(1, dt * 1.8);
+    const ox = Math.cos(R.yaw) * 1.4, oz = -Math.sin(R.yaw) * 1.4;   /* they keep to the right of the street */
+    const nx = px + ox, nz = pz + oz; R.x = cityH(nx, nz) ? px : nx; R.z = cityH(nx, nz) ? pz : nz; R.dist += go;
+    R.g.position.set(R.x, groundY(R.x, R.z), R.z); R.g.rotation.y = R.yaw;
+    if (d < 90) { R.ph += go / 2.4; for (const H of R.horses) stepHorse(H, R.ph, 1); for (const w of R.wheels) w.m.rotation.x = R.dist / w.r;
+      if (V3.t - (R.posed || 0) > .1) { R.posed = V3.t; for (const F of R.figs) { if (F === R.leader) figurePose(F, FIGURE_POSE.walk(R.ph * 2 * Math.PI * 1.1, 1)); else poseSit(F, V3.t, R.astride); } } } }
+  for (const B of V3.boats) { if (high && Math.hypot(B.x - c.x, B.z - c.z) > 2500) continue; B.ph += dt; if (B.wheel) B.wheel.rotation.x -= dt * .5;
+    const off = B.move ? Math.sin(B.ph * .04) * B.move : 0; B.g.position.x = B.x + Math.sin(B.yaw) * off; B.g.position.z = B.z + Math.cos(B.yaw) * off; B.g.rotation.z = Math.sin(B.ph * .9) * .015; B.g.rotation.x = Math.sin(B.ph * .7) * .01; }
+}
 /* ---- the poses */
 const FIGURE_POSE = {
   /* at ease: legs straight and the weight stacked over the heels, toes a little out, arms hanging with a soft elbow, breathing in the chest */
@@ -6673,6 +6818,7 @@ function stepRide(dt) {
   if (CITY.on) { const ax = Math.sign(nx - BD.x) * .7, az = Math.sign(nz - BD.z) * .7;
     if (cityH(nx + ax, nz + az)) { let slid = true; if (!cityH(nx + ax, BD.z)) nz = BD.z; else if (!cityH(BD.x, nz + az)) nx = BD.x; else { nx = BD.x; nz = BD.z; slid = false; }
       if (slid) BD.v *= 1 - Math.min(1, dt * 1.2); else { if (Math.abs(BD.v) > 7 && (!T.wallT || T.clock - T.wallT > 1.2)) { T.wallT = T.clock; thump(); talk('', 'Wall! Mind the buildings.', 1.6); } BD.v *= .3; } } }
+  if (V3.traffic.length) { const R = trafficHit(nx, nz); if (R) { nx = BD.x; nz = BD.z; if (Math.abs(BD.v) > 4 && (!T.wallT || T.clock - T.wallT > 1.2)) { T.wallT = T.clock; thump(); talk('', R.kind === 'coach' ? 'Mind the coach!' : R.kind === 'cart' ? 'Mind the cart!' : 'Mind the horse!', 1.6); } BD.v *= .25; } }
   if (CRS.piers.length) { const p = pierHit(nx, nz, BD.y); if (p) { nx = BD.x; nz = BD.z; if (Math.abs(BD.v) > 5 && (!T.wallT || T.clock - T.wallT > 1.2)) { T.wallT = T.clock; thump(); talk('', 'The pier! Through the arch.', 1.6); } BD.v *= .3; } }   /* (18 Dec) the aqueducts' piers are stone */
   if (LIFE.cars.length) { const c = carHit(nx, nz); if (c) { nx = BD.x; nz = BD.z; if (Math.abs(BD.v) > 4 && (!T.carT || T.clock - T.carT > 1.5)) { T.carT = T.clock; thump(); talk('', c.taxi ? 'Watch the cab!' : 'Watch the traffic!', 1.6); } BD.v *= .3; } }   /* (16 Dec) the traffic is solid */
   stepRace();
@@ -7941,7 +8087,7 @@ async function boot() {
   /* (15 Dec) a city: its buildings, the water, the race's gates, the court, the Red Steps, the screens */
   if (G.mission.city) { try { await buildCity(G.mission.city); } catch (e) { console.log('[moon-racer] no city (' + e.message + ')'); } }
   if (G.mission.pontePietra) try { buildPontePietra(G.mission.pontePietra); } catch (e) { console.log('[moon-racer] no Ponte Pietra (' + e.message + ')'); }
-  if (G.mission.life && CITY.on) try { await buildVeronaLife(G.mission.life); if (G.mission.life.people3d) buildTownsfolk(G.mission.life.people3d); } catch (e) { console.log('[moon-racer] no Verona street life (' + e.message + ')'); }
+  if (G.mission.life && CITY.on) try { await buildVeronaLife(G.mission.life); if (G.mission.life.people3d) { buildTownsfolk(G.mission.life.people3d); try { buildVerona3D(); } catch (e) { console.log('[moon-racer] Verona 3D: ' + e.message); } } } catch (e) { console.log('[moon-racer] no Verona street life (' + e.message + ')'); }
   if (!AGE.want) buildProps();
   if (G.mission.water != null) buildWater(G.mission.water);
   if (G.mission.theater) try { buildTheater(G.mission.theater); buildRoof(G.mission.theater); } catch (e) { console.log('[moon-racer] no theater (' + e.message + ')'); }
@@ -8000,7 +8146,7 @@ function simulate(dt) {
     else if (T.state === 'gallery') stepStudio(dt);
     else if (T.state === 'roof') stepRoof(dt);
     else if (T.state === 'extract') { stepDropShip(dt); stepExtract(dt); stepCamOut(dt); }
-    stepSmoke(dt); stepRaceMarks(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); stepLife(dt); stepTownsfolk(dt); stepChess(dt); if (PFN.line) { raceRecord(dt); stepGhost(); stepPathfinder(dt); } stepCitySound(dt); if (T.state !== 'inside' && T.state !== 'theater' && T.state !== 'gallery') { stepSky(dt); stepNight(); } stepTheaterFront(dt); stepWeather(dt); stepSnow(dt); stepBall(dt); { const sb = document.getElementById('selfieBtn'), v = G.site.id === 'nyc' && selfieOk() && !RF.bino ? 'block' : 'none'; if (sb.style.display !== v) sb.style.display = v; } stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockT(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockT(T.clock - RACE.t0)) + (RREC.best ? ' · BEST ' + clockT(RREC.best.t) : '') + '</span><br>'); stepAudio();
+    stepSmoke(dt); stepRaceMarks(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); stepLife(dt); stepTownsfolk(dt); stepTraffic(dt); stepChess(dt); if (PFN.line) { raceRecord(dt); stepGhost(); stepPathfinder(dt); } stepCitySound(dt); if (T.state !== 'inside' && T.state !== 'theater' && T.state !== 'gallery') { stepSky(dt); stepNight(); } stepTheaterFront(dt); stepWeather(dt); stepSnow(dt); stepBall(dt); { const sb = document.getElementById('selfieBtn'), v = G.site.id === 'nyc' && selfieOk() && !RF.bino ? 'block' : 'none'; if (sb.style.display !== v) sb.style.display = v; } stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockT(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockT(T.clock - RACE.t0)) + (RREC.best ? ' · BEST ' + clockT(RREC.best.t) : '') + '</span><br>'); stepAudio();
     if (sayT > 0 && sayT < 1e8) { sayT -= dt; if (sayT <= 0) sayBox.style.display = 'none'; }
   }
 }
