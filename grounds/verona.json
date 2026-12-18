@@ -90,7 +90,33 @@
    "stripes": 6,
    "stone": 4
   },
-  "tint": 0.16
+  "tint": 0.16,
+  "wingrid": {
+   "ochre": [
+    2,
+    2
+   ],
+   "rose": [
+    3,
+    2
+   ],
+   "fresco": [
+    4,
+    2
+   ],
+   "brick": [
+    4,
+    4
+   ],
+   "stripes": [
+    6,
+    4
+   ],
+   "stone": [
+    4,
+    2
+   ]
+  }
  },
  "objectives": [
   {
@@ -1011,5 +1037,6 @@
    "ft": 6000,
    "say": "The start is on the ridge north-west of the city. Follow my headings down to fifteen hundred feet, and the green light is yours."
   }
- ]
+ ],
+ "nightAuto": true
 }
