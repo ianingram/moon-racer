@@ -648,6 +648,7 @@
   }
  ],
  "skipModels": [
+  "verona-ponte-pietra",
   "verona-teatro-romano"
  ],
  "romanTheatre": {
@@ -1038,5 +1039,28 @@
    "say": "The start is on the ridge north-west of the city. Follow my headings down to fifteen hundred feet, and the green light is yours."
   }
  ],
- "nightAuto": true
+ "nightAuto": true,
+ "pontePietra": {
+  "a": [
+   178,
+   498
+  ],
+  "b": [
+   243,
+   560
+  ],
+  "w": 7.5,
+  "spans": [
+   16,
+   17,
+   18,
+   15,
+   13
+  ],
+  "stone": [
+   3,
+   4
+  ],
+  "deck": 10.5
+ }
 }
