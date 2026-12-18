@@ -693,6 +693,13 @@ function placeModel(e) {
     s.position.set(-c.x, -box.min.y, -c.z); inner.add(s); inner.scale.set(k, k * (e.stretchY || 1), k); inner.rotation.y = (e.heading || 0) * D2R;
     const [x, z] = modelSpot(e), f = G.flats.find(f => f.model === e.id);
     grp.position.set(x, f ? f.h : groundY(x, z), z); grp.add(inner); scene.add(grp);
+    /* (17 Dec) a scan that brings a ragged fringe of hillside and neighbours: keep only what lies within crop metres of the monument itself (models.json crop) */
+    if (e.crop) { grp.updateMatrixWorld(true); const [tx, tz] = toXZ(e.lat, e.lon), v = new THREE.Vector3(); let kept = 0, all = 0;
+      s.traverse(o => { if (!o.isMesh) return; const g = o.geometry, P_ = g.attributes.position, I = g.index, n = I ? I.count : P_.count, keep = [];
+        for (let t = 0; t < n; t += 3) { let cx = 0, cz = 0; for (let k = 0; k < 3; k++) { v.fromBufferAttribute(P_, I ? I.getX(t + k) : t + k).applyMatrix4(o.matrixWorld); cx += v.x; cz += v.z; }
+          all++; if (Math.hypot(cx / 3 - tx, cz / 3 - tz) <= e.crop) { kept++; for (let k = 0; k < 3; k++) keep.push(I ? I.getX(t + k) : t + k); } }
+        g.setIndex(keep); });
+      console.log('[moon-racer] ' + e.id + ': cropped to ' + e.crop + ' m, ' + kept + ' of ' + all + ' triangles'); }
     /* photogrammetry brings a skirt of its own ground, and stray points below it: seat the model by that skirt (the
        middle of its heights round the edge of its footprint), not by its lowest point, so it meets the levelled ground */
     if (f) { grp.updateMatrixWorld(true); const R0 = Math.max(size.x, size.z) * k * .46, hs = [], rc = new THREE.Raycaster();

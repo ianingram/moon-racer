@@ -1016,7 +1016,7 @@
    "lon": 11.0007,
    "heading": -155,
    "seat": "min",
-   "span": 300,
+   "span": 260,
    "note": "Built into the hillside of San Pietro across the river from Ponte Pietra, late 1st century BC. The scan came in tipped about 26° and 15°: tilt levels it (measured from the scan's own ground); heading turns the cavea to face the river.",
    "credit": {
     "title": "Teatro Romano di Verona",
@@ -1049,7 +1049,12 @@
    "tilt": [
     26,
     15
-   ]
+   ],
+   "offset": [
+    0,
+    52
+   ],
+   "crop": 70
   },
   {
    "id": "verona-porta-borsari",
