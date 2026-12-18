@@ -420,6 +420,43 @@
    "https://amenti-media.ingram-ian.workers.dev/m/romeo-and-juliet/site/art/ref/rj-ref-tybalt.jpg",
    "https://amenti-media.ingram-ian.workers.dev/m/romeo-and-juliet/site/art/game/rj-arena-erbe-n-golden-v1.jpg"
   ],
-  "people": "grounds/verona/people/people.json"
+  "people": "grounds/verona/people/people.json",
+  "cast": {
+   "1597": {
+    "visitors": [
+     "p1",
+     "p2",
+     "p3",
+     "p4",
+     "p5",
+     "p6",
+     "p7",
+     "p8"
+    ],
+    "staff": [
+     "q1",
+     "q2",
+     "q3"
+    ]
+   },
+   "today": {
+    "visitors": [
+     "v1",
+     "v2",
+     "v3",
+     "v4",
+     "v5",
+     "v6",
+     "v7",
+     "v8"
+    ],
+    "staff": [
+     "s1",
+     "s2",
+     "s3"
+    ]
+   },
+   "now": "1597"
+  }
  }
 }

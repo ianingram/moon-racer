@@ -2178,17 +2178,19 @@ const ROUND = [[0, -3], [0, -6], [0, -12], [9.5, -12], [11, -13], [11, -22], [11
 async function buildStudioPeople(C) { if (!C.people) return;
   const J = await loadJSON(C.people), dir = C.people.replace(/[^/]+$/, ''), L = new THREE.TextureLoader();
   const tex = {}; const T = (k, v) => { const key = k + v; if (!tex[key]) { const t = L.load(dir + J[k][v][0]); t.colorSpace = THREE.SRGBColorSpace; tex[key] = t; } return tex[key]; };
-  const H = { v1: 1.64, v2: 1.82, v3: 1.66, v4: 1.72, v5: 1.76, v6: 1.68, v7: 1.75, v8: 1.63, s1: 1.78, s2: 1.66, s3: 1.74 };
+  const H = { p1: 1.76, p2: 1.66, p3: 1.74, p4: 1.72, p5: 1.62, p6: 1.75, p7: 1.70, p8: 1.64, q1: 1.74, q2: 1.78, q3: 1.70, v1: 1.64, v2: 1.82, v3: 1.66, v4: 1.72, v5: 1.76, v6: 1.68, v7: 1.75, v8: 1.63, s1: 1.78, s2: 1.66, s3: 1.74 };
   const cum = [0]; for (let i = 1; i < ROUND.length; i++) cum.push(cum[i - 1] + Math.hypot(ROUND[i][0] - ROUND[i - 1][0], ROUND[i][1] - ROUND[i - 1][1])); const len = cum[cum.length - 1] + Math.hypot(ROUND[0][0] - ROUND.at(-1)[0], ROUND[0][1] - ROUND.at(-1)[1]);
   SG.round = { cum, len }; SG.people = [];
   const make = (k) => { const h = H[k] || 1.7, m = new THREE.MeshBasicMaterial({ map: T(k, 'front'), transparent: true, alphaTest: .35, side: THREE.DoubleSide, toneMapped: false });
     const g = new THREE.PlaneGeometry(1, 1); g.translate(0, .5, 0); const mesh = new THREE.Mesh(g, m); SG.hall.add(mesh);
     const sh = new THREE.Mesh(new THREE.CircleGeometry(.32, 14), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .22, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.scale.set(1, .55, 1); SG.hall.add(sh);
     return { k, h, mesh, sh, view: 'front', tex: v => T(k, v), ratio: v => J[k][v][1], faces: J[k].faces || 1 }; };
-  ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8'].forEach((k, i) => { const P = make(k); Object.assign(P, { s: i * len / 8 + Math.random() * 3, sp: .7 + Math.random() * .35, pause: 0, seen: new Set(), x: 0, z: 0, yaw: 0 }); SG.people.push(P); });
+  /* who is about: the house in 1597 (period dress) by default, today's visitors when the time dial says so */
+  const era = (C.cast && C.cast[new URLSearchParams(location.search).get('era') || C.cast.now]) || { visitors: ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8'], staff: ['s1', 's2', 's3'] };
+  era.visitors.forEach((k, i) => { const P = make(k); Object.assign(P, { s: i * len / era.visitors.length + Math.random() * 3, sp: .7 + Math.random() * .35, pause: 0, seen: new Set(), x: 0, z: 0, yaw: 0 }); SG.people.push(P); });
   /* the painters at their easels, side-on to their canvases; the apprentice between the store and the court */
-  (SG.easels || []).slice(0, 2).forEach((E, i) => { const P = make(['s1', 's2'][i]); const fwd = .75, side = i ? -.85 : .85; P.x = E.x + Math.sin(E.ry) * fwd + Math.cos(E.ry) * side; P.z = E.z + Math.cos(E.ry) * fwd - Math.sin(E.ry) * side; P.yaw = Math.atan2(E.x - P.x, -(E.z - P.z)); P.fixed = true; P.work = 0; SG.people.push(P); });
-  { const P = make('s3'); Object.assign(P, { path: [[-13.5, -3], [-9, -5], [-4, -5], [0, -8], [-3, -12], [-6, -9], [-9, -5]], pi: 0, x: -13.5, z: -3, yaw: 0, sp: .8, pause: 0 }); SG.people.push(P); }
+  (SG.easels || []).slice(0, 2).forEach((E, i) => { const P = make(era.staff[i]); const fwd = .75, side = i ? -.85 : .85; P.x = E.x + Math.sin(E.ry) * fwd + Math.cos(E.ry) * side; P.z = E.z + Math.cos(E.ry) * fwd - Math.sin(E.ry) * side; P.yaw = Math.atan2(E.x - P.x, -(E.z - P.z)); P.fixed = true; P.work = 0; SG.people.push(P); });
+  { const P = make(era.staff[2]); Object.assign(P, { path: [[-13.5, -3], [-9, -5], [-4, -5], [0, -8], [-3, -12], [-6, -9], [-9, -5]], pi: 0, x: -13.5, z: -3, yaw: 0, sp: .8, pause: 0 }); SG.people.push(P); }
   console.log('[moon-racer] gallery people: ' + SG.people.length);
 }
 function roundAt(s) { const { cum, len } = SG.round; s = ((s % len) + len) % len; let i = 0; while (i < cum.length - 1 && cum[i + 1] < s) i++;
