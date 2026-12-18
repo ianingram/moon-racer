@@ -1361,6 +1361,114 @@ async function buildCity(C) {
   CITY.on = true;
   console.log('[moon-racer] the city: ' + J.p.length + ' columns, ' + S.reduce((s, B) => s + B.idx.length / 6, 0) + ' walls');
 }
+/* ==== VERONA'S STREET LIFE (17 Dec 2026, Ian: the city was "like touring a ghost town"; "add horses, and carriages,
+   street vendors … ale houses … water ways, ships"). Verona in 1597, from Ian's Midjourney paintings (session 62: the
+   townsfolk, the market stalls, the horses, the coaches, carts and sedan chairs, the Adige's boats and floating mills),
+   cut out and packed in one atlas (grounds/verona/life/atlas.webp, its sprites in atlas.json: [x, y, w, h, metres
+   tall, kind]), drawn as one mesh of cards that turn about their own feet to face you. From OpenStreetMap
+   (grounds/verona/life.json, src/verona-life.py): the streets they walk, the Adige's water, the inns (a painted sign
+   over the door of each, where OSM has a pub, a bar or a restaurant), Piazza delle Erbe for the market.
+   · people on every street of the old town, thickest in the pedestrian streets and round the Erbe, walking up and
+     down their own stretch; riders and led horses and the carts and coaches in the wider streets, some moving at a
+     walk; the market's stalls in the Erbe; on the river, cargo boats, ferries, rafts and the floating mills. */
+const VL = { uT: { value: 0 } };
+/* (17 Dec, Ian: "water ways") the Adige: OSM's outline of the river (grounds/verona/life.json), the ground inside it
+   cut down a metre under the water, the water's level taken from the scan's lowest ground nearby and smoothed, so the
+   river lies in its bed between the embankments rather than under the paving */
+async function riverPlan(C) {
+  const L = VL.L = await loadJSON(C.file), R = G.region, polys = [];
+  for (const r of L.water) { const pts = []; for (let k = 0; k < r.length; k += 2) pts.push([r[k], -r[k + 1]]); if (pts.length < 4) continue;
+    let ar = 0; for (let i = 0; i < pts.length; i++) { const [x1, z1] = pts[i], [x2, z2] = pts[(i + 1) % pts.length]; ar += x1 * z2 - x2 * z1; } if (Math.abs(ar) / 2 > 50000) polys.push(pts); }
+  if (!polys.length) return;
+  const x0 = R.x[0], z0 = -R.n[1], c = 4, nx = Math.ceil((R.x[1] - x0) / c), nz = Math.ceil((-R.n[0] - z0) / c), mask = new Uint8Array(nx * nz);
+  for (let j = 0; j < nz; j++) { const z = z0 + (j + .5) * c, xs = [];
+    for (const p of polys) for (let i = 0, k = p.length - 1; i < p.length; k = i++) { const [xi, zi] = p[i], [xk, zk] = p[k]; if ((zi > z) !== (zk > z)) xs.push(xi + (z - zi) / (zk - zi) * (xk - xi)); }
+    xs.sort((a, b) => a - b); for (let q = 0; q + 1 < xs.length; q += 2) { const a = Math.max(0, Math.floor((xs[q] - x0) / c)), b = Math.min(nx - 1, Math.floor((xs[q + 1] - x0) / c)); for (let i = a; i <= b; i++) mask[j * nx + i] = 1; } }
+  const L2 = 20, mx = Math.ceil(nx * c / L2), mz = Math.ceil(nz * c / L2), lev = new Float32Array(mx * mz).fill(NaN);
+  for (let j = 0; j < mz; j++) for (let i = 0; i < mx; i++) { const x = x0 + (i + .5) * L2, z = z0 + (j + .5) * L2, mi = Math.floor((x - x0) / c), mj = Math.floor((z - z0) / c);
+    if (!mask[mj * nx + mi]) continue; let m = Infinity; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) m = Math.min(m, groundY(x + a * 25, z + b * 25)); lev[j * mx + i] = m; }
+  for (let pass = 0; pass < 4; pass++) { const nv = lev.slice(); for (let j = 0; j < mz; j++) for (let i = 0; i < mx; i++) { if (isNaN(lev[j * mx + i])) continue; let s = 0, n = 0;
+      for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const v = lev[(j + b) * mx + i + a]; if (i + a >= 0 && i + a < mx && j + b >= 0 && j + b < mz && !isNaN(v)) { s += v; n++; } } nv[j * mx + i] = s / n; } lev.set(nv); }
+  const levelAt = (x, z) => { const i = Math.floor((x - x0) / L2), j = Math.floor((z - z0) / L2); for (let d = 0; d < 4; d++) for (let a = -d; a <= d; a++) for (let b = -d; b <= d; b++) { const ii = i + a, jj = j + b; if (ii >= 0 && ii < mx && jj >= 0 && jj < mz && !isNaN(lev[jj * mx + ii])) return lev[jj * mx + ii]; } return null; };
+  const inside = (x, z) => { const i = Math.floor((x - x0) / c), j = Math.floor((z - z0) / c); return i >= 0 && i < nx && j >= 0 && j < nz && mask[j * nx + i] === 1; };
+  VL.river = { polys, levelAt, inside };
+  (G.cuts ||= []).push({ h: (x, z, hh) => { if (!inside(x, z)) return hh; const l = levelAt(x, z); return l == null ? hh : Math.min(hh, l - 1.2); } });
+  console.log('[moon-racer] the Adige: ' + polys.length + ' outline(s), the bed cut under the water');
+}
+
+async function buildVeronaLife(C) {
+  const L = VL.L || await loadJSON(C.file), A = await loadJSON(C.atlas), S = A.sprites, by = k => S.map((s, i) => s[5] === k ? i : -1).filter(i => i >= 0);
+  const K = { person: by('person'), horse: by('horse'), vehicle: by('vehicle'), stall: by('stall'), river: by('river') };
+  let seed = 97; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), pick = a => a[Math.floor(rnd() * a.length)];
+  const free = (e, n) => !cityH(e, -n), P = [];
+  /* ---- the Adige: its outlines from OSM, each corner at the lowest ground near it, so the water lies in the riverbed */
+  const lowAt = (x, z) => { const lv = VL.river && VL.river.levelAt(x, z); if (lv != null) return lv; let m = groundY(x, z); for (let a = 0; a < 8; a++) { const q = a * Math.PI / 4; m = Math.min(m, groundY(x + Math.cos(q) * 22, z + Math.sin(q) * 22)); } return m; };
+  const polys = [];
+  { const pos = [], idx = [];
+    for (const r of L.water) { const pts = []; for (let k = 0; k < r.length; k += 2) pts.push([r[k], -r[k + 1]]); if (pts.length < 4) continue;
+      let ar = 0; for (let i = 0; i < pts.length; i++) { const [x1, z1] = pts[i], [x2, z2] = pts[(i + 1) % pts.length]; ar += x1 * z2 - x2 * z1; } if (Math.abs(ar) / 2 > 50000) polys.push(pts);   /* boats only on the river, not in the fountains */
+      const tri = THREE.ShapeUtils.triangulateShape(pts.map(([x, z]) => new THREE.Vector2(x, z)), []), v0 = pos.length / 3;
+      for (const [x, z] of pts) pos.push(x, lowAt(x, z) - .25, z); for (const t of tri) idx.push(v0 + t[0], v0 + t[1], v0 + t[2]); }
+    if (idx.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x3c5560, roughness: .22, metalness: .15, envMapIntensity: .8, side: THREE.DoubleSide })); m.renderOrder = 1; scene.add(m); VL.water = m; } }
+  const inWater = (x, z) => polys.some(p => { let o = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, zi] = p[i], [xj, zj] = p[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) o = !o; } return o; });
+  /* ---- the streets: people, riders, carts and coaches */
+  const busy = (e, n) => { const d = Math.hypot(e, n); return d < 180 ? 1 : d < 600 ? .65 : d < 1100 ? .3 : .08; };
+  for (const r of L.streets) { const kind = r[0]; if (!kind) continue;
+    for (let k = 1; k + 3 < r.length; k += 2) { const ae = r[k], an = r[k + 1], be = r[k + 2], bn = r[k + 3], Ls = Math.hypot(be - ae, bn - an); if (Ls < 3) continue;
+      const ue = (be - ae) / Ls, un = (bn - an) / Ls, half = kind === 2 ? 2.6 : 3.4;
+      for (let s = rnd() * 6; s < Ls; s += (kind === 2 ? 4 : 7) + rnd() * 10) { const off = (rnd() * 2 - 1) * half, e = ae + ue * s - un * off, n = an + un * s + ue * off;
+        if (rnd() > busy(e, n) || !free(e, n)) continue; const dir = rnd() < .5 ? -1 : 1;
+        const roll = rnd();
+        if (kind === 1 && roll < .05) P.push({ e, n, i: pick(K.vehicle), walk: rnd() < .5 ? [ue * dir, un * dir, Math.min(Ls, 40), .9] : null });
+        else if (kind === 1 && roll < .1) P.push({ e, n, i: pick(K.horse), walk: rnd() < .7 ? [ue * dir, un * dir, Math.min(Ls, 50), 1.1] : null });
+        else P.push({ e, n, i: pick(K.person), walk: rnd() < .75 ? [ue * dir, un * dir, Math.min(Ls, 12 + rnd() * 26), .9 + rnd() * .5] : null }); } } }
+  /* ---- the market in Piazza delle Erbe (the site's own centre) and where OSM marks another */
+  for (const [ce, cn, R, N] of [[0, 0, 70, 26], ...(L.market ? [[L.market[0], L.market[1], 35, 10]] : [])]) { let put = 0;
+    for (let t = 0; t < 400 && put < N; t++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * R, e = ce + Math.cos(a) * d, n = cn + Math.sin(a) * d;
+      if (!free(e, n) || [-6, 6].some(o => !free(e + o, n)) || P.some(p => p.stall && Math.hypot(p.e - e, p.n - n) < 9)) continue;
+      P.push({ e, n, i: pick(K.stall), stall: 1 }); put++;
+      for (let q = 0; q < 3; q++) { const pe = e + (rnd() - .5) * 8, pn = n - 3 - rnd() * 3; if (free(pe, pn)) P.push({ e: pe, n: pn, i: pick(K.person) }); } } }
+  /* ---- the river: boats and mills in the Adige, on the water */
+  if (polys.length && K.river.length) { let put = 0; const all = polys.flat(), x0 = Math.min(...all.map(p => p[0])), x1 = Math.max(...all.map(p => p[0])), z0 = Math.min(...all.map(p => p[1])), z1 = Math.max(...all.map(p => p[1]));
+    for (let t = 0; t < 4000 && put < 34; t++) { const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0);
+      if (Math.hypot(x, z) > 1300 || !inWater(x, z) || !inWater(x + 9, z) || !inWater(x - 9, z) || !inWater(x, z + 9) || !inWater(x, z - 9) || Math.hypot(x, z) > 2200) continue;
+      if (P.some(p => p.boat && Math.hypot(p.e - x, -p.n - z) < 30)) continue;
+      P.push({ e: x, n: -z, i: pick(K.river), boat: 1, y: lowAt(x, z) - .35, walk: rnd() < .4 ? [1, 0, 40, .6] : null }); put++; } }
+  /* ---- the cards: one mesh; each card's four corners round its own feet, turned to the eye in the vertex shader */
+  const [AW, AH] = A.size, n4 = P.length * 4, pos = new Float32Array(n4 * 3), ctr = new Float32Array(n4 * 3), cor = new Float32Array(n4 * 2), uv = new Float32Array(n4 * 2), wk = new Float32Array(n4 * 4), idx = new Uint32Array(P.length * 6);
+  P.forEach((p, k) => { const [sx, sy, sw, sh, m] = S[p.i], x = p.e, z = -p.n, y = p.y != null ? p.y : groundY(x, z), hgt = m * (p.stall ? 1 : .96 + rnd() * .1), w = hgt * sw / sh, flip = rnd() < .5;
+    const u0 = sx / AW, u1 = (sx + sw) / AW, v0 = 1 - (sy + sh) / AH, v1 = 1 - sy / AH;
+    [[-.5, 0, u0, v0], [.5, 0, u1, v0], [.5, 1, u1, v1], [-.5, 1, u0, v1]].forEach(([cx, cy, uu, vv], q) => { const o = k * 4 + q;
+      pos.set([x, y, z], o * 3); ctr.set([x, y, z], o * 3); cor.set([cx * w, cy * hgt], o * 2); uv.set([flip ? u0 + u1 - uu : uu, vv], o * 2); if (p.walk) wk.set([p.walk[0], -p.walk[1], p.walk[2], p.walk[3]], o * 4); });
+    idx.set([k * 4, k * 4 + 1, k * 4 + 2, k * 4, k * 4 + 2, k * 4 + 3], k * 6); });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aCenter', new THREE.BufferAttribute(ctr, 3)); g.setAttribute('aCorner', new THREE.BufferAttribute(cor, 2)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('aWalk', new THREE.BufferAttribute(wk, 4)); g.setIndex(new THREE.BufferAttribute(idx, 1));
+  const mat = new THREE.MeshBasicMaterial({ color: 0xd9d3c8, alphaTest: .5, side: THREE.DoubleSide });
+  mat.onBeforeCompile = sh => { sh.uniforms.uT = VL.uT;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aCenter; attribute vec2 aCorner; attribute vec4 aWalk; uniform float uT;')
+      .replace('#include <begin_vertex>', `vec3 c = aCenter; float bob = 0.0;
+        if (aWalk.z > 0.0) { float ph = fract(uT * aWalk.w / (2.0 * aWalk.z) + fract(aCenter.x * 0.0137 + aCenter.z * 0.0071)); c.xz += aWalk.xy * aWalk.z * (abs(ph * 2.0 - 1.0) - 0.5); bob = abs(sin(uT * 6.0 * aWalk.w + aCenter.x)) * 0.035; }
+        vec3 tc = cameraPosition - c; tc.y = 0.0; vec3 rt = normalize(vec3(tc.z, 0.0, -tc.x) + vec3(1e-5, 0.0, 0.0));
+        vec3 transformed = c + rt * aCorner.x + vec3(0.0, aCorner.y + bob * step(0.01, aCorner.y), 0.0);`); };
+  mat.customProgramCacheKey = () => 'verona-life';
+  loadTex(C.img, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; mat.map = t; mat.needsUpdate = true; });
+  const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; scene.add(mesh); VL.mesh = mesh;
+  /* ---- the inns: a painted sign on an iron bracket over the street door of each */
+  { const names = ['OSTERIA', 'TAVERNA', 'LOCANDA', 'OSTERIA', 'BOTTEGA DEL VINO'], tex = names.map((nm, i) => canvasTex(256, 192, (q, w, h) => {
+      q.fillStyle = ['#5a2a1c', '#203a2a', '#3a2a18', '#24304a', '#4a1e20'][i]; q.fillRect(0, 0, w, h); q.strokeStyle = '#c9a25a'; q.lineWidth = 8; q.strokeRect(8, 8, w - 16, h - 16);
+      q.fillStyle = '#e8d6a8'; q.font = 'bold ' + (nm.length > 8 ? 26 : 38) + 'px Georgia, serif'; q.textAlign = 'center'; q.fillText(nm, w / 2, 58);
+      /* the emblem: a wine jug, a bunch of grapes */
+      q.fillStyle = '#c9a25a'; q.beginPath(); q.ellipse(w / 2 - 34, 128, 22, 30, 0, 0, 7); q.fill(); q.fillRect(w / 2 - 44, 88, 20, 14);
+      q.fillStyle = '#7a2a5a'; for (let a = 0; a < 4; a++) for (let b = 0; b <= a; b++) { q.beginPath(); q.arc(w / 2 + 30 + (b - a / 2) * 14, 96 + a * 13, 7, 0, 7); q.fill(); } }));
+    const bracket = new THREE.MeshLambertMaterial({ color: 0x1c1c1c }), mats = tex.map(t => new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide }));
+    let n = 0; for (const [ie, inn] of L.inns.map(v => [v, v]).slice(0, 220)) { const x0 = inn[0], z0 = -inn[1], f = cityFree(x0, z0); if (!f) continue; const [fx, fz] = f, d = Math.hypot(fx - x0, fz - z0); if (d > 25) continue;
+      const ax = d > .1 ? (x0 - fx) / d : 1, az = d > .1 ? (z0 - fz) / d : 0, wx = fx + ax * Math.max(0, d - 1.2), wz = fz + az * Math.max(0, d - 1.2), y = groundY(wx, wz) + 3.2;
+      const sg = new THREE.Group(); sg.position.set(wx - ax * .9, y, wz - az * .9); sg.rotation.y = Math.atan2(ax, az) + Math.PI / 2;
+      const board = new THREE.Mesh(new THREE.PlaneGeometry(.9, .68), mats[n % mats.length]); board.position.y = -.42; sg.add(board);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(1.3, .05, .05), bracket); arm.position.x = 0; sg.add(arm); scene.add(sg); n++; }
+    console.log('[moon-racer] Verona: ' + n + ' inn signs'); }
+  console.log('[moon-racer] Verona street life: ' + P.length + ' cards (' + P.filter(p => p.boat).length + ' on the Adige, ' + P.filter(p => p.stall).length + ' stalls)');
+}
 /* the harbour and the rivers: one sheet of water at the mission's sea level, over the scan's own riverbed */
 function buildWater(level) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(120000, 120000), new THREE.MeshStandardMaterial({ color: 0x23394a, roughness: .26, metalness: .12, envMapIntensity: .7 }));
@@ -1870,6 +1978,7 @@ function buildLife(J, M) {
 /* every frame: the lights, the traffic and the crowd */
 const _lm = new THREE.Object3D(), _lc = new THREE.Color();
 function stepLife(dt) {
+  VL.uT.value = T.clock;   /* Verona's walkers */
   if (!LIFE.lanes.length) return;
   const t = T.clock, aveGreen = Math.floor(t / SIGNAL_T) % 2 === 0, amber = (t % SIGNAL_T) > SIGNAL_T - 3;
   for (const l of LIFE.lens) { const on = l.green ? (l.ave === aveGreen && !amber) : !(l.ave === aveGreen && !amber); LIFE.lensMesh.setColorAt(l.i, on ? l.col : _lc.setRGB(.06, .06, .06)); }
@@ -7337,6 +7446,7 @@ async function boot() {
   const models = (mj.models || []).filter(e => e.site === G.site.id && e.status === 'ok' && e.file && !(G.mission.skipModels || []).includes(e.id));   /* (17 Dec) a mission can leave out a structure it draws itself (Verona's Roman theatre) */
   planGround(models); if (G.mission.pyramid) pyramidFrame();
   if (G.mission.romanTheatre) rtPlan(G.mission.romanTheatre);
+  if (G.mission.life) try { await riverPlan(G.mission.life); } catch (e) { console.log('[moon-racer] no river plan (' + e.message + ')'); }
   buildSky(); loadSky(G.site); buildGround(); buildBackground();
   if (!AGE.want) for (const e of models) placeModel(e);
   const sph = (G.site.monuments || []).find(m => m.id === 'sphinx'), sf = G.flats.find(f => f.monument === 'sphinx');
@@ -7345,6 +7455,7 @@ async function boot() {
   if (G.mission.inside) buildInside();
   /* (15 Dec) a city: its buildings, the water, the race's gates, the court, the Red Steps, the screens */
   if (G.mission.city) { try { await buildCity(G.mission.city); } catch (e) { console.log('[moon-racer] no city (' + e.message + ')'); } }
+  if (G.mission.life && CITY.on) try { await buildVeronaLife(G.mission.life); } catch (e) { console.log('[moon-racer] no Verona street life (' + e.message + ')'); }
   if (!AGE.want) buildProps();
   if (G.mission.water != null) buildWater(G.mission.water);
   if (G.mission.theater) try { buildTheater(G.mission.theater); buildRoof(G.mission.theater); } catch (e) { console.log('[moon-racer] no theater (' + e.message + ')'); }
