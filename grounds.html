@@ -1557,7 +1557,8 @@ async function buildVeronaLife(C) {
       if (P.some(p => p.boat && Math.hypot(p.e - x, -p.n - z) < 30)) continue;
       P.push({ e: x, n: -z, i: pick(K.river), boat: 1, y: lowAt(x, z) - .35, walk: rnd() < .4 ? [1, 0, 40, .6] : null }); put++; } }
   /* ---- the cards: one mesh; each card's four corners round its own feet, turned to the eye in the vertex shader */
-  for (let k = P.length - 1; k >= 0; k--) { const q = P[k]; if (q.boat) continue; if (riverTop(q.e, -q.n) !== null) { P.splice(k, 1); continue; }
+  for (let k = P.length - 1; k >= 0; k--) { const q = P[k]; if (C.people3d && !q.boat && !q.stall) { P.splice(k, 1); continue; }   /* (18 Dec) the people are 3D now (buildTownsfolk); the painted cut-outs go */
+    if (q.boat) continue; if (riverTop(q.e, -q.n) !== null) { P.splice(k, 1); continue; }
     if (q.walk) { const [ue, un, len] = q.walk; for (const s of [-.5, .5]) if (riverTop(q.e + ue * len * s, -(q.n + un * len * s)) !== null) { q.walk = null; break; } } }
   const [AW, AH] = A.size, n4 = P.length * 4, pos = new Float32Array(n4 * 3), ctr = new Float32Array(n4 * 3), cor = new Float32Array(n4 * 2), uv = new Float32Array(n4 * 2), wk = new Float32Array(n4 * 4), idx = new Uint32Array(P.length * 6);
   P.forEach((p, k) => { const [sx, sy, sw, sh, m] = S[p.i], x = p.e, z = -p.n, y = p.y != null ? p.y : groundY(x, z), hgt = m * (p.stall ? 1 : .96 + rnd() * .1), w = hgt * sw / sh, flip = rnd() < .5;
@@ -5703,6 +5704,76 @@ function figureHelmet(F, mode) { if (F.helmet === mode) return; F.helmet = mode;
   if (mode === 'on') { F.head.add(h); h.position.set(0, 0, 0); h.rotation.set(0, 0, 0); }
   else if (mode === 'carry') { F.arm[0].hand.add(h); h.rotation.set(-Math.PI / 2, 0, 0); h.position.set(.012, -.1, 0).sub(new THREE.Vector3(0, -.086, .178).applyEuler(h.rotation)); }
   else if (Array.isArray(mode)) { F.g.add(h); h.position.set(mode[0], mode[1] + .115, mode[2]); h.rotation.set(0, mode[3] || 0, 0); } }
+
+/* ==== VERONA'S TOWNSFOLK, IN 3D (18 Dec 2026, Ian: the cut-out people and carts "don't look very convincing and kind
+   of cheapen the project"; chose our own 3D figures in 1597 dress). The ship's own figure (buildFigure: cut in planes,
+   skinned, the Loomis head) with the flight suit dressed over in the fashion of the 1590s: men in doublet and hose, a
+   short skirted jerkin, a ruff, a tall felt hat or a flat cap, some in a cloak; women in a fitted bodice and a long
+   full skirt, a linen coif or a veil, some with an apron; clergy in black cassocks. About ninety at once, all near
+   you: each walks a stretch of street back and forth or stands talking; those you leave behind come round again
+   ahead of you, on the streets near wherever you are. */
+const TF = { on: false, people: [], segs: [], grid: new Map(), tick: 0 };
+const TF_LOOKS = (() => { const L = [], men = [[0x5a2a24, 0x3a2420, 0x2a2a30], [0x24364a, 0x1c2633, 0x4a3a2a], [0x3e4a2a, 0x2c3420, 0x5a4a38], [0x6a5434, 0x4a3a28, 0x2e2a26], [0x1e1e22, 0x2a2a2e, 0x1a1a1c], [0x7a3a2a, 0x5a2a20, 0x3a3030], [0x4a3e5a, 0x342c40, 0x2a2620], [0x8a7a5a, 0x6a5a40, 0x3a3228]];
+  const women = [[0x7a2a2a, 0x5a1e22], [0x2a3e5a, 0x1e2c40], [0x4a5a3a, 0x34402a], [0x8a6a3a, 0x6a4e2a], [0x5a3a4a, 0x402a36], [0x9a8a72, 0x6a5a48], [0x2a2a2e, 0x1e1e22], [0x6a4a2a, 0x8a7a62]];
+  const skins = [0xc68e6a, 0xb57a58, 0x9c6b4c, 0xd5a07e, 0x8a5a3e, 0xc89a78], hairs = [0x17110d, 0x3a2416, 0x5a3a1e, 0x1e1410, 0x6a5a48, 0x2a1a12];
+  men.forEach(([coat, sleeve, hose], i) => L.push({ sex: 'm', coat, sleeve, hose, shoes: 0x241a14, ruff: i % 3 !== 2, cloak: i % 3 === 0 ? (i % 2 ? 0x2a2a30 : 0x4a2a24) : null, hat: i % 2 ? 'tall' : 'cap', hatC: i % 4 === 1 ? 0x1a1a1c : 0x2e2620, skin: skins[i % 6], hair: hairs[i % 6] }));
+  women.forEach(([gown, bod], i) => L.push({ sex: 'f', coat: bod, sleeve: bod, hose: gown, shoes: 0x2a1e18, skirt: gown, apron: i % 3 === 1, coif: i % 2 === 0, veil: i % 4 === 3, ruff: i % 3 === 0, skin: skins[(i + 2) % 6], hair: hairs[(i + 1) % 6] }));
+  L.push({ sex: 'm', coat: 0x141416, sleeve: 0x141416, hose: 0x141416, shoes: 0x141416, cassock: 0x141416, hat: 'cap', hatC: 0x141416, skin: 0xc68e6a, hair: 0x6a5a48 });   /* a friar */
+  return L; })();
+function townsDress(F, L) {
+  const geo = F.body.geometry, colA = geo.attributes.color, posA = geo.attributes.position, skA = geo.attributes.skinIndex, M = c => OUTFIT_M(c, .9);
+  const BI = { arms: [5, 6, 8, 9], hands: [7, 10], thighs: [11, 14], shins: [12, 15], feet: [13, 16] };
+  const coat = new THREE.Color(L.coat), sleeve = new THREE.Color(L.sleeve), hose = new THREE.Color(L.hose), shoes = new THREE.Color(L.shoes), skin = new THREE.Color(L.skin);
+  for (let t = 0; t < posA.count; t += 3) { const bone = skA.getX(t), y = (posA.getY(t) + posA.getY(t + 1) + posA.getY(t + 2)) / 3; let out;
+    const foot = BI.feet.includes(bone) || (BI.shins.includes(bone) && y < .2), leg = !foot && (BI.thighs.includes(bone) || BI.shins.includes(bone) || (bone === 0 && y < .93));
+    if (bone >= 3 && bone <= 4) continue;                                                   /* the head and neck keep their own colours */
+    if (BI.hands.includes(bone)) out = skin; else if (foot) out = shoes; else if (leg) out = hose; else if (BI.arms.includes(bone)) out = sleeve; else out = coat;
+    const k = .9 + ((t / 3) % 5) * .025; for (let q = 0; q < 3; q++) { const i = (t + q) * 3; colA.array[i] = out.r * k; colA.array[i + 1] = out.g * k; colA.array[i + 2] = out.b * k; } }
+  colA.needsUpdate = true;
+  for (const m of F.g.children) if (m.isSkinnedMesh && m !== F.body) m.visible = false;      /* no gold trim, no glowing strips: it is 1597 */
+  figureHelmet(F, 'off');
+  const add = (parent, geo2, mat, x, y, z) => { const m = new THREE.Mesh(geo2, mat); m.position.set(x, y, z); parent.add(m); return m; };
+  const lathe = (pts, seg = 10) => { const g = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg); return g; };
+  if (L.skirt != null || L.cassock != null) { const c = L.skirt ?? L.cassock, m = OUTFIT_M(c, .92, 0, { side: THREE.DoubleSide });
+    add(F.hips, lathe([[.13, .07], [.16, -.04], [.22, -.4], [.3, -.8], [.32, -.94]]), m, 0, 0, 0); }   /* the full skirt from the waist to the ground; the legs walk inside it */
+  else add(F.hips, lathe([[.135, .06], [.16, -.06], [.19, -.16]]), OUTFIT_M(L.coat, .9, 0, { side: THREE.DoubleSide }), 0, 0, 0);   /* the doublet's short skirts */
+  if (L.apron) { const a = add(F.hips, new THREE.PlaneGeometry(.26, .62), OUTFIT_M(0xe8e0cc, .95, 0, { side: THREE.DoubleSide }), 0, -.36, .2); a.rotation.x = -.18; }
+  if (L.ruff) { const r = add(F.chest, new THREE.TorusGeometry(.07, .03, 6, 14), OUTFIT_M(0xf2eee4, .9), 0, .405, .005); r.rotation.x = Math.PI / 2; }
+  if (L.cloak != null) { const g = new THREE.CylinderGeometry(.19, .33, .82, 12, 1, true, Math.PI * .58, Math.PI * .84); add(F.chest, g, OUTFIT_M(L.cloak, .95, 0, { side: THREE.DoubleSide }), 0, .02, -.02); }
+  const hd = F.head;
+  if (L.hat === 'tall') { add(hd, new THREE.CylinderGeometry(.07, .098, .13, 10), M(L.hatC), 0, .19, -.005); add(hd, new THREE.CylinderGeometry(.145, .15, .012, 14), M(L.hatC), 0, .13, -.005); }   /* the capotain: a tapering crown */
+  else if (L.hat === 'cap') { const c = add(hd, new THREE.CylinderGeometry(.115, .12, .05, 12), M(L.hatC), .01, .15, -.01); c.rotation.z = .12; }
+  if (L.coif) { const c = add(hd, new THREE.SphereGeometry(.112, 10, 6, 0, Math.PI * 2, 0, Math.PI * .55), OUTFIT_M(0xeee8da, .9, 0, { side: THREE.DoubleSide }), 0, .045, -.012); c.scale.set(1, 1.05, 1.08); }
+  if (L.veil) { const v = add(hd, new THREE.CylinderGeometry(.1, .16, .34, 10, 1, true, Math.PI * .55, Math.PI * .9), OUTFIT_M(0x1e1e24, .9, 0, { side: THREE.DoubleSide }), 0, -.06, -.03); }
+  for (const o of F.g.children) o.frustumCulled = false; F.g.traverse(o => { if (o.isMesh) o.castShadow = false; });
+  return F; }
+/* the streets they walk: OSM's streets and squares, cut into stretches, on a 60 m grid */
+function townsPlan() { const L = VL.L; if (!L) return; for (const s of L.streets) { if (s[0] < 1) continue;
+    for (let i = 1; i + 3 < s.length; i += 2) { const ax = s[i], az = -s[i + 1], bx = s[i + 2], bz = -s[i + 3], len = Math.hypot(bx - ax, bz - az); if (len < 8) continue;
+      const seg = { ax, az, bx, bz, len }; TF.segs.push(seg); const k = Math.round((ax + bx) / 120) + ',' + Math.round((az + bz) / 120); if (!TF.grid.has(k)) TF.grid.set(k, []); TF.grid.get(k).push(seg); } } }
+function townsPlace(P, cx, cz, rMin, rMax) { for (let tries = 0; tries < 30; tries++) { const a = Math.random() * Math.PI * 2, r = rMin + Math.random() * (rMax - rMin), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+    const list = TF.grid.get(Math.round(x / 60) + ',' + Math.round(z / 60)); if (!list || !list.length) continue; const s = list[(Math.random() * list.length) | 0], t = Math.random();
+    const px = s.ax + (s.bx - s.ax) * t, pz = s.az + (s.bz - s.az) * t, ux = (s.bx - s.ax) / s.len, uz = (s.bz - s.az) / s.len, off = (Math.random() < .5 ? -1 : 1) * (1.2 + Math.random() * 1.8);
+    const x0 = px - uz * off, z0 = pz + ux * off; if (cityH(x0, z0) || riverTop(x0, z0) !== null) continue;
+    Object.assign(P, { x: x0, z: z0, ux, uz, s, t, off, walk: Math.random() < .72, dir: Math.random() < .5 ? 1 : -1, sp: 1.1 + Math.random() * .45, ph: Math.random() * 6, yaw: Math.atan2(ux, uz), idle: Math.random() * 20 }); P.F.g.visible = true; return true; }
+  P.F.g.visible = false; return false; }
+function buildTownsfolk(n) { townsPlan(); if (!TF.segs.length) return; const t0 = performance.now();
+  for (let i = 0; i < n; i++) { const L = TF_LOOKS[i % TF_LOOKS.length], F = buildFigure({ sex: L.sex === 'f' ? 'f' : 'm', skin: L.skin, hair: L.hair, suit: L.coat, under: L.sleeve }); townsDress(F, L);
+    F.g.scale.multiplyScalar(.94 + Math.random() * .12); scene.add(F.g); const P = { F, L }; TF.people.push(P); townsPlace(P, 0, 0, 0, 160); }
+  TF.on = true; console.log('[moon-racer] Verona townsfolk: ' + n + ' figures in 1597 dress, built in ' + Math.round(performance.now() - t0) + ' ms'); }
+function stepTownsfolk(dt) { if (!TF.on) return; const inside = T.state === 'inside' || T.state === 'gallery', c = T.state === 'ride' || T.state === 'foot' || T.state === 'fall' ? BD : camera.position;
+  TF.tick++; const high = camera.position.y - groundY(camera.position.x, camera.position.z) > 120;
+  for (let i = 0; i < TF.people.length; i++) { const P = TF.people[i], F = P.F; if (inside || high) { F.g.visible = false; continue; }
+    const d = Math.hypot(P.x - c.x, P.z - c.z); if (!F.g.visible || d > 170) { townsPlace(P, c.x, c.z, 35, 140); continue; }
+    if (P.walk) { P.t += P.dir * P.sp * dt / P.s.len; if (P.t > 1 || P.t < 0) { P.dir *= -1; P.t = clamp(P.t, 0, 1); }
+      const px = P.s.ax + (P.s.bx - P.s.ax) * P.t, pz = P.s.az + (P.s.bz - P.s.az) * P.t, nx = px - P.uz * P.off, nz = pz + P.ux * P.off;
+      if (cityH(nx, nz) || riverTop(nx, nz) !== null) P.dir *= -1; else { P.x = nx; P.z = nz; }
+      const want = Math.atan2(P.ux * P.dir, P.uz * P.dir); P.yaw += Math.atan2(Math.sin(want - P.yaw), Math.cos(want - P.yaw)) * Math.min(1, dt * 4); P.ph += dt * P.sp * 4.3; }
+    /* the board comes through: step aside */
+    if (c === BD && d < 2.2 && Math.abs(BD.v) > 2) { const ax = P.x - BD.x, az = P.z - BD.z, l = Math.hypot(ax, az) || 1; const nx = P.x + ax / l * dt * 4, nz = P.z + az / l * dt * 4; if (!cityH(nx, nz)) { P.x = nx; P.z = nz; } }
+    F.g.position.set(P.x, groundY(P.x, P.z), P.z); F.g.rotation.y = P.yaw;
+    if (d < 70 || (TF.tick + i) % 4 === 0) figurePose(F, P.walk ? FIGURE_POSE.walk(P.ph, 1) : FIGURE_POSE.stand(T.clock + P.idle)); }
+}
 /* ---- the poses */
 const FIGURE_POSE = {
   /* at ease: legs straight and the weight stacked over the heels, toes a little out, arms hanging with a soft elbow, breathing in the chest */
@@ -7825,7 +7896,7 @@ async function boot() {
   /* (15 Dec) a city: its buildings, the water, the race's gates, the court, the Red Steps, the screens */
   if (G.mission.city) { try { await buildCity(G.mission.city); } catch (e) { console.log('[moon-racer] no city (' + e.message + ')'); } }
   if (G.mission.pontePietra) try { buildPontePietra(G.mission.pontePietra); } catch (e) { console.log('[moon-racer] no Ponte Pietra (' + e.message + ')'); }
-  if (G.mission.life && CITY.on) try { await buildVeronaLife(G.mission.life); } catch (e) { console.log('[moon-racer] no Verona street life (' + e.message + ')'); }
+  if (G.mission.life && CITY.on) try { await buildVeronaLife(G.mission.life); if (G.mission.life.people3d) buildTownsfolk(G.mission.life.people3d); } catch (e) { console.log('[moon-racer] no Verona street life (' + e.message + ')'); }
   if (!AGE.want) buildProps();
   if (G.mission.water != null) buildWater(G.mission.water);
   if (G.mission.theater) try { buildTheater(G.mission.theater); buildRoof(G.mission.theater); } catch (e) { console.log('[moon-racer] no theater (' + e.message + ')'); }
@@ -7884,7 +7955,7 @@ function simulate(dt) {
     else if (T.state === 'gallery') stepStudio(dt);
     else if (T.state === 'roof') stepRoof(dt);
     else if (T.state === 'extract') { stepDropShip(dt); stepExtract(dt); stepCamOut(dt); }
-    stepSmoke(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); stepLife(dt); stepChess(dt); if (PFN.line) { raceRecord(dt); stepGhost(); stepPathfinder(dt); } stepCitySound(dt); if (T.state !== 'inside' && T.state !== 'theater' && T.state !== 'gallery') { stepSky(dt); stepNight(); } stepTheaterFront(dt); stepWeather(dt); stepSnow(dt); stepBall(dt); { const sb = document.getElementById('selfieBtn'), v = G.site.id === 'nyc' && selfieOk() && !RF.bino ? 'block' : 'none'; if (sb.style.display !== v) sb.style.display = v; } stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockT(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockT(T.clock - RACE.t0)) + (RREC.best ? ' · BEST ' + clockT(RREC.best.t) : '') + '</span><br>'); stepAudio();
+    stepSmoke(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); stepLife(dt); stepTownsfolk(dt); stepChess(dt); if (PFN.line) { raceRecord(dt); stepGhost(); stepPathfinder(dt); } stepCitySound(dt); if (T.state !== 'inside' && T.state !== 'theater' && T.state !== 'gallery') { stepSky(dt); stepNight(); } stepTheaterFront(dt); stepWeather(dt); stepSnow(dt); stepBall(dt); { const sb = document.getElementById('selfieBtn'), v = G.site.id === 'nyc' && selfieOk() && !RF.bino ? 'block' : 'none'; if (sb.style.display !== v) sb.style.display = v; } stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockT(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockT(T.clock - RACE.t0)) + (RREC.best ? ' · BEST ' + clockT(RREC.best.t) : '') + '</span><br>'); stepAudio();
     if (sayT > 0 && sayT < 1e8) { sayT -= dt; if (sayT <= 0) sayBox.style.display = 'none'; }
   }
 }
