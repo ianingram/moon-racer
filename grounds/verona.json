@@ -468,5 +468,142 @@
   "props": "grounds/verona/props/",
   "wardrobe": "grounds/verona/wardrobe.json",
   "canvas": "grounds/verona/props/canvas-juliet.webp"
- }
+ },
+ "aerial": [
+  {
+   "id": "arena",
+   "name": "The Arena",
+   "at": [
+    45.439,
+    10.9944
+   ],
+   "say": [
+    "That's the Arena, Verona's Roman amphitheatre, built around AD 30.",
+    "It held some thirty thousand people; an earthquake in 1117 brought down almost all of its outer ring, and only one piece of it, the Ala, still stands.",
+    "Every summer it's an opera house."
+   ]
+  },
+  {
+   "id": "castelvecchio",
+   "name": "Castelvecchio",
+   "at": [
+    45.4398,
+    10.9878
+   ],
+   "say": [
+    "Below you is Castelvecchio, the Scaliger lords' castle, built in the 1350s by Cangrande the Second.",
+    "Its bridge over the Adige was blown up by the retreating Germans in 1945 and rebuilt from the stones they pulled out of the river."
+   ]
+  },
+  {
+   "id": "sanzeno",
+   "name": "San Zeno",
+   "at": [
+    45.4424,
+    10.9792
+   ],
+   "say": [
+    "That's San Zeno Maggiore, a Romanesque church from the twelfth century, with its bronze doors and its rose window.",
+    "By tradition, Romeo and Juliet were married in its crypt."
+   ]
+  },
+  {
+   "id": "adige",
+   "name": "The Adige",
+   "at": [
+    45.4455,
+    10.9905
+   ],
+   "say": [
+    "Look down at the river. That's the Adige, the second-longest river in Italy.",
+    "It runs down from the Alps and wraps right round the old town in a double bend, which is why the Romans built here."
+   ]
+  },
+  {
+   "id": "theatre",
+   "name": "The Roman theatre",
+   "at": [
+    45.4479,
+    11.0007
+   ],
+   "say": [
+    "Off the hill there, facing the river, is the Roman theatre, built into the slope in the first century BC.",
+    "Its seats still hold summer plays, and yes, they do Shakespeare."
+   ]
+  },
+  {
+   "id": "sanpietro",
+   "name": "Castel San Pietro",
+   "at": [
+    45.4485,
+    11.0019
+   ],
+   "say": [
+    "Up on the hill is Castel San Pietro.",
+    "The long building on top is an Austrian barracks from the 1850s, on the site of a much older castle. Best view of the city there is."
+   ]
+  },
+  {
+   "id": "torricelle",
+   "name": "The Torricelle",
+   "at": [
+    45.457,
+    10.999
+   ],
+   "say": [
+    "Those hills behind the city are the Torricelle.",
+    "The round stone towers along the crest are Austrian forts from the 1830s, built when Verona was the heart of their defences in Italy."
+   ]
+  },
+  {
+   "id": "pantena",
+   "name": "Val Pantena",
+   "at": [
+    45.51,
+    11.015
+   ],
+   "say": [
+    "That valley running straight north from the city is the Val Pantena.",
+    "It climbs up into the Lessini mountains, the high limestone country you can see behind it."
+   ]
+  },
+  {
+   "id": "valpolicella",
+   "name": "Valpolicella",
+   "at": [
+    45.53,
+    10.93
+   ],
+   "say": [
+    "The big valleys off to the north-west are the Valpolicella.",
+    "Vineyards on every slope. That's where Amarone comes from: the grapes are dried for months before they're pressed."
+   ]
+  },
+  {
+   "id": "garda",
+   "name": "Lake Garda",
+   "at": [
+    45.55,
+    10.7
+   ],
+   "look": true,
+   "say": [
+    "Look west, low on the horizon. That shine is Lake Garda, the largest lake in Italy, about twenty-five kilometres from here.",
+    "The ridge above it is Monte Baldo."
+   ]
+  },
+  {
+   "id": "po",
+   "name": "The Po plain",
+   "at": [
+    45.35,
+    11.0
+   ],
+   "look": true,
+   "say": [
+    "South of us, all that flat country is the Po plain.",
+    "It runs clear across the north of Italy, from the Alps to the Adriatic."
+   ]
+  }
+ ]
 }

@@ -5701,7 +5701,7 @@ function startInsert() {
      the craft, and then ejected out"): you start at the controls, seen from the pilot's seat; the board and rider ride
      inside, out of sight, until the belly door opens and throws you out. Z looks from outside and back. */
   CAM.cock = false; BOARD.g.visible = false;   /* (17 Dec, Ian: "hard to see the ground from inside") the view outside, just above her, until there is a proper cabin; Z for the cockpit */ FL.on = true; FL.auto = false; FL.by = null; FL.started = true; FL.taken = true; FL.t = 0; T.green = T.clock;
-  talk(CP, ((G.mission.say && G.mission.say.over) || 'The site is ahead') + '. You have the aircraft. W and S for speed, arrows to turn, climb and dive. H hands her to me. SPACE opens the door and ejects you, any time. Z for the view from the cockpit.', 13); T.statusAt = T.clock + 17; return;   /* (15 Dec) a mission that starts low, cruising in */
+  talk(CP, ((G.mission.say && G.mission.say.over) || 'The site is ahead') + '. You have the aircraft. W and S for speed, arrows to turn, climb and dive. H hands her to me. SPACE opens the door and ejects you, any time. Z for the view from the cockpit. R for the radio.', 13); T.statusAt = T.clock + 17; return;   /* (15 Dec) a mission that starts low, cruising in */
   talk(CP, 'Out of the bay and clear of the airship. I am Lieutenant Mercer, your co-pilot, and I have the aircraft. ' + ((G.mission.say && G.mission.say.over) || 'The site is ahead') + ', twenty thousand feet below us. Take her whenever you like, any flight key: dive her down and fly the site. Or sit back, and I will run you in for the drop from here.', 10);
 }
 /* ==== OUT OF THE AIRSHIP'S BAY (16 Dec 2026, Ian: "the mission should start from inside the airship … the airship
@@ -5723,7 +5723,7 @@ function jumpTarget() { const J = G.mission.bayJump; if (J) { const [x, z] = EN(
   const [x, z] = EN(G.mission.dz); return { x, z, top: groundY(x, z) + DSS.alt, bay: false }; }
 function dsForward() { return new THREE.Vector3(Math.sin(DSS.yaw), 0, -Math.cos(DSS.yaw)); }
 function stepDropShip(dt) {
-  const f = dsForward(); copilotStatus();
+  const f = dsForward(); copilotStatus(); radioStep(dt);
   if (DS.hatch) { DS.hatchK = FL.ej != null ? Math.min(1, DS.hatchK + dt / .8) : Math.max(0, (DS.hatchK || 0) - dt / 2.5); DS.hatch.rotation.z = -1.75 * DS.hatchK; DS.well.visible = DS.hatchK > .05; DS.warn.material = FL.ej != null && (T.clock * 6 | 0) % 2 ? M.red : M.dark; }
   if (FL.ej != null && T.state === 'insert') { FL.ej += dt; if (FL.ej > .75) BOARD.g.visible = true; if (FL.ej >= 1.35) { FL.ej = null; jump(); return; } }
   if (T.state === 'insert' && T.bay) return stepBay(dt);
@@ -5805,7 +5805,7 @@ function overZone() { const R = G.region; return DSS.pos.x > R.x[0] + 160 && DSS
 function flyShip(dt) {
   if (FL.home) return flyHome(dt);
   let thr, turn, climb; const JT = jumpTarget(), dx = JT.x, dz = JT.z, gy = groundY(DSS.pos.x, DSS.pos.z), d = Math.hypot(dx - DSS.pos.x, dz - DSS.pos.z);
-  if (!FL.auto) { FL.t += dt;
+  if (!FL.auto) { if (!RADIO.tour) FL.t += dt;   /* (17 Dec) the clock stands still while he shows you round */
     coach(0, 0, DSS.pos.y - gy);
     thr = (KC.KeyW ? 1 : 0) - (KC.KeyS ? 1 : 0); turn = (KC.ArrowRight || KC.KeyD ? 1 : 0) - (KC.ArrowLeft || KC.KeyA ? 1 : 0); climb = (KC.ArrowUp ? 1 : 0) - (KC.ArrowDown ? 1 : 0);
     /* the warnings: at thirty seconds and at ten, each saying what is coming — the climb to a thousand feet, and the ejection */
@@ -6951,7 +6951,83 @@ function mercerClips(keys) { if (!MERCER.map) return; mercerPlay(keys.map(k => (
 const DIGITS = n => String(Math.max(0, Math.round(n))).split('').map(d => 'd' + d), SAYNUM = n => String(Math.round(n)).split('').map(d => ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'niner'][d]).join('-');
 /* (17 Dec, Ian: "his voice should be more like a pilot's: ok, we have successfully dropped from the mother craft and we are
    descending at x speed; at this rate we should make the drop zone in x seconds; continue on your present course") */
-function copilotStatus() { if (T.state !== 'insert' || T.bay || FL.home || FL.ej != null || !DS || !T.statusAt || T.clock < T.statusAt || sayT > 0) return; T.statusAt = T.clock + 24;
+/* ==== THE RADIO (17 Dec 2026, Ian: "we have the capability to talk with the co-pilot, so let's test it. I'll drift off
+   course and he'll let me know; as I keep going he'll ask if my radio is working, can you hear me, and ask for a mic check
+   if I don't answer. After the check-in he'll ask: are you touring the area? If I say yes: OK, I can show you some really
+   cool places — a quick tour of the neighbouring area as I fly around, the drop-zone countdown extended. For instance I
+   saw a large valley outside the city: what is that? He can point out land features, an aerial tour.")
+   R opens the radio: type, or press the microphone and talk (where the browser can listen). His calls are recorded words
+   joined in order; a question he has no recorded answer for is answered by Ask Amenti in the radio's log, and when it is
+   about one of the places of the aerial tour (grounds/<site>.json aerial) he tells you about it in his own voice. */
+const RADIO = { stage: 0, offT: 0, askedAt: 0, wait: null, tour: null, el: null, rec: null, chat: [] };
+const yesish = t => /\b(yes|yeah|yep|yup|sure|affirm|affirmative|touring|show me|tour|ok|okay|why not)\b/i.test(t), noish = t => /\b(no|nope|negative|drop zone|not now|just drop)\b/i.test(t);
+function radioPanel() { if (RADIO.el) { RADIO.el.style.display = 'flex'; RADIO.el.querySelector('input').focus(); return; }
+  const el = document.createElement('div'); el.id = 'radio';
+  el.style.cssText = 'position:fixed;right:16px;bottom:64px;width:360px;max-height:46vh;z-index:6;display:flex;flex-direction:column;background:rgba(7,10,14,.88);border:1px solid rgba(127,230,255,.45);font:12px ui-monospace,Menlo,monospace;letter-spacing:.06em;color:#dfe9f0';
+  el.innerHTML = '<div style="display:flex;align-items:center;padding:6px 10px;border-bottom:1px solid rgba(127,230,255,.3);color:#7fe6ff;letter-spacing:.2em"><b style="flex:1">◉ RADIO · LT MERCER</b><span data-a="x" style="cursor:pointer">✕</span></div>'
+    + '<div data-a="log" style="flex:1;overflow-y:auto;padding:8px 10px;line-height:1.45"></div><div data-a="q" style="display:flex;gap:6px;padding:0 10px 6px;flex-wrap:wrap"></div>'
+    + '<form data-a="f" style="display:flex;gap:6px;padding:8px 10px;border-top:1px solid rgba(127,230,255,.25)"><input placeholder="Talk to him…  (Esc closes)" style="flex:1;background:#0b1118;border:1px solid rgba(127,230,255,.35);color:#eaf4fa;font:12px ui-monospace,Menlo,monospace;padding:6px"><button type="button" data-a="mic" title="hold a moment and talk" style="padding:4px 8px">🎙</button><button type="submit" style="padding:4px 8px">SEND</button></form>';
+  document.body.appendChild(el); RADIO.el = el; const inp = el.querySelector('input');
+  el.querySelector('[data-a=x]').onclick = () => { el.style.display = 'none'; };
+  el.querySelector('[data-a=f]').onsubmit = e => { e.preventDefault(); const t = inp.value.trim(); if (t) { inp.value = ''; radioHear(t); } };
+  inp.addEventListener('keydown', e => { if (e.key === 'Escape') { inp.blur(); el.style.display = 'none'; } });
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = el.querySelector('[data-a=mic]');
+  if (!SR) mic.style.display = 'none'; else mic.onclick = () => { try { const r = new SR(); r.lang = 'en-US'; r.interimResults = false; r.maxAlternatives = 1; mic.textContent = '●'; mic.style.color = '#ff5a4a';
+    r.onresult = ev => { const t = ev.results[0][0].transcript; if (t) radioHear(t); }; r.onend = () => { mic.textContent = '🎙'; mic.style.color = ''; }; r.onerror = r.onend; r.start(); } catch (err) {} };
+  inp.focus(); }
+function radioLog(who, text) { if (!RADIO.el) return; const L = RADIO.el.querySelector('[data-a=log]'), d = document.createElement('div'); d.style.margin = '0 0 6px';
+  d.innerHTML = '<span style="color:' + (who === 'YOU' ? '#ffd070' : '#7fe6ff') + '">' + esc(who) + '</span> ' + esc(text); L.appendChild(d); L.scrollTop = L.scrollHeight; }
+function radioQuick(list) { if (!RADIO.el) return; const Q = RADIO.el.querySelector('[data-a=q]'); Q.innerHTML = ''; for (const [label, say] of list) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.style.padding = '4px 8px'; b.onclick = () => radioHear(say); Q.appendChild(b); } }
+/* he says it: the words on the screen and in the log, his recorded clips in your headset */
+function radioSay(text, keys, secs = 6) { sayBox.innerHTML = '<span class="who">' + esc(CP) + '</span>' + esc(text); sayBox.style.display = 'block'; sayT = secs; radioLog('MERCER', text); if (VOICE.on) mercerClips(keys); }
+const AERIAL = () => (G.mission && G.mission.aerial) || [];
+function aerialXZ(a) { return toXZ(a.at[0], a.at[1]); }
+function courseTo(x, z) { const dx = x - DSS.pos.x, dz = z - DSS.pos.z, brg = ((Math.atan2(dx, -dz) / D2R) % 360 + 360) % 360, hdg = ((DSS.yaw / D2R) % 360 + 360) % 360; return { d: Math.hypot(dx, dz), brg, err: ((brg - hdg + 540) % 360) - 180 }; }
+function headingWords(c) { const h3 = String(Math.round(c.brg / 5) * 5 % 360).padStart(3, '0');
+  return { keys: [c.err < 0 ? 'p-left' : 'p-right', ...h3.split('').map(q => 'd' + q)], text: (c.err < 0 ? 'Come left, heading ' : 'Come right, heading ') + h3.split('').map(q => SAYNUM(+q)).join('-') + '.' }; }
+function aerialTell(a, lead) { const keys = lead ? [lead] : [], text = []; if (lead === 'r-below') text.push('Coming up on it now.'); else if (lead === 'r-look') text.push('Take a look.');
+  a.say.forEach((s, i) => { keys.push('x-' + a.id + '-' + i); text.push(s); }); radioSay(text.join(' '), keys, 4 + text.join(' ').length / 14); }
+function radioHear(t) { radioLog('YOU', t); RADIO.heardAt = T.clock;
+  if (RADIO.stage < 9 && !RADIO.tour) { RADIO.stage = 9;   /* the first time you call in, whatever you say, he answers and asks */ radioSay('Loud and clear. Are you touring the area?', ['r-loud', 'r-touring'], 5); RADIO.wait = 'touring'; radioQuick([['YES, SHOW ME AROUND', 'Yes, I am touring the area.'], ['NO, THE DROP ZONE', 'No, take me to the drop zone.']]); return; }
+  if (RADIO.wait === 'touring' && (yesish(t) || noish(t))) { RADIO.wait = null; radioQuick([]); if (noish(t) && !/\btour/i.test(t)) { RADIO.stage = 0; RADIO.offT = 0; const c = headingWords(courseTo(...EN(G.mission.dz))); radioSay('Roger. Bringing you back to the drop zone. ' + c.text, ['r-no', ...c.keys], 6); } else tourStart(); return; }
+  if (/\b(mic|radio) check\b|can you hear|do you read|testing/i.test(t)) { radioSay('Loud and clear.', ['r-loud'], 3); return; }
+  if (/\b(tour|show me around|show me)\b/i.test(t) && !RADIO.tour) { tourStart(); return; }
+  radioAsk(t); }
+function tourStart() { const L = AERIAL(); if (!L.length) { radioSay('Roger.', ['r-roger'], 2); return; }
+  /* the nearest first, then each nearest to the last */
+  const left = L.slice(), order = []; let px = DSS.pos.x, pz = DSS.pos.z; while (left.length) { let bi = 0, bd = 1e12; left.forEach((a, i) => { const [x, z] = aerialXZ(a), d = a.look ? 1e9 + i : Math.hypot(x - px, z - pz); if (d < bd) { bd = d; bi = i; } }); const a = left.splice(bi, 1)[0]; order.push(a); if (!a.look) [px, pz] = aerialXZ(a); }
+  RADIO.tour = { list: order, i: -1, next: T.clock + 7, said: false }; RADIO.stage = 0; RADIO.offT = 0; FL.limit = Math.max(FL.limit, FL.t + 60);
+  radioSay('Okay. I can show you some really cool places. Follow my calls.', ['r-yes'], 5); }
+function tourStep() { const R = RADIO.tour; if (!R || T.clock < R.next || sayT > 0) return;
+  const a = R.list[R.i];
+  if (a && !R.told) { if (a.look) { R.told = true; aerialTell(a, 'r-look'); R.next = T.clock + 12; return; }
+    const [x, z] = aerialXZ(a), c = courseTo(x, z); if (c.d < 700) { R.told = true; aerialTell(a, 'r-below'); R.next = T.clock + 10; return; }
+    if (T.clock - R.called > 26) { R.called = T.clock; const h = headingWords(c); radioSay(h.text, h.keys, 3); } return; }
+  R.i++; R.told = false; const b = R.list[R.i];
+  if (!b) { RADIO.tour = null; FL.t = Math.max(0, FL.limit - 90); radioSay('That\u2019s the tour. I\u2019ve put time back on the clock; take her to the drop zone when you\u2019re ready.', ['r-done'], 6); T.statusAt = T.clock + 20; return; }
+  if (b.look) { R.next = T.clock + .5; return; }
+  const [x, z] = aerialXZ(b), h = headingWords(courseTo(x, z)); R.called = T.clock; radioSay('Next up, ' + b.name + '. ' + h.text, ['r-next', 'n-' + b.id, ...h.keys], 5); }
+/* drifting off course: he tells you, then asks if your radio works, then asks for a mic check */
+function radioStep(dt) { if (T.state !== 'insert' || T.bay || FL.home || !FL.on || FL.auto || FL.ej != null) return;
+  if (RADIO.tour) { tourStep(); return; }
+  const c = courseTo(...EN(G.mission.dz)); if (c.d < 900) { RADIO.offT = 0; return; }
+  if (Math.abs(c.err) > 50) RADIO.offT += dt; else if (Math.abs(c.err) < 25) { if (RADIO.stage > 0 && RADIO.stage < 9 && sayT <= 0) radioSay('That\u2019s better. Continue on your present course.', ['r-better'], 4); if (RADIO.stage < 9) RADIO.stage = 0; RADIO.offT = 0; }
+  if (RADIO.stage === 0 && RADIO.offT > 6) { RADIO.stage = 1; const h = headingWords(c); radioSay('You\u2019re drifting off course for the drop zone. ' + h.text, ['r-off', ...h.keys], 5); }
+  else if (RADIO.stage === 1 && RADIO.offT > 15) { RADIO.stage = 2; RADIO.askedAt = T.clock; radioSay('Moon Racer, Mercer. Do you read? Is your radio working? Can you hear me?', ['r-read'], 6); }
+  else if (RADIO.stage === 2 && T.clock - RADIO.askedAt > 10) { RADIO.stage = 3; radioPanel(); radioSay('If you can hear me, give me a mic check. Press R and talk to me.', ['r-mic'], 6); } }
+/* a question he has no recorded answer for: Ask Amenti, told where you are and what is round you */
+async function radioAsk(q) { const L = AERIAL(), hdg = ((DSS.yaw / D2R) % 360 + 360) % 360, ft = Math.round((DSS.pos.y - groundY(DSS.pos.x, DSS.pos.z)) * 3.281);
+  const around = L.map(a => { const [x, z] = aerialXZ(a), c = courseTo(x, z), rel = Math.abs(c.err) < 25 ? 'ahead' : Math.abs(c.err) > 150 ? 'behind' : c.err < 0 ? 'off the left' : 'off the right'; return a.id + ': ' + a.name + ', ' + (c.d / 1000).toFixed(1) + ' km ' + rel + ' (bearing ' + Math.round(c.brg) + '). ' + a.say.join(' '); }).join('\n');
+  const sys = 'You are Lieutenant Mercer, the co-pilot of an Amenti Studios drop ship in the game Moon Racer, talking to the pilot on the intercom while they fly over ' + (G.site.place || G.site.name) + '. Speak like a relaxed military pilot: short, plain, friendly, two or three sentences at most. Position: heading ' + Math.round(hdg) + ', ' + ft + ' feet above the ground. What is around you:\n' + around + '\nAnswer the pilot. If the question is about one of the places listed (e.g. a valley, a river, a hill, a building they can see), set "feature" to its id. Reply as JSON only: {"say": "...", "feature": "<id or null>"}.';
+  RADIO.chat.push({ role: 'user', content: q }); radioLog('MERCER', '…');
+  try { const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 25000);
+    const r = await fetch('https://amenti-proxy.ingram-ian.workers.dev', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal, body: JSON.stringify({ model: 'claude-haiku-4-5-20251001', system: sys, messages: RADIO.chat.slice(-6), max_tokens: 220 }) });
+    clearTimeout(tm); const j = await r.json(); if (!r.ok || !j.reply) throw new Error(j.error || 'HTTP ' + r.status);
+    let out = { say: j.reply.trim(), feature: null }; try { const m = j.reply.match(/\{[\s\S]*\}/); if (m) out = Object.assign(out, JSON.parse(m[0])); } catch (e) {}
+    RADIO.chat.push({ role: 'assistant', content: out.say }); const f = L.find(a => a.id === out.feature);
+    if (f) aerialTell(f, null); else { sayBox.innerHTML = '<span class="who">' + esc(CP) + '</span>' + esc(out.say); sayBox.style.display = 'block'; sayT = 6; radioLog('MERCER', out.say); pttClick(true); setTimeout(() => pttClick(false), 400); } }
+  catch (e) { RADIO.chat.pop(); radioLog('MERCER', '(static) Say again?'); } }
+function copilotStatus() { if (RADIO.stage || RADIO.tour) return; if (T.state !== 'insert' || T.bay || FL.home || FL.ej != null || !DS || !T.statusAt || T.clock < T.statusAt || sayT > 0) return; T.statusAt = T.clock + 24;
   const J = jumpTarget(), dx = J.x - DSS.pos.x, dz = J.z - DSS.pos.z, d = Math.hypot(dx, dz), f = dsForward(), closing = (dx * f.x + dz * f.z) / (d || 1) * DSS.v;
   const ft = (DSS.pos.y - groundY(DSS.pos.x, DSS.pos.z)) * 3.281, kts = Math.round(DSS.v * 1.944 / 10) * 10, vs = FL.vy || 0, brg = ((Math.atan2(dx, -dz) / D2R) % 360 + 360) % 360, hdg = ((DSS.yaw / D2R) % 360 + 360) % 360, err = ((brg - hdg + 540) % 360) - 180;
   const keys = [], txt = [];
@@ -7041,6 +7117,7 @@ addEventListener('keydown', e => {
   if (T.state !== 'insert' && T.state !== 'inside' && svKey(e.code)) { e.preventDefault(); return; }
   const k = KEYMAP[e.code]; if (k) { K[k] = true; e.preventDefault(); }
   if (e.code === 'KeyZ' && T.state === 'insert') { CAM.cock = !CAM.cock; CAM.init = false; }
+  if (e.code === 'KeyR' && T.state === 'insert') { e.preventDefault(); radioPanel(); return; }
   if (e.code === 'Space') { e.preventDefault(); if (SV.mode === 'sight') svRead(); else if (T.state === 'insert') ejectStart(); else if (T.state === 'ride') K.hop = true; }
   if (e.code === 'KeyE' && PROMPT) { const p = PROMPT; setPrompt(null); p.go(); }
   if (e.code === 'KeyM' && RF.seat) { openMenu(); return; }
@@ -7171,5 +7248,5 @@ function simulate(dt) {
   }
 }
 boot().catch(e => console.log('[moon-racer] ' + e.message));
-window.__gm = { selfieTake, SELFIE, BALL, finish, binoOn, binoOff, chSuggest, chWarn, nightOutCard, AQ, aqDrop, SNOW, RF, THREE, CE, sitAt, standUp, roofIn, roofToLobby, openMenu, FL, asx: () => AIRSHIP, airshipBay, flyHomeStart, callPickup, DS: () => DS, TH, theaterIn, theaterOut, SG, studioIn, studioOut, studioLook, DS, DSS, FL, CAM, BD, T, callPickup, ejectStart, stepDropShip, studioMove, ATL, atelierSit, atelierScene, atelierTry, atelierPick, atelierStand, lifeWatch, atelierStep, openIntro, closeIntro, WK, CHESS, openChess, scene, camera, RREC, PFN, G, BD, T, DSS, SCR, LIFE, RACE, CITY, OBJ, complete, openBooth, cityH, svRockAt, svCoreDone, COL, colGo, colUI, colHas, QS, qsToggle, qsAsks, qsWho, AGE, ageBuild, LT, ltWrite, ltPrompt, ltParse, tFor, tAll, TESTIMONY_CEIL, ltUI, tFirm, NET, netCalc, netSee, netK, svRound, svLineOf, SEE_NEAR, SEE_SOFT, svLift, svPack, COV, covOf, covScore, covPhoto, covUI, covToggle, covDone, skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
+window.__gm = { selfieTake, SELFIE, BALL, finish, binoOn, binoOff, chSuggest, chWarn, nightOutCard, AQ, aqDrop, SNOW, RF, THREE, CE, sitAt, standUp, roofIn, roofToLobby, openMenu, FL, asx: () => AIRSHIP, airshipBay, flyHomeStart, callPickup, DS: () => DS, TH, theaterIn, theaterOut, SG, studioIn, studioOut, studioLook, DS, DSS, FL, CAM, BD, T, callPickup, ejectStart, stepDropShip, RADIO, radioHear, studioMove, ATL, atelierSit, atelierScene, atelierTry, atelierPick, atelierStand, lifeWatch, atelierStep, openIntro, closeIntro, WK, CHESS, openChess, scene, camera, RREC, PFN, G, BD, T, DSS, SCR, LIFE, RACE, CITY, OBJ, complete, openBooth, cityH, svRockAt, svCoreDone, COL, colGo, colUI, colHas, QS, qsToggle, qsAsks, qsWho, AGE, ageBuild, LT, ltWrite, ltPrompt, ltParse, tFor, tAll, TESTIMONY_CEIL, ltUI, tFirm, NET, netCalc, netSee, netK, svRound, svLineOf, SEE_NEAR, SEE_SOFT, svLift, svPack, COV, covOf, covScore, covPhoto, covUI, covToggle, covDone, skyNightGo, skySight, svRead, svPlant, SV_: () => SV, SKYT, skyStart, skyPhotoOk, WX, wxStart, SV, svPlant, svRead, svLine, svCore, svPhoto, svTop, svUI, stepSight, BRD, boardKey, fetchKey, KC, FL, handOver, run: (secs, keys = {}) => { Object.assign(K, keys); for (let i = 0; i < secs * 30; i++) simulate(1 / 30); for (const k in keys) K[k] = false; }, K, PROMPT: () => PROMPT && PROMPT.say, go: () => PROMPT && PROMPT.go(), G, T, BD, WK, IN, PYR, OBJ, DSS, camera, complete, goIn, comeOut, callPickup, setInside, tryStep, floorAt, headroom, groundY, SMOKE, get AIRSHIP() { return AIRSHIP; }, get DS() { return DS; } };
 </script></body></html>
