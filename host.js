@@ -23,7 +23,7 @@
   var PROXY = 'https://amenti-proxy.ingram-ian.workers.dev', MODEL = 'claude-haiku-4-5-20251001';
   var STYLE = 'Crew of a great airship showing a visitor round: warm, clear, unhurried, a little proud of the ship. Accent and dialect: neutral English.';
   var HOSTS = {
-    'hangar': { name: 'Chief Ibarra', full: 'Chief Petty Officer Rosa Ibarra', role: 'hangar deck chief', voice: 'Aoede',
+    'hangar': { name: 'Chief Ibarra', full: 'Chief Petty Officer Rosa Ibarra', role: 'hangar deck chief, a New Zealander', voice: 'Aoede', accent: 'New Zealand English, a clear Kiwi accent (the short i, the raised e, the rising lilt), held from the first word to the last',   /* (18 Dec, Ian) */
       greet: 'Welcome to the hangar, the bottom deck of the drum. I\u2019m Chief Ibarra; I keep the bay and the fleet. Five craft, one for each chess piece. Want me to show you round?',
       stops: [['fleet', 'These are the fleet\u2019s five: King, Queen, Rook, Bishop and Knight, each in White\u2019s pearl or Black\u2019s Manor oak. Drag one to turn it on its stand and look her over.'],
               ['bay', 'Under us is the bay. The drop ships go out through it with your board clamped beneath, and they come home the same way.'],
@@ -158,7 +158,7 @@
   function say(text, done, quiet) {
     stop(); var gen = V.gen; if (!quiet) line(H.name, text); var parts = [], ss = String(text).match(/[^.!?]+[.!?]*\s*/g) || [String(text)]; ss = ss.map(function (x) { return x.trim(); }).filter(Boolean);
     for (var i = 0; i < ss.length; i++) { if (parts.length >= 2 && (parts[parts.length - 1] + ' ' + ss[i]).length <= 300) parts[parts.length - 1] += ' ' + ss[i]; else if (parts.length === 1 && parts[0].length < 60 && (parts[0] + ' ' + ss[i]).length <= 140) parts[0] += ' ' + ss[i]; else parts.push(ss[i].slice(0, 300)); }   /* (18 Dec, Ian: answers lagging) the first sentence goes alone, so the voice starts sooner */
-    var get = function (p) { return fetch(PROXY + '/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: p, style: STYLE, voice: H.voice }) })
+    var get = function (p) { return fetch(PROXY + '/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: p, style: H.accent ? STYLE.replace('neutral English', H.accent) : STYLE, voice: H.voice }) })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); }).then(function (b) { return URL.createObjectURL(b); }); };
     var tryGet = function (p) { var waits = [700, 1600, 3200], k = 0; var go = function () { return get(p).catch(function (e) { if (k >= waits.length || gen !== V.gen) return null; return new Promise(function (r) { setTimeout(r, waits[k++]); }).then(go); }); }; return go(); };   /* refused pieces asked again; never a stand-in voice (18 Dec: "the voice keeps changing") */
     var i = 0, next = tryGet(parts[0]), finish = function () { if (gen !== V.gen) return; V.speaking = false; done && done(); };
@@ -193,10 +193,14 @@
   function roomNotes() { if (ROOM !== null) return Promise.resolve(ROOM);
     return fetch(location.pathname, { cache: 'force-cache' }).then(function (r) { return r.text(); }).then(function (t) {
       var m = t.match(/<!--([\s\S]*?)-->/) || t.match(/\/\*([\s\S]*?)\*\//); ROOM = m ? m[1].replace(/=+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 5000) : ''; return ROOM; }).catch(function () { ROOM = ''; return ''; }); }
+  /* (18 Dec, Ian: "the deck officer can't tell me anything about how the craft operates") every crew member knows the
+     ship's manual: crew/ship-notes.txt, gathered from the pilot's manual and the hangar, drop-ship and ground pages */
+  var SHIP = null; function shipNotes() { if (SHIP !== null) return Promise.resolve(SHIP);
+    return fetch('crew/ship-notes.txt', { cache: 'force-cache' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { SHIP = t.slice(0, 22000); return SHIP; }).catch(function () { SHIP = ''; return ''; }); }
   function askTyped() { var q = inp.value.trim(); if (!q) return; inp.value = ''; ask(q); }
   function ask(q) { tourEnd(); line('YOU', q, true); var wait = line(H.name, '\u2026'); chat.push({ role: 'user', content: q });
-    return roomNotes().then(function (notes) {
-      var system = 'You are ' + H.full + ', ' + H.role + ', aboard the Amenti Studios airship in the game Moon Racer: a great airship that tours the world\u2019s ancient sites, with a drum of four decks hung under its envelope. A visitor has come into your room and you are showing them round. Answer in the first person, warm and brisk, as crew who love the ship: one to three short sentences, the first of them short (it is spoken while the rest is still being voiced), spoken aloud, so no lists and no markdown. Speak only from what is written below about this room and the ship; if you do not know, say so plainly and offer what you do know.\n\nTHE ROOM (from its plans):\n' + notes + '\n\nWHAT YOU SHOW VISITORS:\n' + H.stops.map(function (s) { return '- ' + s[1]; }).join('\n');
+    return Promise.all([roomNotes(), shipNotes()]).then(function (all) { var notes = all[0], ship = all[1];
+      var system = 'You are ' + H.full + ', ' + H.role + ', aboard the Amenti Studios airship in the game Moon Racer: a great airship that tours the world\u2019s ancient sites, with a drum of four decks hung under its envelope. A visitor has come into your room and you are showing them round. Answer in the first person, warm and brisk, as crew who love the ship: one to three short sentences, the first of them short (it is spoken while the rest is still being voiced), spoken aloud, so no lists and no markdown. Speak only from what is written below about this room and the ship, and the ship\u2019s manual, which every crew member knows (how the craft, the drop ships and the boards fly and work); if you do not know, say so plainly and offer what you do know.\n\nTHE ROOM (from its plans):\n' + notes + '\n\nTHE SHIP\u2019S MANUAL:\n' + ship + '\n\nWHAT YOU SHOW VISITORS:\n' + H.stops.map(function (s) { return '- ' + s[1]; }).join('\n');
       return fetch(PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: MODEL, system: system, messages: chat.slice(-8), max_tokens: 180 }) })
         .then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.reply) throw new Error(j.error || 'HTTP ' + r.status); return j.reply.trim(); }); });
     }).then(function (reply) { chat.push({ role: 'assistant', content: reply }); wait.remove(); say(reply, talkAfter); })

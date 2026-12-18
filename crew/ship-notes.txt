@@ -1,0 +1,214 @@
+THE DROP SHIP AND THE HOVER BOARD ON A GROUND MISSION (from the ground-mission page):
+REPO: moon-racer/grounds.html
+   
+   MOON RACER — on the ground: a mission at a site, by drop ship and hover board
+   
+   grounds.html?site=<id> plays the ground mission written in grounds/<id>.json
+   (Giza first). You go ashore from the hangar bay (opened on its own, the page
+   sends you there): the craft you chose of the fleet's five drops through the
+   bay and runs in over the site at five hundred feet with the board clamped
+   under her. Touch a flight key and she is yours to fly for two minutes (W/S
+   speed, arrows to turn, climb and dive), then the autopilot climbs to a
+   thousand feet over the zone; hands off, she runs in by herself. You let go with the
+   hover board, its fans catch you near the ground, and the board is your way
+   about the site: the scanned ground (Sentinel-2 cloudless by EOX, 2016, on the
+   site's height scan, flattened under the monuments), the Sketchfab structures
+   as the cockpit places them, the site's painted sky. Step off where you can go
+   in: at Giza, the Great Pyramid, built from Petrie's survey (1883), its
+   passages and chambers at their true size, on foot with a torch, crouching
+   where they are low. When the mission's finds are made (or you call it in with
+   X) the pickup is marked with smoke; ride into it and up the ramp.
+   Board: W/S or ↑↓ speed · A/D or ←→ turn · SHIFT boost · SPACE hop
+   On foot: W/S walk · A/D step aside · ←→ turn · drag to look
+   E step off / go in / come out · O the mission · X call the pickup
+   P pause · N sound · G glow. (30 Nov 2026)
+
+THE HANGAR AND THE FLEET (from the hangar page):
+REPO: moon-racer/hangar.html
+   
+   MOON RACER — the hangar: the fleet's five craft, one for each piece
+   
+   Turn each craft on its stand and look it over before it flies. Drag to
+   turn it, scroll or pinch to come closer. The pieces: King, Queen, Rook,
+   Bishop, Knight; each in White's pearl or Black's Manor oak.
+   R (or the button) flies the hypersonic run: off the stand, through the barrier, wings back to the delta, and home.
+   ◉ BRIEFING ROOM goes up to briefing.html (the map table, manual, instructor). ?flight=1 starts the test flight.
+   ⚙ ENGINE SHOP (or the lit door in the port wall) goes through to engine-shop.html: the benches and the two test rigs.
+   Keys: ← → the next craft · W / B the side · SPACE stop the turntable ·
+   1–5 a piece · C the chase view · M the moving surfaces on or off · H hypersonic (wings
+   held right back; the wings otherwise sweep slowly back and forth) · G glow.
+   The craft are the same code as the race (cape.html): keep them the same.
+
+THE DROP SHIP LAB:
+REPO: moon-racer/drop-ship-lab.html
+   
+   MOON RACER — THE DROP SHIP LAB (4 Dec 2026).  plans/drop-ship-lab.svg
+   
+   A nave for drop ships, off the hangar: 30 x 18 m, 540 m². Gothic proportion by the real rule — the nave span of
+   8 m gives the arcade height, and two more squares reach the vault at 24 m (Amiens runs a 14.6 m nave to a 42.3 m
+   vault: 3:1). Aisles 5 m either side under a mezzanine at 8 m, clerestory above the arcade, the south wall glazed
+   onto the hangar. Rooms aboard are 4.8 m to the ceiling; this is five times any of them. The word is not
+   decoration: nave is Medieval Latin navis, ship, probably from the keel shape of the vaulting.
+
+   EIGHT EXHIBITS: seven fluidic thrust vectoring families down the nave in the order the field found them, so the
+   walk is a trade-off curve: shock vector buys angle and pays in thrust; throat skewing is efficient but gentle;
+   the dual throats at the east end get both. The mechanism in all of them is the same underneath — an asymmetric
+   pressure distribution on the nozzle walls (NASA Langley, AIAA 2003-3800).
+     1 SHOCK VECTOR        inject into the divergent section; a shock throws the flow over
+     2 BYPASS SHOCK        the same, fed from the engine's own bleed
+     3 COUNTERFLOW         no injection: suction between the trailing edge and an aft collar, Coanda
+     4 CO-FLOW             the same collar, secondary running with the primary
+     5 THROAT SKEWING      inject at the throat; the sonic plane tilts
+     6 DUAL THROAT         a recessed cavity between two throats; separation makes a new aerodynamic throat
+     7 BYPASS DUAL THROAT  the dual throat feeding itself; the largest deflection angles of the seven
+     8 THE FLEET MOUTH     ours: the case built, fixed apertures at both ends of every fairing (7 Dec 2026)
+   Sources on the boards: Afridi et al., "Techniques of Fluidic Thrust Vectoring in Jet Engine Nozzles: A Review",
+   Energies, 2023 (the seven families); Deere, NASA Langley AIAA 2003-3800; Flamm et al. on the Dual Throat Nozzle.
+
+   PRESS E AT A PLINTH and the specialist whose subject it is walks over and explains it while the cutaway runs:
+   each beat names a part, that part lights, the flow does what the beat says. Walk away and she stops and goes
+   home. Only the called exhibit animates — seven of eight are still geometry at any moment, which is what keeps this
+   affordable on a 2014 iMac.
+   THREE PRESENTERS, each with a home station: the professor at the dais (the
+
+THE PILOT'S MANUAL (the racing craft: controls, engines and fuel, heat, the vortex and ice, jumping, the stardust engine, navigation, landing):
+Moon Racer — pilot's manual 
+MOON RACER 
+THE PILOT'S MANUAL 
+Read before take-off. In flight, M opens this and pauses the game; close it to fly on. 
+ THE REAL THING THE RACE CONTROLS ENGINES HEAT 
+ VORTEX & ICE JUMPING STARDUST NAVIGATION LANDING 
+ READOUTS COPILOT 
+THE REAL THING 
+ The Snake River through Hells Canyon , from the game's own terrain: real ground heights and real aerial photographs of a stretch near Pittsburg Landing . A craft flies it on the deck , the forward probe four kilometres ahead laying its vapour, seen from 3 miles out pulling back to 10. 
+Everything in this manual happens here, in real places, at their real size. 
+THE RACE 
+ GIZA 
+ 1 · THE LANE · IN ORBIT 2 · CANYON ENTRY 
+ 3 · THE RUN · THROUGH THE GATES 
+ 4 · LAND AT THE PYRAMID A leg: leave the site, take your route, fly the run, and land at the pyramid — the clock stops only when you are down. 
+ Moon Racer is a tour of the world's ancient megalithic sites. A race starts at Giza . Each leg takes you from one site to the next by whatever route you choose — up into orbit along a lane, or low over rivers, oceans and ice — into a run through real terrain, and it ends only when you land at a pyramid . 
+Leg one: Giza → Hells Canyon . Take the lane 11,041 km round the curve of the Earth , come down at the canyon's entry by Hells Canyon Dam , run the Snake River north through the gates , and after the last gate at the Grande Ronde , find the beacon on Craig Mountain and land. 
+A leg is never finished at a checkpoint. The clock stops when you are down inside the ring at the pyramid . 
+ Fuel , heat and the race clock carry from one part of the leg to the next. What you arrive with from the lane is what you start the canyon with. 
+CONTROLS 
+ E THROTTLE + Q THROTTLE − ↑ CLIMB ← TURN ↓ DIVE → TURN SPACE VENT J FLOOD · JUMP P PAUSE M MANUAL V VOICE / ASK R RESTART G GLOW W A S D WORK AS THE ARROWS. ENTER STARTS THE RUN FROM RECON. The keys: throttle, climb and turn, vent, flood and jump, and the pause, manual, voice and ask keys. 
+ KEY WHAT IT DOES 
+ E Q Throttle up / down. Hold it; speed follows the throttle, not instantly. 
+ ↑ ↓ or W S Climb / dive. 
+ ← → or A D Turn (in runs; the lane has no steering — it is the route). 
+ J Flood the engines (hold, low over water) and jump (let go). 
+ SPACE Vent: spin the wake vortex up to shed heat faster, at a cost in speed. 
+ P or Esc Pause. The race clock stops. 
+ M This manual (pauses). 
+ V Copilot's voice on / off. 
+ / Ask the copilot a question. 
+ R Restart the run . 
+ G Glow on / off (if the frame rate suffers). 
+THE ENGINES · FUEL 
+ THE RIVER ROCKS · DEBRIS 
+ THE DECK · 500 FT · FULL DRINK 
+ DRINKING FADES ABOVE · NONE BY 1,500 FT 
+ SPRAY DRAWN UP TO THE INTAKES CLOUD · STEADY The real Snake River from above: the deck band 500 ft over the water, spray drawn up to the intakes. Below the deck are rocks, trees and debris — there is no need to go lower. 
+The craft runs on water . The air engines drink it from whatever is around them and burn it for thrust. The tank holds 10 kg . 
+ SOURCE HOW MUCH HOW 
+ Open water — any river, lake or sea fastest fly on the deck : about 500 ft (150 m) over the water. The readout says WATER; the height reads DECK. It fades above, to nothing by 1,500 ft. 
+ Dense cloud steady fly into it. The readout says CLOUD. Thin wispy cloud gives little. 
+ Rain moderate the pathfinder can call rain over you when you are low and far from water. 
+ Damp air a trickle always, low down; nothing up high. 
+Thrust and speed burn fuel . Empty, the engines stop: in the air you glide and sink; in space you coast. 
+Drinking is not free. Water through the intakes runs the engines hotter — drink with the throttle eased back. 
+THE DECK 
+500 ft over the water is the deck : the intakes draw water and humid air at full rate, clear of the rocks, trees and debris on the river. There is no need to go lower. The deck is soft — you can fly below it — but below about 300 ft, fast, the river throws up debris that costs speed and heat , and the copilot will call you back up. The gold gates hang at deck height. 
+HEAT 
+ SPEED → HEAT 
+ 100% · CUT-OUT 
+ 120% · BREAKDOWN 
+ 150% · CEILING 
+ THICK AIR 
+ THIN AIR VACUUM: NONE THE HEAT BAR 
+ THE GREEN TICK: WHERE HEAT WILL SETTLE PAST THE END → EASE OFF, CLIMB OR VENT Heat grows with speed squared and the thickness of the air: steep near the ground, gentle when thin, none in a vacuum. The green tick shows where it will settle. 
+ Heat comes from what the engines burn and tear through around the craft. Driving hard through thick air rips its molecules apart — hydrogen and oxygen from the water, nitrogen and oxygen from the air — and the space round the craft overheats. 
+Heat rises with speed squared times how thick the air is , and again with throttle times how rich the intake is (water richest). 
+In a vacuum there is nothing to burn: no heat is made at any speed. 
+At 100% the engines cut out until heat falls to 55%. Push past that to 120% and they break down , and stay out until 30%. Heat can never go past 150%. 
+WHERE HEAT WILL SETTLE 
+At any speed and height, heat heads towards one level. The green tick on the heat bar shows it. If the tick is past the end of the bar, you are heading for a cut-out — ease off, climb, or vent. 
+In the canyon a steady cruise at about 20–25% throttle holds just under the limit. In the thin air between about 10 and 30 km heat is still made but hardly shed: open up only once you are nearly out of the air. 
+THE VORTEX, THE COLD CORE & ICE 
+ CRAFT 
+ COLD CORE 
+ HOT RIM THROWN OFF HOLD SPACE TO VENT: 3× THE SHEDDING, AT A COST IN SPEED. NEEDS AIR. THE COLD CORE GAUGE 
+ ⅔ · ICE FORMS PAST HERE BANKED COLD SOAKS UP HEAT WHEN YOU LET GO. TOO MUCH, IN WET AIR → ICE: LESS POWER, MORE WEIGHT; FULL ICE CHOKES THE INTAKES. The wake vortex throws its hot rim off and its core goes cold. Venting sheds heat fast and banks cold — but past two-thirds, ice forms. 
+SHEDDING HEAT 
+ Heat leaves the craft through its own wake vortex : the low-pressure core cools by expansion and the high-pressure ring carries the heat out and away. So shedding needs air — the more of it and the colder, the better. In a vacuum only a slow glow of radiation is left, so heat you carry up, you keep . 
+VENTING 
+Hold SPACE to spin the vortex up: it sheds three times as fast, but its drag costs speed. You see two counter-rotating spirals behind the craft, and a swirl on the water when you are low over it. In a vacuum venting does almost nothing. 
+THE COLD CORE 
+Like a vortex tube, the spun-up vortex throws its hot rim off and its core goes colder the longer and harder it spins. Venting banks cold (about 8 seconds to full at river level). Stop venting and the banked cold soaks up engine heat until it is spent — vent in a calm stretch, then run hard through the next on the cold you saved. 
+ICE — THE OTHER EDGE 
+Drive the core past two-thirds and ice forms on the intakes and hull — fast in wet air (river spray, cloud, rain), slowly in dry. Ice takes up to 60% of your power and weighs the craft down; the hull whitens with frost. Full ice chokes the intakes and the engines stop until it melts back to 40%. Heat melts ice: stop venting, leave the wet air, or run warmer. 
+JUMPING THE BENDS 
+ FROM ABOVE 
+ RIDGE 
+ JUMP POINT FAR SIDE GATES ON THE BEND: CLEARED 
+ FROM THE SIDE 
+ DECK 
+ JUMP GATE HOLD J · LET GO SPLASHDOWN Flood on the deck, let go, and the blast throws you over the ridge between two bends. Take the cyan jump gate at the top and the gold gates on the bend are cleared. 
+Two skills win a run : flying the river , and jumping it . 
+FLOOD AND JUMP 
+Get down to the deck over the water and hold J . The engines flood : the JUMP gauge fills (2.5 s to full), water is drawn from the tank, and the heat climbs. While you flood, the engines won't cut out — the heat is going into the charge. 
+ Let go. The energy dumps into the river as a steam blast that throws the craft up and on in a long arc, over the ridge between two bends. The heat goes into the water with it: you come out cool, and fast. 
+A bigger charge flies higher and further. A full charge reaches about 2 km up and 16 km on. In the arc you can steer, but not climb or throttle. 
+Come down on the water and it is a splashdown . Come down on a ridge or wall and it hurts like any wall. 
+JUMP POINTS AND JUMP GATES 
+ Jump points are where the river swings round a bend far enough, and the ridge inside it is low enough, for a jump to cut it: 8–15 km of flight that saves 2–3 km of river. At each one a cyan jump gate hangs at the top of the right arc. Fly through it and the gold gates on the bend you jumped are cleared with no penalty. Jump without taking it and those gates count as missed. 
+The first stretch below the dam is river only — it is where the line is learnt. At every jump point the probe jumps first , a few seconds ahead of you: watch its vapour trace the arc through the cyan gate, then follow. It also marks the river line round the bend, more faintly, so both ways are shown. The first two jump points also show their arc as a faint cyan line. 
+Neither line always wins. Jumping is faster but costs water; the river is slower but you drink all the way. The best runs mix the two. 
+THE STARDUST ENGINE 
+ THICK AIR · AIR ENGINES THIN AIR 
+ THE KÁRMÁN LINE · 100 KM · THE EDGE OF SPACE SPACE · THE STARDUST ENGINE IS ACTIVE BELOW THE LINE IT IDLES 
+ THE LANE · 2,000 KM (NOT TO SCALE) 1 KG OF WATER → THE MOON IN A DAY FASTER COSTS MORE, AS SPEED SQUARED Past the Kármán line (100 km) the stardust engine wakes: one kilogram of water carries the craft to the Moon in a day. 
+Everywhere inside the atmosphere the stardust engine is IDLE . Past the Kármán line — 100 km, the edge of space — it becomes ACTIVE and takes over from the air engines, on the same water, at an efficiency nothing in the air can match: 
+One kilogram of water carries the craft to the Moon — 384,400 km — in a day. Going faster costs more, as the square of the speed. 
+In space there is no air to slow you. Pull the throttle back and the engines brake , which burns fuel . A 300 g reserve is held back that only the brakes can use, so a dry tank can still stop — but plan to arrive with fuel. 
+NAVIGATION 
+ GIZA HELLS CANYON A LANE: THE GREAT CIRCLE THROUGH BOTH, IN ORBIT 
+ THE PROBE, 4 KM AHEAD 
+ YOU PROBE ITS VAPOUR TRAIL IS THE ROUTE: FRESH NEAR THE PROBE, THINNING BEHIND IT Behind the craft on the real river: the forward probe ahead, its vapour trail the route — fresh ahead, rising and thinning behind. 
+LANES 
+Any two places on Earth lie on one great circle . Lifted into orbit it becomes a lane : a ring that passes straight over both ends, so it is always overhead from either end even when the destination is far below the horizon. Giza → Hells Canyon : bearing 338° from Giza , tilted 70.8°, over Poland , the Greenland Sea and Hudson Bay , 2,000 km up. Hells Canyon rises over the horizon about 4,400 km out. 
+FLYING THE LANE 
+ Hold ↑ to climb out. The craft lifts itself off for the first seconds; after that, climbing is yours. 
+Below the lane you are held to 60% of full speed; in it you have everything. 
+About 1,300 km out, pull the throttle right back and brake; then dive. You arrive within 40 km of the canyon entry, below 25 km. Overshoot and it costs 30 seconds. 
+RECON, BEFORE THE RUN 
+At the start of a run you can choose RECON : the pathfinder leads you over the whole course about 1,500 ft above the high ground , with the canyon, the gates , the jump points and the landing field laid out below, and the copilot pointing each out. Nothing is timed; fuel and heat are held. Practise the controls up there — the race itself is flown down in the canyon, below. Enter starts the run at any time. 
+RUNS 
+A run follows real ground — here the Snake River through Hells Canyon , the deepest river gorge in North America . Gates are gold rings over the water; missing one costs 3 s, clipping a wall 2 s and a jolt of heat. 
+THE PATHFINDER — THE FORWARD PROBE 
+A companion probe that flies about 4 km ahead at your pace, on the deck . It vents compressed air and water from its tanks, and its vapour trail is the route: fresh and bright ahead of you, rising, drifting and thinning once you pass. At each jump point it jumps first, to show you the arc. If you are off course, going the wrong way, stalled, low on fuel, broken down or iced, it comes back, circles you, draws a dashed line to the nearest water, and if the tank is low and water far, calls in rain. 
+THE MAPS 
+The globe shows the planet dark with its coasts, the axis from pole to pole, the Arctic and Antarctic Circles, the lane and the sites. The route map in a run shows the river, the gates, the pathfinder, the landing field and you. 
+LANDING 
+ THE FIELD, FROM ABOVE PYRAMID AT THE CENTRE · BEACON LIT GOLD RING 2.4 KM ACROSS SIX RUNWAYS · SIX STANDS TO FINISH: SET DOWN INSIDE THE RING, SLOWLY — UNDER 90 
+ Every landing field: the pyramid and its beacon inside a gold ring, six runways running in. Land inside the ring, slowly. 
+Every landing field is the same: a pyramid with its beacon lit — a shaft of light you can see from far off — inside a gold ring 2.4 km across, six runways running in, and six stands. Fields stand on flat plateaus, never on a site itself. 
+After the last gate, follow the beacon (and the gold dashed line) to the field. 
+Come in slowly and set down inside the ring below about 90 speed. 
+Landing on a field costs nothing; the pyramid itself is solid. 
+Landing before the last gate does not count — the copilot will tell you. 
+THE READOUTS 
+ FUEL WATER HEAT 62% JUMP J COLD CORE 0% SPEED 0.19 c ABOVE WATER 154 m · DECK STARDUST IDLE (IN THE AIR) · ACTIVE PAST 100 KM ↑ GREEN TICK MOST READOUTS ALSO SAY WHAT IS HAPPENING: WATER · CLOUD · VENTING · CUT · BROKEN · ICE · DECK · LOW The gauges along the bottom of the screen in a run. 
+ READOUT MEANS 
+ FUEL Water in the tank, % and kg. WATER / CLOUD when you are drinking. 
+ HEAT Engine heat; the green tick is where it will settle. VENTING , CUT, BROKEN, NO AIR. 
+ COLD CORE Banked cold; ICE and a white band when ice is forming; ICED when the intakes choke. 
+ STARDUST IDLE inside the atmosphere; ACTIVE (with grams a second) beyond 100 km. 
+ SPEED A fraction of the speed of light, scaled for play. 
+ ABOVE WATER / ALTITUDE Height over the river, or over the Earth on the lane . 
+ RACE The whole leg 's clock, carried from page to page. 
+THE COPILOT 
+ COPILOT · PATHFINDER Heat will settle over the limit. Ease off, or hold space to vent. ON SCREEN, AND ALOUD (V TURNS THE VOICE OFF) MANUAL ASK VOICE PRESS / TO ASK: "how do I refuel?" IT ANSWERS FROM THIS MANUAL The copilot calls out what matters, one thing at a time, and answers questions from this manual. 
+The copilot speaks through the pathfinder . It watches the craft and calls out what matters, one thing at a time: heat heading past the limit, fuel low with water near, ice forming, the stardust engine coming alive, time to brake, where to land. It speaks aloud (turn the voice off with V ) and writes on the screen. 
+Press / to ask it something — "why do my engines cut out?", "how do I refuel?", "where do I land?" — and it answers from this manual.
