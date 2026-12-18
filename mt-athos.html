@@ -2868,6 +2868,7 @@ const say = (() => { const el = document.getElementById('say'); let t = 0;
 /* ==== YOU */
 const K = {};
 addEventListener('keydown', e => { K[e.code] = true; AUD.start();
+  if (DESC.on) { descKey(e); return; }
   if (e.code === 'KeyN') say(AUD.mute() ? 'SOUND ON' : 'SOUND OFF', 2);
   if (e.code === 'KeyL') launch(); if (e.code === 'KeyK') recall();
   if (e.code === 'KeyB') deploy();
@@ -2880,9 +2881,9 @@ addEventListener('keydown', e => { K[e.code] = true; AUD.start();
   if (e.code === 'Escape' && chartOn) { toggleChart(false); return; }
   if (e.code === 'KeyG') { bloom.enabled = !bloom.enabled; }
   if (e.code === 'KeyP') paused = !paused;
-  if (e.code === 'KeyR' && home) location.reload();
+  if (e.code === 'KeyR' && home) location.replace('mt-athos.html?nodrop=1');
   if (/^(Arrow| )/.test(e.key)) e.preventDefault(); });
-document.getElementById('again').addEventListener('click', () => location.reload());
+document.getElementById('again').addEventListener('click', () => location.replace('mt-athos.html?nodrop=1'));
 addEventListener('keyup', e => { K[e.code] = false; });
 addEventListener('pointerdown', () => AUD.start());
 let paused = false, found = false, taken = false, carry = false, home = false;
@@ -3738,6 +3739,218 @@ function solveFix() {
 /* ==== THE LOOP */
 const CAM = new THREE.Vector3();
 const clock = new THREE.Clock(); let T = 0;
+/* ==== THE DROP (18 Dec 2026, Ian: "Mt Athos" — the same treatment as the other sites: you fly her down
+   from the drop out of the mother ship, and Lt Mercer gives the brief on the way, in his own recorded
+   voice through the headset). A scene of its own above the water: the night sea under the stars, the
+   mountain itself (2,033 m, marble at the top), the airship circling at twenty thousand feet, and a ring
+   of flares on the water where the dive begins. The Bishop is lent to this scene for the drop and goes
+   back into the sea at splashdown. 1 unit = 1 m, north is -z. ?nodrop=1 starts straight in the dive. */
+const DESC = { on: !/[?&]nodrop=1/.test(location.search), armed: true, t: 0, ft: 0, ang: -1.05,
+  p: new THREE.Vector3(), vy: 0, yaw: 0, pitch: 0, v: 26, auto: false, lit: false, litT: 0, slow: false,
+  statusAt: 0, warnAt: 0, zoneAt: 0, sink: 0 };
+const SKY = new THREE.Scene();
+SKY.fog = new THREE.Fog(0x07101c, 4000, 46000);
+const SKYF = new THREE.Group(); SKY.add(SKYF);            /* the dome, stars and moon ride with the camera */
+{ const dome = new THREE.Mesh(new THREE.SphereGeometry(50000, 32, 16), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'varying vec3 vP; void main(){ float h = max(vP.y, 0.0); vec3 c = mix(vec3(.050,.082,.130), vec3(.005,.010,.024), pow(h, .42)); gl_FragColor = vec4(c, 1.0); }' }));
+  dome.renderOrder = -3; SKYF.add(dome);
+  const N = 2600, pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) { const y = .04 + Math.pow(Math.random(), .8) * .96, a = Math.random() * Math.PI * 2, r = Math.sqrt(1 - y * y);
+    pos.set([Math.cos(a) * r * 45000, y * 45000, Math.sin(a) * r * 45000], i * 3);
+    const b = .35 + Math.pow(Math.random(), 3) * .65; col.set([b * (.85 + Math.random() * .15), b * .92, b], i * 3); }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); sg.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  SKYF.add(new THREE.Points(sg, new THREE.PointsMaterial({ size: 1.7, sizeAttenuation: false, vertexColors: true, fog: false, depthWrite: false })));
+  /* a waning moon low in the east-north-east: enough to put a road of light on the sea */
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d');
+  const gr = x.createRadialGradient(64, 64, 10, 64, 64, 64); gr.addColorStop(0, 'rgba(255,250,232,1)'); gr.addColorStop(.32, 'rgba(255,248,225,1)'); gr.addColorStop(.36, 'rgba(200,215,255,.28)'); gr.addColorStop(1, 'rgba(160,180,255,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+  const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), fog: false, depthWrite: false }));
+  moon.position.set(.60, .16, -.78).normalize().multiplyScalar(44000); moon.scale.setScalar(1000); SKYF.add(moon); }
+const MOONL = new THREE.DirectionalLight(0xb4c4e6, 1.1); MOONL.position.set(.60, .16, -.78); SKY.add(MOONL, MOONL.target);
+SKY.add(new THREE.HemisphereLight(0x2a3a56, 0x04070a, .55));
+/* the sea: dark glass with a ripple normal map, so the moon draws its road on it */
+{ const n = 256, cv = document.createElement('canvas'); cv.width = cv.height = n; const x = cv.getContext('2d'), im = x.createImageData(n, n), H = new Float32Array(n * n);
+  for (let k = 0; k < 9; k++) { const fx = 1 + Math.floor(Math.random() * 6), fy = 1 + Math.floor(Math.random() * 6), ph = Math.random() * 6.3, a = 1 / (1 + k * .6);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) H[j * n + i] += a * Math.sin((i * fx + j * fy) / n * Math.PI * 2 + ph); }
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const dx = H[j * n + (i + 1) % n] - H[j * n + (i + n - 1) % n], dy = H[((j + 1) % n) * n + i] - H[((j + n - 1) % n) * n + i], o = (j * n + i) * 4;
+    im.data[o] = 128 + dx * 60; im.data[o + 1] = 128 + dy * 60; im.data[o + 2] = 255; im.data[o + 3] = 255; }
+  x.putImageData(im, 0, 0); const nt = new THREE.CanvasTexture(cv); nt.wrapS = nt.wrapT = THREE.RepeatWrapping; nt.repeat.set(1400, 1400);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(100000, 100000), new THREE.MeshStandardMaterial({ color: 0x05161f, roughness: .3, metalness: .15, normalMap: nt, normalScale: new THREE.Vector2(.55, .55) }));
+  sea.rotation.x = -Math.PI / 2; SKY.add(sea); }
+/* the mountain: Athos stands at the south-east end of its peninsula, a marble cone of 2,033 m, the long
+   ridge running away north-west. The wreck field is off its foot, north-east of the cliffs. */
+const PEAK = new THREE.Vector2(-2900, 3100);
+function athosH(x, z) {
+  const dx = x - PEAK.x, dz = z - PEAK.y, u = (-dx - dz) * .7071, v = (dx - dz) * .7071, r = Math.hypot(dx, dz);
+  const cone = 2033 * Math.exp(-Math.pow(r / 1550, 1.6));
+  const ridge = u > -400 ? (430 + 170 * Math.sin(u * .0011) + 90 * Math.sin(u * .0037)) * Math.exp(-Math.pow(v / 2400, 2)) * Math.min(1, (u + 400) / 2200 + .35) : 0;
+  const m = Math.max(cone, ridge);
+  return m + (38 * Math.sin(x * .0041 + z * .0029) + 24 * Math.sin(x * .011 - z * .0087)) * Math.min(1, m / 300) - 45; }
+{ const g = new THREE.PlaneGeometry(36000, 36000, 220, 220); g.rotateX(-Math.PI / 2); g.translate(PEAK.x - 9000, 0, PEAK.y - 9000);
+  const p = g.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const h = athosH(p.getX(i), p.getZ(i)); p.setY(i, Math.max(-60, h));
+    const k = Math.min(1, Math.max(0, (h - 1350) / 500)), c = [.10 + k * .55, .115 + k * .53, .12 + k * .52]; col.set(c, i * 3); }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
+  SKY.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, flatShading: true }))); }
+/* the airship, circling: her envelope, the drum under it, running lights and the bay lit below */
+const AS = new THREE.Group(); SKY.add(AS);
+{ const env = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 20), new THREE.MeshStandardMaterial({ color: 0x3a4049, roughness: .7, metalness: .2 }));
+  env.scale.set(48, 44, 150); AS.add(env);
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(22, 18, 26, 32), new THREE.MeshStandardMaterial({ color: 0x2b3038, roughness: .6 }));
+  drum.scale.z = 1.5; drum.position.y = -52; AS.add(drum);
+  for (const s of [-1, 1]) { const fin = new THREE.Mesh(new THREE.BoxGeometry(2, 30, 34), env.material); fin.position.set(s * 30, 0, -128); fin.rotation.z = s * .6; AS.add(fin); }
+  const spark = c => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, c); gr.addColorStop(.25, c); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(cv); };
+  DESC.spark = spark;
+  const nav = (c, x, y, z, s) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: spark(c), sizeAttenuation: false, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    sp.scale.setScalar(s); sp.position.set(x, y, z); AS.add(sp); return sp; };
+  nav('rgba(255,60,50,1)', -48, 0, 0, .018); nav('rgba(70,255,120,1)', 48, 0, 0, .018);
+  DESC.strobe = nav('rgba(255,255,255,1)', 0, 44, 0, .03); DESC.bay = nav('rgba(255,220,150,1)', 0, -66, 0, .03);
+  const bl = new THREE.PointLight(0xffd9a0, 6e4, 300, 2); bl.position.y = -70; AS.add(bl); }
+/* the drop zone: a ring of marker flares on the water and their glow on the sea */
+const ZONE = new THREE.Group(); SKY.add(ZONE); DESC.flares = [];
+{ for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: DESC.spark('rgba(255,110,50,1)'), sizeAttenuation: false, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    sp.position.set(Math.cos(a) * 80, 3, Math.sin(a) * 80); sp.scale.setScalar(.02); ZONE.add(sp); DESC.flares.push(sp); }
+  const glow = new THREE.Mesh(new THREE.CircleGeometry(240, 48), new THREE.MeshBasicMaterial({ map: DESC.spark('rgba(255,90,40,.6)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+  glow.rotation.x = -Math.PI / 2; glow.position.y = 1.5; ZONE.add(glow);   /* the flares' light lying on the water */
+  const pl = new THREE.PointLight(0xff6a30, 2.2e5, 1400, 2); pl.position.y = 40; ZONE.add(pl); DESC.zl = pl; }
+/* the headset voice: Lt Mercer's recorded takes (voice/mercer.json), one line after another, never two at once */
+const VO = { map: null, ctx: null, inp: null, q: [], busy: false };
+fetch('voice/mercer.json').then(r => r.ok ? r.json() : null).then(j => { VO.map = j; }).catch(() => {});
+function voCtx() {
+  if (!VO.ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; const c = VO.ctx = new C();
+    const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 260;
+    const pk = c.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 2300; pk.gain.value = 5; pk.Q.value = .9;
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200;
+    const ws = c.createWaveShaper(), cv = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; cv[i] = Math.tanh(x * 1.6) / Math.tanh(1.6); } ws.curve = cv;
+    const cmp = c.createDynamicsCompressor(); cmp.threshold.value = -22; cmp.ratio.value = 4;
+    const g = c.createGain(); g.gain.value = 1.35; hp.connect(pk).connect(lp).connect(ws).connect(cmp).connect(g).connect(c.destination); VO.inp = hp; }
+  if (VO.ctx.state === 'suspended') VO.ctx.resume(); return VO.ctx; }
+const voMuted = () => { try { return localStorage.getItem('moonracer.sound') === '0'; } catch (e) { return false; } };
+function blip(f, d, v = .12) { const c = voCtx(); if (!c || voMuted()) return; const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; g.gain.setValueAtTime(v, c.currentTime); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + d); o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + d); }
+function voSay(text, secs) {
+  const parts = text.replace(/\s+/g, ' ').trim().split(/(?<=[.!?\u2026])\s+(?=[A-Z0-9\u201c"'])/), list = [];
+  if (VO.map) for (const p of parts) { const f = VO.map.files[p.trim()]; if (!f) continue;
+    const a = new Audio(); a.crossOrigin = 'anonymous'; a.preload = 'auto'; a.src = VO.map.base + f; list.push(a); }
+  VO.q.push({ text, list, secs: secs || Math.max(3.5, text.length / 13) }); voNext(); }
+function voNext() {
+  if (VO.busy || !VO.q.length) return; const e = VO.q.shift(); VO.busy = true; say(e.text, e.secs);
+  const c = voCtx(), finish = () => { VO.busy = false; setTimeout(voNext, 260); };
+  if (!c || !e.list.length) { setTimeout(finish, e.secs * 1000); return; }
+  blip(1180, .05, .05); let i = 0;
+  const one = () => { const a = e.list[i++]; if (!a) { finish(); return; }
+    try { c.createMediaElementSource(a).connect(VO.inp); } catch (err) {}
+    a.volume = voMuted() ? 0 : .95; a.onended = () => setTimeout(one, 110); a.onerror = one; a.play().catch(one); };
+  one(); }
+const voIdle = () => !VO.busy && !VO.q.length;
+/* the status call, in the same whole recorded sentences the other sites use */
+const NUMW = n => ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty', 'twenty-one', 'twenty-two'][n];
+const SAYNUM = n => String(Math.round(n)).split('').map(d => ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'niner'][d]).join('-');
+const ETAW = e => e < 12 ? 'ten seconds' : e < 17 ? 'fifteen seconds' : e < 25 ? 'twenty seconds' : e < 35 ? 'thirty seconds' : e < 45 ? 'forty seconds' : e < 55 ? 'fifty seconds' : e < 67 ? 'sixty seconds' : e < 82 ? 'seventy-five seconds' : e < 100 ? 'ninety seconds' : e < 150 ? 'two minutes' : e < 210 ? 'three minutes' : e < 270 ? 'four minutes' : 'five minutes';
+const deg = r => ((r * 180 / Math.PI) % 360 + 360) % 360;
+function zoneCourse() { const D = DESC, brg = deg(Math.atan2(-D.p.x, D.p.z)), hdg = deg(Math.atan2(Math.sin(D.yaw), -Math.cos(D.yaw)));
+  return { d: Math.hypot(D.p.x, D.p.z), brg, hdg, err: ((brg - hdg + 540) % 360) - 180 }; }
+function descStatus() {
+  const D = DESC, c = zoneCourse(), ft = D.p.y * 3.281, vs = Math.sin(D.pitch) * D.v, txt = [];
+  if (ft > 1500 && Math.abs(vs) > 3) txt.push((vs < 0 ? 'Descending through ' : 'Climbing through ') + NUMW(Math.min(22, Math.floor(ft / 1000))) + ' thousand.');
+  txt.push('Speed ' + SAYNUM(Math.max(40, Math.min(240, Math.round(D.v * 1.944 / 20) * 20))) + ' knots.');
+  const closing = Math.cos(c.err * Math.PI / 180) * D.v * Math.cos(D.pitch);
+  if (c.d < 300) txt.push('Over the drop zone.');
+  else if (closing > 5 && c.d / closing < 400) txt.push('At this rate we make the drop zone in ' + ETAW(c.d / closing) + '.');
+  if (c.d >= 300) txt.push(Math.abs(c.err) < 15 ? 'Continue on your present course.' : (c.err < 0 ? 'Come left, heading ' : 'Come right, heading ') + String(Math.round(c.brg / 30) * 30 % 360).padStart(3, '0').split('').map(q => SAYNUM(+q)).join('-') + '.');
+  voSay(txt.join(' '), 7); }
+/* the drop's own panel */
+const DHUD = document.createElement('div');
+DHUD.style.cssText = 'position:fixed;right:14px;top:12px;z-index:7;border:1px solid #2d4a58;background:rgba(2,11,16,.86);padding:9px 13px;color:#bfdfe9;font:12px/1.7 Menlo,"DejaVu Sans Mono",monospace;letter-spacing:.08em;display:none;min-width:208px';
+document.body.appendChild(DHUD);
+const DCARD = document.createElement('div');
+DCARD.style.cssText = 'position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);z-index:8;border:1px solid #2d4a58;background:rgba(2,11,16,.88);padding:18px 24px;color:#bfdfe9;font:13px/1.6 Menlo,"DejaVu Sans Mono",monospace;text-align:center;max-width:460px;display:none';
+DCARD.innerHTML = '<div style="color:#d4af50;letter-spacing:.24em;font-size:15px">MOUNT ATHOS · 492 BC</div><div style="margin:8px 0 12px">The Bishop is in the clamps under the airship, twenty thousand feet over the Aegean, at night. Lt Mercer flies the right seat.</div><div style="color:#7fe6ff;letter-spacing:.2em">PRESS ANY KEY TO DROP</div>';
+if (/[?&]bay=1/.test(location.search)) { DESC.fromBay = true;   /* the hangar has already let her go through the bay */
+  DCARD.innerHTML = '<div style="color:#d4af50;letter-spacing:.24em;font-size:15px">MOUNT ATHOS · 492 BC</div><div style="margin:8px 0 12px">Out through the bay and falling clear of the airship, twenty thousand feet over the Aegean, at night. Lt Mercer flies the right seat.</div><div style="color:#7fe6ff;letter-spacing:.2em">PRESS ANY KEY TO TAKE HER</div>'; }
+document.body.appendChild(DCARD);
+const FLASH = document.createElement('div');
+FLASH.style.cssText = 'position:fixed;inset:0;z-index:9;background:#dff4ff;opacity:0;pointer-events:none;transition:opacity 1.6s';
+document.body.appendChild(FLASH);
+{ const st = document.createElement('style'); st.textContent = 'body.desc #hud,body.desc #pass,body.desc #keys,body.desc #card,body.desc #chart{display:none!important}'; document.head.appendChild(st); }
+function descBegin() {
+  document.body.classList.add('desc'); DHUD.style.display = 'block'; DCARD.style.display = 'block';
+  SKY.add(ship); composer.passes[0].scene = SKY; camera.far = 70000; camera.updateProjectionMatrix(); }
+function descKey(e) {
+  const D = DESC;
+  if (D.armed && D.fromBay) { D.armed = false; DCARD.style.display = 'none'; voCtx(); D.go = true; D.v = 26; D.vy = 0; voSay('She is falling clear of the airship.', 3); return; }
+  if (D.armed) { D.armed = false; DCARD.style.display = 'none'; voCtx();
+    [0, .45, .9].forEach((t, i) => setTimeout(() => blip(i < 2 ? 880 : 1320, .18), t * 1000));
+    setTimeout(() => { D.go = true; D.v = 26; D.vy = 0; voSay('Clamps away. She is falling clear of the airship.', 4); }, 1300); return; }
+  if (e.code === 'KeyH' && D.lit) { D.auto = !D.auto; voSay(D.auto ? 'I have her.' : 'Your aircraft.', 2.5); }
+  if (D.auto && /^(KeyW|KeyS|Arrow)/.test(e.code)) { D.auto = false; voSay('Your aircraft.', 2.5); } }
+function splash() {
+  const D = DESC; D.on = false;
+  FLASH.style.transition = 'none'; FLASH.style.opacity = '.9'; requestAnimationFrame(() => { FLASH.style.transition = 'opacity 1.8s'; FLASH.style.opacity = '0'; });
+  const c = voCtx(); if (c && !voMuted()) { const n = c.sampleRate * 2, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+    const s = c.createBufferSource(), lp = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; lp.type = 'lowpass'; lp.frequency.value = 1400; g.gain.value = .55;
+    s.connect(lp).connect(g).connect(c.destination); s.start(); }
+  scene.add(ship); composer.passes[0].scene = scene; camera.far = 2200; camera.updateProjectionMatrix();
+  document.body.classList.remove('desc'); DHUD.style.display = 'none';
+  S.p.set(34, DEPTH - 4, -78); S.yaw = 0; S.pitch = -.2; S.v = 7; D.sink = 8;
+  camera.position.set(S.p.x, S.p.y + 7, S.p.z - 19);
+  VO.q.length = 0; voSay('Splashdown. Engines to swimming. She is yours under the water. Good luck down there.', 8);
+  setTimeout(() => say('NIGHT DIVE — PRESS L TO PUT THE DRONES OUT', 7), 9500); }
+const DCAM = new THREE.Vector3();
+function descStep(dt) {
+  const D = DESC; D.t += dt;
+  D.ang += dt * .011; const R0 = 4800;
+  AS.position.set(Math.cos(D.ang) * R0, 6300, Math.sin(D.ang) * R0); AS.rotation.y = -D.ang;   /* nose along the orbit */
+  DESC.strobe.material.opacity = (D.t % 1.4) < .09 ? 1 : 0;
+  for (const [i, f] of D.flares.entries()) f.material.opacity = .65 + .35 * Math.sin(D.t * 9 + i * 2.3) * Math.sin(D.t * 5.3 + i);
+  D.zl.intensity = 2.2e5 * (.85 + .15 * Math.sin(D.t * 7.7));
+  const thr = (K.KeyW ? 1 : 0) - (K.KeyS ? 1 : 0), trn = (K.ArrowRight ? 1 : 0) - (K.ArrowLeft ? 1 : 0), cl = (K.ArrowUp ? 1 : 0) - (K.ArrowDown ? 1 : 0);
+  let roll = 0;
+  if (!D.go) { D.p.copy(AS.position).add(new THREE.Vector3(0, -86, 0)); D.yaw = Math.atan2(-Math.sin(D.ang), Math.cos(D.ang)); D.pitch = 0;
+    const a = D.t * .06; DCAM.set(D.p.x + Math.sin(a + 2.2) * 95, D.p.y + 22, D.p.z + Math.cos(a + 2.2) * 95);
+    camera.position.copy(DCAM); camera.lookAt(D.p.x, D.p.y + 25, D.p.z); }
+  else {
+    D.ft += dt;
+    if (D.ft < 3.2) { D.vy -= 9.81 * dt; D.pitch += (-.85 - D.pitch) * Math.min(1, dt * 1.6);
+      D.p.x += Math.sin(D.yaw) * D.v * dt; D.p.z += Math.cos(D.yaw) * D.v * dt; D.p.y += D.vy * dt; }
+    else {
+      if (!D.lit) { D.lit = true; D.litT = D.t; D.v = Math.max(D.v, Math.hypot(D.v, D.vy)); D.statusAt = D.t + 44;
+        voSay('Engines lit. Clear of the mother ship. You have the aircraft. W and S for speed, arrows to turn, climb and dive. H hands her to me.', 10);
+        voSay('Mission brief: Mount Athos, the night dive. In 492 BC a north wind drove Mardonius’ fleet onto this mountain: about three hundred ships and more than twenty thousand men. The drop zone is the ring of lights on the water, under the cliffs. Put her in the sea on the lights and take her down to the wreck field. She swims as well as she flies. Put the drones out, read the field, and find the tablet in the wreckage.', 26);
+        voSay('Mount Athos, off the nose.', 3); }
+      const c = zoneCourse();
+      if (D.auto) { const want = Math.atan2(-D.p.x, -D.p.z), e = Math.atan2(Math.sin(want - D.yaw), Math.cos(want - D.yaw));
+        D.yaw += Math.max(-.4, Math.min(.4, e * 1.2)) * dt; roll = Math.max(-.6, Math.min(.6, -e));
+        const pw = -Math.max(.08, Math.min(.85, Math.atan2(D.p.y, Math.max(1, c.d - 150))));
+        D.pitch += (pw - D.pitch) * Math.min(1, dt * .8); D.v += (150 - D.v) * dt * .3; }
+      else { D.v += thr * 45 * dt - (D.v - 140) * .06 * dt; D.yaw -= trn * .5 * dt; roll = trn * .55;
+        D.pitch += cl * .55 * dt; if (!cl) D.pitch += (-.42 - D.pitch) * dt * .22; }
+      if (D.p.y < 600) { const cap = D.p.y < 120 ? 42 : 42 + (D.p.y - 120) / 480 * 60; if (D.v > cap) D.v += (cap - D.v) * Math.min(1, dt * 1.5);
+        if (!D.slow) { D.slow = true; voSay('Slowing her for the water.', 3); } }
+      D.v = Math.max(38, Math.min(230, D.v)); D.pitch = Math.max(-1.2, Math.min(.5, D.pitch));
+      D.p.x += Math.sin(D.yaw) * Math.cos(D.pitch) * D.v * dt; D.p.z += Math.cos(D.yaw) * Math.cos(D.pitch) * D.v * dt; D.p.y += Math.sin(D.pitch) * D.v * dt;
+      const gh = athosH(D.p.x, D.p.z);
+      if (gh > -10 && D.p.y < gh + 70) { D.p.y = gh + 70; D.pitch = Math.max(D.pitch, .3); if (D.t > D.warnAt) { D.warnAt = D.t + 6; VO.q.length = 0; voSay('Pull up!', 2); } }
+      if (D.p.y < 90 && c.d > 900) { D.p.y = 90; D.pitch = Math.max(D.pitch, 0);
+        if (D.t > D.zoneAt) { D.zoneAt = D.t + 14; voSay('That is not the zone. Climb and bring her round to the lights.', 5); } }
+      if (D.p.y <= 0) { splash(); return; }
+      if (D.t > D.statusAt && voIdle() && D.p.y > 300) { D.statusAt = D.t + 22; descStatus(); }
+    }
+    const back = 44, up = 12; DCAM.set(D.p.x - Math.sin(D.yaw) * back, D.p.y + up - D.pitch * 14, D.p.z - Math.cos(D.yaw) * back);
+    camera.position.lerp(DCAM, Math.min(1, dt * 2.6)); camera.lookAt(D.p.x, D.p.y + 2, D.p.z); }
+  ship.position.copy(D.p); ship.rotation.set(0, D.yaw, 0);
+  craft.rotation.set(-D.pitch, Math.PI, -roll);
+  actuateCraft(craft, { roll: 0, pitch: D.pitch, yaw: 0, flap: 0 });
+  buildCraft5.thrust(craft, !D.go || D.ft < 3.2 ? 0 : .25 + Math.max(0, thr) * .5, T, 0);
+  SKYF.position.copy(camera.position);
+  { const c = zoneCourse(), arrow = Math.abs(c.err) < 8 ? '▲' : c.err < 0 ? '◄' : '►';
+    DHUD.innerHTML = '<span style="color:#d4af50;letter-spacing:.2em">THE DROP · BISHOP</span><br>ALT <b>' + Math.round(D.p.y * 3.281).toLocaleString() + '</b> ft<br>SPEED <b>' + Math.round(D.v * 1.944) + '</b> kts<br>HEADING <b>' + String(Math.round(c.hdg) % 360).padStart(3, '0') + '°</b><br>ZONE <b style="color:#ff9a5a">' + arrow + ' ' + String(Math.round(c.brg) % 360).padStart(3, '0') + '° · ' + (c.d / 1000).toFixed(1) + ' km</b><br><span style="opacity:.7">' + (D.go ? (D.auto ? 'MERCER FLYING · H TO TAKE HER' : 'W S speed · ← → turn · ↑ ↓ climb, dive · H Mercer') : 'IN THE CLAMPS') + '</span>'; }
+  composer.render(); }
+if (DESC.on) descBegin();
+window.__drop = { DESC, descKey, splash, VO, athosH, zoneCourse };
 function frame() {
   requestAnimationFrame(frame);
   /* raw is the real time since the last frame; dt is that clamped to 50 ms so one slow frame cannot
@@ -3747,6 +3960,7 @@ function frame() {
      below happens before anything is counted. */
   const raw = clock.getDelta(), dt = Math.min(.05, raw); if (paused) { composer.render(); return; }
   T += dt; say.step(dt);
+  if (DESC.on) { descStep(dt); return; }
 
   const thr = (K.KeyW ? 1 : 0) - (K.KeyS ? 1 : 0);
   const trn = (K.ArrowRight ? 1 : 0) - (K.ArrowLeft ? 1 : 0), cl = (K.ArrowUp ? 1 : 0) - (K.ArrowDown ? 1 : 0);
@@ -3790,6 +4004,7 @@ function frame() {
     S.p.addScaledVector(new THREE.Vector3(Math.sin(S.yaw), 0, Math.cos(S.yaw)), S.v * dt);
   } else S.p.y = Math.max(gh(S.p.x, S.p.z) + 4.5, Math.min(DEPTH - 3, S.p.y));
   tendStep(dt);
+  if (DESC.sink > 0) { DESC.sink -= dt; S.p.y += (hoverY(S.p.x, S.p.z) - S.p.y) * Math.min(1, dt * .5); }   /* down from the surface to her stand-off */
   ship.position.copy(S.p);
   ship.rotation.set(0, S.yaw, 0); craft.rotation.set(-S.pitch, Math.PI, -S.yaw * .0 - (K.ArrowRight ? .3 : 0) + (K.ArrowLeft ? .3 : 0));
   actuateCraft(craft, { roll: 0, pitch: S.pitch, yaw: 0, flap: 0 });
@@ -4451,7 +4666,7 @@ window.__dive = { HEAPS, BSRC, SAMP, sample, sampSave, RB, ROUTES, rbSend, stepR
      put down on the bed it is false, dropped down a mouth it is true. */
   board(x, y, z) { riding = true; inside = y < gh(x, z) - 1.0; rig.visible = true;
     R.p.set(x, y, z); R.v = 0; } };
-say('NIGHT DIVE — PRESS L TO PUT THE DRONES OUT', 7);
+if (!DESC.on) say('NIGHT DIVE — PRESS L TO PUT THE DRONES OUT', 7);
 console.log('[moon-racer] mount athos: ' + wreck.children.length + ' pieces on the field, ' + DRONES + ' drones');
 frame();
 </script></body></html>
