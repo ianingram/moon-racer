@@ -22,18 +22,18 @@
 :root{--ink:#f2efe6;--dim:#9fb3c2;--gold:#d4af50;--brass:#ffd070;--oak:#2a1d12}
 html,body{margin:0;height:100%;overflow:hidden;background:#0b0d10;color:var(--ink);font:12px ui-monospace,Menlo,monospace;letter-spacing:.14em}
 canvas#gl{position:fixed;inset:0;display:block}
-#top{position:fixed;left:20px;top:16px;z-index:3;background:rgba(11,13,16,.5);padding:6px 10px}
+#top{position:fixed;left:20px;top:16px;z-index:3;background:rgba(11,13,16,.85);padding:6px 10px}
 #top a{color:var(--gold);text-decoration:none;font-size:15px;letter-spacing:.32em}
-#top .b{color:var(--dim);font-size:10px;margin-top:4px;letter-spacing:.24em}
-#card{position:fixed;left:20px;bottom:20px;z-index:3;max-width:min(440px,calc(100vw - 40px));background:rgba(11,13,16,.62);border:1px solid rgba(212,175,80,.35);padding:14px 16px}
+#top .b{color:#c8d4de;font-size:10px;margin-top:4px;letter-spacing:.24em}
+#card{position:fixed;left:20px;bottom:20px;z-index:3;max-width:min(440px,calc(100vw - 40px));background:rgba(11,13,16,.9);border:1px solid rgba(212,175,80,.35);padding:14px 16px}
 #card h1{margin:0;font-size:22px;letter-spacing:.2em;color:var(--brass);font-weight:600}
 #card h2{margin:4px 0 8px;font-size:11px;letter-spacing:.24em;color:var(--gold);font-weight:400}
-#card p{margin:0;color:var(--ink);letter-spacing:.04em;line-height:1.55;font-size:12px}
+#card p{margin:0;color:var(--ink);letter-spacing:.04em;line-height:1.6;font-size:13px}
 #bar{position:fixed;right:20px;top:16px;z-index:3;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:calc(100vw - 220px)}
-#bar button{background:rgba(11,13,16,.6);color:var(--ink);border:1px solid rgba(212,175,80,.35);font:inherit;letter-spacing:.16em;padding:7px 10px;cursor:pointer}
+#bar button{background:rgba(11,13,16,.88);color:var(--ink);border:1px solid rgba(212,175,80,.35);font:inherit;letter-spacing:.16em;padding:7px 10px;cursor:pointer}
 #bar button.on{color:#0b0d10;background:var(--brass);border-color:var(--brass)}
 #bar .gap{width:10px}
-#hint{position:fixed;right:20px;bottom:20px;z-index:3;color:var(--ink);background:rgba(11,13,16,.5);padding:6px 10px;font-size:10px;letter-spacing:.18em;text-align:right}
+#hint{position:fixed;right:20px;bottom:20px;z-index:3;color:var(--ink);background:rgba(11,13,16,.88);padding:8px 12px;font-size:11px;line-height:1.6;letter-spacing:.14em;text-align:right;border:1px solid rgba(212,175,80,.3)}
 @media (max-width:640px){#bar{top:64px;left:20px;right:20px;max-width:none;justify-content:flex-start}#hint{display:none}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -41,7 +41,7 @@ canvas#gl{position:fixed;inset:0;display:block}
 <div id="top"><a href="index.html">MOON RACER</a><div class="b">THE HANGAR · THE FLEET'S FIVE</div></div>
 <div id="bar"></div>
 <div id="card"><h1 id="name"></h1><h2 id="school"></h2><p id="about"></p></div>
-<div id="hint">DRAG TO TURN · SCROLL TO COME CLOSER<br>T TEST FLIGHT · R HYPERSONIC RUN · N SOUND · ← → CRAFT · W / B SIDE · C CHASE VIEW<br>SPACE HOLD · M SURFACES · H WINGS BACK</div>
+<div id="hint">DRAG TO TURN · SCROLL TO COME CLOSER<br>T TEST FLIGHT · R HYPERSONIC RUN · N SOUND · ← → CRAFT · W / B SIDE · C CHASE VIEW<br>SPACE HOLD · M SURFACES · H WINGS BACK<br>F WALK THE HANGAR FLOOR</div>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -2593,10 +2593,11 @@ const MISSIONS = {
   'mt-athos':     { n: '◈  MOUNT ATHOS', page: 'mt-athos.html', about: 'A night dive on the wreck field off Athos, where the north wind took Mardonius’ fleet in 492 BC. Put the six light drones out and find the Emerald Tablet in the scatter.' },
 };
 const misPanel = Object.assign(document.createElement('div'), { id: 'missions' });
-misPanel.style.cssText = 'position:fixed;right:18px;top:120px;z-index:5;display:none;flex-direction:column;gap:6px;min-width:300px;padding:12px;background:rgba(20,16,12,.88);border:1px solid rgba(212,175,80,.5)';
-misPanel.innerHTML = '<div style="font:11px ui-monospace,Menlo,monospace;letter-spacing:.3em;color:#9fb3c2;margin-bottom:4px">MISSIONS · FROM THE BAY</div>';
-const misBtn = (label, sub, fn) => { const b = document.createElement('button'); b.type = 'button'; b.style.cssText = 'text-align:left;white-space:normal;line-height:1.5';
-  b.innerHTML = label + '<br><span style="font-size:10px;letter-spacing:.12em;color:#9fb3c2">' + sub + '</span>'; b.onclick = () => { misPanel.style.display = 'none'; fn(); }; misPanel.appendChild(b); };
+misPanel.style.cssText = 'position:fixed;right:18px;top:120px;z-index:5;display:none;flex-direction:column;gap:6px;min-width:300px;max-height:calc(100vh - 140px);overflow-y:auto;padding:12px;background:rgba(14,12,10,.96);border:1px solid rgba(212,175,80,.6)';
+misPanel.innerHTML = '<div style="font:12px ui-monospace,Menlo,monospace;letter-spacing:.3em;color:#ffd070;margin-bottom:4px">MISSIONS · FROM THE BAY</div>';
+const misBtn = (label, sub, fn) => { const b = document.createElement('button'); b.type = 'button'; b.style.cssText = 'text-align:left;white-space:normal;line-height:1.55;background:#1a1612;color:#f4ecd8;border:1px solid rgba(212,175,80,.4);padding:9px 12px;font:14px ui-monospace,Menlo,monospace;letter-spacing:.1em;cursor:pointer';
+  b.onmouseenter = () => { b.style.background = '#2a2218'; b.style.borderColor = '#d4af50'; }; b.onmouseleave = () => { b.style.background = '#1a1612'; b.style.borderColor = 'rgba(212,175,80,.4)'; };
+  b.innerHTML = label + '<br><span style="font-size:12px;letter-spacing:.06em;color:#d8cdb4">' + sub + '</span>'; b.onclick = () => { misPanel.style.display = 'none'; fn(); }; misPanel.appendChild(b); return b; };   /* (18 Dec, Ian: the copy was hard to read) dark buttons, light type */
 misBtn('◉  THE BRIEFING ROOM', 'Up the stair: the map table, the manual, the instructor, the board.', () => { location.href = 'briefing.html'; });
 misBtn('△  THE DROP SHIP LAB', 'Thrust vectoring: eight exhibits down the nave, the last of them our own, and someone to walk you through each.', () => { location.href = 'drop-ship-lab.html'; });
 /* (7 Dec) the far end of the Athos dive: whatever the carrier boards sent up to the Bishop is conserved here. */
@@ -2605,11 +2606,33 @@ misBtn('⚙  THE ENGINE SHOP', 'Through the port door: the engines on the benche
 misBtn('✈  TEST FLIGHT', 'Learn to fly her: four gates over the Cape, and land back aboard.', () => startFlight());
 misBtn('▲  THE GIZA RACE', 'Choose your route from Giza; each flown leg starts from the bay.', () => { location.href = 'start.html'; });
 for (const [id, M] of Object.entries(MISSIONS)) if (id !== 'globe' && id !== 'ashore') misBtn(M.n, M.about, () => launchMission(id));
-misBtn(MISSIONS.ashore.n, MISSIONS.ashore.about, () => openAshore((() => { try { return localStorage.getItem('moonracer.at'); } catch (e) { return null; } })() || 'giza'));
+const MIS_ASHORE = misBtn(MISSIONS.ashore.n, MISSIONS.ashore.about, () => openAshore((() => { try { return localStorage.getItem('moonracer.at'); } catch (e) { return null; } })() || 'giza'));
 document.body.appendChild(misPanel);
 { const b = document.createElement('button'); b.type = 'button'; b.textContent = '◉ BRIEFING ROOM'; b.onclick = () => { if (!drop && !flight && !run) location.href = 'briefing.html'; }; bar.appendChild(b); }
 { const b = document.createElement('button'); b.type = 'button'; b.textContent = '⚙ ENGINE SHOP'; b.onclick = () => { if (!drop && !flight && !run) location.href = 'engine-shop.html'; }; bar.appendChild(b); }
 { const b = document.createElement('button'); b.type = 'button'; b.textContent = '◈ CRAFT LAB'; b.onclick = () => { if (!drop && !flight && !run) location.href = 'craft-lab.html'; }; bar.appendChild(b); }
+/* ==== ON FOOT IN THE HANGAR (18 Dec 2026, Ian: "how do I walk around the hangar"). F (or the button) steps you off the
+   gallery and onto the hangar floor: walk round the craft on the stand, down the hall to the stern doors and forward up
+   the corridor past the berths. W A S D or the arrows walk, drag the mouse (or the trackpad) to look, SHIFT runs; you
+   keep clear of the bay's edge and the walls. F or Esc goes back to the turntable view. */
+const WALK = { on: false, x: 7, z: 26, yaw: 0, pitch: -.05, bob: 0, drag: null, saved: null };
+function walkFree(x, z) { const r = Math.hypot(x, z); if (r < BAY_R + 1.6) return false;   /* the bay's edge */
+  if (z > HALL.L / 2 - 2) return false; if (z >= -HALL.L / 2) return Math.abs(x) < HALL.R - 3.5;   /* the hall */
+  return z > CORR.z1 + 2 && Math.abs(x) < CORR.R - 3.5; }                                            /* the forward corridor */
+function walkToggle(on = !WALK.on) { if (drop || flight || run) return; WALK.on = on; btn.walk.classList.toggle('on', on); btn.walk.textContent = on ? '■ STOP WALKING' : '🚶 WALK';
+  if (on) { WALK.saved = { p: camera.position.clone(), t: controls.target.clone() }; controls.enabled = false; spin = false; WALK.yaw = Math.atan2(-WALK.x, -WALK.z);   /* face the craft */
+    say('ON FOOT', 'THE HANGAR FLOOR', 'W A S D or the arrows to walk, drag to look round, SHIFT to run. Round the craft, down to the stern doors, forward up the corridor to the berths. F or Esc to stop walking.'); }
+  else { controls.enabled = true; if (WALK.saved) { camera.position.copy(WALK.saved.p); controls.target.copy(WALK.saved.t); } show(at); } }
+function stepWalk(dt) { const K = keyDown, f = (K.w || K.arrowup ? 1 : 0) - (K.s || K.arrowdown ? 1 : 0), s = (K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0), sp = K.shift ? 7 : 3.4;
+  if (f || s) { const l = Math.hypot(f, s), fx = -Math.sin(WALK.yaw), fz = -Math.cos(WALK.yaw), rx = Math.cos(WALK.yaw), rz = -Math.sin(WALK.yaw), mx = (fx * f + rx * s) / l * sp * dt, mz = (fz * f + rz * s) / l * sp * dt;
+    if (walkFree(WALK.x + mx, WALK.z + mz)) { WALK.x += mx; WALK.z += mz; } else if (walkFree(WALK.x + mx, WALK.z)) WALK.x += mx; else if (walkFree(WALK.x, WALK.z + mz)) WALK.z += mz;   /* slide along what stops you */
+    WALK.bob += dt * sp * 2.2; }
+  const y = HALL.floor + 1.68 + Math.sin(WALK.bob) * .035; camera.position.set(WALK.x, y, WALK.z);
+  camera.rotation.set(WALK.pitch, WALK.yaw, 0, 'YXZ'); }
+renderer.domElement.addEventListener('pointerdown', e => { if (WALK.on) WALK.drag = [e.clientX, e.clientY]; });
+addEventListener('pointermove', e => { if (!WALK.on || !WALK.drag) return; WALK.yaw -= (e.clientX - WALK.drag[0]) * .0045; WALK.pitch = Math.max(-1.2, Math.min(1.1, WALK.pitch - (e.clientY - WALK.drag[1]) * .0035)); WALK.drag = [e.clientX, e.clientY]; });
+addEventListener('pointerup', () => { WALK.drag = null; });
+{ const b = document.createElement('button'); b.type = 'button'; b.textContent = '🚶 WALK'; b.onclick = () => walkToggle(); bar.appendChild(b); btn.walk = b; }
 /* the engine shop's door: a click on it (not a drag) goes through */
 { const ray = new THREE.Raycaster(), m = new THREE.Vector2(); let down = null; const over = e => { m.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(m, camera); return ray.intersectObjects(SHOPDOOR.hit).length > 0; };
   renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
@@ -2631,6 +2654,8 @@ function missionURL(id) { if (id === 'ashore') { const hq = new URLSearchParams(
 const ASH = { site: null, el: null };
 /* (17 Dec, Ian: "the mission deck says go ashore … it should say Verona") going ashore is titled with the place */
 const ASHORE_NAMES = { nyc: 'MANHATTAN', gobekli: 'GÖBEKLI TEPE', hells: 'HELLS CANYON', cape: 'THE CAPE', giza: 'GIZA', stonehenge: 'STONEHENGE', athens: 'ATHENS', verona: 'VERONA' };
+{ let s = null; try { s = localStorage.getItem('moonracer.at'); } catch (e) {} s = s || 'giza'; const nm = ASHORE_NAMES[s] || String(s).replace(/-/g, ' ').toUpperCase();   /* (18 Dec) the list names where the ship is: GO ASHORE · VERONA */
+  MIS_ASHORE.innerHTML = '⬇  GO ASHORE · ' + nm + '<br><span style="font-size:12px;letter-spacing:.06em;color:#d8cdb4">The airship is over ' + ({ nyc: 'Manhattan', gobekli: 'Göbekli Tepe', hells: 'Hells Canyon', cape: 'the Cape', giza: 'Giza', stonehenge: 'Stonehenge', athens: 'Athens', verona: 'Verona' }[s] || nm) + '. Choose your drop ship from the five: she drops through the bay with the board clamped under her and carries you down; you let go at five hundred feet.</span>'; }
 function misTitle(id, M) { const s = id === 'ashore' && (ASH.site || ASHORE); return s ? '⬇  ' + (ASHORE_NAMES[s] || String(s).replace(/-/g, ' ').toUpperCase()) : M.n; }
 function openAshore(site) { ASH.site = site; if (!ASH.el) { ASH.el = document.createElement('div'); ASH.el.style.cssText = 'position:fixed;right:20px;bottom:64px;z-index:5;max-width:min(380px,calc(100vw - 40px));padding:12px 14px;background:rgba(20,16,12,.9);border:1px solid rgba(212,175,80,.55);font:12px ui-monospace,Menlo,monospace;letter-spacing:.08em;line-height:1.6;color:#f2efe6'; document.body.appendChild(ASH.el); }
   ASH.el.style.display = 'block'; drawAshore(); }
@@ -2681,9 +2706,11 @@ show(at);
 addEventListener('keydown', e => {
   if (drop && drop.mission) { if (e.key === 'Escape') location.href = 'hangar.html'; else if (!drop.gone) { drop.gone = true; goMission(drop.mission); } return; }
   if (flight || (drop && drop.flight)) { if (e.key === 'Escape') endFlight(false); return; }
-  if (e.key === 'r' || e.key === 'R') { startRun(); return; }
-  if (e.key === 't' || e.key === 'T') { startFlight(); return; }
+  if (!WALK.on && (e.key === 'r' || e.key === 'R')) { startRun(); return; }
+  if (!WALK.on && (e.key === 't' || e.key === 'T')) { startFlight(); return; }
   if (run) return;
+  if (e.key === 'f' || e.key === 'F' || (WALK.on && e.key === 'Escape')) { walkToggle(); return; }
+  if (WALK.on) { if (/^(arrow| )/i.test(e.key)) e.preventDefault(); if (e.key === 'g' || e.key === 'G') { glowOn = !glowOn; } return; }   /* (18 Dec) walking: the keys walk */
   if (e.key === 'ArrowRight') show(at + 1); else if (e.key === 'ArrowLeft') show(at - 1);
   else if (e.key === 'w' || e.key === 'W') { side = 'w'; show(at); } else if (e.key === 'b' || e.key === 'B') { side = 'b'; show(at); }
   else if (e.key >= '1' && e.key <= '5') show(+e.key - 1);
@@ -3149,7 +3176,7 @@ function frame() {
     if (c && !drop && !flight) { buildCraft5.thrust(c, IDLE_K, t); SND.engine(Math.max(0.03, IDLE_K)); SND.air(0); SND.room(1); SND.hiss(rise ? 0.7 * (1 - Math.min(1, rise.t / 3)) : 0); }                 // on the stand the engines idle: the nozzles glow, no flame (?thrust=0.5 to see them run)
     if (c && moving && !drop && !flight) { const k = hyper ? 1 : (1 - Math.cos(t * .28)) / 2; sweepNow += (k - sweepNow) * Math.min(1, dt * 1.2); buildCraft5.sweep(c, sweepNow);
       buildCraft5.actuate(c, { roll: Math.sin(t * .9) * .9, pitch: Math.sin(t * .6 + 1) * .7, yaw: Math.sin(t * .75 + 2) * .9, flap: (1 + Math.sin(t * .35)) / 2 * (1 - Math.min(1, sweepNow / .3)) }); } }
-  if (!drop && !flight) controls.update(); }
+  if (WALK.on) stepWalk(dt); else if (!drop && !flight) controls.update(); }
   for (const m of SS_MON) m.tick();
   if (glowOn) composer.render(); else renderer.render(scene, camera);
   frames++; const now = performance.now();
