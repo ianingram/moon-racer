@@ -947,7 +947,7 @@ function stepRegional(dt) { const L = G.mission.regional; if (!L || !TR.on || T.
   if (c.d < 14000 || alt < 6000) { RG.cur = null; return; }
   const busy = sayT > 0 || (MERCER.a && !MERCER.a.paused); if (busy || T.clock < RG.next) return;
   if (!RG.started) { RG.started = true; RG.next = T.clock + 2; talkLive(G.mission.regionalOpen || 'Beautiful night for a run. Let me give you your bearings.', 7); return; }
-  if (!DW.said.offer) return;   /* the delta first */
+  if (!DW.said.read) return;   /* the delta and how to read the heading first */
   RG.i++; if (RG.i >= L.length) { RG.cur = null; return; } rgSay(L[RG.i]); RG.next = T.clock + 3; }
 function rgMarks(show) { if (!RG.cur) return; const f = RG.cur, w = rgWhere(f); show.push(['rg', f.label + (w.beyond ? ' · BEYOND THE HORIZON' : '') + ' · ' + Math.round(w.d / 1000) + ' KM', new THREE.Vector3(w.x, (G.base || 0) + (f.h || 0) - EARTH_DROP(w.x - camera.position.x * 0, w.z) + 300, w.z), '']); }
 /* the establishing shot: as she falls clear, the camera stands off her flank and low, and she crosses the curve of the
@@ -974,6 +974,7 @@ function stepDelta(dt) {
   const [dx, dz] = EN(G.mission.dz), c = courseTo(dx, dz), km = c.d / 1000, M = machAt();
   if (c.d > 30000 && (DW.t > 12 && !DW.said.offer) && (!G.mission.regional || (RG.started && sayT <= 0 && !(MERCER.a && !MERCER.a.paused)))) { DW.said.offer = true; const h3 = String(Math.round(c.brg / 5) * 5 % 360).padStart(3, '0'); CMP.want = +h3; CMP.wantT = T.clock;
     talkLive('The site is ' + Math.round(km) + ' kilometres out, heading ' + h3.split('').join(' ') + '. Sweep her wings back to the delta for the supersonic run in: press F. Stay high; we lose the height over the city.', 11); }
+  if (DW.said.offer && !DW.said.read && sayT <= 0 && !(MERCER.a && !MERCER.a.paused)) { DW.said.read = true; talkLive('Reading your heading: the strip across the top is your compass. Your own heading is the number in the box in the middle. The heading I give you is lit in gold on the strip, with a gold marker over it: turn toward it until it sits in the box. Speed is on the left of the strip, altitude and the distance to the site on the right. Z puts you in the cockpit.', 16); }
   if (c.d > 12000 && (DW.t % 20) < dt) { CMP.want = Math.round(c.brg / 5) * 5 % 360; CMP.wantT = T.clock; }   /* the gold bug on the heading tape keeps pointing at the site */
   if (M >= 1 && !DW.mach1) { DW.mach1 = true; thump(); whoosh(1.6); talk(CP, 'Mach one. Through the barrier.', 3); }
   if (M < .9) DW.mach1 = false;
@@ -7168,7 +7169,8 @@ function coach(turn, climb, agl) {
   if (Math.abs(FL.roll) > .6) FL.turnT = (FL.turnT || 0) + 1; 
   if (!C.turn && FL.turnT > 40) return say('turn', 'That is it. She banks into the turn. Ease off and she levels herself.');
   if (!C.low && agl < 55) return say('low', 'Low level. Good. I will hold her off the ground and clear of the stone, so fly her as low as you like.', 7);
-  if (!C.fast && DSS.v > 105) return say('fast', 'That is all she has, better than four hundred an hour. S brings her back.');
+  if (!C.fast && DW.k < .5 && DSS.v > 105) return say('fast', 'That is all she has, better than four hundred an hour. S brings her back.');
+  if (!C.fastD && DW.k > .5 && DSS.v > 540) { C.fastD = true; return talk(CP, 'That is all she has in the delta: Mach one point nine.', 4); }
   if (!C.high && agl < 2500 && agl > 300) return say('high', 'Coming down nicely. Go from any height you like; the higher you leave, the longer the dive.', 7);
   if (!C.hand && FL.t > 28) return say('hand', 'Whenever you have had enough: H, and I take her while you get ready on the board. Or SPACE, and you are out.', 7);
 }
@@ -8190,12 +8192,12 @@ function cockpitUI(on) { if (!on) { if (CK.el && CK.el.style.display !== 'none')
     d.innerHTML = '<svg viewBox="0 0 1000 600" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%"><defs><linearGradient id="ckF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1e24"/><stop offset="1" stop-color="#2b313a"/></linearGradient><linearGradient id="ckP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2f36"/><stop offset="1" stop-color="#0e1014"/></linearGradient></defs>'
       + '<path d="M0 0 H1000 V70 Q500 -10 0 70 Z" fill="url(#ckF)"/><path d="M0 0 L70 0 L150 470 L0 520 Z" fill="url(#ckF)"/><path d="M1000 0 L930 0 L850 470 L1000 520 Z" fill="url(#ckF)"/>'
       + '<path d="M0 600 V470 Q500 420 1000 470 V600 Z" fill="url(#ckP)"/><path d="M0 470 Q500 420 1000 470" stroke="#d4af50" stroke-width="2" fill="none" opacity=".6"/></svg>'
-      + '<div data-k="g" style="position:absolute;left:0;right:0;bottom:2.5%;display:flex;justify-content:center;gap:2.2vw;font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.14em;color:#7fe6ff"></div>';
+      + '<div data-k="g" style="position:absolute;left:0;right:0;bottom:15%;display:flex;justify-content:center;gap:2.2vw;font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.14em;color:#7fe6ff"></div>';
     document.body.appendChild(d); CK.el = d; CK.g = d.querySelector('[data-k=g]'); }
   CK.el.style.display = 'block'; if ((CK.n = (CK.n || 0) + 1) % 6) return;
   const agl = (DSS.pos.y - groundY(DSS.pos.x, DSS.pos.z)) * 3.281, hdg = ((DSS.yaw / D2R) % 360 + 360) % 360, vs = (FL.vy || 0) * 196.85;
   const g = (l, v, c) => '<div style="text-align:center;background:rgba(5,8,12,.7);border:1px solid rgba(127,230,255,.35);border-radius:50%;width:88px;height:88px;display:flex;flex-direction:column;align-items:center;justify-content:center' + (c ? ';color:' + c + ';border-color:' + c : '') + '"><div style="font-size:9px;color:#9fb3c2">' + l + '</div><div style="font-size:15px;margin-top:3px">' + v + '</div></div>';
-  CK.g.innerHTML = g('KM/H', Math.round(DSS.v * 3.6)) + g('FT', Math.round(agl).toLocaleString('en-US')) + g('HDG', String(Math.round(hdg)).padStart(3, '0') + '°') + g('FT/MIN', (vs > 0 ? '+' : '') + Math.round(vs / 10) * 10)
+  CK.g.innerHTML = g('KM/H', Math.round(DSS.v * 3.6)) + g('FT', Math.round(agl).toLocaleString('en-US')) + g('MACH', machAt().toFixed(2), machAt() >= 1 ? '#ffd070' : '') + g('HDG', String(Math.round(hdg)).padStart(3, '0') + '°') + (CMP.want != null && T.clock - CMP.wantT < 45 ? g('STEER', String(CMP.want).padStart(3, '0') + '°', '#ffd070') : '') + g('FT/MIN', (vs > 0 ? '+' : '') + Math.round(vs / 10) * 10) + g('SITE KM', Math.round(courseTo(...EN(G.mission.dz)).d / 1000)) + (DW.k > .5 ? g('WINGS', 'DELTA', '#ffd070') : '')
     + g(FL.auto ? 'CO-PILOT' : 'YOU', FL.auto ? 'HAS HER' : 'FLYING', FL.auto ? '#ffd070' : '') + g('DOOR', FL.ej != null ? 'OPEN' : T.green ? 'GREEN' : 'SHUT', FL.ej != null ? '#ff5a4a' : T.green ? '#4dff8a' : '#9fb3c2'); }
 const _cpV = new THREE.Vector3(), _cpW = new THREE.Vector3();
 function stepCamOut(dt) {
@@ -8283,7 +8285,7 @@ function stepHud() {
       '<br>' + (FL.dock ? 'BAY DOORS OPEN' : 'W/S THROTTLE · A/D TURN · \u2191\u2193 CLIMB AND DIVE · H ' + (FL.auto ? 'TAKE HER BACK' : 'HAND HER TO THE CO-PILOT')); return; }
   if (T.state === 'insert' && FL.on) { const left = Math.max(0, FL.limit - FL.t), ft = Math.round((DSS.pos.y - groundY(DSS.pos.x, DSS.pos.z)) * 3.281 / 10) * 10;
     h.innerHTML = '<span class="big">' + (FL.auto ? (FL.eject != null ? (FL.eject > 5 ? 'GREEN LIGHT · EJECT WHEN READY' : 'EJECTING IN ' + Math.max(1, Math.ceil(FL.eject))) : FL.by === 'you' ? 'LT MERCER HAS HER · CLIMBING TO 20,000 FT · READY ON THE BOARD' : 'LT MERCER HAS HER · VORTEX CLIMB TO 20,000 FT · THEN EJECTION') : 'YOU HAVE THE DROP SHIP · ' + Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0')) + '</span><br>' + Math.round(DSS.v * 3.6) + ' KM/H · ' + ft.toLocaleString('en-US') + ' FT' +
-      '<br>' + (FL.auto ? 'SPACE EJECT' + (FL.by === 'you' && FL.eject == null ? ' · H TAKE HER BACK' : ' · OR STAND BY FOR THE COUNT') : FL.t > FL.limit - 30 ? 'WARNING · AUTOPILOT CLIMB AND EJECTION AT 0:00 · SPACE EJECTS NOW' : (DW.k > .5 ? 'DELTA · MACH ' + machAt().toFixed(2) + ' · F WINGS FORWARD · ' : 'F DELTA WINGS · ') + 'W/S SPEED · ←→ TURN · ↑↓ CLIMB / DIVE · H HAND OVER · SPACE EJECT · R RADIO · HOLD T TALK'); return; }
+      '<br>' + (FL.auto ? 'SPACE EJECT' + (FL.by === 'you' && FL.eject == null ? ' · H TAKE HER BACK' : ' · OR STAND BY FOR THE COUNT') : FL.t > FL.limit - 30 ? 'WARNING · AUTOPILOT CLIMB AND EJECTION AT 0:00 · SPACE EJECTS NOW' : (DW.k > .5 ? 'DELTA · MACH ' + machAt().toFixed(2) + ' · F WINGS FORWARD · ' : 'F DELTA WINGS · ') + 'Z COCKPIT · W/S SPEED · ←→ TURN · ↑↓ CLIMB / DIVE · H HAND OVER · SPACE EJECT · R RADIO · HOLD T TALK'); return; }
   if (T.state === 'insert' && T.bay) { h.innerHTML = '<span class="big">IN THE AIRSHIP\'S BAY · ' + (T.bay.t < (T.bay.hold || 5) ? 'RELEASE IN ' + Math.ceil((T.bay.hold || 5) - T.bay.t) : 'FALLING CLEAR') + '</span><br>' + (Math.round((DSS.pos.y - (G.base || 0)) * 3.281 / 1000) * 1000).toLocaleString('en-US') + ' FEET OVER ' + String(G.site.place || G.mission.title).toUpperCase(); return; }
   if (T.state === 'insert') { h.innerHTML = '<span class="big">ABOARD THE DROP SHIP</span><br>' + Math.round(DSS.v * 3.6) + ' KM/H · ' + (Math.round((DSS.pos.y - groundY(DSS.pos.x, DSS.pos.z)) * 3.281 / 100) * 100).toLocaleString('en-US') + ' FT · LT MERCER FLYING<br>ANY FLIGHT KEY (W S ← → ↑ ↓) TAKES THE CONTROLS · SPACE EJECT · V VOICE'; return; }
   const agl = BD.y - groundY(BD.x, BD.z), hd = ((BD.yaw / D2R) % 360 + 360) % 360;
@@ -8425,20 +8427,27 @@ function courseTo(x, z) { const dx = x - DSS.pos.x, dz = z - DSS.pos.z, brg = ((
    window, and a gold bug on the heading the co-pilot last called, with which way to turn */
 const CMP = { el: null, want: null, wantT: -99 };
 function compassTape(show) {
-  if (!CMP.el) { CMP.el = document.createElement('div'); CMP.el.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);width:min(560px,70vw);height:46px;z-index:6;pointer-events:none;font:11px/1 ui-monospace,Menlo,monospace;color:#e9e2cf;background:linear-gradient(90deg,rgba(10,12,16,0),rgba(10,12,16,.62) 18%,rgba(10,12,16,.62) 82%,rgba(10,12,16,0));overflow:hidden;letter-spacing:.08em';
+  if (!CMP.el) { CMP.el = document.createElement('div'); CMP.el.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);width:min(560px,70vw);height:46px;z-index:6;pointer-events:none;font:11px/1 ui-monospace,Menlo,monospace;color:#e9e2cf;background:linear-gradient(90deg,rgba(10,12,16,0),rgba(10,12,16,.62) 18%,rgba(10,12,16,.62) 82%,rgba(10,12,16,0));overflow:visible;clip-path:inset(0 0 -70px 0);letter-spacing:.08em';
     document.body.appendChild(CMP.el); }
   CMP.el.style.display = show ? 'block' : 'none'; if (!show) return;
   const hdg = ((DSS.yaw / D2R) % 360 + 360) % 360, W = CMP.el.clientWidth || 560, ppd = W / 120, card = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' };
   let s = '';
-  for (let d = Math.floor((hdg - 62) / 5) * 5; d <= hdg + 62; d += 5) { const a = (d % 360 + 360) % 360, x = W / 2 + (d - hdg) * ppd, big = a % 10 === 0;
+  const fresh = CMP.want != null && T.clock - CMP.wantT < 45, wE = fresh ? ((CMP.want - hdg + 540) % 360) - 180 : 999;
+  for (let d = Math.floor((hdg - 62) / 5) * 5; d <= hdg + 62; d += 5) { const a = (d % 360 + 360) % 360, x = W / 2 + (d - hdg) * ppd, big = a % 10 === 0, nearW = fresh && Math.abs(((a - CMP.want + 540) % 360) - 180) < 13;
     s += '<div style="position:absolute;left:' + x + 'px;top:' + (big ? 4 : 8) + 'px;width:1px;height:' + (big ? 9 : 5) + 'px;background:rgba(233,226,207,.7)"></div>';
-    if (a % 30 === 0 || card[a]) s += '<div style="position:absolute;left:' + (x - 14) + 'px;width:28px;text-align:center;top:16px;color:' + (card[a] ? '#ffd070' : '#e9e2cf') + '">' + (card[a] || String(a).padStart(3, '0')) + '</div>'; }
-  const fresh = CMP.want != null && T.clock - CMP.wantT < 45;
+    if ((a % 30 === 0 || card[a]) && !nearW) s += '<div style="position:absolute;left:' + (x - 14) + 'px;width:28px;text-align:center;top:16px;color:' + (card[a] ? '#ffd070' : '#e9e2cf') + '">' + (card[a] || String(a).padStart(3, '0')) + '</div>'; }
+  /* (18 Dec, Ian: "if the bearing is 180 the 180 mark should be lit, so it is easily seen") the heading he gave you is lit on the tape: a tall gold mark and its number, glowing */
+  if (fresh && Math.abs(wE) < 60) { const x = W / 2 + wE * ppd; s += '<div style="position:absolute;left:' + (x - 1) + 'px;top:0;width:3px;height:16px;background:#ffd070;box-shadow:0 0 8px #ffb030,0 0 16px #ffb030"></div>'
+    + '<div style="position:absolute;left:' + (x - 20) + 'px;width:40px;text-align:center;top:15px;color:#140e04;background:#ffd070;font-weight:700;border-radius:2px;box-shadow:0 0 10px #ffb030,0 0 22px rgba(255,176,48,.7)">' + String(CMP.want).padStart(3, '0') + '</div>'; }
   if (fresh) { let e = ((CMP.want - hdg + 540) % 360) - 180, x = W / 2 + Math.max(-58, Math.min(58, e)) * ppd;
     s += '<div style="position:absolute;left:' + (x - 6) + 'px;top:0;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:9px solid #d4af50"></div>';
     s += '<div style="position:absolute;right:8px;top:30px;color:#d4af50">' + (Math.abs(e) < 4 ? 'ON HEADING ' : (e < 0 ? '◀ LEFT TO ' : 'RIGHT TO ▶ ')) + String(CMP.want).padStart(3, '0') + '</div>'; }
   s += '<div style="position:absolute;left:' + (W / 2 - 22) + 'px;top:28px;width:44px;text-align:center;background:#0b0d10;border:1px solid #e9e2cf;padding:2px 0;font-size:12px">' + String(Math.round(hdg) % 360).padStart(3, '0') + '</div>';
   s += '<div style="position:absolute;left:' + (W / 2) + 'px;top:0;width:1px;height:26px;background:#ffd070"></div>';
+  /* (18 Dec) speed and height either side of the tape, big enough to read at a glance */
+  { const ft = Math.round((DSS.pos.y - groundY(DSS.pos.x, DSS.pos.z)) * 3.281 / 10) * 10, M = machAt(), c = courseTo(...EN(G.mission.dz)), box = 'position:absolute;top:52px;width:140px;padding:5px 8px;background:rgba(10,12,16,.78);border:1px solid rgba(233,226,207,.35);line-height:1.35';
+    s += '<div style="' + box + ';left:0;text-align:left"><span style="color:#9fb3c2;font-size:10px">SPEED' + (DW.k > .5 ? ' · DELTA' : '') + '</span><br><b style="font-size:15px;color:#f4ecd8">' + Math.round(DSS.v * 3.6).toLocaleString('en-US') + ' KM/H</b><br><span style="color:' + (M >= 1 ? '#ffd070' : '#9fb3c2') + '">MACH ' + M.toFixed(2) + '</span></div>'
+      + '<div style="' + box + ';right:0;text-align:right"><span style="color:#9fb3c2;font-size:10px">ALTITUDE</span><br><b style="font-size:15px;color:#f4ecd8">' + ft.toLocaleString('en-US') + ' FT</b><br><span style="color:#9fb3c2">SITE ' + (c.d >= 10000 ? Math.round(c.d / 1000) : (c.d / 1000).toFixed(1)) + ' KM</span></div>'; }
   CMP.el.innerHTML = s;
 }
 function headingWords(c) { const h3 = String(Math.round(c.brg / 30) * 30 % 360).padStart(3, '0'); CMP.want = +h3; CMP.wantT = T.clock;
