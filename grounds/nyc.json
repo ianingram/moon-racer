@@ -1605,8 +1605,8 @@
   },
   "42nd": {
    "name": "42ND STREET",
-   "sub": "The Hudson to Grand Central",
-   "km": 2.2,
+   "sub": "The Hudson to Times Square",
+   "km": 1.6,
    "dz": [
     -1255,
     292
@@ -1641,45 +1641,45 @@
      ]
     },
     {
-     "name": "Times Square",
+     "name": "42nd and Broadway",
      "at": [
       -133.7,
       -329.0
      ],
-     "say": "Times Square. Keep east, past Bryant Park."
+     "say": "Times Square. Hard left, up Broadway into the square."
     },
     {
-     "name": "Bryant Park",
+     "name": "43rd Street",
      "at": [
-      82.9,
-      -448.9
+      -140.0,
+      -272.0
      ]
     },
     {
-     "name": "the Library",
+     "name": "44th Street",
      "at": [
-      356.0,
-      -599.5
+      -90.0,
+      -186.0
      ]
     },
     {
-     "name": "Madison Avenue",
+     "name": "45th Street",
      "at": [
-      490.2,
-      -673.3
+      -38.0,
+      -108.0
      ]
     },
     {
-     "name": "Grand Central",
+     "name": "Duffy Square",
      "at": [
-      626.0,
-      -749.0
+      13.4,
+      139.0
      ]
     }
    ],
    "land": "Drop from 20,000 ft and land by the Hudson at West 42nd Street",
-   "title": "Race 42nd Street from the Hudson to Grand Central through every gate",
-   "finish": "Grand Central. The court is back across town in Times Square, up Broadway at 47th, if you want to shoot."
+   "title": "Race 42nd Street from the Hudson, then up Broadway into Times Square, through every gate",
+   "finish": "Duffy Square. The court is just past the Red Steps. Set down on it."
   }
  },
  "chess": {
@@ -2050,5 +2050,15 @@
     "Across the Hudson to the west, the cliffs of the Palisades."
    ]
   }
- ]
+ ],
+ "guide": {
+  "name": "TIMES SQUARE",
+  "at": [
+   0,
+   0
+  ],
+  "h": 700,
+  "_about": "(19 Dec, Ian: 'very easy to get lost in Manhattan... a guide to Times Square, where all the races should end') a column of gold light over the court and a chip at the top of the screen pointing the way (the next gate in a race)"
+ },
+ "groundCredit": "Ground: USGS National Map orthoimagery (public domain) · beyond, Sentinel-2 cloudless by EOX (Copernicus data 2016)"
 }

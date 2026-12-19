@@ -1010,39 +1010,51 @@ function transitStart() { const C = G.mission.transit; if (!C) return; const b =
   console.log('[moon-racer] the run in: dropped ' + (C.km || 110) + ' km out'); }
 /* ==== WHAT LEAVES THE EXHAUST (18 Dec 2026, Ian: "I should see some cold vapour, exiting gases and plasma at the exhaust
    … check the manual and the engine design for the proper visual"). By the manual: she burns water, so what leaves the
-   nozzles is steam; her wake vortex throws its hot rim off and its low-pressure core goes cold, so behind each engine the
-   exhaust is wound into a spiral and the water freezes out of it as a white-blue trail that hangs in the cold air and
-   spreads; and driving hard through air rips its molecules apart (the manual's heat), so past Mach 2.5 the exhaust's
-   edge glows: a violet-orange plasma close behind the nozzles, brighter with speed and with the thickness of the air,
-   gone in a moment. Two pools of soft points, laid along her path every frame so there are no gaps even at Mach 5. */
-const XF = { pools: null, prev: [] };
-function xfPool(n, additive) { const g = new THREE.BufferGeometry(), P = new Float32Array(n * 3), C = new Float32Array(n * 4), S = new Float32Array(n);
-  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 4)); g.setAttribute('size', new THREE.BufferAttribute(S, 1));
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { scale: { value: innerHeight * .9 } },
-    vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nattribute vec4 color; attribute float size; uniform float scale; varying vec4 vC; void main(){ vC = color; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = min(512.0, size * scale / max(1.0, -mv.z)); gl_Position = projectionMatrix * mv;\n#include <logdepthbuf_vertex>\n}',
-    fragmentShader: '#include <logdepthbuf_pars_fragment>\nvarying vec4 vC; void main(){\n#include <logdepthbuf_fragment>\nvec2 q = gl_PointCoord - .5; float r = length(q) * 2.0; if (r > 1.0) discard; gl_FragColor = vec4(vC.rgb, vC.a * (1.0 - r) * (1.0 - r)); }' });
-  const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.renderOrder = 7; scene.add(pts);
-  return { n, i: 0, pts, P, C, S, age: new Float32Array(n).fill(99), life: new Float32Array(n), base: new Float32Array(n * 3), axis: new Float32Array(n * 6), ph: new Float32Array(n), drift: new Float32Array(n * 3), s0: new Float32Array(n), s1: new Float32Array(n), col: new Float32Array(n * 4), spin: new Float32Array(n) }; }
-function xfSpawn(Q, p, life, s0, s1, col, a, b, ph, spin, drift) { const i = Q.i; Q.i = (Q.i + 1) % Q.n; Q.age[i] = 0; Q.life[i] = life; Q.base.set(p, i * 3); Q.axis.set([a.x, a.y, a.z, b.x, b.y, b.z], i * 6); Q.ph[i] = ph; Q.spin[i] = spin; Q.drift.set(drift, i * 3); Q.s0[i] = s0; Q.s1[i] = s1; Q.col.set(col, i * 4); }
-function xfStep(Q, dt) { const { P, C, S } = Q; for (let i = 0; i < Q.n; i++) { if (Q.age[i] >= Q.life[i]) { if (S[i]) { S[i] = 0; C[i * 4 + 3] = 0; } continue; } Q.age[i] += dt; const k = Math.min(1, Q.age[i] / Q.life[i]), r = Q.s0[i] * .6 + Q.s1[i] * .9 * Math.sqrt(k), th = Q.ph[i] + Q.spin[i] * Q.age[i];
-    const ax = Q.axis, o = i * 6, cs = Math.cos(th) * r, sn = Math.sin(th) * r;
-    for (let c = 0; c < 3; c++) P[i * 3 + c] = Q.base[i * 3 + c] + ax[o + c] * cs + ax[o + 3 + c] * sn + Q.drift[i * 3 + c] * Q.age[i];
-    S[i] = Q.s0[i] + (Q.s1[i] - Q.s0[i]) * Math.sqrt(k); C[i * 4] = Q.col[i * 4]; C[i * 4 + 1] = Q.col[i * 4 + 1]; C[i * 4 + 2] = Q.col[i * 4 + 2]; C[i * 4 + 3] = Q.col[i * 4 + 3] * (1 - k) * Math.min(1, Q.age[i] * 8); }
-  Q.pts.geometry.attributes.position.needsUpdate = true; Q.pts.geometry.attributes.color.needsUpdate = true; Q.pts.geometry.attributes.size.needsUpdate = true; }
-const _xfA = new THREE.Vector3(), _xfB = new THREE.Vector3(), _xfF = new THREE.Vector3(), _xfR = new THREE.Vector3(), _xfU = new THREE.Vector3();
+   nozzles is steam; her wake vortex throws its hot rim off and its low-pressure core goes cold, so the water freezes out
+   behind each engine as a trail; and tearing through the air at speed rips its molecules apart, so past Mach 2.5 the
+   exhaust's edge glows violet-orange close behind the nozzles, brighter with speed and with the thickness of the air.
+   (19 Dec, Ian: "they look like cotton balls, or snowballs coming out of the rear") the first take laid soft dots, and
+   dots read as dots. Now each is a RIBBON: a strip that follows the nozzle's own path, turned to face the camera, thin
+   at the nozzle and spreading and fading as it ages, streaked along its length and frayed at its edges, so it reads as
+   one continuous contrail. The vapour hangs where it was laid (the air does not travel with her); the plasma is the same
+   strip, short-lived and additive. Low and warm the trail is a faint wisp; high and cold it is a long white contrail. */
+const XF = { trails: [] };
+const XF_VS = '#include <common>\n#include <logdepthbuf_pars_vertex>\nattribute vec4 rgba; attribute vec2 st; varying vec4 vC; varying vec2 vS; void main(){ vC = rgba; vS = st; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n#include <logdepthbuf_vertex>\n}';
+const XF_FS = '#include <logdepthbuf_pars_fragment>\nvarying vec4 vC; varying vec2 vS; uniform float t;\nfloat h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }\nvoid main(){\n#include <logdepthbuf_fragment>\nfloat a = abs(vS.y); float edge = n(vec2(vS.x * .5, vS.y * 2.0 + t * .3)) * .45 + n(vec2(vS.x * 1.7, vS.y * 5.0)) * .25; float body = 1.0 - smoothstep(.25 + edge * .5, 1.0, a); float streak = .65 + .35 * n(vec2(vS.x * .9, vS.y * 7.0)); gl_FragColor = vec4(vC.rgb, vC.a * body * streak); if (gl_FragColor.a < .003) discard; }';
+function xfTrail(K, additive) { const g = new THREE.BufferGeometry(), P = new Float32Array(K * 2 * 3), C = new Float32Array(K * 2 * 4), S = new Float32Array(K * 2 * 2), I = [];
+  for (let i = 0; i < K - 1; i++) { const a = i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('rgba', new THREE.BufferAttribute(C, 4)); g.setAttribute('st', new THREE.BufferAttribute(S, 2)); g.setIndex(I);
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { t: { value: 0 } }, vertexShader: XF_VS, fragmentShader: XF_FS });
+  const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 7; scene.add(mesh);
+  return { K, mesh, P, C, S, pts: [], dist: 0 }; }
+const _xfA = new THREE.Vector3(), _xfF = new THREE.Vector3(), _xfT = new THREE.Vector3(), _xfW = new THREE.Vector3(), _xfE = new THREE.Vector3();
+/* lay one trail: push the nozzle's place, age the points, rebuild the strip. o: life, w0, w1 (widths), col [r,g,b], a */
+function xfLay(T, at, on, dt, o, tm) {
+  for (const p of T.pts) p.age += dt;
+  while (T.pts.length && T.pts[T.pts.length - 1].age > p_life(T.pts[T.pts.length - 1], o)) T.pts.pop();
+  if (on) { const last = T.pts[0]; if (!last || last.p.distanceToSquared(at) > .25 || last.age > .05) { T.pts.unshift({ p: at.clone(), age: 0, life: o.life * (.85 + .3 * Math.random()), s: T.dist }); if (last) T.dist += last.p.distanceTo(at); if (T.pts.length > T.K) T.pts.length = T.K; } else last.p.copy(at); }
+  const n = T.pts.length, { P, C, S } = T; camera.getWorldPosition(_xfE);
+  for (let i = 0; i < T.K; i++) { const k2 = i * 2;
+    if (i >= n) { C[k2 * 4 + 3] = C[k2 * 4 + 7] = 0; if (n) { const q = T.pts[n - 1].p; P.set([q.x, q.y, q.z, q.x, q.y, q.z], k2 * 3); } continue; }
+    const pt = T.pts[i], a = T.pts[Math.max(0, i - 1)].p, b = T.pts[Math.min(n - 1, i + 1)].p; _xfT.subVectors(a, b); if (_xfT.lengthSq() < 1e-6) _xfT.copy(_xfF);
+    _xfW.subVectors(pt.p, _xfE).cross(_xfT).normalize();
+    const k = Math.min(1, pt.age / pt.life), w = o.w0 + (o.w1 - o.w0) * Math.sqrt(k), sway = Math.sin(pt.s * .02 + pt.age * 1.3) * w * .25;
+    const al = o.a * Math.pow(1 - k, 1.6) * Math.min(1, pt.age * 10 + (i ? .3 : 0));
+    for (const [sd, off] of [[-1, 0], [1, 1]]) { const v = k2 + off; P[v * 3] = pt.p.x + _xfW.x * (sd * w + sway); P[v * 3 + 1] = pt.p.y + _xfW.y * (sd * w + sway) + pt.age * (o.rise || 0); P[v * 3 + 2] = pt.p.z + _xfW.z * (sd * w + sway);
+      C.set([o.col[0], o.col[1], o.col[2], al], v * 4); S[v * 2] = pt.s / Math.max(1, w * 4); S[v * 2 + 1] = sd; } }
+  const ga = T.mesh.geometry.attributes; ga.position.needsUpdate = ga.rgba.needsUpdate = ga.st.needsUpdate = true; T.mesh.material.uniforms.t.value = tm; T.mesh.visible = n > 1; }
+const p_life = (p) => p.life;
 function stepExhaust(dt) { if (!DS || !DS.craft) return; const flying = T.state === 'insert' && !T.bay && (FL.on || FL.home);
-  if (!XF.pools) { if (!flying) return; XF.pools = { v: xfPool(5000, false), p: xfPool(1600, true) }; }
-  const V = XF.pools.v, Pp = XF.pools.p;
-  if (flying) { const F = DS.craft.userData.flames, list = F ? F.list.filter(e => !e.lift) : [], M = machAt(), alt = DSS.pos.y - (G.base || 0), air = Math.exp(-Math.max(0, alt) / 8500), k = clamp(.35 + .65 * DSS.v / Math.max(120, FL.vmax), 0, 1);
-    DS.craft.updateMatrixWorld(true); _xfF.set(0, 0, 1).transformDirection(DS.craft.matrixWorld); _xfR.set(1, 0, 0).transformDirection(DS.craft.matrixWorld); _xfU.set(0, 1, 0).transformDirection(DS.craft.matrixWorld);   /* +z is aft */
-    const cold = clamp((alt - 6000) / 5000, .25, 1), vapN = Math.round(4 + 16 * k * cold + (M > 1 ? 6 : 0)), plN = M > 2.5 ? Math.round(3 + 6 * clamp((M - 2.5) / 2.5, 0, 1)) : 0, plA = clamp((M - 2.5) / 2.5, 0, 1) * (.45 + .55 * Math.min(1, air * 4));
-    list.forEach((e, j) => { e.fl.getWorldPosition(_xfA); _xfA.addScaledVector(_xfF, e.len * (.2 + k) * .9); const prev = XF.prev[j] || _xfA.clone(); const side = (e.fl.position.x || 0) >= 0 ? 1 : -1;
-      for (let q = 0; q < vapN; q++) { const t = Math.random(); _xfB.copy(prev).lerp(_xfA, t); xfSpawn(V, [_xfB.x, _xfB.y, _xfB.z], 2.2 + 2.6 * cold * Math.random(), e.r * 1.2, e.r * (5 + 14 * cold), [.86, .92, 1, .32 + .25 * cold], _xfR, _xfU, Math.random() * 6.28, side * (2.4 + Math.random()), [(Math.random() - .5) * 3, -.6 - Math.random(), (Math.random() - .5) * 3]); }
-      for (let q = 0; q < plN; q++) { const t = Math.random(); _xfB.copy(prev).lerp(_xfA, t).addScaledVector(_xfF, -e.len * Math.random() * .5); const hot = Math.random();
-        xfSpawn(Pp, [_xfB.x, _xfB.y, _xfB.z], .18 + .25 * Math.random(), e.r * 1.6, e.r * 4.5, [1.0, .45 + .3 * hot, .75 - .45 * hot, .95 * plA], _xfR, _xfU, Math.random() * 6.28, side * 6, [0, 0, 0]); }
-      XF.prev[j] = (XF.prev[j] || new THREE.Vector3()).copy(_xfA); }); }
-  else XF.prev.length = 0;
-  xfStep(V, dt); xfStep(Pp, dt); }
+  if (!flying && !XF.trails.length) return;
+  const F = DS.craft.userData.flames, list = F ? F.list.filter(e => !e.lift) : [];
+  while (XF.trails.length < list.length) XF.trails.push({ v: xfTrail(160, false), p: xfTrail(40, true) });
+  const M = machAt(), alt = DSS.pos.y - (G.base || 0), air = Math.exp(-Math.max(0, alt) / 8500), k = clamp(.35 + .65 * DSS.v / Math.max(120, FL.vmax), 0, 1), tm = performance.now() / 1000;
+  const cold = clamp((alt - 3000) / 8000, 0, 1), plA = clamp((M - 2.5) / 2.5, 0, 1) * (.45 + .55 * Math.min(1, air * 4));
+  if (flying) { DS.craft.updateMatrixWorld(true); _xfF.set(0, 0, 1).transformDirection(DS.craft.matrixWorld); }
+  list.forEach((e, j) => { const Tj = XF.trails[j]; if (flying) { e.fl.getWorldPosition(_xfA); _xfA.addScaledVector(_xfF, e.len * (.2 + k) * .6); }
+    xfLay(Tj.v, _xfA, flying, dt, { life: 1.4 + 5 * cold + 1.5 * k, w0: e.r * .7, w1: e.r * (3 + 9 * cold + 3 * k), col: [.9, .94, 1], a: (.10 + .45 * cold) * (.4 + .6 * k), rise: .3 }, tm);
+    xfLay(Tj.p, _xfA, flying && plA > .01, dt, { life: .22, w0: e.r * .9, w1: e.r * 1.8, col: [1, .55, .62], a: .9 * plA }, tm); });
+}
 const HL = { on: false, hdg: 0, gold: false, steer: false };
 function headingLock() { if (T.state !== 'insert' || !FL.on || FL.auto || FL.home) return false; HL.on = !HL.on; chime();
   if (HL.on) { const hdg = ((DSS.yaw / D2R) % 360 + 360) % 360, fresh = CMP.want != null && T.clock - CMP.wantT < 45; HL.gold = fresh; HL.hdg = fresh ? CMP.want : Math.round(hdg); HL.steer = false;
@@ -1124,7 +1136,7 @@ function buildSphinx(mo, h) {
 }
 function credit() {
   const ms = Object.values(G.models).map(m => m.e).filter(e => e.credit);
-  document.getElementById('credit').textContent = 'Ground: Sentinel-2 cloudless by EOX (Copernicus data 2016)' + (G.mission.relief ? ' · relief: Terrain Tiles (AWS, Mapzen) · rivers © OpenStreetMap' : '') + (ms.length ? ' · 3D (Sketchfab): ' + ms.map(e => '“' + e.credit.title + '” by ' + e.credit.author + ' (' + e.credit.licence + ')').join(', ') : '');
+  document.getElementById('credit').textContent = (G.mission.groundCredit || 'Ground: Sentinel-2 cloudless by EOX (Copernicus data 2016)') + (G.mission.relief ? ' · relief: Terrain Tiles (AWS, Mapzen) · rivers © OpenStreetMap' : '') + (ms.length ? ' · 3D (Sketchfab): ' + ms.map(e => '“' + e.credit.title + '” by ' + e.credit.author + ' (' + e.credit.licence + ')').join(', ') : '');
 }
 
 /* ==== TEMPORAL DISPLACEMENT (5 Dec 2026). ?age=<id> puts you on this ground in that year instead of this one.
@@ -1590,6 +1602,18 @@ function veronaShopTex(variant) {
     q.strokeStyle = '#1b1b1b'; q.lineWidth = 4; q.beginPath(); q.moveTo(w / 2, h * .3); q.lineTo(w / 2 + 30, h * .3); q.stroke();
     q.fillStyle = '#1b1b1b'; q.fillRect(w / 2 + 22, h * .3, 18, 30); q.fillStyle = 'rgba(255,210,130,.75)'; q.fillRect(w / 2 + 25, h * .3 + 4, 12, 22); });
 }
+/* (19 Dec 2026, Ian: "Manhattan and the surrounding area look poor") the city's walls were lit flat, full colour to
+   their feet and the same seen from the street or from twenty thousand feet, so from the drop ship the towers read as
+   toy blocks. Now the street canyons go dark toward the pavement (the light that reaches the foot of a wall is what
+   the walls across the street throw down it), and with distance the colours settle toward the grey of the air, so the
+   town from above reads as stone and glass and shadow, not as painted blocks. */
+function cityLook(mat, base) { const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => { prev(sh, r); sh.uniforms.uCityBase = { value: base };
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uCityBase;').replace('#include <map_fragment>', `#include <map_fragment>
+      { float hb = clamp((vCs.y - uCityBase) / 34.0, 0.0, 1.0); diffuseColor.rgb *= mix(0.42, 1.0, sqrt(hb));
+        float dd = clamp(length(vCs - cameraPosition) / 2600.0, 0.0, 1.0); float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lum) * vec3(0.97, 0.98, 1.0), dd * 0.55) * mix(1.0, 0.86, dd); }`); };
+  mat.needsUpdate = true; return mat; }
 async function buildCity(C) {
   const J = await loadJSON(C.file), skins = J.skins, R = G.region;
   CITY.fine = cityGrid(R.x[0], -R.n[1], R.x[1], -R.n[0], 2);
@@ -1655,7 +1679,7 @@ async function buildCity(C) {
   skins.forEach((name, i) => { const B = S[i]; if (!B.idx.length) return;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(B.nrm, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(B.uv, 2)); g.setIndex(B.idx);
     if (B.col && B.col.length === B.pos.length) g.setAttribute('color', new THREE.Float32BufferAttribute(B.col, 3));
-    const m = shadowed(new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: !!(B.col && B.col.length === B.pos.length) })), mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; scene.add(mesh); CITY.mats.push(m);
+    const m = shadowed(new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: !!(B.col && B.col.length === B.pos.length) })), mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; scene.add(mesh); CITY.mats.push(m); if (C.look ?? G.site.id === 'nyc') cityLook(m, groundY(0, 0));
     if (G.night) nightWindows(m, name, C.fac + name + '-win.webp');
     loadTex(C.fac + name + '.webp', t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; m.map = t; m.needsUpdate = true; }); });
   SF.forEach((B, i) => { if (!B.idx.length) return;
@@ -1784,8 +1808,20 @@ async function buildVeronaLife(C) {
 }
 /* the harbour and the rivers: one sheet of water at the mission's sea level, over the scan's own riverbed */
 function buildWater(level) {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(120000, 120000), new THREE.MeshStandardMaterial({ color: 0x23394a, roughness: .26, metalness: .12, envMapIntensity: .7 }));
-  m.rotation.x = -Math.PI / 2; m.position.y = level - G.elev; scene.add(m); G.water = m;
+  /* (19 Dec 2026, Ian: Manhattan "looks poor") the harbour was a flat navy sheet laid over the land's own picture of its
+     water, so every shore read as a cut edge. Now the sheet is partly clear (the photograph's water, its wakes and its
+     colour, shows through, so the shores meet without a seam), greener like the Hudson, and moving: two scales of
+     ripple bend the surface so the sun glints off it and the sky lies in it toward the horizon. */
+  const mat = new THREE.MeshStandardMaterial({ color: G.mission.waterColor ? parseInt(G.mission.waterColor.slice(1), 16) : 0x2f4b4a, roughness: .32, metalness: .05, envMapIntensity: .9, transparent: true, opacity: G.mission.waterOpacity ?? .72 });
+  const uT = { value: 0 }; mat.onBeforeCompile = sh => { sh.uniforms.uWT = uT;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWw;').replace('#include <project_vertex>', '#include <project_vertex>\nvWw = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWw; uniform float uWT;\nfloat wh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat wn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(wh(i), wh(i + vec2(1, 0)), f.x), mix(wh(i + vec2(0, 1)), wh(i + vec2(1, 1)), f.x), f.y); }')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        { vec2 q = vWw.xz; float e = 1.5; float a = wn(q * .09 + uWT * vec2(.05, .03)) + .5 * wn(q * .41 - uWT * vec2(.12, .07)), bx = wn((q + vec2(e, 0)) * .09 + uWT * vec2(.05, .03)) + .5 * wn((q + vec2(e, 0)) * .41 - uWT * vec2(.12, .07)), bz = wn((q + vec2(0, e)) * .09 + uWT * vec2(.05, .03)) + .5 * wn((q + vec2(0, e)) * .41 - uWT * vec2(.12, .07));
+          float fade = 1.0 - smoothstep(400.0, 6000.0, length(vWw - cameraPosition)); vec3 wnrm = normalize(vec3(-(bx - a) * .55 * fade, 1.0, -(bz - a) * .55 * fade)); normal = normalize((viewMatrix * vec4(wnrm, 0.0)).xyz); }`)
+      .replace('#include <opaque_fragment>', '{ float fr = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 4.0); outgoingLight = mix(outgoingLight, vec3(.62, .68, .74), fr * .55); diffuseColor.a = mix(diffuseColor.a, 1.0, fr); }\n#include <opaque_fragment>'); };
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(120000, 120000), mat);
+  m.rotation.x = -Math.PI / 2; m.position.y = level - G.elev; m.renderOrder = 1; scene.add(m); G.water = m; G.waterT = uT;
 }
 /* the race through the canyons (grounds/<id>.json gates): gold rings at the street crossings, flown in order on the
    board, the clock running from the landing; the last one finishes the race */
@@ -8368,6 +8404,35 @@ function stepMarks() {
     e.innerHTML = label + ' · ' + (d > 1000 ? (d / 1000).toFixed(1) + ' KM' : Math.round(d) + ' M') + '<i></i>'; }
 }
 
+/* ==== THE WAY TO TIMES SQUARE (19 Dec 2026, Ian: "it's very easy to get lost in Manhattan; the user will need some
+   type of guide to Times Square, which is where all the races should end"). G.mission.guide = { name, at }. Two things:
+   a column of gold light standing over the square, tall enough to clear the towers, so it can be found by eye from the
+   river, the bay or the drop ship; and a guide chip at the top of the screen that always points the way, whatever is
+   on screen -- an arrow turned to where the square lies from where you are looking, and how far. In a race it points
+   at the next gate instead, and once the race is run, home to the square. */
+const GUIDE = { beam: null, el: null };
+function buildGuide() { const gd = G.mission.guide; if (!gd || GUIDE.beam) return; const [x, z] = EN(gd.at), y = groundY(x, z), H = gd.h || 700, g = new THREE.Group();
+  const col = (r, op) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.3, H, 20, 1, true), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+      uniforms: { op: { value: op } }, vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying float vY; varying vec3 vN, vV; void main(){ vY = uv.y; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv;\n#include <logdepthbuf_vertex>\n}',
+      fragmentShader: '#include <logdepthbuf_pars_fragment>\nuniform float op; varying float vY; varying vec3 vN, vV; void main(){\n#include <logdepthbuf_fragment>\nfloat rim = pow(abs(dot(vN, vV)), 1.6); float fade = smoothstep(0.0, .04, vY) * (1.0 - smoothstep(.55, 1.0, vY)); gl_FragColor = vec4(vec3(1.0, .78, .38) * op * rim * fade, 1.0); }' }));
+    m.position.set(x, y + H / 2, z); m.frustumCulled = false; m.renderOrder = 6; g.add(m); };
+  col(9, .9); col(22, .35);
+  scene.add(g); GUIDE.beam = g;
+  const el = document.createElement('div'); el.id = 'guide';
+  el.style.cssText = 'position:fixed;left:50%;top:58px;transform:translateX(-50%);z-index:3;pointer-events:none;font:11px/1 Menlo,Consolas,monospace;letter-spacing:.22em;color:#ffd070;background:rgba(10,12,16,.72);border:1px solid rgba(212,175,80,.55);padding:7px 12px 7px 10px;display:none;white-space:nowrap;text-shadow:0 0 6px #000';
+  document.body.appendChild(el); GUIDE.el = el; console.log('[moon-racer] guide to ' + gd.name); }
+const _gdV = new THREE.Vector3();
+function stepGuide() { const gd = G.mission.guide; if (!gd) return; if (!GUIDE.beam) { if (G.H) buildGuide(); return; }
+  const hide = T.state === 'inside' || T.state === 'theater' || T.state === 'roof' || T.state === 'gallery' || (T.state === 'insert' && T.bay);
+  let name = gd.name, x, z; [x, z] = EN(gd.at);
+  if (RACE.gates.length && !RACE.done && RACE.t0 != null && RACE.gates[RACE.next]) { const q = RACE.gates[RACE.next]; name = 'GATE ' + (RACE.next + 1) + ' · ' + q.name.toUpperCase(); x = q.x; z = q.z; }
+  const here = T.state === 'insert' || T.state === 'fall' ? (DSS.pos || camera.position) : camera.position, d = Math.hypot(x - here.x, z - here.z);
+  GUIDE.beam.visible = !(T.state === 'inside');
+  if (hide || d < 40) { GUIDE.el.style.display = 'none'; return; }
+  camera.getWorldDirection(_gdV); const look = Math.atan2(_gdV.x, -_gdV.z), brg = Math.atan2(x - here.x, -(z - here.z)), rel = ((brg - look) / D2R + 540) % 360 - 180;
+  GUIDE.el.style.display = 'block';
+  GUIDE.el.innerHTML = '<span style="display:inline-block;transform:rotate(' + rel.toFixed(0) + 'deg);margin-right:9px;font-size:14px">▲</span>' + name + ' · ' + (d > 1000 ? (d / 1000).toFixed(1) + ' KM' : Math.round(d / 10) * 10 + ' M') + (Math.abs(rel) > 100 ? ' · BEHIND YOU' : ''); }
+
 /* ==== the HUD and the voice in your ear */
 function stepHud() {
   const h = document.getElementById('hud');
@@ -8874,7 +8939,7 @@ function simulate(dt) {
     else if (T.state === 'gallery') stepStudio(dt);
     else if (T.state === 'roof') stepRoof(dt);
     else if (T.state === 'extract') { stepDropShip(dt); stepExtract(dt); stepCamOut(dt); }
-    stepSmoke(dt); stepRaceMarks(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); stepLife(dt); stepTownsfolk(dt); stepTraffic(dt); stepScenes(dt); stepTownTalk(); stepVeronaSound(dt); stepLetter(dt); stepNightLife(dt); stepDelta(dt); stepEarthNight(); stepExhaust(dt); stepChess(dt); if (PFN.line) { raceRecord(dt); stepGhost(); stepPathfinder(dt); } stepCitySound(dt); if (T.state !== 'inside' && T.state !== 'theater' && T.state !== 'gallery') { stepSky(dt); stepNight(); } stepTheaterFront(dt); stepWeather(dt); stepSnow(dt); stepBall(dt); { const sb = document.getElementById('selfieBtn'), v = G.site.id === 'nyc' && selfieOk() && !RF.bino ? 'block' : 'none'; if (sb.style.display !== v) sb.style.display = v; } stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockT(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockT(T.clock - RACE.t0)) + (RREC.best ? ' · BEST ' + clockT(RREC.best.t) : '') + '</span><br>'); stepAudio();
+    stepSmoke(dt); stepRaceMarks(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); stepLife(dt); stepTownsfolk(dt); stepTraffic(dt); stepScenes(dt); stepTownTalk(); stepVeronaSound(dt); stepLetter(dt); stepNightLife(dt); stepDelta(dt); stepEarthNight(); stepExhaust(dt); stepGuide(); if (G.waterT) G.waterT.value = T.clock; stepChess(dt); if (PFN.line) { raceRecord(dt); stepGhost(); stepPathfinder(dt); } stepCitySound(dt); if (T.state !== 'inside' && T.state !== 'theater' && T.state !== 'gallery') { stepSky(dt); stepNight(); } stepTheaterFront(dt); stepWeather(dt); stepSnow(dt); stepBall(dt); { const sb = document.getElementById('selfieBtn'), v = G.site.id === 'nyc' && selfieOk() && !RF.bino ? 'block' : 'none'; if (sb.style.display !== v) sb.style.display = v; } stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockT(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockT(T.clock - RACE.t0)) + (RREC.best ? ' · BEST ' + clockT(RREC.best.t) : '') + '</span><br>'); stepAudio();
     if (sayT > 0 && sayT < 1e8) { sayT -= dt; if (sayT <= 0) sayBox.style.display = 'none'; }
   }
 }
