@@ -2259,12 +2259,13 @@ const SS_MON = [];
   const b = FRUTON.bin(); b.position.set(-R + .62, floor, -33.95); hall.add(b); }
 /* ---- the tour posters (2 Dec 2026; plans/wall-pictures-plan): six tall posters down the port wall, one site each, its
    photograph (credited), its name and how far it lies from the Cape, lit from the rib above */
-{ const { R, floor } = HALL, PO = [[-60, 'sites/giza/great-pyramid.jpg', 'GIZA', 'THE GREAT PYRAMID · 10,270 KM FROM THE CAPE', 'Photo: Nina · CC BY 2.5'],
-    [-48, 'sites/stonehenge/stonehenge.jpg', 'STONEHENGE', 'WILTSHIRE · 6,810 KM FROM THE CAPE', 'Photo: garethwiscombe · CC BY 2.0'],
-    [0, 'sites/teotihuacan/avenue.jpg', 'TEOTIHUACAN', 'THE AVENUE OF THE DEAD · 2,100 KM', 'Photo: Burkhard M\u00fccke · CC BY-SA 4.0'],
-    [12, 'sites/xian/terracotta.jpg', 'XI\u2019AN', 'THE TERRACOTTA ARMY · 12,950 KM', 'Photo: xiquinhosilva · CC BY 2.0'],
-    [24, 'sites/tiwanaku/gate-of-the-sun.jpg', 'TIWANAKU', 'THE GATE OF THE SUN · 5,170 KM', 'Photo: CLAUDIOLD · CC BY-SA 4.0'],
-    [36, 'sites/gobekli/site.jpg', 'G\u00d6BEKLI TEPE', '\u015eANLIURFA · 10,360 KM FROM THE CAPE', 'Photo: Teomancimit · CC BY-SA 3.0']];
+{ const { R, floor } = HALL, PO = [[-55, 'sites/giza/great-pyramid.jpg', 'GIZA', 'THE GREAT PYRAMID · 10,270 KM FROM THE CAPE', 'Photo: Nina · CC BY 2.5'],
+    [-45, 'sites/stonehenge/stonehenge.jpg', 'STONEHENGE', 'WILTSHIRE · 6,810 KM FROM THE CAPE', 'Photo: garethwiscombe · CC BY 2.0'],
+    [5, 'sites/teotihuacan/avenue.jpg', 'TEOTIHUACAN', 'THE AVENUE OF THE DEAD · 2,100 KM', 'Photo: Burkhard M\u00fccke · CC BY-SA 4.0'],
+    [15, 'sites/xian/terracotta.jpg', 'XI\u2019AN', 'THE TERRACOTTA ARMY · 12,950 KM', 'Photo: xiquinhosilva · CC BY 2.0'],
+    [25, 'sites/tiwanaku/gate-of-the-sun.jpg', 'TIWANAKU', 'THE GATE OF THE SUN · 5,170 KM', 'Photo: CLAUDIOLD · CC BY-SA 4.0'],
+    [35, 'sites/gobekli/site.jpg', 'G\u00d6BEKLI TEPE', '\u015eANLIURFA · 10,360 KM FROM THE CAPE', 'Photo: Teomancimit · CC BY-SA 3.0']];
+  /* (18 Dec, Ian: some posters were hidden behind the ribs) each now hangs in the middle of a bay, between two ribs (every 10 m) */
   for (const [z, file, name, sub, credit] of PO) { const p = WALLPIX.pic({ w: 2.6, h: 3.9, src: [file, 'https://ianingram.github.io/moon-racer/' + file], poster: { name, sub, credit }, glow: .5 }); p.position.set(-R + .35, floor + 3.0, z); p.rotation.y = Math.PI / 2; hall.add(p); }
   setTimeout(() => WALLPIX.step(camera.position, 1e9), 2500); }
 
