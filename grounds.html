@@ -380,15 +380,17 @@ function buildPontePietra(C) { const [ax, az] = EN(C.a), [bx, bz] = EN(C.b), L =
    the channel on top), each with an arch over the course at its `at`; the piers are solid. */
 const CRS = { on: false, half: 0, blend: 90, cell: 8, piers: [] };
 function coursePlan(C) {
-  const raw = C.path.map(EN), P = []; for (let i = 0; i < raw.length - 1; i++) { const [x0, z0] = raw[i], [x1, z1] = raw[i + 1], L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(L / 10));
+  const dense = path => { const raw = path.map(EN), P = []; for (let i = 0; i < raw.length - 1; i++) { const [x0, z0] = raw[i], [x1, z1] = raw[i + 1], L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(L / 10));
     for (let k = 0; k < n; k++) P.push([x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n]); } P.push(raw[raw.length - 1]);
   for (let pass = 0; pass < 6; pass++) for (let i = 1; i < P.length - 1; i++) P[i] = [(P[i - 1][0] + 2 * P[i][0] + P[i + 1][0]) / 4, (P[i - 1][1] + 2 * P[i][1] + P[i + 1][1]) / 4];   /* the corners eased */
-  const half = (C.w || 520) / 2, c = CRS.cell; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of P) { x0 = Math.min(x0, x - half); x1 = Math.max(x1, x + half); z0 = Math.min(z0, z - half); z1 = Math.max(z1, z + half); }
+    return P; };
+  const P = dense(C.path), Ps = [P, ...(C.extra || []).map(e => dense(e.path))];   /* (18 Dec) more than one corridor: the Mantua road too */
+  const half = (C.w || 520) / 2, c = CRS.cell; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const Q of Ps) for (const [x, z] of Q) { x0 = Math.min(x0, x - half); x1 = Math.max(x1, x + half); z0 = Math.min(z0, z - half); z1 = Math.max(z1, z + half); }
   const nx = Math.ceil((x1 - x0) / c) + 1, nz = Math.ceil((z1 - z0) / c) + 1, D = new Float32Array(nx * nz).fill(1e9);
-  for (let i = 0; i < P.length - 1; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], dx = bx - ax, dz = bz - az, LL = dx * dx + dz * dz || 1;
+  for (const P of Ps) for (let i = 0; i < P.length - 1; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], dx = bx - ax, dz = bz - az, LL = dx * dx + dz * dz || 1;
     const i0 = Math.max(0, Math.floor((Math.min(ax, bx) - half - x0) / c)), i1 = Math.min(nx - 1, Math.ceil((Math.max(ax, bx) + half - x0) / c)), j0 = Math.max(0, Math.floor((Math.min(az, bz) - half - z0) / c)), j1 = Math.min(nz - 1, Math.ceil((Math.max(az, bz) + half - z0) / c));
     for (let j = j0; j <= j1; j++) for (let ii = i0; ii <= i1; ii++) { const px = x0 + ii * c, pz = z0 + j * c, t = clamp(((px - ax) * dx + (pz - az) * dz) / LL, 0, 1), d = Math.hypot(px - ax - dx * t, pz - az - dz * t), k = j * nx + ii; if (d < D[k]) D[k] = d; } }
-  Object.assign(CRS, { on: true, P, half, x0, z0, x1, z1, nx, nz, D }); console.log('[moon-racer] the race course: ' + (P.length * 10 / 1000).toFixed(1) + ' km, a corridor ' + (half * 2) + ' m wide');
+  Object.assign(CRS, { on: true, P, Ps, half, x0, z0, x1, z1, nx, nz, D }); console.log('[moon-racer] the race course: ' + (P.length * 10 / 1000).toFixed(1) + ' km, a corridor ' + (half * 2) + ' m wide');
 }
 function crsD(x, z) { if (!CRS.on) return 1e9; const fi = (x - CRS.x0) / CRS.cell, fj = (z - CRS.z0) / CRS.cell; if (fi < 0 || fj < 0 || fi >= CRS.nx - 1 || fj >= CRS.nz - 1) return 1e9;
   const i = fi | 0, j = fj | 0, u = fi - i, v = fj - j, n = CRS.nx, D = CRS.D; return (D[j * n + i] * (1 - u) + D[j * n + i + 1] * u) * (1 - v) + (D[(j + 1) * n + i] * (1 - u) + D[(j + 1) * n + i + 1] * u) * v; }
@@ -400,7 +402,8 @@ function crsY(x, z) { const d = crsD(x, z); if (d >= CRS.half) return null;
   return k >= 1 ? h : lerp(farY(x, z), h, k); }
 /* the corridor's own mesh: across the course every 8 m, along it every 8 m; where it runs inside the city's zone the
    zone's ground is already there and it stops */
-function buildCourseGround(mat) { const P = CRS.P, half = CRS.half, s = 8, R = G.region, rows = [], pos = [], uv = [], ix = [];
+function buildCourseGround(mat) { for (const P of CRS.Ps || [CRS.P]) buildCourseStrip(mat, P); }
+function buildCourseStrip(mat, P) { const half = CRS.half, s = 8, R = G.region, rows = [], pos = [], uv = [], ix = [];
   const inZone = (x, z) => x > R.x[0] + 30 && x < R.x[1] - 30 && z > -R.n[1] + 30 && z < -R.n[0] - 30;
   const across = Math.round(half * 2 / s) + 1; let vi = 0, prev = -1;
   for (let i = 0; i < P.length; i++) { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L, [cx, cz] = P[i];
@@ -410,7 +413,7 @@ function buildCourseGround(mat) { const P = CRS.P, half = CRS.half, s = 8, R = G
     if (prev >= 0 && any) for (let k = 0; k < across - 1; k++) { const a0 = prev + k, a1 = prev + k + 1, b0 = row[0] + k, b1 = row[0] + k + 1; ix.push(a0, b0, a1, a1, b0, b1); }
     prev = row[0]; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, mat); m.frustumCulled = false; scene.add(m); GROUND.crs = m; }
+  const m = new THREE.Mesh(g, mat); m.frustumCulled = false; scene.add(m); if (!GROUND.crs) GROUND.crs = m; else (GROUND.crsX ||= []).push(m); }
 /* ---- the aqueducts */
 const AQ_STONE = () => { const t = canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#b9a27e'; x.fillRect(0, 0, w, h);
     for (let r = 0; r < 8; r++) { const off = r % 2 ? 32 : 0; for (let c = -1; c < 5; c++) { const bx = c * 128 + off, by = r * 64, l = 150 + ((r * 7 + c * 13) % 5) * 9;
@@ -574,7 +577,7 @@ function buildGround() {
   GROUND.far = new THREE.Mesh(fg, shadowed(sandDetail(new THREE.MeshLambertMaterial({ color: 0xd8d0c0 })))); scene.add(GROUND.far);
   if (CRS.on) buildCourseGround(shadowed(sandDetail(new THREE.MeshLambertMaterial({ color: 0xd8d0c0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }))));
   const base = new THREE.Mesh(new THREE.PlaneGeometry(90000, 90000), shadowed(new THREE.MeshLambertMaterial({ color: 0xb8a582 }))); base.rotation.x = -Math.PI / 2; { let lo = 1e9; for (let i = 0; i < G.H.a.length; i += 7) lo = Math.min(lo, G.H.a[i]); base.position.y = lo - G.elev - 8; } scene.add(base); GROUND.base = base;
-  loadTex(G.close.file, t => { t.anisotropy = 8; for (const m of [mat, GROUND.far.material, ...(GROUND.crs ? [GROUND.crs.material] : [])]) { m.map = t; m.needsUpdate = true; } });
+  loadTex(G.close.file, t => { t.anisotropy = 8; for (const m of [mat, GROUND.far.material, ...(GROUND.crs ? [GROUND.crs.material] : []), ...(GROUND.crsX || []).map(q => q.material)]) { m.map = t; m.needsUpdate = true; } });
 }
 
 /* ==== THE BACKGROUND (30 Nov): the country beyond the scan, for the view from twenty thousand feet. Two more of the
@@ -5738,6 +5741,7 @@ function townsDress(F, L) {
   const lathe = (pts, seg = 10) => { const g = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg); return g; };
   if (L.skirt != null || L.cassock != null) { const c = L.skirt ?? L.cassock, m = OUTFIT_M(c, .92, 0, { side: THREE.DoubleSide });
     add(F.hips, lathe([[.13, .07], [.16, -.04], [.22, -.4], [.3, -.8], [.32, -.94]]), m, 0, 0, 0); }   /* the full skirt from the waist to the ground; the legs walk inside it */
+  else if (L.tunic != null) add(F.hips, lathe([[.135, .07], [.16, -.04], [.2, -.3], [.23, -.46]]), OUTFIT_M(L.tunic, .92, 0, { side: THREE.DoubleSide }), 0, 0, 0);   /* (18 Dec) a Roman tunic to the knee */
   else add(F.hips, lathe([[.135, .06], [.16, -.06], [.19, -.16]]), OUTFIT_M(L.coat, .9, 0, { side: THREE.DoubleSide }), 0, 0, 0);   /* the doublet's short skirts */
   if (L.apron) { const a = add(F.hips, new THREE.PlaneGeometry(.26, .62), OUTFIT_M(0xe8e0cc, .95, 0, { side: THREE.DoubleSide }), 0, -.36, .2); a.rotation.x = -.18; }
   if (L.ruff) { const r = add(F.chest, new THREE.TorusGeometry(.07, .03, 6, 14), OUTFIT_M(0xf2eee4, .9), 0, .405, .005); r.rotation.x = Math.PI / 2; }
@@ -5765,7 +5769,8 @@ function buildTownsfolk(n) { townsPlan(); if (!TF.segs.length) return; const t0 
   TF.on = true; console.log('[moon-racer] Verona townsfolk: ' + n + ' figures in 1597 dress, built in ' + Math.round(performance.now() - t0) + ' ms'); }
 function stepTownsfolk(dt) { if (!TF.on) return; const inside = T.state === 'inside' || T.state === 'gallery', c = T.state === 'ride' || T.state === 'foot' || T.state === 'fall' ? BD : camera.position;
   TF.tick++; const high = camera.position.y - groundY(camera.position.x, camera.position.z) > 120;
-  for (let i = 0; i < TF.people.length; i++) { const P = TF.people[i], F = P.F; if (inside || high) { F.g.visible = false; continue; }
+  const nightNow = !!NIGHT.k.value;
+  for (let i = 0; i < TF.people.length; i++) { const P = TF.people[i], F = P.F; if (inside || high || !!P.roman !== ROME.on || (nightNow && !P.talk && i % 3 && !ROME.on)) { F.g.visible = false; continue; }   /* (18 Dec) Romans only in Roman Verona; at night most people are indoors */
     const d = Math.hypot(P.x - c.x, P.z - c.z);
     if (P.talk) { const want = Math.atan2(BD.x - P.x, BD.z - P.z); P.yaw += Math.atan2(Math.sin(want - P.yaw), Math.cos(want - P.yaw)) * Math.min(1, dt * 5); F.g.position.set(P.x, groundY(P.x, P.z), P.z); F.g.rotation.y = P.yaw; figurePose(F, FIGURE_POSE.stand(T.clock + P.idle)); continue; }   /* (18 Dec) talking to you: stopped, turned to you */
     if (!F.g.visible || d > 170 || (SC.run && Math.hypot(P.x - SC.run.ox, P.z - SC.run.oz) < 10)) { townsPlace(P, c.x, c.z, 35, 140); continue; }
@@ -5845,11 +5850,11 @@ function buildChurch(C) { const [cx, cz] = EN(C.at), b = C.brg * D2R, dx = Math.
   const grp = new THREE.Group(); grp.position.set(cx, y0, cz); grp.rotation.y = ry;
   /* the towers were laid in world directions: they go in a group of their own, not turned with the church */
   const tw = lmBuilder(); if (C.bell) for (const t of [].concat(C.bell)) { const [u, v] = t.at, ox = dx * u - dz * v, oz = dz * u + dx * v; lmTower(tw, { ...t, name: C.name, x: ox, z: oz, ry }); const s = LM.solids.at(-1); s.x = cx + ox; s.z = cz + oz; }
-  B.build(grp); scene.add(grp); const tg = new THREE.Group(); tg.position.set(cx, y0, cz); tw.build(tg); scene.add(tg);
+  B.build(grp); scene.add(grp); const tg = new THREE.Group(); tg.position.set(cx, y0, cz); tw.build(tg); scene.add(tg); (LM.med ||= []).push(grp, tg);
   LM.solids.push({ x: cx, z: cz, ax: dx, az: dz, hw: L / 2 + Wn * .42 + .5, hd: Wn / 2 + Wa + .5, top: Hn + G, bot: -5 });
   return C.name; }
 function buildArena(C) { const [cx, cz] = EN(C.at), b = C.brg * D2R, ux = Math.sin(b), uz = -Math.cos(b), vx = -uz, vz = ux, A = C.a, Bb = C.b, y0 = groundY(cx, cz) - .2, grp = new THREE.Group(); grp.position.set(cx, y0, cz); grp.rotation.y = Math.atan2(-uz, ux);
-  const B = lmBuilder(), N = 72, tier = 9.6;
+  const B = lmBuilder(), ALA = lmBuilder(), N = 72, tier = 9.6;
   /* the ring: two tiers of arches round the ellipse (local x along the long axis) */
   const E = (t, s = 0) => [Math.cos(t) * (A + s), Math.sin(t) * (Bb + s)];
   for (let k = 0; k < N; k++) { const t0 = (k - .5) / N * Math.PI * 2, t1 = (k + .5) / N * Math.PI * 2, gateBay = k === 0 || k === N / 2, [x0, z0] = E(t0), [x1, z1] = E(t1), w = Math.hypot(x1 - x0, z1 - z0), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, yaw = Math.atan2(-(z1 - z0), x1 - x0);
@@ -5857,7 +5862,7 @@ function buildArena(C) { const [cx, cz] = EN(C.at), b = C.brg * D2R, ux = Math.s
     const cor = new THREE.BoxGeometry(w + .1, .55, 2.7); cor.applyMatrix4(v3m(mx, tier - .25, mz, 0, yaw)); B.add('pink', cor); const top = new THREE.BoxGeometry(w + .1, .7, 2.7); top.applyMatrix4(v3m(mx, tier * 2, mz, 0, yaw)); B.add('pink', top); }
   /* the Ala: what is left of the outer ring, four arches and three tiers, on the north */
   { const s = 9.5, t = C.ala ?? Math.PI * .5; for (let k = 0; k < 4; k++) { const ta = t + k * .07, tb = ta + .07, [x0, z0] = E(ta, s), [x1, z1] = E(tb, s), w = Math.hypot(x1 - x0, z1 - z0), yaw = Math.atan2(-(z1 - z0), x1 - x0);
-      for (let ti = 0; ti < 3; ti++) { const g = lmArchWall(w + .05, 10.2, w * .6, 10.2 * (ti < 2 ? .74 : .5), 2); g.translate(0, ti * 10.2, -1); g.applyMatrix4(v3m((x0 + x1) / 2, 0, (z0 + z1) / 2, 0, yaw)); B.add('pink', g); } } }
+      for (let ti = 0; ti < 3; ti++) { const g = lmArchWall(w + .05, 10.2, w * .6, 10.2 * (ti < 2 ? .74 : .5), 2); g.translate(0, ti * 10.2, -1); g.applyMatrix4(v3m((x0 + x1) / 2, 0, (z0 + z1) / 2, 0, yaw)); ALA.add('pink', g); } } }
   /* the cavea: stepped seats from the ring down to the podium round the floor */
   { const fa = C.fa || 37.5, fb = C.fb || 22, rings = 34, M = 96, pos = [], POD = 4.6, GATE = C.gate || 2.2; const P = (k, i) => { const f = k / rings, t = i / M * Math.PI * 2, a = fa + (A - 2.4 - fa) * f, bb = fb + (Bb - 2.4 - fb) * f; return [Math.cos(t) * a, Math.sin(t) * bb, POD + f * (tier * 2 - .6 - POD)]; };
     for (let k = 0; k < rings; k++) for (let i = 0; i < M; i++) { const [ax, az, ay] = P(k, i), [bx, bz] = P(k, i + 1), [cx2, cz2, cy] = P(k + 1, i), [dx2, dz2] = P(k + 1, i + 1);
@@ -5870,9 +5875,10 @@ function buildArena(C) { const [cx, cz] = EN(C.at), b = C.brg * D2R, ux = Math.s
     /* the gate passages: side walls from the podium out to the ring, under the seats */
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const len = A - fa, g = new THREE.BoxGeometry(len, POD + 2, .7); g.translate(sx * (fa + len / 2), (POD + 2) / 2, sz * (GATE + .35)); B.add('pink', g); }
     const floor = new THREE.CircleGeometry(1, 48); floor.rotateX(-Math.PI / 2); floor.scale(fa, 1, fb); floor.translate(0, .35, 0); B.add('sand', floor); }
-  B.build(grp); for (const m of grp.children) m.material.side = THREE.DoubleSide; scene.add(grp);
+  B.build(grp); for (const m of grp.children) m.material.side = THREE.DoubleSide; scene.add(grp); { const ag = LM.ala = new THREE.Group(); ALA.build(ag); grp.add(ag); }
+  LM.arena = { cx, cz, y0, ry: grp.rotation.y, A, B: Bb, fa: C.fa || 37.5, fb: C.fb || 22, tier, pod: 4.6, rings: 34, M: 96, gate: C.gate || 2.2 };
   LM.solids.push({ ell: true, ring: true, x: cx, z: cz, ax: ux, az: uz, hw: A + 1.6, hd: Bb + 1.6, ia: (C.fa || 37.5) - .5, ib: (C.fb || 22) - .5, gate: (C.gate || 2.2) - .4, top: tier * 2 + 1, bot: -5 }); return 'the Arena'; }
-function buildLandmarks(L) { const done = []; for (const c of L) try { done.push(c.kind === 'arena' ? buildArena(c) : c.kind === 'tower' ? (() => { const [x, z] = EN(c.at), B = lmBuilder(), g = new THREE.Group(); g.position.set(x, groundY(x, z) - .3, z); lmTower(B, { ...c, x: 0, z: 0, ry: (c.brg || 0) * D2R }); LM.solids.at(-1).x = x; LM.solids.at(-1).z = z; B.build(g); scene.add(g); return c.name; })() : buildChurch(c)); } catch (e) { console.log('[moon-racer] landmark ' + c.name + ': ' + e.message); }
+function buildLandmarks(L) { const done = []; for (const c of L) try { done.push(c.kind === 'arena' ? buildArena(c) : c.kind === 'tower' ? (() => { const [x, z] = EN(c.at), B = lmBuilder(), g = new THREE.Group(); g.position.set(x, groundY(x, z) - .3, z); lmTower(B, { ...c, x: 0, z: 0, ry: (c.brg || 0) * D2R }); LM.solids.at(-1).x = x; LM.solids.at(-1).z = z; B.build(g); scene.add(g); (LM.med ||= []).push(g); return c.name; })() : buildChurch(c)); } catch (e) { console.log('[moon-racer] landmark ' + c.name + ': ' + e.message); }
   for (const s of LM.solids) CRS.piers.push(s); console.log('[moon-racer] Verona landmarks drawn: ' + done.join(', ')); }
 /* ==== VERONA'S SOUND (18 Dec 2026, Ian chose "sound": market chatter, hooves and cartwheels, the bells from the new
    towers, the river, footsteps). From the shared sound library on the Media Door (sounds/…), heard where they are: each
@@ -5929,8 +5935,8 @@ function stepVeronaSound(dt) {
   /* your feet on the stones */
   { const sp = VS.prev ? Math.hypot(BD.x - VS.prev[0], BD.z - VS.prev[1]) / Math.max(dt, 1e-3) : 0; VS.prev = [BD.x, BD.z]; const walking = T.state === 'foot' && sp > .4 && sp < 6;
     vsSet('oneshot/feet_4', walking ? .55 * low : 0, 0, walking ? clamp(.75 + sp * .18, .8, 1.5) : null); }
-  /* the bells */
-  const vt = veronaTime();
+  /* the bells (not in Roman Verona) */
+  const vt = veronaTime(); if (ROME.on) return;
   if (VS.hour < 0) { VS.hour = vt.h; VS.half = vt.h * 2 + (vt.m >= 30 ? 1 : 0); }
   if (vt.m === 0 && VS.hour !== vt.h) { VS.hour = vt.h; vsBell('hour'); }
   if (vt.m === 30 && VS.half !== vt.h * 2 + 1) { VS.half = vt.h * 2 + 1; vsBell('half'); }
@@ -6100,6 +6106,183 @@ async function ttSpeak(text, w, gen) { if (!AU.on) return; const parts = voicePi
   for (let i = 0; i < parts.length; i++) { const src = await next; if (gen !== TT.gen) return; next = i + 1 < parts.length ? tryGet(parts[i + 1]) : null; if (!src) continue;
     await new Promise(res => { const a = new Audio(src); TT.a = a; a.onended = a.onerror = res; a.play().catch(res); }); if (gen !== TT.gen) return; }
   TT.a = null; }
+
+/* ==== THE FRIAR'S LETTER (18 Dec 2026, Ian chose "the Mantua letter race"). After Romeo is banished, Friar Laurence's
+   letter must reach him in Mantua before the news of Juliet's "death" does; in the play it never arrives. Here you
+   carry it: from San Francesco al Corso through the streets to Porta Nuova (Sanmicheli's gate of the 1530s, on the
+   road to Mantua) and out along the Mantua road to the post-house, where a fresh horse takes it on. Balthasar,
+   Romeo's man, is already on the road with the news, riding flat out: beat him to the post-house and the letter goes
+   first. Gold rings mark the way; his distance is on the screen. grounds/verona.json letter. */
+const LR = { st: 'wait', gates: [], next: 0, path: null, cum: null, t0: 0, b: null, bs: 0, done: false };
+function lrPlan(C) { const P = [...C.streets, ...C.road].map(EN), cum = [0]; for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+  Object.assign(LR, { C, path: P, cum, len: cum[cum.length - 1], town: cum[C.streets.length - 1] }); }
+function lrAt(s) { const { path: P, cum } = LR; s = clamp(s, 0, LR.len); let i = 1; while (i < cum.length - 1 && cum[i] < s) i++; const k = (s - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1);
+  return [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * k, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * k, Math.atan2(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])]; }
+function lrBuild() { const C = LR.C, mat = glowMat(0xd4af50, 1.35), dim = new THREE.MeshBasicMaterial({ color: 0xd4af50, transparent: true, opacity: .25 });
+  C.gates.forEach((gt, i) => { const [x, z] = nlFree(...EN(gt.at), 8) || EN(gt.at), nx = C.gates[i + 1] ? EN(C.gates[i + 1].at) : EN(C.post), pv = C.gates[i - 1] ? EN(C.gates[i - 1].at) : EN(C.start), R = gt.r || 5;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(R, .32 * Math.sqrt(R / 5), 12, 56), i ? dim : mat); ring.position.set(x, groundY(x, z) + R - .4, z); ring.rotation.y = Math.atan2(nx[0] - pv[0], nx[1] - pv[1]); ring.visible = false; scene.add(ring); LR.gates.push({ ...gt, x, z, ring, cap: R * 1.5 }); });
+  LR.mat = mat; LR.dim = dim;
+  /* Balthasar on his horse */
+  const R = makeRig('rider', 2); R.g.visible = false; scene.add(R.g); LR.b = R;
+  /* the post-house at the end of the road: a low house with its sign, a trough, the fresh horse tied up */
+  { const [x, z] = EN(C.post), y = groundY(x, z), g = new THREE.Group(), M = lmMats(), P = []; g.position.set(x, y, z); const a = LR.path.length > 1 ? lrAt(LR.len)[2] : 0; g.rotation.y = a + Math.PI / 2;
+    const add = (geo, m, px, py, pz) => { const q = new THREE.Mesh(geo, m); q.position.set(px, py, pz); q.castShadow = q.receiveShadow = true; g.add(q); return q; };
+    add(new THREE.BoxGeometry(14, 5, 7), M.tufa, 0, 2.5, -9); const rf = add(lmGable(14.6, 7, 2.6, 0, 0, 0), M.roof, 0, 5, -9);
+    add(new THREE.BoxGeometry(1.6, 2.6, .2), M.dark, -2, 1.3, -5.45); add(new THREE.BoxGeometry(.08, 1.6, .08), M.dark, 1.8, 3.6, -5.2); add(new THREE.BoxGeometry(1.2, .7, .06), M.brick, 2.3, 3.4, -4.9);
+    add(new THREE.BoxGeometry(2.4, .6, .7), M.tufa, 4.5, .3, -4.4); const H = makeHorse(0x5a3420); H.g.position.set(4.5, 0, -2.6); H.g.rotation.y = Math.PI / 2; g.add(H.g); LR.horse = H;
+    scene.add(g); LR.post = { x, z }; }
+  /* Porta Nuova, Sanmicheli's gate (the city's own block there is cleared): a rusticated front with its one great arch, solid either side */
+  if (C.gate) { const [x, z] = EN(C.gate.at), b = C.gate.brg * D2R, dx = Math.sin(b), dz = -Math.cos(b), th = Math.atan2(dx, dz), g = new THREE.Group(), B = lmBuilder(), W = 34, H = 11, D = 13, ow = 5.6;
+    const w = lmArchWall(W, H, ow, 7.6, D); w.translate(0, 0, -D / 2); B.add('tufa', w); B.add('marble', lmBox(W + .6, .9, D + .6, 0, H, 0)); for (const s of [-1, 1]) for (let i = 1; i < 4; i++) B.add('marble', lmBox(.9, H - .5, .5, s * (ow / 2 + i * 3.6), 0, D / 2 + .2));
+    g.position.set(x, groundY(x, z) - .2, z); g.rotation.y = th; B.build(g); scene.add(g); const wx = Math.cos(th), wz = -Math.sin(th);
+    for (const s of [-1, 1]) { const o = ow / 2 + (W - ow) / 4; CRS.piers.push({ x: x + wx * s * o, z: z + wz * s * o, ax: wx, az: wz, hw: (W - ow) / 4, hd: D / 2, top: H + 1, bot: -5 }); } } }
+function lrStart() { LR.st = 'run'; LR.next = 0; LR.t0 = T.clock; LR.bs = LR.town + (LR.C.lead || 1500); LR.b.g.visible = true; for (const g of LR.gates) g.ring.visible = true; LR.gates[0].ring.material = LR.mat;
+  talkLive('The Friar\u2019s letter for Romeo, in Mantua. Balthasar is already out on the Mantua road with the news of Juliet\u2019s death, riding hard. Beat him to the post-house and the letter goes first. Through the streets to Porta Nuova, then the open road.', 12);
+  console.log('[moon-racer] the Friar\u2019s letter: race on, ' + (LR.len / 1000).toFixed(1) + ' km'); }
+function lrFinish(win) { LR.st = 'done'; for (const g of LR.gates) g.ring.visible = false; const t = T.clock - LR.t0, o = OBJ[LR.C.obj], gap = Math.abs(LR.len - LR.bs) / (LR.C.speed || 15);
+  if (o) o.note = win ? 'The letter is at the post-house in ' + clockStr(t) + ', ' + Math.round(gap) + ' s ahead of Balthasar: Romeo reads it before he hears the news. In the play it never came: Friar John was shut up in a house of plague.'
+    : 'Balthasar reached the post-house first. The news goes to Romeo before the letter, as Shakespeare wrote it.';
+  complete(LR.C.obj); talkLive(win ? 'You beat him. The letter goes on to Mantua with a fresh horse.' : 'Balthasar got there first. The news rides on ahead of the letter.', 8); }
+function stepLetter(dt) { const C = G.mission.letter; if (!C) return; if (!LR.path) { lrPlan(C); lrBuild(); }
+  if (LR.st === 'wait') { if (OBJ[C.after] && OBJ[C.after].done && !OBJ[C.obj].done && T.state === 'ride') { const [x, z] = EN(C.start); if (Math.hypot(BD.x - x, BD.z - z) < (C.r || 25)) lrStart(); } return; }
+  if (LR.st !== 'run') return;
+  /* Balthasar: flat out on the open road, slower in the streets */
+  const sp = LR.bs < LR.town ? 9 : (C.speed || 15); LR.bs += sp * dt; const [bx, bz, by] = lrAt(LR.bs), R = LR.b; R.g.position.set(bx, groundY(bx, bz), bz); R.g.rotation.y = by; R.ph = (R.ph || 0) + dt * sp / 3.2;
+  for (const H of R.horses) stepHorse(H, R.ph, 1.4); for (const F of R.figs) poseSit(F, T.clock, true);
+  const g = LR.gates[LR.next];
+  if (g && Math.hypot(BD.x - g.x, BD.z - g.z) < g.cap) { g.ring.visible = false; LR.next++; chime(); whoosh(.3); const n = LR.gates[LR.next]; if (n) { n.ring.material = LR.mat; talk(CP, 'Gate ' + LR.next + ', ' + g.name + '. ' + (g.say || 'Next, ' + n.name + '.'), 3); } }
+  if (!LR.gates[LR.next] && Math.hypot(BD.x - LR.post.x, BD.z - LR.post.z) < 14) lrFinish(true);
+  else if (LR.bs >= LR.len) lrFinish(false); }
+function lrMarks(show) { if (!G.mission.letter || !LR.path) return; const C = G.mission.letter;
+  if (LR.st === 'wait' && OBJ[C.after] && OBJ[C.after].done && !OBJ[C.obj].done) { const [x, z] = EN(C.start); show.push(['lr-start', 'THE FRIAR\u2019S LETTER', new THREE.Vector3(x, groundY(x, z) + 9, z), '']); }
+  if (LR.st === 'run') { const g = LR.gates[LR.next]; if (g) show.push(['lr-gate', 'GATE ' + (LR.next + 1) + ' · ' + g.name.toUpperCase(), new THREE.Vector3(g.x, groundY(g.x, g.z) + 11, g.z), '']); else show.push(['lr-post', 'THE POST-HOUSE', new THREE.Vector3(LR.post.x, groundY(LR.post.x, LR.post.z) + 12, LR.post.z), '']);
+    const p = LR.b.g.position, lead = Math.round(LR.bs - lrProg()); show.push(['lr-b', 'BALTHASAR · ' + (lead > 0 ? Math.abs(lead) + ' M AHEAD' : Math.abs(lead) + ' M BEHIND'), new THREE.Vector3(p.x, p.y + 5, p.z), 'rv']); } }
+function lrProg() { let best = 1e9, s = 0; const { path: P, cum } = LR; for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], [bx, bz] = P[i], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1, t = clamp(((BD.x - ax) * dx + (BD.z - az) * dz) / L2, 0, 1), d = Math.hypot(BD.x - ax - dx * t, BD.z - az - dz * t); if (d < best) { best = d; s = cum[i - 1] + t * (cum[i] - cum[i - 1]); } } return s; }
+
+/* ==== VERONA AFTER DARK (18 Dec 2026, Ian chose "night life"): with the night on, most people are indoors; the Prince's
+   watch goes the rounds in threes with torches and a halberd; the inns (OpenStreetMap's, life.json inns) have a lantern,
+   a table out and drinkers, and you hear them; a lute plays from a window now and then; and in front of the Capulets'
+   house the masked ball: dancers in masks turning in a ring under strung lanterns, three musicians, the feast's music. */
+const NL = { built: false, g: null, watch: [], inns: [], ball: null, light: null, innLights: [] };
+const NL_WATCH = { sex: 'm', coat: 0x3a3a42, sleeve: 0x2a2a30, hose: 0x1e1e22, shoes: 0x1a1a1c, ruff: false, cloak: 0x2a2228, hat: 'cap', hatC: 0x6a6a70, skin: 0xb57a58, hair: 0x1e1410 };
+function nlTorch() { const g = new THREE.Group(), st = new THREE.Mesh(new THREE.CylinderGeometry(.022, .03, .62, 6), new THREE.MeshStandardMaterial({ color: 0x3a2618 })); st.position.y = .2; g.add(st);
+  const fl = new THREE.Mesh(new THREE.ConeGeometry(.07, .26, 7), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 1.3, .4), toneMapped: false, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false })); fl.position.y = .62; g.add(fl);
+  const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: NL.glowT, color: 0xffa040, transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false })); gl.scale.setScalar(1.6); gl.position.y = .62; g.add(gl); g.fl = fl; g.gl = gl; return g; }
+function nlGlowTex() { return canvasTex(64, 64, (q, w, h) => { const r = q.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.3, 'rgba(255,220,160,.5)'); r.addColorStop(1, 'rgba(255,180,80,0)'); q.fillStyle = r; q.fillRect(0, 0, w, h); }); }
+function nlFree(x, z, r = 6) { if (!cityH(x, z) && riverTop(x, z) === null) return [x, z]; for (let d = 1; d <= r; d += 1) for (let a = 0; a < 8; a++) { const px = x + Math.cos(a * .785) * d, pz = z + Math.sin(a * .785) * d; if (!cityH(px, pz) && riverTop(px, pz) === null) return [px, pz]; } return null; }
+function nlBuild() { NL.built = true; NL.glowT = nlGlowTex(); const g = NL.g = new THREE.Group(); scene.add(g);
+  /* the watch: three patrols of three */
+  for (let p = 0; p < 3; p++) { const men = []; for (let i = 0; i < 3; i++) { const F = buildFigure({ sex: 'm', skin: NL_WATCH.skin, hair: NL_WATCH.hair, suit: NL_WATCH.coat, under: NL_WATCH.sleeve }); townsDress(F, NL_WATCH); g.add(F.g);
+      if (i !== 1) { const t = nlTorch(); g.add(t); F.torch = t; }
+      else { const h = new THREE.Group(), pole = new THREE.Mesh(new THREE.CylinderGeometry(.018, .018, 2.3, 5), new THREE.MeshStandardMaterial({ color: 0x4a3020 })), bl = new THREE.Mesh(new THREE.BoxGeometry(.22, .3, .02), new THREE.MeshStandardMaterial({ color: 0x9aa0a8, metalness: .7, roughness: .4 })); pole.position.y = .3; bl.position.y = 1.35; h.add(pole, bl); g.add(h); F.halb = h; }
+      men.push({ F, L: NL_WATCH }); } NL.watch.push({ men, placed: false }); }
+  /* the masked ball, in front of the Capulets' house: the nearest open ground to Juliet's house */
+  const jo = OBJ.juliet; if (jo) { const [jx, jz] = EN(jo.at); let best = null; for (let r = 0; r < 120; r += 4) for (let a = 0; a < 16; a++) { const x = jx + Math.cos(a * .3927) * r, z = jz + Math.sin(a * .3927) * r; let ok = true; for (let q = 0; q < 12 && ok; q++) { const px = x + Math.cos(q * .5236) * 6.5, pz = z + Math.sin(q * .5236) * 6.5; if (cityH(px, pz) || cityH(x, z)) ok = false; } if (ok) { best = [x, z]; break; } if (best) break; }
+    if (best) { const [bx, bz] = best, B = NL.ball = { x: bx, z: bz, dancers: [], players: [], t: 0 }, y = groundY(bx, bz);
+      for (let i = 0; i < 10; i++) { const L = i % 2 ? { ...TF_LOOKS[8 + (i >> 1) % 8], coif: false, veil: false } : { ...TF_LOOKS[(i >> 1) % 8], hat: null, cloak: null }, F = buildFigure({ sex: L.sex === 'f' ? 'f' : 'm', skin: L.skin, hair: L.hair, suit: L.coat, under: L.sleeve }); townsDress(F, L);
+        const mask = new THREE.Mesh(new THREE.BoxGeometry(.17, .06, .03), new THREE.MeshStandardMaterial({ color: i % 3 ? 0x141214 : 0xd8c070, metalness: i % 3 ? 0 : .6, roughness: .5 })); mask.position.set(0, .035, .1); F.head.add(mask); g.add(F.g); B.dancers.push(F); }
+      for (let i = 0; i < 3; i++) { const F = v3Figure(i + 5); g.add(F.g); const a = 2.2 + i * .45, px = bx + Math.cos(a) * 6.2, pz = bz + Math.sin(a) * 6.2; F.g.position.set(px, groundY(px, pz), pz); F.g.rotation.y = Math.atan2(bx - px, bz - pz); poseSit(F, i); B.players.push(F);
+        const st = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .48, 8), new THREE.MeshStandardMaterial({ color: 0x5a3a24 })); st.position.set(px, groundY(px, pz) + .24, pz); g.add(st); }
+      const pts = []; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; pts.push(new THREE.Vector3(bx + Math.cos(a) * 6.5, y + 4.3 + Math.sin(i * 2.1) * .15, bz + Math.sin(a) * 6.5)); const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: NL.glowT, color: 0xffc070, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false })); s.scale.setScalar(.9); s.position.copy(pts[i]); g.add(s);
+        const lb = new THREE.Mesh(new THREE.SphereGeometry(.14, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.5, .6), toneMapped: false })); lb.position.copy(pts[i]); g.add(lb); }
+      pts.push(pts[0].clone()); g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x2a2018 })));
+      const L2 = new THREE.PointLight(0xffb060, 9, 26, 1.4); L2.position.set(bx, y + 3.2, bz); g.add(L2); B.light = L2; } }
+  NL.light = new THREE.PointLight(0xff9a40, 3, 16, 1.8); g.add(NL.light);
+  for (let i = 0; i < 2; i++) { const L = new THREE.PointLight(0xffa850, 2.4, 14, 1.8); g.add(L); NL.innLights.push(L); }
+  console.log('[moon-racer] Verona after dark: the watch, the inns, ' + (NL.ball ? 'the masked ball at the Capulets\u2019' : 'no room for the ball')); }
+function nlInn(I) { const g = new THREE.Group(), M = lmMats(), wood = new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: .9 });
+  const tb = new THREE.Mesh(new THREE.BoxGeometry(1.4, .06, .8), wood); tb.position.y = .76; g.add(tb); for (const [x, z] of [[-.6, -.32], [.6, -.32], [-.6, .32], [.6, .32]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.06, .74, .06), wood); l.position.set(x, .37, z); g.add(l); }
+  for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(1.4, .06, .3), wood); b.position.set(0, .45, s * .75); g.add(b); }
+  const jug = new THREE.Mesh(new THREE.CylinderGeometry(.06, .08, .2, 7), new THREE.MeshStandardMaterial({ color: 0xa8522a })); jug.position.set(.2, .89, 0); g.add(jug);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(.04, .05, 2.6, 6), wood); pole.position.set(-1.1, 1.3, 0); g.add(pole);
+  const lan = new THREE.Mesh(new THREE.BoxGeometry(.2, .28, .2), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.5, .55), toneMapped: false })); lan.position.set(-1.1, 2.55, 0); g.add(lan);
+  const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: NL.glowT, color: 0xffb060, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false })); gl.scale.setScalar(2.2); gl.position.copy(lan.position); g.add(gl);
+  const figs = []; for (const s of [-1, 1]) { const F = v3Figure((I.k + (s > 0 ? 1 : 4)) % 8); F.g.position.set(s * .25, -.03, s * .86); F.g.rotation.y = s > 0 ? Math.PI : 0; g.add(F.g); figs.push(F); }
+  g.figs = figs; g.lan = lan; NL.g.add(g); return g; }
+function stepNightLife(dt) {
+  if (!G.mission || G.site.id !== 'verona') return; const night = !!NIGHT.k.value && !(ROME && ROME.on); if (!night) { if (NL.g) NL.g.visible = false; return; }
+  if (!NL.built) nlBuild(); NL.g.visible = T.state !== 'inside' && T.state !== 'gallery'; const P = T.state === 'ride' || T.state === 'foot' || T.state === 'fall' ? BD : camera.position;
+  /* the watch walks its rounds near you */
+  let nearT = null;
+  for (const W of NL.watch) { const L = W.men[0]; if (!W.placed || Math.hypot(L.x - P.x, L.z - P.z) > 170) { W.placed = townsPlace(L, P.x, P.z, 40, 140); if (!W.placed) continue; L.walk = true; L.sp = 1.05; for (let i = 1; i < 3; i++) Object.assign(W.men[i], { s: L.s, ux: L.ux, uz: L.uz, off: L.off + (i === 1 ? .8 : 0), dir: L.dir }); for (const m of W.men) m.F.g.visible = true; }
+    L.t += L.dir * L.sp * dt / L.s.len; if (L.t > 1 || L.t < 0) { L.dir *= -1; L.t = clamp(L.t, 0, 1); } L.ph = (L.ph || 0) + dt * L.sp * 4.3;
+    W.men.forEach((m, i) => { m.s = L.s; m.dir = L.dir; const t = clamp(L.t - L.dir * i * 1.6 / L.s.len, 0, 1), px = L.s.ax + (L.s.bx - L.s.ax) * t, pz = L.s.az + (L.s.bz - L.s.az) * t, x = px - L.uz * m.off, z = pz + L.ux * m.off;
+      if (!cityH(x, z)) { m.x = x; m.z = z; } const yaw = Math.atan2(L.ux * L.dir, L.uz * L.dir); m.F.g.position.set(m.x, groundY(m.x, m.z), m.z); m.F.g.rotation.y = yaw; { const P2 = FIGURE_POSE.walk(L.ph + i * .9, .8), sy = FIG.hip + FIG.spine + FIG.chest + FIG.shY; P2.hands[1] = { p: [-.24, sy - .3, .2], roll: -.2 }; figurePose(m.F, P2); }
+      if (m.F.torch || m.F.halb) { m.F.g.updateMatrixWorld(true); const hw = m.F.arm[1].hand.getWorldPosition(new THREE.Vector3()); (m.F.torch || m.F.halb).position.copy(hw); (m.F.torch || m.F.halb).visible = m.F.g.visible; }
+      if (m.F.torch) { const f = .85 + Math.sin(T.clock * 17 + i * 3) * .1 + Math.sin(T.clock * 29 + i) * .06; m.F.torch.fl.scale.set(1, f, 1); m.F.torch.gl.material.opacity = .45 * f; const d = Math.hypot(m.x - P.x, m.z - P.z); if (!nearT || d < nearT.d) nearT = { m, d }; } }); }
+  if (nearT) { const w = nearT.m.F.torch.getWorldPosition(new THREE.Vector3()); NL.light.position.copy(w); NL.light.intensity = 2.6 + Math.sin(T.clock * 13) * .4; }
+  /* the inns near you */
+  if ((NL.innT = (NL.innT || 0) - dt) <= 0) { NL.innT = 1.2; const all = (VL.L && VL.L.inns || []).map(([e, n, name], k) => ({ k, x: e, z: -n, name, d: Math.hypot(e - P.x, -n - P.z) })).filter(q => q.d < 110).sort((a, b) => a.d - b.d).slice(0, 4);
+    const keep = new Set(all.map(q => q.k)); for (const I of NL.inns) if (!keep.has(I.k)) { I.g.visible = false; I.k = -1; }
+    for (const q of all) { if (NL.inns.find(I => I.k === q.k)) continue; let I = NL.inns.find(I => I.k === -1); const spot = nlFree(q.x, q.z); if (!spot) continue; if (!I) { I = { k: -1, g: nlInn({ k: NL.inns.length }) }; NL.inns.push(I); }
+      I.k = q.k; I.name = q.name; I.x = spot[0]; I.z = spot[1]; I.g.position.set(spot[0], groundY(spot[0], spot[1]), spot[1]); I.g.rotation.y = q.k * 1.7; I.g.visible = true; I.g.figs.forEach((F, i) => poseSit(F, q.k + i)); } }
+  const lit = NL.inns.filter(I => I.k >= 0).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z));
+  NL.innLights.forEach((L, i) => { const I = lit[i]; L.visible = !!I; if (I) { I.g.lan.getWorldPosition(L.position); L.intensity = 2.2 + Math.sin(T.clock * 9 + i) * .25; } });
+  /* the ball */
+  const B = NL.ball; if (B) { B.t += dt; const db = Math.hypot(B.x - P.x, B.z - P.z), show = db < 260; for (const F of [...B.dancers, ...B.players]) F.g.visible = show;
+    if (show) { B.dancers.forEach((F, i) => { const a = B.t * .32 + i / B.dancers.length * Math.PI * 2 + (i % 2 ? .12 : 0), r = 3.6 + (i % 2) * .5, x = B.x + Math.cos(a) * r, z = B.z + Math.sin(a) * r; F.g.position.set(x, groundY(x, z), z); F.g.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a)) + Math.PI;
+        if (db < 80) { const P2 = FIGURE_POSE.walk(B.t * 3.4 + i, .55), sy = FIG.hip + FIG.spine + FIG.chest + FIG.shY; P2.hands = [{ p: [.36, sy + .05 + Math.sin(B.t * 3 + i) * .05, .12], roll: .3 }, { p: [-.36, sy + .05 - Math.sin(B.t * 3 + i) * .05, .12], roll: -.3 }]; figurePose(F, P2); } });
+      if (!B.said && db < 40) { B.said = true; talk('', 'The Capulets\u2019 masked ball (Act I, Scene V): "For you and I are past our dancing days."', 6); } }
+    if (B.light) B.light.intensity = 8.5 + Math.sin(B.t * 7) * .6; }
+  /* the sound: the nearest inn, the ball's music, a lute from a window */
+  if (AU.ctx && AU.on && VS.on) { const low = T.state === 'inside' ? .2 : 1, I = lit[0];
+    if (I) { const w = vsWhere(I.x, I.z); vsSet('bed/tavern', .55 * low / (1 + w.d / 7), w.pan); } else vsSet('bed/tavern', 0);
+    if (B) { const w = vsWhere(B.x, B.z); vsSet('romeo-and-juliet/site/sound/feast', .8 * low / (1 + w.d / 14), w.pan); }
+    if ((NL.luteT = (NL.luteT ?? 20) - dt) <= 0) { NL.luteT = 45 + Math.random() * 40; const q = Math.random() * 6.3; vsShot('oneshot/lute', P.x + Math.cos(q) * 22, P.z + Math.sin(q) * 22, .5, 14); } }
+}
+
+/* ==== ROMAN VERONA (18 Dec 2026, Ian chose "Roman Verona"): U turns the clock back to about AD 50. The medieval churches
+   and towers are not there yet; the Arena stands whole, its outer ring of three storeys of arches all the way round, and
+   it is full: a crowd on the stepped seats; the theatre on the hill has its audience; at the head of the forum (under
+   the Piazza delle Erbe) stands the Capitolium, with porticoes down the square; Porta Leoni stands across the cardo as a
+   Roman gate; and the people in the street are Romans in tunics, togas and stolas. U again comes back to 1597. */
+const ROME = { on: false, built: false, g: null, people: [] };
+const ROME_LOOKS = (() => { const L = [], tun = [0xe8e0cc, 0xc89a5a, 0x9a3a2a, 0x6a7a8a, 0x8a6a4a, 0xd8c8a0, 0x5a6a3a, 0xb8a888], sk = [0xc68e6a, 0xb57a58, 0x9c6b4c, 0xd5a07e, 0x8a5a3e], hr = [0x17110d, 0x3a2416, 0x1e1410, 0x5a3a1e];
+  tun.forEach((c, i) => L.push({ sex: 'm', coat: c, sleeve: c, hose: sk[i % 5], shoes: 0x6a4a2a, tunic: c, cloak: i % 3 === 0 ? 0xf0ece0 : null, skin: sk[i % 5], hair: hr[i % 4] }));
+  tun.slice(0, 6).forEach((c, i) => L.push({ sex: 'f', coat: c, sleeve: c, hose: c, shoes: 0x6a4a2a, skirt: c, veil: i % 2 === 0, skin: sk[(i + 2) % 5], hair: hr[(i + 1) % 4] }));
+  return L; })();
+function romeCrowd(list, col) { const parts = [], pal = [0xe8e0cc, 0xc89a5a, 0x9a3a2a, 0x6a7a8a, 0x8a6a4a, 0xd8c8a0, 0xf0ece0, 0x5a6a3a, 0x7a2a3a];
+  for (const [x, y, z, yaw] of list) { const c = pal[(Math.random() * pal.length) | 0], skin = [0xc68e6a, 0xb57a58, 0x9c6b4c][(Math.random() * 3) | 0];
+    parts.push(v3part(new THREE.BoxGeometry(.4, .5, .26), c, v3m(x, y + .45, z, 0, yaw)), v3part(new THREE.IcosahedronGeometry(.11, 0), skin, v3m(x, y + .86, z, 0, yaw)), v3part(new THREE.BoxGeometry(.36, .14, .4), c, v3m(x + Math.sin(yaw) * .14, y + .12, z + Math.cos(yaw) * .14, 0, yaw))); }
+  return v3mesh(parts); }
+function romeBuild() { ROME.built = true; const g = ROME.g = new THREE.Group(); scene.add(g); const M = lmMats();
+  /* the Arena whole, and full */
+  const A = LM.arena; if (A) { const ag = new THREE.Group(); ag.position.set(A.cx, A.y0, A.cz); ag.rotation.y = A.ry; g.add(ag); const Bd = lmBuilder(), s = 9.5, N = 72;
+    const E = (t, o = 0) => [Math.cos(t) * (A.A + o), Math.sin(t) * (A.B + o)];
+    for (let k = 0; k < N; k++) { const ta = (k - .5) / N * Math.PI * 2, tb = (k + .5) / N * Math.PI * 2, [x0, z0] = E(ta, s), [x1, z1] = E(tb, s), w = Math.hypot(x1 - x0, z1 - z0), yaw = Math.atan2(-(z1 - z0), x1 - x0), gate = k === 0 || k === N / 2;
+      for (let ti = 0; ti < 3; ti++) { const wall = lmArchWall(w + .05, 10.2, w * (gate && !ti ? .8 : .6), 10.2 * (ti < 2 ? .74 : .5), 2); wall.translate(0, ti * 10.2, -1); wall.applyMatrix4(v3m((x0 + x1) / 2, 0, (z0 + z1) / 2, 0, yaw)); Bd.add('marble', wall); }
+      const roof = new THREE.BoxGeometry(w + .1, .4, s + 1); roof.applyMatrix4(v3m((E(ta + (tb - ta) / 2, s / 2)[0]), 20.4, E(ta + (tb - ta) / 2, s / 2)[1], 0, yaw)); Bd.add('pink', roof); }
+    Bd.build(ag); for (const m of ag.children) m.material.side = THREE.DoubleSide;
+    const seats = []; for (let k = 1; k < A.rings; k += 2) for (let i = 0; i < A.M; i++) { if (Math.random() < .25) continue; const f = (k + .5) / A.rings, t = (i + Math.random() * .6) / A.M * Math.PI * 2, a = A.fa + (A.A - 2.4 - A.fa) * f, b = A.fb + (A.B - 2.4 - A.fb) * f, x = Math.cos(t) * a, z = Math.sin(t) * b;
+      if (Math.abs(z) < A.gate + 1 && Math.abs(x) > A.fa) continue; seats.push([x, A.pod + (k + 1) / A.rings * (A.tier * 2 - .6 - A.pod), z, Math.atan2(-x, -z)]); }
+    ag.add(romeCrowd(seats)); }
+  /* the theatre's audience */
+  if (RT.cut) { const K = RT.cut, tg = new THREE.Group(); tg.position.set(K.x, K.y0, K.z); tg.rotation.y = Math.atan2(-K.ax, -K.az); g.add(tg); const seats = [];
+    for (let r = RT.r0 + RT.tread * .5; r < RT.R - .5; r += RT.tread * 2) { const n = Math.floor(Math.PI * r / .75); for (let i = 1; i < n; i++) { if (Math.random() < .3) continue; const t = i / n * Math.PI, x = Math.cos(t) * r, z = Math.sin(t) * r; seats.push([x, RT.prof(r + .2), z, Math.atan2(-x, -z)]); } }
+    tg.add(romeCrowd(seats)); }
+  /* the forum: the Capitolium at its head, porticoes down both sides (the Piazza delle Erbe lies on it) */
+  { const [ex, ez] = EN([14.1, 3.3]), fits = (x, z, a) => { const ca = Math.cos(a), sa = Math.sin(a); for (let u = -14; u <= 14; u += 2) for (let v = -9; v <= 9; v += 3) if (cityH(x + ca * v + sa * u, z - sa * v + ca * u)) return false; return true; };
+    let best = null; const [wx, wz] = EN([-10, 45]); for (let x = ex - 60; x <= ex + 60; x += 3) for (let z = ez - 90; z <= ez + 20; z += 3) { const d = Math.hypot(x - wx, z - wz); if (best && d >= best.d) continue; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 8; if (fits(x, z, a)) { best = { x, z, a, d }; break; } } }
+    const tx = best ? best.x : ex, tz = best ? best.z : ez, y = groundY(tx, tz), tp = new THREE.Group(); tp.position.set(tx, y, tz); g.add(tp); const B = lmBuilder();
+    B.add('marble', lmBox(16, 3.4, 26, 0, 0, -1)); for (let i = 0; i < 6; i++) { const c = new THREE.CylinderGeometry(.55, .62, 10, 12); c.translate(-6.25 + i * 2.5, 3.4 + 5, 10.5); B.add('marble', c); }
+    for (const sx of [-1, 1]) for (let i = 1; i < 4; i++) { const c = new THREE.CylinderGeometry(.55, .62, 10, 12); c.translate(sx * 6.25, 3.4 + 5, 10.5 - i * 3); B.add('marble', c); }
+    B.add('tufa', lmBox(13, 10, 14, 0, 3.4, -5)); B.add('marble', lmBox(16.4, 1.4, 26.4, 0, 13.4, -1)); { const s2 = new THREE.Shape(); s2.moveTo(-8.2, 0); s2.lineTo(8.2, 0); s2.lineTo(0, 3.2); s2.closePath(); const pd = new THREE.ExtrudeGeometry(s2, { depth: 26.4, bevelEnabled: false }); pd.translate(0, 14.8, -14.2); B.add('roof', pd); }
+    for (let i = 0; i < 7; i++) B.add('marble', lmBox(16 - i * .0, .42, .9, 0, i * .48, 13.2 + (6 - i) * .9 - 6.3));
+    B.build(tp); { const a = best ? best.a : 0, f1 = a, f2 = a + Math.PI, toC = Math.atan2(ex - tx, ez - tz), df = q => Math.abs(Math.atan2(Math.sin(q - toC), Math.cos(q - toC))); tp.rotation.y = df(f1) < df(f2) ? f1 : f2; }   /* its front to the forum */
+    const pc = lmBuilder(), pg = new THREE.Group(); g.add(pg); for (let k = -16; k <= 16; k++) { const z = ez + k * 4.2; for (const sd of [-1, 1]) { let x = ex; while (!cityH(x + sd * 2, z) && Math.abs(x - ex) < 22) x += sd; if (Math.abs(x - ex) < 6) continue; const cx = x - sd * 3.2, yy = groundY(cx, z), c = new THREE.CylinderGeometry(.32, .36, 6, 10); c.translate(cx, yy + 3, z); pc.add('marble', c); const bm = lmBox(1, .6, 4.3, cx, yy + 6, z); pc.add('marble', bm); } }
+    pc.build(pg); }
+  /* Porta Leoni across the cardo */
+  { const [x0, z0] = EN([207.8, -183.8]), sb = 53 * D2R, best = { q: -Math.atan2(Math.cos(sb), Math.sin(sb)) };   /* on the Via Leoni (the cardo), across it */
+    const gg = new THREE.Group(), y = groundY(x0, z0), B = lmBuilder(); gg.position.set(x0, y, z0); gg.rotation.y = -best.q; g.add(gg);
+    for (const sx of [-1, 1]) { const w = lmArchWall(4.6, 7, 3.2, 5.6, 1.6); w.rotateY(Math.PI / 2); w.translate(0, 0, sx * 2.3); B.add('marble', w); }
+    const up = lmBox(1.6, 4.4, 9.6, 0, 7, 0); B.add('tufa', up); for (let i = 0; i < 6; i++) { const wn = lmArchWall(1.6, 2.6, .9, 2, .3); wn.rotateY(Math.PI / 2); wn.translate(-.95, 7.9, -4 + i * 1.6 - .8); B.add('marble', wn); }
+    B.add('marble', lmBox(1.9, .5, 10, 0, 11.4, 0)); B.build(gg); }
+  /* Romans in the street */
+  for (let i = 0; i < 40; i++) { const L = ROME_LOOKS[i % ROME_LOOKS.length], F = buildFigure({ sex: L.sex, skin: L.skin, hair: L.hair, suit: L.coat, under: L.sleeve }); townsDress(F, L); F.g.visible = false; scene.add(F.g); const P = { F, L, roman: true }; TF.people.push(P); }
+  console.log('[moon-racer] Roman Verona built'); }
+function romeToggle(on = !ROME.on) { if (!G.mission || G.site.id !== 'verona' || !LM.med) return; ROME.on = on; if (on && !ROME.built) romeBuild(); ROME.g.visible = on;
+  for (const m of LM.med) m.visible = !on; if (LM.ala) LM.ala.visible = !on;
+  talk('', on ? 'Roman Verona, about AD 50: the Arena whole and full, the theatre on the hill in use, the Capitolium at the head of the forum, Porta Leoni across the cardo, Romans in the streets. The churches and towers are a thousand years off. U to come back to 1597.' : 'Back to 1597.', on ? 9 : 3); }
 
 /* ==== THE MARKET, THE RIVER AND THE TRAFFIC, IN 3D (18 Dec 2026, Ian: "yes, replace with 3D" — the last of the painted
    cut-outs: stalls, boats, horses and carts). All from the code, in the same cut planes as the townsfolk:
@@ -7980,6 +8163,7 @@ function stepMarks() {
   for (const o of ORDER) if (o.at && !o.done && afterOk(o)) { const [x, z] = EN(o.at); show.push([o.id, o.mark || o.title.toUpperCase(), new THREE.Vector3(x, groundY(x, z) + (o.up || 6), z), '']); }
   const sph = (G.site.monuments || []).find(m => m.id === 'sphinx');
   if (sph && OBJ.sphinx && !OBJ.sphinx.done) { const [x, z] = toXZ(sph.lat, sph.lon); show.push(['sphinx', 'THE SPHINX', new THREE.Vector3(x, groundY(x, z) + 24, z), '']); }
+  lrMarks(show);
   if (SMOKE.on) { const [x, z] = EN(G.mission.rv); show.push(['rv', 'PICKUP', new THREE.Vector3(x, groundY(x, z) + 12, z), 'rv']); }
   if (RACE.gates.length && !RACE.done) { const g = RACE.gates[RACE.next]; if (g) show.push(['gate', 'GATE ' + (RACE.next + 1) + ' · ' + g.name.toUpperCase(), new THREE.Vector3(g.x, groundY(g.x, g.z) + 11, g.z), '']); }
   if (T.state === 'fall' && G.mission.gates && !OBJ.land.done) { const [x, z] = EN(G.mission.dz); show.push(['dz', 'DROP ZONE', new THREE.Vector3(x, groundY(x, z) + 30, z), '']); }
@@ -8348,6 +8532,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyM') { if (LT.who) { LT.open = !LT.open; ltUI(); } return; }   /* (6 Dec) the last letter */
   if (e.code === 'KeyQ') { qsToggle(); return; }   /* (5 Dec) the open questions, while displaced */
   if (e.code === 'KeyO') colGo('mission');
+  if (e.code === 'KeyU') { romeToggle(); return; }   /* (18 Dec) Roman Verona */
   if (e.code === 'KeyB') boardKey(); if (e.code === 'KeyC') fetchKey();
   if (e.code === 'KeyX' && T.state === 'foot') talk('', 'The drop ship clamps the board: get back on it first (C calls it, B to ride).', 4);
   if (e.code === 'KeyX' && T.state === 'ride' && !SMOKE.on) { if (T.xAsk && T.clock - T.xAsk < 4) callPickup('early'); else { T.xAsk = T.clock; talk('', 'Call the drop ship now? Press X again.', 4); } }
@@ -8415,6 +8600,7 @@ async function boot() {
   if (G.mission.pontePietra) try { buildPontePietra(G.mission.pontePietra); } catch (e) { console.log('[moon-racer] no Ponte Pietra (' + e.message + ')'); }
   if (G.mission.landmarks) buildLandmarks(G.mission.landmarks);
   if (G.mission.life && CITY.on) try { await buildVeronaLife(G.mission.life); if (G.mission.life.people3d) { buildTownsfolk(G.mission.life.people3d); try { buildVerona3D(); } catch (e) { console.log('[moon-racer] Verona 3D: ' + e.message); } } } catch (e) { console.log('[moon-racer] no Verona street life (' + e.message + ')'); }
+  if (G.site.id === 'verona' && new URLSearchParams(location.search).get('rome') === '1') try { romeToggle(true); } catch (e) { console.log('[moon-racer] Roman Verona: ' + e.message); }   /* (18 Dec) ?rome=1 opens in Roman Verona */
   if (!AGE.want) buildProps();
   if (G.mission.water != null) buildWater(G.mission.water);
   if (G.mission.theater) try { buildTheater(G.mission.theater); buildRoof(G.mission.theater); } catch (e) { console.log('[moon-racer] no theater (' + e.message + ')'); }
@@ -8473,7 +8659,7 @@ function simulate(dt) {
     else if (T.state === 'gallery') stepStudio(dt);
     else if (T.state === 'roof') stepRoof(dt);
     else if (T.state === 'extract') { stepDropShip(dt); stepExtract(dt); stepCamOut(dt); }
-    stepSmoke(dt); stepRaceMarks(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); stepLife(dt); stepTownsfolk(dt); stepTraffic(dt); stepScenes(dt); stepTownTalk(); stepVeronaSound(dt); stepChess(dt); if (PFN.line) { raceRecord(dt); stepGhost(); stepPathfinder(dt); } stepCitySound(dt); if (T.state !== 'inside' && T.state !== 'theater' && T.state !== 'gallery') { stepSky(dt); stepNight(); } stepTheaterFront(dt); stepWeather(dt); stepSnow(dt); stepBall(dt); { const sb = document.getElementById('selfieBtn'), v = G.site.id === 'nyc' && selfieOk() && !RF.bino ? 'block' : 'none'; if (sb.style.display !== v) sb.style.display = v; } stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockT(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockT(T.clock - RACE.t0)) + (RREC.best ? ' · BEST ' + clockT(RREC.best.t) : '') + '</span><br>'); stepAudio();
+    stepSmoke(dt); stepRaceMarks(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); stepLife(dt); stepTownsfolk(dt); stepTraffic(dt); stepScenes(dt); stepTownTalk(); stepVeronaSound(dt); stepLetter(dt); stepNightLife(dt); stepChess(dt); if (PFN.line) { raceRecord(dt); stepGhost(); stepPathfinder(dt); } stepCitySound(dt); if (T.state !== 'inside' && T.state !== 'theater' && T.state !== 'gallery') { stepSky(dt); stepNight(); } stepTheaterFront(dt); stepWeather(dt); stepSnow(dt); stepBall(dt); { const sb = document.getElementById('selfieBtn'), v = G.site.id === 'nyc' && selfieOk() && !RF.bino ? 'block' : 'none'; if (sb.style.display !== v) sb.style.display = v; } stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockT(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockT(T.clock - RACE.t0)) + (RREC.best ? ' · BEST ' + clockT(RREC.best.t) : '') + '</span><br>'); stepAudio();
     if (sayT > 0 && sayT < 1e8) { sayT -= dt; if (sayT <= 0) sayBox.style.display = 'none'; }
   }
 }

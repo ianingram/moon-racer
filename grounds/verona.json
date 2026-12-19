@@ -165,6 +165,11 @@
     -226.4,
     -443.0,
     76
+   ],
+   [
+    -720,
+    -1288,
+    24
    ]
   ],
   "bays": {
@@ -316,6 +321,11 @@
    "note": "'There is no world without Verona walls, but purgatory, torture, hell itself.' The Scaliger walls run past the Bra; Mantua lies forty kilometres south-west."
   },
   {
+   "id": "letter",
+   "title": "V.1 · The Friar’s letter: race Balthasar down the Mantua road (start at San Francesco al Corso)",
+   "after": "walls"
+  },
+  {
    "id": "tomb",
    "title": "V.3 · The tomb, at San Francesco al Corso",
    "mark": "JULIET'S TOMB",
@@ -324,7 +334,7 @@
     -1083.6
    ],
    "r": 25,
-   "after": "walls",
+   "after": "letter",
    "up": 8,
    "note": "A red marble sarcophagus in the crypt of the old convent has been shown as Juliet's tomb since the sixteenth century."
   },
@@ -1045,6 +1055,57 @@
     -964,
     -238
    ]
+  ],
+  "extra": [
+   {
+    "w": 300,
+    "path": [
+     [
+      -1652,
+      -1990
+     ],
+     [
+      -2204,
+      -1998
+     ],
+     [
+      -2650,
+      -2060
+     ],
+     [
+      -3077,
+      -2186
+     ],
+     [
+      -3300,
+      -2355
+     ],
+     [
+      -3506,
+      -2532
+     ],
+     [
+      -3782,
+      -2768
+     ],
+     [
+      -4133,
+      -2912
+     ],
+     [
+      -4319,
+      -3087
+     ],
+     [
+      -4526,
+      -3239
+     ],
+     [
+      -4644,
+      -3513
+     ]
+    ]
+   }
   ]
  },
  "aqueducts": [
@@ -2818,5 +2879,318 @@
   "Eyes, look your last! Arms, take your last embrace! Here's to my love! O true apothecary, thy drugs are quick. Thus with a kiss I die.": "scene-40561f71d5.mp3",
   "What's here? A cup, closed in my true love's hand? Poison, I see, hath been his timeless end.": "scene-78de3753d5.mp3",
   "Yea, noise? Then I'll be brief. O happy dagger, this is thy sheath; there rust, and let me die.": "scene-ddc2f933e9.mp3"
+ },
+ "letter": {
+  "obj": "letter",
+  "after": "walls",
+  "start": [
+   -39.1,
+   -1083.6
+  ],
+  "r": 25,
+  "streets": [
+   [
+    0.3,
+    -1061.7
+   ],
+   [
+    -29.4,
+    -1137.7
+   ],
+   [
+    -85.1,
+    -1115.7
+   ],
+   [
+    -97.6,
+    -1107.8
+   ],
+   [
+    -102.4,
+    -1129.8
+   ],
+   [
+    -120.4,
+    -1176.1
+   ],
+   [
+    -144.8,
+    -1228.1
+   ],
+   [
+    -183.2,
+    -1303.2
+   ],
+   [
+    -197.5,
+    -1332.4
+   ],
+   [
+    -212.7,
+    -1361.6
+   ],
+   [
+    -220.4,
+    -1376.6
+   ],
+   [
+    -247.4,
+    -1365.8
+   ],
+   [
+    -294.2,
+    -1347.2
+   ],
+   [
+    -344.5,
+    -1328.5
+   ],
+   [
+    -406.8,
+    -1308.0
+   ],
+   [
+    -486.9,
+    -1285.5
+   ],
+   [
+    -518.1,
+    -1277.8
+   ],
+   [
+    -535.0,
+    -1274.5
+   ],
+   [
+    -568.9,
+    -1277.1
+   ],
+   [
+    -598.6,
+    -1277.8
+   ],
+   [
+    -627.6,
+    -1272.5
+   ],
+   [
+    -658.7,
+    -1264.6
+   ],
+   [
+    -676.7,
+    -1260.7
+   ],
+   [
+    -697.1,
+    -1257.8
+   ],
+   [
+    -710.6,
+    -1255.8
+   ],
+   [
+    -720,
+    -1290
+   ],
+   [
+    -724,
+    -1326
+   ]
+  ],
+  "road": [
+   [
+    -956,
+    -1492
+   ],
+   [
+    -1188,
+    -1658
+   ],
+   [
+    -1420,
+    -1824
+   ],
+   [
+    -1652,
+    -1990
+   ],
+   [
+    -2204,
+    -1998
+   ],
+   [
+    -2650,
+    -2060
+   ],
+   [
+    -3077,
+    -2186
+   ],
+   [
+    -3300,
+    -2355
+   ],
+   [
+    -3506,
+    -2532
+   ],
+   [
+    -3782,
+    -2768
+   ],
+   [
+    -4133,
+    -2912
+   ],
+   [
+    -4319,
+    -3087
+   ],
+   [
+    -4526,
+    -3239
+   ],
+   [
+    -4644,
+    -3513
+   ]
+  ],
+  "gates": [
+   {
+    "name": "out of San Francesco",
+    "at": [
+     -85.1,
+     -1115.7
+    ],
+    "r": 5
+   },
+   {
+    "name": "along the river walls",
+    "at": [
+     -144.8,
+     -1228.1
+    ],
+    "r": 5
+   },
+   {
+    "name": "the long street",
+    "at": [
+     -197.5,
+     -1332.4
+    ],
+    "r": 5
+   },
+   {
+    "name": "past the bastion",
+    "at": [
+     -294.2,
+     -1347.2
+    ],
+    "r": 5
+   },
+   {
+    "name": "under the walls",
+    "at": [
+     -406.8,
+     -1308.0
+    ],
+    "r": 5
+   },
+   {
+    "name": "toward the gate",
+    "at": [
+     -518.1,
+     -1277.8
+    ],
+    "r": 5
+   },
+   {
+    "name": "Corso Porta Nuova",
+    "at": [
+     -627.6,
+     -1272.5
+    ],
+    "r": 5
+   },
+   {
+    "name": "Porta Nuova",
+    "at": [
+     -720,
+     -1292
+    ],
+    "r": 4.2,
+    "say": "Through Porta Nuova. Now the road to Mantua: the post-house first."
+   },
+   {
+    "name": "the Mantua road",
+    "at": [
+     -1188,
+     -1658
+    ],
+    "r": 6
+   },
+   {
+    "name": "past the gardens",
+    "at": [
+     -1652,
+     -1990
+    ],
+    "r": 6
+   },
+   {
+    "name": "the open road",
+    "at": [
+     -2204,
+     -1998
+    ],
+    "r": 6
+   },
+   {
+    "name": "past the farms",
+    "at": [
+     -2650,
+     -2060
+    ],
+    "r": 6
+   },
+   {
+    "name": "the long straight",
+    "at": [
+     -3077,
+     -2186
+    ],
+    "r": 6
+   },
+   {
+    "name": "the vineyards",
+    "at": [
+     -3506,
+     -2532
+    ],
+    "r": 6
+   },
+   {
+    "name": "the crossroads",
+    "at": [
+     -4133,
+     -2912
+    ],
+    "r": 6
+   }
+  ],
+  "post": [
+   -4660,
+   -3545
+  ],
+  "speed": 15,
+  "lead": 1500,
+  "gate": {
+   "at": [
+    -720,
+    -1290
+   ],
+   "brg": 193
+  }
  }
 }
