@@ -593,6 +593,7 @@ function buildGround() {
 async function buildBackground() {
   const layers = G.site.ground || [], near = layers.find(g => g !== G.close && g.height), wide = layers.find(g => !g.height), baseY = GROUND.base.position.y, tint = new THREE.Color((G.mission.ground && G.mission.ground.far) || '#ffffff');
   GROUND.base.scale.setScalar(9); try { buildEarth(baseY); } catch (e) { console.log('[moon-racer] no curved Earth: ' + e.message); }
+  if (G.mission.relief) buildRelief(G.mission.relief).catch(e => console.log('[moon-racer] no relief: ' + e.message));
   if (wide) { const [N, S, W, E] = wide.bounds, s = 32, n = s + 1, pos = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2), ix = [];
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const lat = N - (N - S) * j / s, lon = W + (E - W) * i / s, k = j * n + i, [x, z] = toXZ(lat, lon), [u, v] = layerUV(wide, lat, lon); pos.set([x, baseY + 1 - EARTH_DROP(x, z), z], k * 3); uv.set([u, v], k * 2); }
     for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const k = j * n + i; ix.push(k, k + n, k + 1, k + 1, k + n, k + n + 1); }
@@ -615,12 +616,53 @@ async function buildBackground() {
    site's wide and near pictures bent to the same curve so nothing stands up off it. From fifty thousand feet the horizon
    is 440 km off and dips four degrees below level; the sky overhead darkens toward the black of space as you climb, the
    painted sky fades out, and a bright band of the thin atmosphere lies along the curved horizon. */
+/* ==== THE MOUNTAINS AND THE WATER, FROM HIGH UP (18 Dec 2026, Ian: "make the mountain terrain look more like major
+   mountains, and waterways should be visible as we approach"). Round the site, 900 km by 700, the ground is the real
+   relief: heights from the Terrain Tiles (AWS open data, Mapzen; SRTM and others), about a kilometre a sample, in true
+   scale on the curve of the Earth and lit by the sun, painted with Sentinel-2 cloudless (EOX, 2016) at about 300 m a
+   pixel. Over it the waterways, from OpenStreetMap: the Po, the Adige, the Ticino, the Inn, the Rhine and the rest as
+   ribbons of water, and the great lakes (Garda, Maggiore, Como, Iseo, Lugano, Constance, Geneva…) and the Venice
+   lagoon as sheets, catching the light by day and the moon at night. They show from the air and are put away near the
+   ground, where the site's own pictures take over. grounds/<id>.json relief. */
+const RLF = { on: false, H: null };
+function mercF(l) { return Math.log(Math.tan(Math.PI / 4 + l * D2R / 2)); }
+function aeXYZ(lat, lon, h) { const la0 = G.lat0 * D2R, lo0 = G.lon0 * D2R, la = lat * D2R, dl = lon * D2R - lo0;
+  const c = Math.acos(clamp(Math.sin(la0) * Math.sin(la) + Math.cos(la0) * Math.cos(la) * Math.cos(dl), -1, 1)), az = Math.atan2(Math.sin(dl) * Math.cos(la), Math.cos(la0) * Math.sin(la) - Math.sin(la0) * Math.cos(la) * Math.cos(dl));
+  return [EARTH_R * Math.sin(c) * Math.sin(az), h - EARTH_R * (1 - Math.cos(c)), -EARTH_R * Math.sin(c) * Math.cos(az)]; }
+function rlfH(lat, lon) { const R = RLF, [N, S, W, E] = R.hb, u = (lon - W) / (E - W) * (R.w - 1), v = (mercF(N) - mercF(lat)) / (mercF(N) - mercF(S)) * (R.h - 1); if (u < 0 || v < 0 || u > R.w - 1 || v > R.h - 1) return 0;
+  const i = Math.min(R.w - 2, u | 0), j = Math.min(R.h - 2, v | 0), a = u - i, b = v - j, H = R.H, w = R.w; return (H[j * w + i] * (1 - a) + H[j * w + i + 1] * a) * (1 - b) + (H[(j + 1) * w + i] * (1 - a) + H[(j + 1) * w + i + 1] * a) * b; }
+async function buildRelief(C) { const img = await new Promise((res, rej) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => { if (!im.src.startsWith(LIVE)) im.src = LIVE + C.height; else rej(new Error('no height')); }; im.src = C.height; });
+  const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(img, 0, 0); const d = cx.getImageData(0, 0, img.width, img.height).data, H = new Float32Array(img.width * img.height);
+  for (let k = 0; k < H.length; k++) H[k] = d[k * 4] * 256 + d[k * 4 + 1]; Object.assign(RLF, { H, w: img.width, h: img.height, hb: C.hb, ib: C.ib });
+  /* the ground */
+  const [N, S, W, E] = C.ib, nx = 300, ny = 250, el = new Float32Array((nx + 1) * (ny + 1)), rlfY = q => q + Math.max(0, q - 400) * ((C.exag || 1) - 1), pos = new Float32Array((nx + 1) * (ny + 1) * 3), uv = new Float32Array((nx + 1) * (ny + 1) * 2), ix = [], yN = mercF(N), yS = mercF(S), X = C.exag || 1;
+  for (let j = 0; j <= ny; j++) { const my = yN + (yS - yN) * j / ny, lat = (2 * Math.atan(Math.exp(my)) - Math.PI / 2) / D2R;
+    for (let i = 0; i <= nx; i++) { const lon = W + (E - W) * i / nx, k = j * (nx + 1) + i, hh = rlfH(lat, lon), p = aeXYZ(lat, lon, rlfY(hh) - G.elev - 45); pos.set(p, k * 3); el[k] = hh; uv[k * 2] = i / nx; uv[k * 2 + 1] = 1 - j / ny; } }
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = j * (nx + 1) + i; ix.push(k, k + nx + 1, k + 1, k + 1, k + nx + 1, k + nx + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('aH', new THREE.BufferAttribute(el, 1)); g.setIndex(ix); g.computeVertexNormals();
+  const rm = new THREE.MeshLambertMaterial({ color: 0xe8e8e8 }); rm.onBeforeCompile = sh => {   /* snow on the high peaks, as it lies on them most of the year */
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aH; varying float vH;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvH = aH;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vH;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(.9, .93, .98), smoothstep(2500.0, 3300.0, vH) * .85);'); };
+  const m = new THREE.Mesh(g, rm); m.frustumCulled = false; scene.add(m); GROUND.relief = m;
+  loadTex(C.image, t => { t.anisotropy = 8; m.material.map = t; m.material.needsUpdate = true; });
+  /* the water */
+  let W2; try { W2 = await loadJSON(C.water); } catch (e) { console.log('[moon-racer] no waterways'); return; }
+  const wpos = [], widx = [], put = (p) => { wpos.push(p[0], p[1], p[2]); return wpos.length / 3 - 1; };
+  for (const r of W2.rivers) { const P = []; for (let k = 0; k < r.p.length; k += 2) { const [x, , z] = aeXYZ(r.p[k], r.p[k + 1], 0); if (Math.hypot(x, z) < 22000) { if (P.length > 1) ribbon(P, r.w); P.length = 0; continue; } P.push([r.p[k], r.p[k + 1]]); } if (P.length > 1) ribbon(P, r.w); }
+  function ribbon(P, wd) { let prev = null; for (let k = 0; k < P.length; k++) { const a = P[Math.max(0, k - 1)], b = P[Math.min(P.length - 1, k + 1)], pa = aeXYZ(a[0], a[1], 0), pb = aeXYZ(b[0], b[1], 0), dx = pb[0] - pa[0], dz = pb[2] - pa[2], l = Math.hypot(dx, dz) || 1, hw = wd / 2 + 60;
+      const y = rlfY(rlfH(P[k][0], P[k][1])) - G.elev + 25, c = aeXYZ(P[k][0], P[k][1], y), L = put([c[0] - dz / l * hw, c[1], c[2] + dx / l * hw]), R = put([c[0] + dz / l * hw, c[1], c[2] - dx / l * hw]);
+      if (prev) widx.push(prev[0], L, prev[1], prev[1], L, R); prev = [L, R]; } }
+  for (const L of W2.lakes) { const pts = []; let lo = 1e9; for (let k = 0; k < L.p.length; k += 2) { const p = aeXYZ(L.p[k], L.p[k + 1], 0); pts.push(new THREE.Vector2(p[0], p[2])); lo = Math.min(lo, rlfH(L.p[k], L.p[k + 1])); }
+    const tri = THREE.ShapeUtils.triangulateShape(pts, []), y = rlfY(lo) - G.elev + 15, base = wpos.length / 3; for (const q of pts) { const c = aeXYZ(0, 0, 0); wpos.push(q.x, y - (q.x * q.x + q.y * q.y) / (2 * EARTH_R), q.y); } for (const t of tri) widx.push(base + t[0], base + t[2], base + t[1]); }
+  const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wpos, 3)); wg.setIndex(widx);
+  const wm = new THREE.Mesh(wg, new THREE.MeshBasicMaterial({ color: new THREE.Color(.2, .34, .5), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); wm.frustumCulled = false; scene.add(wm); GROUND.water = wm;
+  console.log('[moon-racer] the Alps in relief: ' + RLF.w + '×' + RLF.h + ' heights, ' + W2.rivers.length + ' river stretches, ' + W2.lakes.length + ' lakes'); }
 const EARTH_R = 6371000, EARTH_DROP = (x, z) => (x * x + z * z) / (2 * EARTH_R);
 function buildEarth(baseY) { const TH = .12, NA = 128, NR = 70, pos = [], uv = [], ix = [], la0 = G.lat0 * D2R, lo0 = G.lon0 * D2R;
   for (let r = 0; r <= NR; r++) { const th = TH * Math.pow(r / NR, 1.6);
     for (let a = 0; a <= NA; a++) { const az = a / NA * Math.PI * 2, st = Math.sin(th), ct = Math.cos(th);
       const lat = Math.asin(Math.sin(la0) * ct + Math.cos(la0) * st * Math.cos(az)), lon = lo0 + Math.atan2(Math.sin(az) * st * Math.cos(la0), ct - Math.sin(la0) * Math.sin(lat));
-      pos.push(EARTH_R * st * Math.sin(az), baseY - 30 - EARTH_R * (1 - ct), -EARTH_R * st * Math.cos(az)); uv.push(((lon / D2R + 180) / 360 + 1) % 1, (lat / D2R + 90) / 180); } }
+      pos.push(EARTH_R * st * Math.sin(az), baseY - (G.mission.relief ? 320 : 30) - EARTH_R * (1 - ct), -EARTH_R * st * Math.cos(az)); uv.push(((lon / D2R + 180) / 360 + 1) % 1, (lat / D2R + 90) / 180); } }
   for (let r = 0; r < NR; r++) for (let a = 0; a < NA; a++) { const k = r * (NA + 1) + a; ix.push(k, k + 1, k + NA + 1, k + 1, k + NA + 2, k + NA + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals();
   const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.25, 1.3, 1.35) })); m.frustumCulled = false; m.renderOrder = -1; scene.add(m); GROUND.earth = m;
@@ -959,6 +1001,8 @@ function transitStart() { const C = G.mission.transit; if (!C) return; const b =
   TR.off.set(Math.sin(b) * km, 0, -Math.cos(b) * km); TR.on = true; EST.t = 0; TR.t0 = T.clock; TR.dur = C.dur || 600; FL.limit += C.extra || 300;
   console.log('[moon-racer] the run in: dropped ' + (C.km || 110) + ' km out'); }
 function stepEarthNight() {
+  { const alt = camera.position.y - (G.base || 0), nk = NIGHT.k.value ? 1 : 0; if (GROUND.relief) { if (GROUND.relief.userData.nk !== nk) { GROUND.relief.userData.nk = nk; GROUND.relief.material.color.setScalar(nk ? .55 : .92); const mm = GROUND.relief.material; mm.emissiveMap = nk ? mm.map : null; mm.emissive.setRGB(nk ? .1 : 0, nk ? .115 : 0, nk ? .16 : 0); mm.needsUpdate = true; }   /* by moonlight: the land faint and cool, the snow brightest */ }
+    if (GROUND.water) { GROUND.water.visible = alt > 1800; GROUND.water.material.color.setRGB(nk ? .1 : .2, nk ? .14 : .34, nk ? .23 : .5); } }
   for (const m of [GROUND.wide, GROUND.mid]) if (m) { const nk2 = NIGHT.k.value ? 1 : 0; if (m.userData.nk !== nk2) { m.userData.nk = nk2; m.userData.c0 ||= m.material.color.clone(); m.material.color.copy(m.userData.c0).multiplyScalar(nk2 ? .3 : 1); } }   /* (18 Dec) the land beyond the city dark at night, under the cities' lights */
   if (GROUND.earth) { const nk = NIGHT.k.value ? 1 : 0; GROUND.earth.material.color.setRGB(nk ? .07 : 1.25, nk ? .09 : 1.3, nk ? .16 : 1.35); if (GROUND.lights) GROUND.lights.visible = !!nk && camera.position.y - (G.base || 0) > 1500; }
 }
@@ -1029,7 +1073,7 @@ function buildSphinx(mo, h) {
 }
 function credit() {
   const ms = Object.values(G.models).map(m => m.e).filter(e => e.credit);
-  document.getElementById('credit').textContent = 'Ground: Sentinel-2 cloudless by EOX (Copernicus data 2016)' + (ms.length ? ' · 3D (Sketchfab): ' + ms.map(e => '“' + e.credit.title + '” by ' + e.credit.author + ' (' + e.credit.licence + ')').join(', ') : '');
+  document.getElementById('credit').textContent = 'Ground: Sentinel-2 cloudless by EOX (Copernicus data 2016)' + (G.mission.relief ? ' · relief: Terrain Tiles (AWS, Mapzen) · rivers © OpenStreetMap' : '') + (ms.length ? ' · 3D (Sketchfab): ' + ms.map(e => '“' + e.credit.title + '” by ' + e.credit.author + ' (' + e.credit.licence + ')').join(', ') : '');
 }
 
 /* ==== TEMPORAL DISPLACEMENT (5 Dec 2026). ?age=<id> puts you on this ground in that year instead of this one.

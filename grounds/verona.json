@@ -3298,5 +3298,23 @@
    "h": 1281,
    "say": "Above Naples, far down the peninsula: the volcano that buried Pompeii in AD 79."
   }
- ]
+ ],
+ "relief": {
+  "height": "regions/alps/height.png",
+  "image": "regions/alps/image.jpg",
+  "water": "regions/alps/water.json",
+  "hb": [
+   48.922499,
+   42.032974,
+   4.21875,
+   16.875
+  ],
+  "ib": [
+   48.922499,
+   42.55308,
+   4.921875,
+   16.171875
+  ],
+  "exag": 1.6
+ }
 }
