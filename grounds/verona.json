@@ -734,7 +734,8 @@
  ],
  "skipModels": [
   "verona-ponte-pietra",
-  "verona-teatro-romano"
+  "verona-teatro-romano",
+  "verona-juliet-balcony"
  ],
  "romanTheatre": {
   "at": [
@@ -1345,5 +1346,1477 @@
    "ala": 3.36,
    "gate": 2.2
   }
- ]
+ ],
+ "scenes": {
+  "erbe": {
+   "title": "Act I, Scene I · Verona. A public place.",
+   "cast": {
+    "sampson": {
+     "look": "capulet",
+     "name": "Sampson"
+    },
+    "gregory": {
+     "look": "capulet2",
+     "name": "Gregory"
+    },
+    "abram": {
+     "look": "montague",
+     "name": "Abram"
+    },
+    "benvolio": {
+     "look": "benvolio",
+     "name": "Benvolio"
+    },
+    "tybalt": {
+     "look": "tybalt",
+     "name": "Tybalt"
+    },
+    "citizen": {
+     "look": "citizen",
+     "name": "Citizens"
+    },
+    "citizen2": {
+     "look": "citizen2",
+     "name": "Citizens"
+    },
+    "prince": {
+     "look": "prince",
+     "name": "Prince Escalus"
+    }
+   },
+   "plan": [
+    [
+     "at",
+     "sampson",
+     -2.5,
+     -2
+    ],
+    [
+     "at",
+     "gregory",
+     -3.8,
+     -1.2
+    ],
+    [
+     "face",
+     "sampson",
+     "gregory"
+    ],
+    [
+     "face",
+     "gregory",
+     "sampson"
+    ],
+    [
+     "at",
+     "abram",
+     9,
+     -4
+    ],
+    [
+     "go",
+     "abram",
+     2.2,
+     -2.6
+    ],
+    [
+     "say",
+     "gregory",
+     "I will frown as I pass by, and let them take it as they list."
+    ],
+    [
+     "face",
+     "sampson",
+     "abram"
+    ],
+    [
+     "pose",
+     "sampson",
+     "bite"
+    ],
+    [
+     "say",
+     "sampson",
+     "Nay, as they dare. I will bite my thumb at them, which is disgrace to them if they bear it."
+    ],
+    [
+     "face",
+     "abram",
+     "sampson"
+    ],
+    [
+     "say",
+     "abram",
+     "Do you bite your thumb at us, sir?"
+    ],
+    [
+     "say",
+     "sampson",
+     "I do bite my thumb, sir."
+    ],
+    [
+     "pose",
+     "sampson",
+     "stand"
+    ],
+    [
+     "say",
+     "abram",
+     "Do you bite your thumb at us, sir?"
+    ],
+    [
+     "say",
+     "sampson",
+     "No, sir, I do not bite my thumb at you, sir; but I bite my thumb, sir."
+    ],
+    [
+     "face",
+     "gregory",
+     "abram"
+    ],
+    [
+     "say",
+     "gregory",
+     "Do you quarrel, sir?"
+    ],
+    [
+     "say",
+     "abram",
+     "Quarrel, sir? No, sir."
+    ],
+    [
+     "sword",
+     "sampson"
+    ],
+    [
+     "sword",
+     "abram"
+    ],
+    [
+     "sword",
+     "gregory"
+    ],
+    [
+     "say",
+     "sampson",
+     "Draw, if you be men. Gregory, remember thy swashing blow."
+    ],
+    [
+     "sound",
+     "fight_brawl",
+     null,
+     0.9
+    ],
+    [
+     "fight",
+     "sampson",
+     "abram"
+    ],
+    [
+     "wait",
+     3
+    ],
+    [
+     "at",
+     "benvolio",
+     -9,
+     4
+    ],
+    [
+     "go",
+     "benvolio",
+     -1.2,
+     0.3,
+     "run"
+    ],
+    [
+     "wait",
+     2.4
+    ],
+    [
+     "sword",
+     "benvolio"
+    ],
+    [
+     "say",
+     "benvolio",
+     "Part, fools! Put up your swords, you know not what you do."
+    ],
+    [
+     "at",
+     "tybalt",
+     10,
+     1.5
+    ],
+    [
+     "go",
+     "tybalt",
+     2,
+     0.2,
+     "run"
+    ],
+    [
+     "wait",
+     2.6
+    ],
+    [
+     "sword",
+     "tybalt"
+    ],
+    [
+     "face",
+     "tybalt",
+     "benvolio"
+    ],
+    [
+     "say",
+     "tybalt",
+     "What, drawn, and talk of peace? I hate the word, as I hate hell, all Montagues, and thee. Have at thee, coward!"
+    ],
+    [
+     "fight",
+     "tybalt",
+     "benvolio"
+    ],
+    [
+     "sound",
+     "fight_brawl_2",
+     null,
+     0.9
+    ],
+    [
+     "wait",
+     2.5
+    ],
+    [
+     "at",
+     "citizen",
+     -7,
+     -6
+    ],
+    [
+     "at",
+     "citizen2",
+     7,
+     -6.5
+    ],
+    [
+     "pose",
+     "citizen",
+     "arms"
+    ],
+    [
+     "pose",
+     "citizen2",
+     "arms"
+    ],
+    [
+     "face",
+     "citizen",
+     "sampson"
+    ],
+    [
+     "face",
+     "citizen2",
+     "abram"
+    ],
+    [
+     "say",
+     "citizen",
+     "Clubs, bills and partisans! Strike! Beat them down! Down with the Capulets! Down with the Montagues!"
+    ],
+    [
+     "wait",
+     2
+    ],
+    [
+     "at",
+     "prince",
+     0,
+     -13
+    ],
+    [
+     "go",
+     "prince",
+     0,
+     -5.5
+    ],
+    [
+     "wait",
+     3.2
+    ],
+    [
+     "stop",
+     "all"
+    ],
+    [
+     "face",
+     "sampson",
+     "prince"
+    ],
+    [
+     "face",
+     "abram",
+     "prince"
+    ],
+    [
+     "face",
+     "gregory",
+     "prince"
+    ],
+    [
+     "face",
+     "tybalt",
+     "prince"
+    ],
+    [
+     "face",
+     "benvolio",
+     "prince"
+    ],
+    [
+     "face",
+     "citizen",
+     "prince"
+    ],
+    [
+     "face",
+     "citizen2",
+     "prince"
+    ],
+    [
+     "pose",
+     "citizen",
+     "stand"
+    ],
+    [
+     "pose",
+     "citizen2",
+     "stand"
+    ],
+    [
+     "face",
+     "prince",
+     [
+      0,
+      6
+     ]
+    ],
+    [
+     "pose",
+     "prince",
+     "arms"
+    ],
+    [
+     "say",
+     "prince",
+     "Rebellious subjects, enemies to peace, profaners of this neighbour-stained steel! Will they not hear? Throw your mistempered weapons to the ground, and hear the sentence of your moved prince."
+    ],
+    [
+     "sheathe",
+     "sampson"
+    ],
+    [
+     "sheathe",
+     "abram"
+    ],
+    [
+     "sheathe",
+     "gregory"
+    ],
+    [
+     "sheathe",
+     "tybalt"
+    ],
+    [
+     "sheathe",
+     "benvolio"
+    ],
+    [
+     "pose",
+     "prince",
+     "point"
+    ],
+    [
+     "say",
+     "prince",
+     "If ever you disturb our streets again, your lives shall pay the forfeit of the peace."
+    ],
+    [
+     "pose",
+     "prince",
+     "stand"
+    ],
+    [
+     "wait",
+     1
+    ],
+    [
+     "exit",
+     "sampson",
+     -14,
+     -9
+    ],
+    [
+     "exit",
+     "gregory",
+     -14,
+     -7
+    ],
+    [
+     "exit",
+     "abram",
+     14,
+     -8
+    ],
+    [
+     "exit",
+     "tybalt",
+     14,
+     -5
+    ],
+    [
+     "exit",
+     "citizen",
+     -12,
+     -12
+    ],
+    [
+     "exit",
+     "citizen2",
+     12,
+     -12
+    ],
+    [
+     "wait",
+     1.5
+    ],
+    [
+     "exit",
+     "prince",
+     0,
+     -16
+    ],
+    [
+     "exit",
+     "benvolio",
+     -12,
+     7
+    ],
+    [
+     "wait",
+     6
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  "romeo": {
+   "title": "Act I, Scene I · Romeo, lovesick, in the morning.",
+   "cast": {
+    "romeo": {
+     "look": "romeo",
+     "name": "Romeo"
+    },
+    "benvolio": {
+     "look": "benvolio",
+     "name": "Benvolio"
+    }
+   },
+   "plan": [
+    [
+     "at",
+     "romeo",
+     0,
+     -3.5
+    ],
+    [
+     "face",
+     "romeo",
+     [
+      0,
+      -8
+     ]
+    ],
+    [
+     "pose",
+     "romeo",
+     "sad"
+    ],
+    [
+     "at",
+     "benvolio",
+     2,
+     -12
+    ],
+    [
+     "go",
+     "benvolio",
+     1,
+     -4.4
+    ],
+    [
+     "wait",
+     3.5
+    ],
+    [
+     "face",
+     "benvolio",
+     "romeo"
+    ],
+    [
+     "say",
+     "benvolio",
+     "Good morrow, cousin."
+    ],
+    [
+     "face",
+     "romeo",
+     "benvolio"
+    ],
+    [
+     "pose",
+     "romeo",
+     "stand"
+    ],
+    [
+     "say",
+     "romeo",
+     "Is the day so young?"
+    ],
+    [
+     "say",
+     "benvolio",
+     "But new struck nine."
+    ],
+    [
+     "pose",
+     "romeo",
+     "sad"
+    ],
+    [
+     "say",
+     "romeo",
+     "Ay me! Sad hours seem long."
+    ],
+    [
+     "say",
+     "benvolio",
+     "What sadness lengthens Romeo's hours?"
+    ],
+    [
+     "say",
+     "romeo",
+     "Not having that which, having, makes them short."
+    ],
+    [
+     "say",
+     "benvolio",
+     "In love?"
+    ],
+    [
+     "pose",
+     "romeo",
+     "stand"
+    ],
+    [
+     "say",
+     "romeo",
+     "Out."
+    ],
+    [
+     "say",
+     "benvolio",
+     "Of love?"
+    ],
+    [
+     "say",
+     "romeo",
+     "Out of her favour, where I am in love."
+    ],
+    [
+     "wait",
+     1
+    ],
+    [
+     "exit",
+     "romeo",
+     -1,
+     -16
+    ],
+    [
+     "exit",
+     "benvolio",
+     0,
+     -16
+    ],
+    [
+     "wait",
+     6
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  "juliet": {
+   "title": "Act II, Scene II · Capulet’s orchard. Juliet at her window.",
+   "cast": {
+    "romeo": {
+     "look": "romeo",
+     "name": "Romeo"
+    },
+    "juliet": {
+     "look": "juliet",
+     "name": "Juliet"
+    }
+   },
+   "plan": [
+    [
+     "balcony",
+     null,
+     4.4
+    ],
+    [
+     "music",
+     "score/lovers",
+     0.3
+    ],
+    [
+     "at",
+     "juliet",
+     0,
+     0.55,
+     4.52,
+     0
+    ],
+    [
+     "face",
+     "juliet",
+     [
+      0,
+      6
+     ]
+    ],
+    [
+     "pose",
+     "juliet",
+     "lean"
+    ],
+    [
+     "at",
+     "romeo",
+     3,
+     9
+    ],
+    [
+     "go",
+     "romeo",
+     0.4,
+     5.5
+    ],
+    [
+     "wait",
+     3
+    ],
+    [
+     "face",
+     "romeo",
+     "juliet"
+    ],
+    [
+     "pose",
+     "romeo",
+     "reach"
+    ],
+    [
+     "say",
+     "romeo",
+     "But soft, what light through yonder window breaks? It is the east, and Juliet is the sun."
+    ],
+    [
+     "say",
+     "juliet",
+     "Ay me."
+    ],
+    [
+     "say",
+     "romeo",
+     "She speaks. O, speak again, bright angel!"
+    ],
+    [
+     "pose",
+     "juliet",
+     "stand"
+    ],
+    [
+     "say",
+     "juliet",
+     "O Romeo, Romeo, wherefore art thou Romeo? Deny thy father and refuse thy name; or if thou wilt not, be but sworn my love, and I'll no longer be a Capulet."
+    ],
+    [
+     "pose",
+     "romeo",
+     "stand"
+    ],
+    [
+     "say",
+     "romeo",
+     "Shall I hear more, or shall I speak at this?"
+    ],
+    [
+     "pose",
+     "juliet",
+     "lean"
+    ],
+    [
+     "say",
+     "juliet",
+     "'Tis but thy name that is my enemy. What's in a name? That which we call a rose by any other name would smell as sweet."
+    ],
+    [
+     "pose",
+     "romeo",
+     "reach"
+    ],
+    [
+     "say",
+     "romeo",
+     "I take thee at thy word. Call me but love, and I'll be new baptized; henceforth I never will be Romeo."
+    ],
+    [
+     "say",
+     "juliet",
+     "Good night, good night! Parting is such sweet sorrow, that I shall say good night till it be morrow."
+    ],
+    [
+     "wait",
+     1.5
+    ],
+    [
+     "exit",
+     "juliet",
+     0,
+     -0.2
+    ],
+    [
+     "exit",
+     "romeo",
+     4,
+     12
+    ],
+    [
+     "wait",
+     6
+    ],
+    [
+     "end"
+    ]
+   ],
+   "balcony": true
+  },
+  "friar": {
+   "title": "Act II, Scene III · Friar Laurence’s cell. Early morning.",
+   "cast": {
+    "friar": {
+     "look": "friar",
+     "name": "Friar Laurence"
+    },
+    "romeo": {
+     "look": "romeo",
+     "name": "Romeo"
+    }
+   },
+   "plan": [
+    [
+     "at",
+     "friar",
+     0,
+     -3.5
+    ],
+    [
+     "face",
+     "friar",
+     [
+      0,
+      6
+     ]
+    ],
+    [
+     "say",
+     "friar",
+     "The grey-eyed morn smiles on the frowning night, chequering the eastern clouds with streaks of light."
+    ],
+    [
+     "at",
+     "romeo",
+     8,
+     -1
+    ],
+    [
+     "go",
+     "romeo",
+     1.4,
+     -2.6,
+     "run"
+    ],
+    [
+     "wait",
+     2.6
+    ],
+    [
+     "face",
+     "romeo",
+     "friar"
+    ],
+    [
+     "say",
+     "romeo",
+     "Good morrow, father."
+    ],
+    [
+     "face",
+     "friar",
+     "romeo"
+    ],
+    [
+     "say",
+     "friar",
+     "Benedicite! What early tongue so sweet saluteth me?"
+    ],
+    [
+     "say",
+     "romeo",
+     "Then plainly know, my heart's dear love is set on the fair daughter of rich Capulet."
+    ],
+    [
+     "pose",
+     "friar",
+     "arms"
+    ],
+    [
+     "say",
+     "friar",
+     "Holy Saint Francis, what a change is here! Wisely and slow. They stumble that run fast."
+    ],
+    [
+     "pose",
+     "friar",
+     "stand"
+    ],
+    [
+     "wait",
+     1
+    ],
+    [
+     "exit",
+     "friar",
+     0,
+     -14
+    ],
+    [
+     "exit",
+     "romeo",
+     -0.5,
+     -14
+    ],
+    [
+     "wait",
+     6
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  "duel": {
+   "title": "Act III, Scene I · A public place. A hot day.",
+   "fightSound": true,
+   "cast": {
+    "mercutio": {
+     "look": "mercutio",
+     "name": "Mercutio"
+    },
+    "benvolio": {
+     "look": "benvolio",
+     "name": "Benvolio"
+    },
+    "tybalt": {
+     "look": "tybalt",
+     "name": "Tybalt"
+    },
+    "romeo": {
+     "look": "romeo",
+     "name": "Romeo"
+    }
+   },
+   "plan": [
+    [
+     "at",
+     "mercutio",
+     -1.8,
+     -2
+    ],
+    [
+     "at",
+     "benvolio",
+     -3.2,
+     -1
+    ],
+    [
+     "face",
+     "benvolio",
+     [
+      8,
+      -5
+     ]
+    ],
+    [
+     "say",
+     "benvolio",
+     "By my head, here comes the Capulets."
+    ],
+    [
+     "face",
+     "mercutio",
+     "benvolio"
+    ],
+    [
+     "say",
+     "mercutio",
+     "By my heel, I care not."
+    ],
+    [
+     "at",
+     "tybalt",
+     9,
+     -5
+    ],
+    [
+     "go",
+     "tybalt",
+     2.2,
+     -2.6
+    ],
+    [
+     "at",
+     "romeo",
+     -9,
+     3
+    ],
+    [
+     "go",
+     "romeo",
+     -0.6,
+     -0.2
+    ],
+    [
+     "wait",
+     4
+    ],
+    [
+     "face",
+     "tybalt",
+     "romeo"
+    ],
+    [
+     "face",
+     "romeo",
+     "tybalt"
+    ],
+    [
+     "face",
+     "mercutio",
+     "tybalt"
+    ],
+    [
+     "pose",
+     "tybalt",
+     "point"
+    ],
+    [
+     "say",
+     "tybalt",
+     "Romeo, the love I bear thee can afford no better term than this: thou art a villain."
+    ],
+    [
+     "pose",
+     "tybalt",
+     "stand"
+    ],
+    [
+     "say",
+     "romeo",
+     "Tybalt, the reason that I have to love thee doth much excuse the appertaining rage to such a greeting. Villain am I none."
+    ],
+    [
+     "sword",
+     "mercutio"
+    ],
+    [
+     "say",
+     "mercutio",
+     "O calm, dishonourable, vile submission! Tybalt, you rat-catcher, will you walk?"
+    ],
+    [
+     "sword",
+     "tybalt"
+    ],
+    [
+     "say",
+     "tybalt",
+     "I am for you."
+    ],
+    [
+     "sound",
+     "fight_mercutio",
+     null,
+     0.9
+    ],
+    [
+     "fight",
+     "mercutio",
+     "tybalt"
+    ],
+    [
+     "wait",
+     4.5
+    ],
+    [
+     "go",
+     "romeo",
+     0.3,
+     -2.3,
+     "run"
+    ],
+    [
+     "say",
+     "romeo",
+     "Hold, Tybalt! Good Mercutio!"
+    ],
+    [
+     "stop",
+     "tybalt"
+    ],
+    [
+     "stop",
+     "mercutio"
+    ],
+    [
+     "pose",
+     "tybalt",
+     "lunge"
+    ],
+    [
+     "sound",
+     "stabbing",
+     "mercutio",
+     0.8
+    ],
+    [
+     "wait",
+     0.6
+    ],
+    [
+     "pose",
+     "tybalt",
+     "stand"
+    ],
+    [
+     "go",
+     "tybalt",
+     9,
+     -6,
+     "run"
+    ],
+    [
+     "pose",
+     "mercutio",
+     "hurt"
+    ],
+    [
+     "face",
+     "mercutio",
+     "romeo"
+    ],
+    [
+     "say",
+     "mercutio",
+     "I am hurt. A plague on both your houses! I am sped."
+    ],
+    [
+     "say",
+     "mercutio",
+     "Ask for me tomorrow, and you shall find me a grave man."
+    ],
+    [
+     "fall",
+     "mercutio"
+    ],
+    [
+     "face",
+     "benvolio",
+     "romeo"
+    ],
+    [
+     "say",
+     "benvolio",
+     "O Romeo, Romeo, brave Mercutio's dead!"
+    ],
+    [
+     "go",
+     "tybalt",
+     2.6,
+     -3
+    ],
+    [
+     "wait",
+     3
+    ],
+    [
+     "face",
+     "romeo",
+     "tybalt"
+    ],
+    [
+     "face",
+     "tybalt",
+     "romeo"
+    ],
+    [
+     "sword",
+     "romeo"
+    ],
+    [
+     "say",
+     "romeo",
+     "Now, Tybalt, take the villain back again that late thou gavest me."
+    ],
+    [
+     "sound",
+     "fight_romeo_tybalt",
+     null,
+     0.9
+    ],
+    [
+     "fight",
+     "romeo",
+     "tybalt"
+    ],
+    [
+     "wait",
+     6
+    ],
+    [
+     "stop",
+     "romeo"
+    ],
+    [
+     "fall",
+     "tybalt"
+    ],
+    [
+     "face",
+     "benvolio",
+     "romeo"
+    ],
+    [
+     "say",
+     "benvolio",
+     "Romeo, away, be gone! The citizens are up, and Tybalt slain."
+    ],
+    [
+     "face",
+     "romeo",
+     [
+      0,
+      8
+     ]
+    ],
+    [
+     "say",
+     "romeo",
+     "O, I am fortune's fool!"
+    ],
+    [
+     "exit",
+     "romeo",
+     -13,
+     7,
+     "run"
+    ],
+    [
+     "exit",
+     "benvolio",
+     -12,
+     6,
+     "run"
+    ],
+    [
+     "wait",
+     4
+    ],
+    [
+     "sound",
+     "passing_bell",
+     null,
+     0.7
+    ],
+    [
+     "wait",
+     5
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  "walls": {
+   "title": "Act III, Scene III · Banished.",
+   "cast": {
+    "romeo": {
+     "look": "romeo",
+     "name": "Romeo"
+    }
+   },
+   "plan": [
+    [
+     "at",
+     "romeo",
+     0,
+     -3
+    ],
+    [
+     "face",
+     "romeo",
+     [
+      0,
+      -10
+     ]
+    ],
+    [
+     "pose",
+     "romeo",
+     "kneel"
+    ],
+    [
+     "say",
+     "romeo",
+     "There is no world without Verona walls, but purgatory, torture, hell itself. Hence banished is banished from the world, and world's exile is death."
+    ],
+    [
+     "wait",
+     1
+    ],
+    [
+     "pose",
+     "romeo",
+     "stand"
+    ],
+    [
+     "exit",
+     "romeo",
+     0,
+     -18
+    ],
+    [
+     "wait",
+     6
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  "tomb": {
+   "title": "Act V, Scene III · The tomb of the Capulets.",
+   "cast": {
+    "romeo": {
+     "look": "romeo",
+     "name": "Romeo"
+    },
+    "juliet": {
+     "look": "juliet",
+     "name": "Juliet",
+     "dagger": true
+    }
+   },
+   "plan": [
+    [
+     "music",
+     "romeo-and-juliet/site/sound/tomb",
+     0.35
+    ],
+    [
+     "prop",
+     null,
+     0,
+     -4
+    ],
+    [
+     "lie",
+     "juliet",
+     0,
+     -4,
+     0.8
+    ],
+    [
+     "at",
+     "romeo",
+     6,
+     2
+    ],
+    [
+     "go",
+     "romeo",
+     0.2,
+     -2.9
+    ],
+    [
+     "wait",
+     4
+    ],
+    [
+     "face",
+     "romeo",
+     "juliet"
+    ],
+    [
+     "say",
+     "romeo",
+     "O my love, my wife! Death, that hath sucked the honey of thy breath, hath had no power yet upon thy beauty."
+    ],
+    [
+     "pose",
+     "romeo",
+     "kneel"
+    ],
+    [
+     "say",
+     "romeo",
+     "Eyes, look your last! Arms, take your last embrace! Here's to my love! O true apothecary, thy drugs are quick. Thus with a kiss I die."
+    ],
+    [
+     "pose",
+     "romeo",
+     "kiss"
+    ],
+    [
+     "wait",
+     1.2
+    ],
+    [
+     "fall",
+     "romeo"
+    ],
+    [
+     "wait",
+     2.5
+    ],
+    [
+     "pose",
+     "juliet",
+     "situp"
+    ],
+    [
+     "say",
+     "juliet",
+     "What's here? A cup, closed in my true love's hand? Poison, I see, hath been his timeless end."
+    ],
+    [
+     "sword",
+     "juliet"
+    ],
+    [
+     "pose",
+     "juliet",
+     "dagger"
+    ],
+    [
+     "say",
+     "juliet",
+     "Yea, noise? Then I'll be brief. O happy dagger, this is thy sheath; there rust, and let me die."
+    ],
+    [
+     "sheathe",
+     "juliet"
+    ],
+    [
+     "pose",
+     "juliet",
+     "liedown"
+    ],
+    [
+     "sound",
+     "funeral_toll",
+     null,
+     0.8
+    ],
+    [
+     "wait",
+     9
+    ],
+    [
+     "end"
+    ]
+   ]
+  }
+ },
+ "sceneVoice": {
+  "I will frown as I pass by, and let them take it as they list.": "scene-b9b1b2ce98.mp3",
+  "Nay, as they dare. I will bite my thumb at them, which is disgrace to them if they bear it.": "scene-4cc7360b0d.mp3",
+  "Do you bite your thumb at us, sir?": "scene-986f46119c.mp3",
+  "I do bite my thumb, sir.": "scene-4780ec0da3.mp3",
+  "No, sir, I do not bite my thumb at you, sir; but I bite my thumb, sir.": "scene-254e1dcd60.mp3",
+  "Do you quarrel, sir?": "scene-0b041c83ad.mp3",
+  "Quarrel, sir? No, sir.": "scene-697afa7d3e.mp3",
+  "Draw, if you be men. Gregory, remember thy swashing blow.": "scene-110ff2a8e3.mp3",
+  "Part, fools! Put up your swords, you know not what you do.": "scene-06842a0738.mp3",
+  "What, drawn, and talk of peace? I hate the word, as I hate hell, all Montagues, and thee. Have at thee, coward!": "scene-ec9506d634.mp3",
+  "Clubs, bills and partisans! Strike! Beat them down! Down with the Capulets! Down with the Montagues!": "scene-a3bb8e0d42.mp3",
+  "Rebellious subjects, enemies to peace, profaners of this neighbour-stained steel! Will they not hear? Throw your mistempered weapons to the ground, and hear the sentence of your moved prince.": "scene-e9a74fb6de.mp3",
+  "If ever you disturb our streets again, your lives shall pay the forfeit of the peace.": "scene-8241205603.mp3",
+  "Good morrow, cousin.": "scene-da8bb46081.mp3",
+  "Is the day so young?": "scene-d248f64200.mp3",
+  "But new struck nine.": "scene-c888baf4a3.mp3",
+  "Ay me! Sad hours seem long.": "scene-c738efaacf.mp3",
+  "What sadness lengthens Romeo's hours?": "scene-8a7c96460e.mp3",
+  "Not having that which, having, makes them short.": "scene-2b7af7edb7.mp3",
+  "In love?": "scene-ce30c5ebd9.mp3",
+  "Out.": "scene-cf398134ec.mp3",
+  "Of love?": "scene-d14e7b8bee.mp3",
+  "Out of her favour, where I am in love.": "scene-e1f404f480.mp3",
+  "But soft, what light through yonder window breaks? It is the east, and Juliet is the sun.": "scene-05d314730e.mp3",
+  "Ay me.": "scene-48839404a5.mp3",
+  "She speaks. O, speak again, bright angel!": "scene-c46644695d.mp3",
+  "O Romeo, Romeo, wherefore art thou Romeo? Deny thy father and refuse thy name; or if thou wilt not, be but sworn my love, and I'll no longer be a Capulet.": "scene-63b76cebf7.mp3",
+  "Shall I hear more, or shall I speak at this?": "scene-17eb17948d.mp3",
+  "'Tis but thy name that is my enemy. What's in a name? That which we call a rose by any other name would smell as sweet.": "scene-ec2618d401.mp3",
+  "I take thee at thy word. Call me but love, and I'll be new baptized; henceforth I never will be Romeo.": "scene-6b94713ebc.mp3",
+  "Good night, good night! Parting is such sweet sorrow, that I shall say good night till it be morrow.": "scene-7e8d36eafb.mp3",
+  "The grey-eyed morn smiles on the frowning night, chequering the eastern clouds with streaks of light.": "scene-313cd0dd42.mp3",
+  "Good morrow, father.": "scene-86eadd1793.mp3",
+  "Benedicite! What early tongue so sweet saluteth me?": "scene-51bafa9bdc.mp3",
+  "Then plainly know, my heart's dear love is set on the fair daughter of rich Capulet.": "scene-befcdeaf15.mp3",
+  "Holy Saint Francis, what a change is here! Wisely and slow. They stumble that run fast.": "scene-cc24f13afb.mp3",
+  "By my head, here comes the Capulets.": "scene-d5b7bfcf30.mp3",
+  "By my heel, I care not.": "scene-813e36ae99.mp3",
+  "Romeo, the love I bear thee can afford no better term than this: thou art a villain.": "scene-4c841bbb8a.mp3",
+  "Tybalt, the reason that I have to love thee doth much excuse the appertaining rage to such a greeting. Villain am I none.": "scene-a94c2fb3de.mp3",
+  "O calm, dishonourable, vile submission! Tybalt, you rat-catcher, will you walk?": "scene-af6a5a47af.mp3",
+  "I am for you.": "scene-9f9436fc9b.mp3",
+  "Hold, Tybalt! Good Mercutio!": "scene-4d3f910076.mp3",
+  "I am hurt. A plague on both your houses! I am sped.": "scene-9002635112.mp3",
+  "Ask for me tomorrow, and you shall find me a grave man.": "scene-15e627da1c.mp3",
+  "O Romeo, Romeo, brave Mercutio's dead!": "scene-c081763b0f.mp3",
+  "Now, Tybalt, take the villain back again that late thou gavest me.": "scene-2ea93bee0f.mp3",
+  "Romeo, away, be gone! The citizens are up, and Tybalt slain.": "scene-d9b1f41a0c.mp3",
+  "O, I am fortune's fool!": "scene-bfedb7815a.mp3",
+  "There is no world without Verona walls, but purgatory, torture, hell itself. Hence banished is banished from the world, and world's exile is death.": "scene-5c43c37f21.mp3",
+  "O my love, my wife! Death, that hath sucked the honey of thy breath, hath had no power yet upon thy beauty.": "scene-86d56486f2.mp3",
+  "Eyes, look your last! Arms, take your last embrace! Here's to my love! O true apothecary, thy drugs are quick. Thus with a kiss I die.": "scene-40561f71d5.mp3",
+  "What's here? A cup, closed in my true love's hand? Poison, I see, hath been his timeless end.": "scene-78de3753d5.mp3",
+  "Yea, noise? Then I'll be brief. O happy dagger, this is thy sheath; there rust, and let me die.": "scene-ddc2f933e9.mp3"
+ }
 }

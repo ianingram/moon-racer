@@ -5766,7 +5766,9 @@ function buildTownsfolk(n) { townsPlan(); if (!TF.segs.length) return; const t0 
 function stepTownsfolk(dt) { if (!TF.on) return; const inside = T.state === 'inside' || T.state === 'gallery', c = T.state === 'ride' || T.state === 'foot' || T.state === 'fall' ? BD : camera.position;
   TF.tick++; const high = camera.position.y - groundY(camera.position.x, camera.position.z) > 120;
   for (let i = 0; i < TF.people.length; i++) { const P = TF.people[i], F = P.F; if (inside || high) { F.g.visible = false; continue; }
-    const d = Math.hypot(P.x - c.x, P.z - c.z); if (!F.g.visible || d > 170) { townsPlace(P, c.x, c.z, 35, 140); continue; }
+    const d = Math.hypot(P.x - c.x, P.z - c.z);
+    if (P.talk) { const want = Math.atan2(BD.x - P.x, BD.z - P.z); P.yaw += Math.atan2(Math.sin(want - P.yaw), Math.cos(want - P.yaw)) * Math.min(1, dt * 5); F.g.position.set(P.x, groundY(P.x, P.z), P.z); F.g.rotation.y = P.yaw; figurePose(F, FIGURE_POSE.stand(T.clock + P.idle)); continue; }   /* (18 Dec) talking to you: stopped, turned to you */
+    if (!F.g.visible || d > 170 || (SC.run && Math.hypot(P.x - SC.run.ox, P.z - SC.run.oz) < 10)) { townsPlace(P, c.x, c.z, 35, 140); continue; }
     if (P.walk) { P.t += P.dir * P.sp * dt / P.s.len; if (P.t > 1 || P.t < 0) { P.dir *= -1; P.t = clamp(P.t, 0, 1); }
       const px = P.s.ax + (P.s.bx - P.s.ax) * P.t, pz = P.s.az + (P.s.bz - P.s.az) * P.t, nx = px - P.uz * P.off, nz = pz + P.ux * P.off;
       if (cityH(nx, nz) || riverTop(nx, nz) !== null) P.dir *= -1; else { P.x = nx; P.z = nz; }
@@ -5825,7 +5827,7 @@ function lmTower(B, o) { const { x, z, s, h, mat = 'banded', spire = 'cone', ry 
   else if (spire === 'pyr') { const c = new THREE.ConeGeometry(s * .72, s * 1.1, 4); c.rotateY(Math.PI / 4); c.translate(0, s * .55, 0); B.add('roof', c, v3m(x, top, z, 0, ry)); }
   else if (spire === 'crenel') { for (let f = 0; f < 4; f++) for (let k = 0; k < 4; k++) { const [px, pz] = at((k - 1.5) * s / 4, s / 2 - .4); B.add(mat, lmBox(s / 8, 1.4, .7, px, top, pz, ry + f * Math.PI / 2)); const [qx, qz] = at(-(s / 2 - .4), (k - 1.5) * s / 4); B.add(mat, lmBox(.7, 1.4, s / 8, qx, top, qz, ry)); const [rx2, rz2] = at(s / 2 - .4, (k - 1.5) * s / 4); B.add(mat, lmBox(.7, 1.4, s / 8, rx2, top, rz2, ry)); const [sx, sz] = at((k - 1.5) * s / 4, -(s / 2 - .4)); B.add(mat, lmBox(s / 8, 1.4, .7, sx, top, sz, ry)); } }
   else if (spire === 'octagon') { const o8 = new THREE.CylinderGeometry(s * .42, s * .45, 9, 8); o8.translate(0, 4.5, 0); B.add('marble', o8, v3m(x, top, z)); const d = new THREE.SphereGeometry(s * .44, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2); B.add('roof', d, v3m(x, top + 9, z)); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; B.add('dark', lmBox(1, 4.2, .4, x + Math.cos(a) * s * .44, top + 2.5, z + Math.sin(a) * s * .44, -a + Math.PI / 2)); } }
-  LM.solids.push({ x, z, ax: Math.cos(ry), az: -Math.sin(ry), hw: s / 2 + .4, hd: s / 2 + .4, top: h, bot: -5 }); }
+  const sol = { x, z, ax: Math.cos(ry), az: -Math.sin(ry), hw: s / 2 + .4, hd: s / 2 + .4, top: h, bot: -5, name: o.name || '' }; LM.solids.push(sol); (LM.bells ||= []).push(sol); }
 function buildChurch(C) { const [cx, cz] = EN(C.at), b = C.brg * D2R, dx = Math.sin(b), dz = -Math.cos(b), ry = Math.atan2(-dz, dx), y0 = Math.min(...[[0, 0], [C.L / 2, 0], [-C.L / 2, 0], [0, C.W / 2], [0, -C.W / 2]].map(([u, v]) => groundY(cx + dx * u - dz * v, cz + dz * u + dx * v)).filter(Number.isFinite), groundY(cx, cz) || 0) - .3;
   const B = lmBuilder(), L = C.L, Wn = C.nave, Wa = C.aisle || 0, Hn = C.h, Ha = C.ah || Hn * .55, G = C.gable || Wn * .42, mat = C.mat || 'banded';
   B.add(mat, lmBox(L, Hn, Wn, 0, 0, 0)); B.add('roof', lmGable(L + .8, Wn, G, 0, Hn, 0));
@@ -5842,7 +5844,7 @@ function buildChurch(C) { const [cx, cz] = EN(C.at), b = C.brg * D2R, dx = Math.
     for (let k = 0; k < 12; k++) { const sp = new THREE.BoxGeometry(.25, R * 2 - .4, .25); sp.rotateX(k * Math.PI / 12); sp.translate(fx - .75, ry2, 0); B.add('marble', sp); } }
   const grp = new THREE.Group(); grp.position.set(cx, y0, cz); grp.rotation.y = ry;
   /* the towers were laid in world directions: they go in a group of their own, not turned with the church */
-  const tw = lmBuilder(); if (C.bell) for (const t of [].concat(C.bell)) { const [u, v] = t.at, ox = dx * u - dz * v, oz = dz * u + dx * v; lmTower(tw, { ...t, x: ox, z: oz, ry }); const s = LM.solids.at(-1); s.x = cx + ox; s.z = cz + oz; }
+  const tw = lmBuilder(); if (C.bell) for (const t of [].concat(C.bell)) { const [u, v] = t.at, ox = dx * u - dz * v, oz = dz * u + dx * v; lmTower(tw, { ...t, name: C.name, x: ox, z: oz, ry }); const s = LM.solids.at(-1); s.x = cx + ox; s.z = cz + oz; }
   B.build(grp); scene.add(grp); const tg = new THREE.Group(); tg.position.set(cx, y0, cz); tw.build(tg); scene.add(tg);
   LM.solids.push({ x: cx, z: cz, ax: dx, az: dz, hw: L / 2 + Wn * .42 + .5, hd: Wn / 2 + Wa + .5, top: Hn + G, bot: -5 });
   return C.name; }
@@ -5872,6 +5874,233 @@ function buildArena(C) { const [cx, cz] = EN(C.at), b = C.brg * D2R, ux = Math.s
   LM.solids.push({ ell: true, ring: true, x: cx, z: cz, ax: ux, az: uz, hw: A + 1.6, hd: Bb + 1.6, ia: (C.fa || 37.5) - .5, ib: (C.fb || 22) - .5, gate: (C.gate || 2.2) - .4, top: tier * 2 + 1, bot: -5 }); return 'the Arena'; }
 function buildLandmarks(L) { const done = []; for (const c of L) try { done.push(c.kind === 'arena' ? buildArena(c) : c.kind === 'tower' ? (() => { const [x, z] = EN(c.at), B = lmBuilder(), g = new THREE.Group(); g.position.set(x, groundY(x, z) - .3, z); lmTower(B, { ...c, x: 0, z: 0, ry: (c.brg || 0) * D2R }); LM.solids.at(-1).x = x; LM.solids.at(-1).z = z; B.build(g); scene.add(g); return c.name; })() : buildChurch(c)); } catch (e) { console.log('[moon-racer] landmark ' + c.name + ': ' + e.message); }
   for (const s of LM.solids) CRS.piers.push(s); console.log('[moon-racer] Verona landmarks drawn: ' + done.join(', ')); }
+/* ==== VERONA'S SOUND (18 Dec 2026, Ian chose "sound": market chatter, hooves and cartwheels, the bells from the new
+   towers, the river, footsteps). From the shared sound library on the Media Door (sounds/…), heard where they are: each
+   source has a place, louder near, quieter far, to the left or right ear as it lies from the camera. The street's own
+   bed by day and the night's crickets after dark; the Adige louder as you near it; the market's voices from the stalls
+   round you; the carts and riders you pass; doves in the squares, birds overhead; your own feet on the stones when you
+   walk; and the bells: the Lamberti tolls the hour by Verona's clock, a church rings the half hour, and now and then one
+   of the bell towers peals across the city. N mutes, as before. */
+const VS = { on: false, buf: {}, loops: {}, next: {}, hour: -1, half: -1, riverD: 1e9, riverT: 0, prev: null, welcome: false, fwd: new THREE.Vector3() };
+const VS_BASE = 'https://amenti-media.ingram-ian.workers.dev/m/';
+const VS_FILE = k => VS_BASE + (k.includes('/') && !k.startsWith('bed/') && !k.startsWith('oneshot/') && !k.startsWith('score/') ? k : 'sounds/' + k) + '.mp3';
+function vsLoad(k) { if (k in VS.buf) return VS.buf[k]; VS.buf[k] = null; if (!AU.ctx) { delete VS.buf[k]; return null; }
+  fetch(VS_FILE(k)).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }).then(a => new Promise((res, rej) => AU.ctx.decodeAudioData(a, res, rej)))
+    .then(b => { VS.buf[k] = b; }).catch(e => console.log('[moon-racer] sound ' + k + ': ' + e.message)); return null; }
+function vsChain(vol = 0, pan = 0) { const c = AU.ctx, g = c.createGain(); g.gain.value = vol; let p = null; if (c.createStereoPanner) { p = c.createStereoPanner(); p.pan.value = pan; g.connect(p).connect(AU.master); } else g.connect(AU.master); return { g, p }; }
+/* where a sound lies from the listener: how far, and how far round to the right (−1 left … +1 right) */
+function vsWhere(x, z) { camera.getWorldDirection(VS.fwd); const dx = x - camera.position.x, dz = z - camera.position.z, d = Math.hypot(dx, dz) || 1, fl = Math.hypot(VS.fwd.x, VS.fwd.z) || 1;
+  return { d, pan: clamp((dx / d) * (-VS.fwd.z / fl) + (dz / d) * (VS.fwd.x / fl), -1, 1) * .85 }; }
+function vsLoop(k) { if (VS.loops[k]) return VS.loops[k]; const b = vsLoad(k); if (!b) return null; const s = AU.ctx.createBufferSource(); s.buffer = b; s.loop = true;
+  const ch = vsChain(0); s.connect(ch.g); s.start(0, Math.random() * b.duration); return (VS.loops[k] = { s, ...ch, v: 0 }); }
+function vsSet(k, vol, pan = 0, rate) { const L = vol > .002 || VS.loops[k] ? vsLoop(k) : null; if (!L) return; const t = AU.ctx.currentTime; L.g.gain.setTargetAtTime(vol, t, .35); if (L.p) L.p.pan.setTargetAtTime(pan, t, .2); if (rate) L.s.playbackRate.setTargetAtTime(rate, t, .3); }
+function vsShot(k, x, z, vol = 1, reach = 12, opt = {}) { if (!AU.ctx || !AU.on) return; const b = vsLoad(k); if (!b) return; const w = x == null ? { d: 0, pan: 0 } : vsWhere(x, z), v = vol / (1 + w.d / reach);
+  if (v < .01) return; const s = AU.ctx.createBufferSource(); s.buffer = b; if (opt.rate) s.playbackRate.value = opt.rate; const ch = vsChain(v, w.pan); s.connect(ch.g); s.start(AU.ctx.currentTime + (opt.at || 0)); return s; }
+const VS_SQUARES = [[14, 3], [70, 49], [-302, -517], [-226, -443], [0, 0]];
+function vsRiverDist(x, z) { const R = VL.river; if (!R) return 1e9; if (R.inside(x, z)) return 0; let best = 1e9;
+  for (const r of [12, 30, 60, 100, 160]) { for (let a = 0; a < 12; a++) { const q = a * Math.PI / 6; if (R.inside(x + Math.cos(q) * r, z + Math.sin(q) * r)) { best = r; break; } } if (best < 1e9) break; } return best; }
+function veronaTime() { try { const s = new Date().toLocaleString('en-GB', { timeZone: 'Europe/Rome', hour12: false, hour: '2-digit', minute: '2-digit' }).split(':'); return { h: +s[0] % 24, m: +s[1] }; } catch (e) { const d = new Date(); return { h: (d.getUTCHours() + 1) % 24, m: d.getUTCMinutes() }; } }
+function vsBell(kind, tower) { const B = LM.bells; if (!B || !B.length) return; const T2 = tower || B[(Math.random() * B.length) | 0];
+  if (kind === 'hour') { const L = B.find(b => /Lamberti/.test(b.name)) || T2, n = veronaTime().h % 12 || 12; for (let i = 0; i < n; i++) vsShot('oneshot/bell_toll', L.x, L.z, 1.1, 260, { at: i * 2.9 }); }
+  else vsShot(kind === 'half' ? 'oneshot/church_one' : 'oneshot/church_bells--dracula', T2.x, T2.z, 1, 240); }
+function stepVeronaSound(dt) {
+  if (!AU.ctx || !AU.on || !G.mission || G.site.id !== 'verona') return;
+  if (!VS.on) { VS.on = true; ['bed/verona', 'bed/river', 'bed/orchard_night', 'oneshot/cart', 'oneshot/horse_walk_up', 'oneshot/feet_4', 'oneshot/bell_toll', 'oneshot/church_one', 'oneshot/church_bells--dracula', 'oneshot/doves',
+      'oneshot/voices_far_1', 'oneshot/voices_far_2', 'oneshot/voices_far_3', 'oneshot/voices_far_4', 'oneshot/voices_far_5', 'oneshot/birds_day_1', 'oneshot/birds_day_3', 'oneshot/birds_day_5', 'oneshot/birds_day_7',
+      'oneshot/birds_night_1', 'oneshot/birds_night_3', 'oneshot/insects_night_1', 'oneshot/owl', 'oneshot/dusk_dogs', 'oneshot/horse_snort', 'oneshot/horse_neigh', 'oneshot/coin', 'oneshot/sword_clash', 'oneshot/body_fall'].forEach(vsLoad);
+    console.log('[moon-racer] Verona sound: the street, the river, the market, the traffic, the bells'); }
+  const here = T.state === 'ride' || T.state === 'foot' || T.state === 'fall', inside = T.state === 'inside' || T.state === 'gallery', P = here ? BD : camera.position,
+    alt = camera.position.y - groundY(camera.position.x, camera.position.z), low = clamp(1 - (alt - 40) / 160, 0, 1) * (inside ? .25 : 1) * (T.paused ? 0 : 1), night = NIGHT.k.value ? 1 : 0, rnd = (a, b) => a + Math.random() * (b - a);
+  const due = (k, a, b) => { if (VS.next[k] == null) VS.next[k] = T.clock + rnd(a * .3, b); if (T.clock < VS.next[k]) return false; VS.next[k] = T.clock + rnd(a, b); return true; };
+  /* the beds */
+  if ((VS.riverT -= dt) <= 0) { VS.riverT = .35; VS.riverD = vsRiverDist(P.x, P.z); }
+  vsSet('bed/verona', .32 * low * (1 - night * .75)); vsSet('bed/orchard_night', .3 * low * night); vsSet('bed/river', .55 * low * clamp(1 - VS.riverD / 130, 0, 1));
+  /* the carts and the riders nearest you */
+  let cart = null, horse = null;
+  for (const R of V3.traffic || []) { if (!R.g.visible) continue; const d = Math.hypot(R.x - P.x, R.z - P.z); if (R.kind === 'cart' || R.kind === 'coach') { if (!cart || d < cart.d) cart = { R, d }; } else if (!horse || d < horse.d) horse = { R, d }; }
+  for (const [k, n, rate] of [['oneshot/cart', cart, .95], ['oneshot/horse_walk_up', horse, 1]]) { if (n && n.d < 60) { const w = vsWhere(n.R.x, n.R.z); vsSet(k, .7 * low / (1 + w.d / 5), w.pan, rate); } else vsSet(k, 0); }
+  if (horse && horse.d < 25 && due('snort', 9, 22)) vsShot(Math.random() < .7 ? 'oneshot/horse_snort' : 'oneshot/horse_neigh', horse.R.x, horse.R.z, .6 * low, 6);
+  /* the market's voices, from the stalls round you */
+  if (VL.stalls && low > .1 && due('voices', 2.2, 4.8)) { const near = VL.stalls.filter(s => Math.hypot(s.x - P.x, s.z - P.z) < 45); if (near.length) { const s = near[(Math.random() * near.length) | 0]; vsShot('oneshot/voices_far_' + (1 + ((Math.random() * 5) | 0)), s.x, s.z, (night ? .3 : .75) * low, 9, { rate: rnd(.92, 1.08) }); if (Math.random() < .2) vsShot('oneshot/coin', s.x, s.z, .5 * low, 4); } }
+  /* doves in the squares, birds over the roofs; after dark the night birds, an owl, a dog */
+  if (low > .1 && !night) { const sq = VS_SQUARES.find(([e, n]) => Math.hypot(e - P.x, -n - P.z) < 60); if (sq && due('doves', 18, 40)) vsShot('oneshot/doves', sq[0] + rnd(-10, 10), -sq[1] + rnd(-10, 10), .6 * low, 10);
+    if (due('birds', 7, 16)) { const q = rnd(0, 6.3); vsShot('oneshot/birds_day_' + [1, 3, 5, 7][(Math.random() * 4) | 0], P.x + Math.cos(q) * 25, P.z + Math.sin(q) * 25, .35 * low, 20); } }
+  if (low > .1 && night && due('nightb', 12, 28)) { const q = rnd(0, 6.3), k = ['oneshot/birds_night_1', 'oneshot/birds_night_3', 'oneshot/insects_night_1', 'oneshot/owl', 'oneshot/dusk_dogs'][(Math.random() * 5) | 0]; vsShot(k, P.x + Math.cos(q) * 40, P.z + Math.sin(q) * 40, .45 * low, 25); }
+  /* your feet on the stones */
+  { const sp = VS.prev ? Math.hypot(BD.x - VS.prev[0], BD.z - VS.prev[1]) / Math.max(dt, 1e-3) : 0; VS.prev = [BD.x, BD.z]; const walking = T.state === 'foot' && sp > .4 && sp < 6;
+    vsSet('oneshot/feet_4', walking ? .55 * low : 0, 0, walking ? clamp(.75 + sp * .18, .8, 1.5) : null); }
+  /* the bells */
+  const vt = veronaTime();
+  if (VS.hour < 0) { VS.hour = vt.h; VS.half = vt.h * 2 + (vt.m >= 30 ? 1 : 0); }
+  if (vt.m === 0 && VS.hour !== vt.h) { VS.hour = vt.h; vsBell('hour'); }
+  if (vt.m === 30 && VS.half !== vt.h * 2 + 1) { VS.half = vt.h * 2 + 1; vsBell('half'); }
+  if (here && !VS.welcome && T.clock > 25) { VS.welcome = true; const B = LM.bells || []; let nb = null; for (const b of B) { const d = Math.hypot(b.x - P.x, b.z - P.z); if (!nb || d < nb.d) nb = { b, d }; } if (nb) vsBell('peal', nb.b); VS.next.peal = T.clock + rnd(200, 330); }
+  if (here && VS.welcome && due('peal', 200, 330)) vsBell('peal');
+}
+
+/* ==== SCENES FROM THE PLAY (18 Dec 2026, Ian chose "scenes from the play"). Reach a place of the play and the scene is
+   played there in front of you by our own 3D figures in 1597 dress, in Shakespeare's words, each part in its own voice
+   (recorded once through the Amenti voice engine: voice/verona-scenes.json): the brawl in the Erbe and the Prince's
+   sentence; Romeo lovesick in his street; the balcony; the friar at his herbs; Mercutio and Tybalt; Romeo banished at
+   the walls; the tomb. A scene is laid out round the place facing you (grounds/verona.json scenes: cast and plan, one
+   step after another: at, go, face, say, pose, sword, fight, stop, fall, exit, sound, music, wait). */
+const SC = { run: null, cast: {}, lines: null, swordGeo: null };
+const SC_LOOKS = {
+  capulet: { sex: 'm', coat: 0x7a1e1e, sleeve: 0x5a1818, hose: 0x2a1a16, shoes: 0x241a14, ruff: true, hat: 'cap', hatC: 0x3a1210, skin: 0xc68e6a, hair: 0x2a1a12 },
+  capulet2: { sex: 'm', coat: 0x8a3a24, sleeve: 0x6a2a1a, hose: 0x3a2a20, shoes: 0x241a14, ruff: false, hat: 'tall', hatC: 0x2e2620, skin: 0xb57a58, hair: 0x17110d },
+  montague: { sex: 'm', coat: 0x24365a, sleeve: 0x1c2a44, hose: 0x2a2a30, shoes: 0x241a14, ruff: true, hat: 'cap', hatC: 0x1a1a24, skin: 0xd5a07e, hair: 0x3a2416 },
+  tybalt: { sex: 'm', coat: 0x18141a, sleeve: 0x6a1414, hose: 0x141216, shoes: 0x141214, ruff: true, cloak: 0x5a1010, hat: 'tall', hatC: 0x141214, skin: 0xc89a78, hair: 0x17110d },
+  benvolio: { sex: 'm', coat: 0x2e4a4a, sleeve: 0x223838, hose: 0x2a2a2e, shoes: 0x241a14, ruff: true, hat: 'cap', hatC: 0x1e2a2a, skin: 0xd5a07e, hair: 0x5a3a1e },
+  romeo: { sex: 'm', coat: 0x2a3e6a, sleeve: 0xb8a888, hose: 0x1e2433, shoes: 0x241a14, ruff: true, skin: 0xd5a07e, hair: 0x3a2416 },
+  mercutio: { sex: 'm', coat: 0xb07a2a, sleeve: 0x8a5a1e, hose: 0x5a1a2a, shoes: 0x241a14, ruff: true, cloak: 0x7a1a2a, hat: 'tall', hatC: 0x5a1a2a, skin: 0xc68e6a, hair: 0x1e1410 },
+  prince: { sex: 'm', coat: 0xd8c89a, sleeve: 0x8a6a2a, hose: 0x2a2018, shoes: 0x2a2018, ruff: true, cloak: 0x6a1010, hat: 'cap', hatC: 0x6a1010, skin: 0xc68e6a, hair: 0x6a5a48 },
+  citizen: { sex: 'm', coat: 0x6a5434, sleeve: 0x4a3a28, hose: 0x2e2a26, shoes: 0x241a14, ruff: false, hat: 'cap', hatC: 0x2e2620, skin: 0x9c6b4c, hair: 0x1e1410 },
+  citizen2: { sex: 'm', coat: 0x3e4a2a, sleeve: 0x2c3420, hose: 0x5a4a38, shoes: 0x241a14, ruff: false, skin: 0xb57a58, hair: 0x5a3a1e },
+  juliet: { sex: 'f', coat: 0xc8b8a0, sleeve: 0xc8b8a0, hose: 0xe0d4c0, shoes: 0x2a1e18, skirt: 0xe0d4c0, ruff: false, skin: 0xd5a07e, hair: 0x3a2416 },
+  friar: { sex: 'm', coat: 0x4a3424, sleeve: 0x4a3424, hose: 0x4a3424, shoes: 0x2a1e14, cassock: 0x4a3424, skin: 0xc68e6a, hair: 0x8a8070 } };
+function scSword(len = .95) { if (!SC.steel) SC.steel = new THREE.MeshStandardMaterial({ color: 0x8a9098, metalness: .7, roughness: .4 }); const g = new THREE.Group(), dk = new THREE.MeshStandardMaterial({ color: 0x2a1e14, roughness: .8 });
+  const bl = new THREE.Mesh(new THREE.BoxGeometry(.016, len, .006), SC.steel); bl.position.y = .06 + len / 2; const gd = new THREE.Mesh(new THREE.BoxGeometry(.2, .018, .018), SC.steel); gd.position.y = .05;
+  const gr = new THREE.Mesh(new THREE.CylinderGeometry(.013, .013, .11, 6), dk); gr.position.y = -.01; const pm = new THREE.Mesh(new THREE.SphereGeometry(.024, 6, 4), SC.steel); pm.position.y = -.07; g.add(bl, gd, gr, pm); g.visible = false; scene.add(g); return g; }
+function scActor(id, spec) { if (SC.cast[id]) return SC.cast[id]; const L = { ...(SC_LOOKS[spec.look] || SC_LOOKS.citizen) }, F = buildFigure({ sex: L.sex, skin: L.skin, hair: L.hair, suit: L.coat, under: L.sleeve }); townsDress(F, L);
+  F.g.visible = false; scene.add(F.g); const A = { id, spec, F, x: 0, z: 0, y: 0, yaw: 0, go: null, face: null, pose: 'stand', ph: Math.random() * 6, sword: scSword(spec.dagger ? .26 : .95), armed: false, fall: 0, lie: 0, foe: null, t0: Math.random() * 9 };
+  return (SC.cast[id] = A); }
+/* the stage: laid round the place, facing you (x across, z toward you) unless the scene fixes it */
+function scXZ(sx, sz) { const S = SC.run; return [S.ox + S.rx * sx + S.ux * sz, S.oz + S.rz * sx + S.uz * sz]; }
+function scFree(sx, sz) { let [x, z] = scXZ(sx, sz); for (let i = 0; i < 12 && (cityH(x, z) || riverTop(x, z) !== null); i++) { x += (SC.run.ox - x) * .2; z += (SC.run.oz - z) * .2; } return [x, z]; }
+function scPose(A, t) { const st = FIGURE_POSE.stand(t + A.t0), sy = FIG.hip + .0195 + FIG.spine + FIG.chest + FIG.shY, p = A.pose;
+  if (A.go) return FIGURE_POSE.walk(A.ph, 1);
+  if (p === 'guard' || p === 'lunge') { const k = p === 'lunge' ? 1 : A.lunge || 0, hy = FIG.hip + .0195 - .07 - .08 * k;
+    return { hips: [0, hy, .04 + .14 * k], bend: .06 + .12 * k, twist: -.35, head: { yaw: .3, pitch: -.05 }, feet: [{ p: [.16, FIG.ankle, -.3], yaw: .9 }, { p: [-.1, FIG.ankle, .3 + .3 * k], yaw: -.05 }],
+      knees: [[.6, 0, 1], [-.1, 0, 1]], hands: [{ p: [.34, sy - .02, -.12], roll: .3 }, { p: [-.16, sy - .26 + .06 * k, .42 + .3 * k], roll: -.2 }], elbows: [[.6, .2, -1], [-.5, -.3, -.6]] }; }
+  if (p === 'bite') { st.hands[1] = { p: [-.05, sy + .1, .17], roll: -.3 }; st.elbows = [[.5, -.2, -1], [-.6, -.6, .2]]; st.head.pitch = -.05; return st; }
+  if (p === 'arms') { st.hands[1] = { p: [-.32, sy + .38, .22], roll: -.2 }; st.hands[0] = { p: [.3, sy + .2, .2], roll: .2 }; return st; }
+  if (p === 'point') { st.hands[1] = { p: [-.2, sy - .02, .58], roll: -.1 }; return st; }
+  if (p === 'sad') { st.head.pitch = .45; st.bend = .08; st.hands[0] = { p: [.12, sy - .36, .18] }; st.hands[1] = { p: [-.12, sy - .34, .2] }; return st; }
+  if (p === 'hurt') { st.bend = .35; st.head.pitch = .3; st.hands[0] = { p: [.06, sy - .38, .2] }; st.hands[1] = { p: [-.1, sy - .33, .2] }; st.hips[1] -= .04; return st; }
+  if (p === 'lean') { st.bend = .14; st.hands[0] = { p: [.24, sy - .3, .32] }; st.hands[1] = { p: [-.24, sy - .3, .32] }; st.head.pitch = .25; return st; }
+  if (p === 'reach') { st.bend = .1; st.head.pitch = -.35; st.hands[0] = { p: [.22, sy + .2, .36] }; st.hands[1] = { p: [-.22, sy + .2, .36] }; return st; }
+  if (p === 'kneel' || p === 'kiss') { const hy = .6; return { hips: [0, hy, -.05], bend: p === 'kiss' ? .55 : .1, twist: 0, head: { yaw: 0, pitch: p === 'kiss' ? .4 : .1 }, feet: [{ p: [.13, .07, -.42], pitch: 1.1 }, { p: [-.13, FIG.ankle, .3] }],
+      knees: [[.1, 0, 1], [-.1, 0, 1]], hands: [{ p: [.2, hy + .2, .3] }, { p: [-.2, hy + .25, .32] }], elbows: [[.5, -.2, -1], [-.5, -.2, -1]] }; }
+  if (p === 'dagger') { st.hands[1] = { p: [-.04, sy - .22, .2], roll: 1.4 }; st.hands[0] = { p: [.04, sy - .2, .2] }; st.head.pitch = .3; return st; }
+  return st; }
+function scLine(text) { const f = (G.mission.sceneVoice || {})[text]; return f ? 'https://amenti-media.ingram-ian.workers.dev/m/moon-racer/voice/scenes/' + f : null; }
+function scSay(A, text, done) { const who = A.spec.name || A.id; talk(who.toUpperCase(), text, 4 + text.length / 15); const url = scLine(text);
+  let fin = false; const end = () => { if (fin) return; fin = true; done(); }; if (!url || !AU.on) { setTimeout(end, 900 + text.length * 62); return; }
+  const a = SC.audio[text] || new Audio(url); const d = Math.hypot(A.x - camera.position.x, A.z - camera.position.z); a.volume = clamp(1.25 / (1 + d / 14), .25, 1); a.currentTime = 0; a.onended = () => setTimeout(end, 250); a.onerror = () => setTimeout(end, 900 + text.length * 62);
+  a.play().catch(() => setTimeout(end, 900 + text.length * 62)); SC.playing = a; }
+function scStart(id) { const C = G.mission.scenes && G.mission.scenes[id]; if (!C || SC.run || SC.done && SC.done[id]) return; SC.done = SC.done || {}; SC.done[id] = true;
+  const o = OBJ[id]; let ox, oz, ux, uz; if (C.frame) { [ox, oz] = EN(C.frame.at); const a = (C.frame.brg || 0) * D2R; ux = Math.sin(a); uz = -Math.cos(a); }
+  else if (C.balcony) { [ox, oz] = EN(o.at); let hit = null;   /* the balcony: on the nearest house wall round the place, facing out over the courtyard */
+    const rc = new THREE.Raycaster(), y3 = groundY(ox, oz) + 3.2; rc.far = 18; rc.camera = camera;   /* the wall as drawn: a ray at first-floor height round the place */
+    for (let a = 0; a < 36; a++) { const q = a * Math.PI / 18; rc.set(new THREE.Vector3(ox, y3, oz), new THREE.Vector3(Math.cos(q), 0, Math.sin(q)));
+      const h = rc.intersectObjects(scene.children, true).find(i => i.object.isMesh && !i.object.isSkinnedMesh && i.face && Math.abs(i.face.normal.clone().transformDirection(i.object.matrixWorld).y) < .3);
+      if (h && (!hit || h.distance < hit.r)) { const n = h.face.normal.clone().transformDirection(h.object.matrixWorld); hit = { r: h.distance, x: h.point.x, z: h.point.z, nx: n.x, nz: n.z }; } }
+    if (hit) { const l = Math.hypot(hit.nx, hit.nz) || 1; ux = hit.nx / l; uz = hit.nz / l; ox = hit.x + ux * .05; oz = hit.z + uz * .05; } else { ux = 0; uz = 1; } }
+  else { [ox, oz] = C.at ? EN(C.at) : EN(o.at); const dx = BD.x - ox, dz = BD.z - oz, l = Math.hypot(dx, dz); if (l > 6 && l < 60) { ox += dx / l * Math.min(6, l * .4); oz += dz / l * Math.min(6, l * .4); } ux = dx / (l || 1); uz = dz / (l || 1); if (l < .1) { ux = 0; uz = 1; } }
+  SC.run = { id, C, i: 0, wait: 0, busy: false, ox, oz, ux, uz, rx: -uz, rz: ux, t: 0, props: [] }; SC.audio = {};
+  for (const s of C.plan) { if (s[0] === 'music') vsLoad(s[1]); if (s[0] === 'sound') vsLoad('oneshot/' + s[1]); }
+  for (const [, , t] of C.plan.filter(s => s[0] === 'say')) { const u = scLine(t); if (u) { const a = new Audio(); a.preload = 'auto'; a.src = u; SC.audio[t] = a; } }
+  for (const k in C.cast) { const A = scActor(k, C.cast[k]); A.F.g.visible = false; A.armed = false; A.sword.visible = false; A.go = null; A.face = null; A.fall = 0; A.lie = 0; A.foe = null; A.pose = 'stand'; A.y = 0; A.exit = false; }
+  console.log('[moon-racer] scene: ' + (C.title || id)); if (C.title) talk('', C.title, 4); }
+function scTarget(A, w) { if (typeof w === 'string') { const B = SC.cast[w]; return B ? [B.x, B.z] : null; } return scXZ(w[0], w[1]); }
+function scStep() { const S = SC.run, C = S.C; if (S.busy || S.wait > 0) return;
+  while (S.i < C.plan.length && !S.busy && S.wait <= 0) { const s = C.plan[S.i++], op = s[0], A = SC.cast[s[1]];
+    if (op === 'at') { const [x, z] = scFree(s[2], s[3]); Object.assign(A, { x, z, y: s[4] || 0, go: null }); A.F.g.visible = true; A.yaw = Math.atan2(S.ox - x, S.oz - z); if (s[5] != null) A.yaw = Math.atan2(S.ux, S.uz) + s[5] * D2R; }
+    else if (op === 'go' || op === 'exit') { A.go = scFree(s[2], s[3]); A.run = s[4] === 'run'; A.exit = op === 'exit'; A.F.g.visible = true; }
+    else if (op === 'face') A.face = s[2];
+    else if (op === 'pose') { A.pose = s[2]; if (s[2] === 'situp') A.lie = .55; if (s[2] === 'liedown') { A.lie = 1; A.pose = 'stand'; } }
+    else if (op === 'sword') { A.armed = true; A.sword.visible = true; }
+    else if (op === 'sheathe') { A.armed = false; A.sword.visible = false; }
+    else if (op === 'fight') { A.foe = s[2]; SC.cast[s[2]].foe = s[1]; A.pose = SC.cast[s[2]].pose = 'guard'; A.face = s[2]; SC.cast[s[2]].face = s[1]; }
+    else if (op === 'stop') { for (const B of s[1] === 'all' ? Object.values(SC.cast) : [A]) { if (B.foe) { B.foe = null; B.pose = 'stand'; B.lunge = 0; } } }
+    else if (op === 'fall') { A.foe = null; A.fallT = 0; A.fall = 1; A.pose = 'stand'; A.armed = false; A.sword.visible = false; vsShot('oneshot/body_fall', A.x, A.z, .9, 8); }
+    else if (op === 'lie') { const [x, z] = scFree(s[2], s[3]); Object.assign(A, { x, z, y: s[4] || 0, lie: 1, go: null }); A.F.g.visible = true; A.yaw = Math.atan2(S.rx, S.rz); }
+    else if (op === 'prop') { const [x, z] = scXZ(s[2], s[3]), m = new THREE.Mesh(new THREE.BoxGeometry(2.3, .8, .95), new THREE.MeshStandardMaterial({ color: 0x8a3a32, roughness: .6 })); m.position.set(x, groundY(x, z) + .4, z); m.rotation.y = Math.atan2(S.rx, S.rz) + Math.PI / 2; scene.add(m); S.props.push(m); }
+    else if (op === 'balcony') { const M = lmMats(), g = new THREE.Group(), y = s[2] || 4.4, add = (geo, m, x, yy, z) => { const q = new THREE.Mesh(geo, m); q.position.set(x, yy, z); q.castShadow = true; g.add(q); return q; };
+      add(new THREE.BoxGeometry(2.8, .22, 1.25), M.marble, 0, y, .2); add(new THREE.BoxGeometry(2.8, .1, .14), M.marble, 0, y + 1.02, .76); for (const sx of [-1.38, 1.38]) add(new THREE.BoxGeometry(.12, .1, 1.2), M.marble, sx, y + 1.02, .2);
+      for (let i = 0; i < 11; i++) add(new THREE.CylinderGeometry(.04, .055, .9, 6), M.marble, -1.25 + i * .25, y + .56, .74); for (const sx of [-1.3, 1.3]) for (let i = 0; i < 4; i++) add(new THREE.CylinderGeometry(.04, .055, .9, 6), M.marble, sx, y + .56, .5 - i * .25);
+      for (const sx of [-1, 0, 1]) { const c = add(new THREE.BoxGeometry(.22, .55, .7), M.tufa, sx, y - .38, -.05); c.rotation.x = .25; }
+      const w = lmArchWall(2.2, 3.3, 1.2, 2.6, .25); add(w, M.marble, 0, y + .1, -.62); add(new THREE.PlaneGeometry(1.2, 2.3), M.dark, 0, y + .1 + 1.15, -.56);
+      g.position.set(S.ox, groundY(S.ox, S.oz), S.oz); g.rotation.y = Math.atan2(S.ux, S.uz); scene.add(g); S.props.push(g); }
+    else if (op === 'sound') { const [x, z] = s[2] ? scTarget(SC.cast[s[2]] ? SC.cast[s[2]] : null, s[2]) || [S.ox, S.oz] : [S.ox, S.oz]; vsShot('oneshot/' + s[1], x, z, s[3] || 1, 14); }
+    else if (op === 'music') { if (AU.ctx && AU.on) { if (SC.music) try { SC.music.stop(); } catch (e) {} SC.music = vsShot(s[1], null, null, s[2] || .35, 1); } }
+    else if (op === 'say') { S.busy = true; scSay(A, s[2], () => { S.busy = false; }); }
+    else if (op === 'wait') S.wait = s[1];
+    else if (op === 'end') { S.endT = 4; } } }
+function stepScenes(dt) { const S = SC.run; if (!S) return; S.t += dt; if (S.wait > 0) S.wait -= dt; scStep();
+  for (const A of Object.values(SC.cast)) { if (!A.F.g.visible) continue; const F = A.F;
+    if (A.go) { const dx = A.go[0] - A.x, dz = A.go[1] - A.z, d = Math.hypot(dx, dz), sp = A.run ? 3.4 : 1.5; if (d < .15) { A.go = null; if (A.exit) { F.g.visible = false; A.sword.visible = false; continue; } }
+      else { const st = Math.min(d, sp * dt); A.x += dx / d * st; A.z += dz / d * st; A.yaw = Math.atan2(dx, dz); A.ph += dt * sp * 4.3; } }
+    if (!A.go && A.face && !A.fall) { const tg = scTarget(A, A.face); if (tg) { const want = Math.atan2(tg[0] - A.x, tg[1] - A.z); A.yaw += Math.atan2(Math.sin(want - A.yaw), Math.cos(want - A.yaw)) * Math.min(1, dt * 5); } }
+    if (A.foe) { const B = SC.cast[A.foe], dx = B.x - A.x, dz = B.z - A.z, d = Math.hypot(dx, dz) || 1, mine = A.id < B.id, ph = S.t * 3.1 + (mine ? 0 : Math.PI);
+      A.lunge = Math.max(0, Math.sin(ph)) ** 2; const want = 1.75 - A.lunge * .35, mv = (d - want) * dt * 1.4; A.x += dx / d * mv; A.z += dz / d * mv;
+      const orb = dt * .25 * (mine ? 1 : -1); A.x += -dz / d * orb * 0; if (A.lunge > .92 && !A.hit) { A.hit = true; if (!S.C.fightSound) vsShot('oneshot/sword_clash', A.x, A.z, .7, 10, { rate: .9 + Math.random() * .25 }); } if (A.lunge < .3) A.hit = false; }
+    const gy = groundY(A.x, A.z); F.g.position.set(A.x, gy + A.y, A.z);
+    if (A.fall) { A.fallT = Math.min(1, (A.fallT || 0) + dt * 1.6); const k = A.fallT * A.fallT; F.g.rotation.set(-Math.PI / 2 * k, A.yaw, 0, 'YXZ'); F.g.position.y += .12 * k; figurePose(F, FIGURE_POSE.stand(0)); }
+    else if (A.lie) { F.g.rotation.set(-Math.PI / 2 * A.lie, A.yaw, 0, 'YXZ'); F.g.position.y += .12 * A.lie; figurePose(F, scPose(A, S.t)); }
+    else { F.g.rotation.set(0, A.yaw, 0); figurePose(F, scPose(A, S.t)); }
+    if (A.sword.visible) { F.g.updateMatrixWorld(true); const h = F.arm[1].hand.getWorldPosition(new THREE.Vector3()), e = F.arm[1].el.getWorldPosition(new THREE.Vector3()), fw = new THREE.Vector3(Math.sin(A.yaw), 0, Math.cos(A.yaw));
+      const d = h.clone().sub(e).normalize(); if (A.pose === 'guard' || A.pose === 'lunge') d.multiplyScalar(.45).add(fw.multiplyScalar(.9)).add(new THREE.Vector3(0, .12, 0)); else if (A.spec.dagger) d.set(0, -1, 0).add(fw.multiplyScalar(-.6)); else d.add(fw.multiplyScalar(.3));
+      A.sword.position.copy(h); A.sword.quaternion.setFromUnitVectors(UP, d.normalize()); } }
+  if (S.endT != null && (S.endT -= dt) <= 0) scEnd(); }
+function scEnd() { const S = SC.run; if (!S) return; for (const A of Object.values(SC.cast)) { A.F.g.visible = false; A.sword.visible = false; } for (const m of S.props) scene.remove(m); if (SC.music) try { SC.music.stop(); } catch (e) {} SC.music = null; SC.run = null; }
+
+/* ==== TALK TO THE TOWNSFOLK (18 Dec 2026, Ian chose "talking to townsfolk"). Stop beside anyone in the street, or a
+   stallholder at the market, and E talks to them: they stop, turn to you, and answer in character, a person of Verona
+   in 1597 with a name, a trade and opinions (the feud, the Prince, the market, the way to anywhere), through Ask
+   Amenti; spoken in their own voice through the Amenti voice engine. Type, or press the microphone (the Amenti
+   interface's ear, as for Lt Mercer). Esc closes. */
+const TT = { who: null, el: null, chat: [], gen: 0, a: null };
+const TT_NAMES = { m: ['Giacomo', 'Matteo', 'Lorenzo', 'Pietro', 'Alvise', 'Bartolomeo', 'Nicolò', 'Girolamo', 'Battista', 'Zuane', 'Francesco', 'Bernardo'], f: ['Caterina', 'Lucia', 'Isabetta', 'Margherita', 'Orsola', 'Bianca', 'Laura', 'Paola', 'Chiara', 'Ginevra'] };
+const TT_ROLES = { m: ['a cobbler with a shop by the Erbe', 'a Capulet serving-man on an errand', 'a Montague serving-man, sore from the last brawl', 'a notary going to the Prince\u2019s palace', 'a carter who hauls wine from the Valpolicella', 'a wool merchant', 'a boatman on the Adige', 'one of the Prince\u2019s watch, off duty', 'an apothecary\u2019s apprentice', 'a stonemason working on San Fermo'],
+  f: ['a fruit seller from the Erbe market', 'a laundress who washes at the Adige', 'a baker\u2019s wife', 'a lady\u2019s maid in the Capulet household', 'a silk-weaver', 'a widow who keeps an inn near the Arena', 'a nurse to a rich family\u2019s children'] };
+const TT_GOODS = ['fruit and greens', 'cloth and ribbons', 'pots and jugs', 'bread and cakes'];
+const TT_VOICES = { m: ['Algieba', 'Orus', 'Iapetus', 'Umbriel', 'Alnilam', 'Rasalgethi', 'Achird', 'Schedar', 'Sadaltager'], f: ['Aoede', 'Vindemiatrix', 'Despina', 'Gacrux', 'Callirrhoe', 'Autonoe', 'Erinome', 'Sulafat'] };
+function ttWho(P, vendor) { if (P.tt) return P.tt; const L = P.L || {}, sex = L.sex === 'f' ? 'f' : 'm', r = (a, s) => a[(s * 7919 + 13) % a.length], seed = (P.seed ??= (Math.random() * 1e6) | 0);
+  const role = L.cassock != null ? 'a Franciscan friar of San Francesco al Corso' : vendor != null ? 'a stallholder in the Piazza delle Erbe selling ' + TT_GOODS[vendor % 4] : r(TT_ROLES[sex], seed);
+  return (P.tt = { name: L.cassock != null ? 'Fra ' + r(TT_NAMES.m, seed) : r(TT_NAMES[sex], seed), role, sex, voice: r(TT_VOICES[sex], seed >> 3), chat: [] }); }
+function ttNear() { if (!(T.state === 'foot' || (T.state === 'ride' && Math.abs(BD.v) < 1.5))) return null; let best = null;
+  for (const P of TF.people) { if (!P.F.g.visible) continue; const d = Math.hypot(P.x - BD.x, P.z - BD.z); if (d < 3.2 && (!best || d < best.d)) best = { P, d }; }
+  (V3.vendors || []).forEach((F, i) => { const d = Math.hypot(F.g.position.x - BD.x, F.g.position.z - BD.z); if (d < 3.4 && (!best || d < best.d)) best = { P: F.vp ||= { F, L: TF_LOOKS[(i + 3) % 8], vendor: i, x: F.g.position.x, z: F.g.position.z }, d, vendor: i }; });
+  return best; }
+function stepTownTalk() { if (!TF.on || G.site.id !== 'verona') return; if (SC.run) { if (PROMPT && PROMPT.tt) setPrompt(null); return; } if (TT.who) { const P = TT.who; if (Math.hypot(P.x - BD.x, P.z - BD.z) > 9) ttClose(); return; }
+  const n = ttNear(); if (n) { const w = ttWho(n.P, n.vendor); if (!PROMPT || PROMPT.tt) { if (!PROMPT || PROMPT.who !== n.P) setPrompt({ tt: true, who: n.P, say: 'E · talk to ' + w.name + ', ' + w.role, go: () => ttOpen(n.P) }); } }
+  else if (PROMPT && PROMPT.tt) setPrompt(null); }
+function ttOpen(P) { TT.who = P; P.talk = true; const w = P.tt;
+  if (!TT.el) { const el = TT.el = document.createElement('div'); el.style.cssText = 'position:fixed;left:16px;bottom:64px;width:380px;max-height:46vh;z-index:6;display:flex;flex-direction:column;background:rgba(20,14,8,.9);border:1px solid rgba(212,175,80,.55);font:13px Georgia,serif;color:#efe4cc';
+    el.innerHTML = '<div style="display:flex;align-items:center;padding:6px 10px;border-bottom:1px solid rgba(212,175,80,.35);color:#d4af50;font:11px ui-monospace,Menlo,monospace;letter-spacing:.18em"><b data-a="t" style="flex:1"></b><span data-a="x" style="cursor:pointer">✕</span></div>'
+      + '<div data-a="log" style="flex:1;overflow-y:auto;padding:8px 10px;line-height:1.45"></div>'
+      + '<form data-a="f" style="display:flex;gap:6px;padding:8px 10px;border-top:1px solid rgba(212,175,80,.3)"><input placeholder="Say something…  (Esc closes)" style="flex:1;background:#1a120a;border:1px solid rgba(212,175,80,.4);color:#f4ead4;font:13px Georgia,serif;padding:6px"><button type="button" data-a="mic" title="talk to them: the Amenti interface listens">🎙</button></form>';
+    document.body.appendChild(el); const inp = el.querySelector('input');
+    el.querySelector('[data-a=x]').onclick = ttClose; el.querySelector('[data-a=f]').onsubmit = e => { e.preventDefault(); const t = inp.value.trim(); if (t) { inp.value = ''; ttHear(t); } };
+    inp.addEventListener('keydown', e => { if (e.key === 'Escape') ttClose(); e.stopPropagation(); });
+    const mic = el.querySelector('[data-a=mic]'); mic.onclick = () => { HEAR.to = ttHear; hearToggle(mic); }; }
+  TT.el.style.display = 'flex'; TT.el.querySelector('[data-a=t]').textContent = '◉ ' + w.name.toUpperCase() + ' · ' + w.role.toUpperCase(); TT.el.querySelector('[data-a=log]').innerHTML = '';
+  for (const m of w.chat) ttLog(m.role === 'user' ? 'YOU' : w.name, m.content);
+  setPrompt(null); TT.el.querySelector('input').focus(); if (!w.chat.length) ttHear(null); }
+function ttClose() { if (TT.el) TT.el.style.display = 'none'; if (TT.who) TT.who.talk = false; TT.who = null; TT.gen++; if (TT.a) { TT.a.pause(); TT.a = null; } if (document.activeElement) document.activeElement.blur(); }
+function ttLog(who, text) { if (!TT.el) return; const L = TT.el.querySelector('[data-a=log]'), d = document.createElement('div'); d.style.margin = '0 0 6px';
+  d.innerHTML = '<span style="color:' + (who === 'YOU' ? '#ffd070' : '#d4af50') + ';font:11px ui-monospace,Menlo,monospace;letter-spacing:.1em">' + esc(who) + '</span> ' + esc(text); L.appendChild(d); L.scrollTop = L.scrollHeight; }
+function ttSystem(w) { let near = ''; let best = 1e9; for (const o of ORDER) { if (!o.at) continue; const [x, z] = EN(o.at), d = Math.hypot(x - BD.x, z - BD.z); if (d < best) { best = d; near = (o.mark || o.title) + ' (' + Math.round(d) + ' m away)'; } }
+  return 'You are ' + w.name + ', ' + w.role + ', in Verona in the summer of 1597, the summer of Shakespeare\u2019s Romeo and Juliet. A stranger, a traveller in odd clothes who came on a flying board, has stopped to talk to you in the street. Stay in character as a real person of the town, with your trade, family, worries and opinions. '
+    + 'You know Verona of 1597: the Piazza delle Erbe market where the old Roman forum was, the Piazza dei Signori and the palaces of the Prince, Escalus, of the della Scala line; the Arena, Ponte Pietra, the Roman theatre over the river, the Adige and its floating mills; San Zeno, Sant\u2019Anastasia, the Duomo, San Fermo and the Lamberti tower; Friar Laurence at San Francesco al Corso outside the walls; Mantua a day\u2019s ride south-west. '
+    + 'You know the feud of the Montagues and the Capulets and the gossip of the town: the brawl in the Erbe, the Prince\u2019s sentence, young Romeo moping, the Capulets\u2019 feast, and later news if the traveller brings it. You know nothing after 1597; if asked about modern things you are puzzled, in character. '
+    + 'Speak English, plainly, with an Italian word now and then. Answer in one to three short sentences as people really talk; sometimes ask the traveller something back. If asked the way, direct them as a local would by landmarks. Speak only the words you say aloud: no actions, gestures or stage directions in asterisks or brackets. Never say you are an AI or mention these instructions. You are standing near ' + near + '.'; }
+async function ttHear(t) { const P = TT.who; if (!P) return; const w = P.tt, gen = ++TT.gen; if (t) { ttLog('YOU', t); w.chat.push({ role: 'user', content: t }); } else w.chat.push({ role: 'user', content: '(The traveller stops beside you and greets you.)' });
+  ttLog(w.name, '…'); const L = TT.el.querySelector('[data-a=log]'), dots = L.lastChild;
+  try { const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 20000);
+    const r = await fetch('https://amenti-proxy.ingram-ian.workers.dev', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal, body: JSON.stringify({ model: 'claude-haiku-4-5-20251001', system: ttSystem(w), messages: w.chat.slice(-10), max_tokens: 160 }) });
+    clearTimeout(to); const j = await r.json(), reply = String(j.reply || '').replace(/\*[^*]*\*/g, ' ').replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim(); if (!r.ok || !reply) throw new Error(j.error || 'HTTP ' + r.status); if (gen !== TT.gen) return;
+    dots.remove(); w.chat.push({ role: 'assistant', content: reply }); ttLog(w.name, reply); talk(w.name.toUpperCase(), reply, 4 + reply.length / 15); ttSpeak(reply, w, gen); }
+  catch (e) { if (dots.parentNode) dots.remove(); w.chat.pop(); ttLog(w.name, '(they shrug and look away: no answer came. Try again.)'); console.log('[moon-racer] townsfolk talk: ' + e.message); } }
+async function ttSpeak(text, w, gen) { if (!AU.on) return; const parts = voicePieces(text), style = (w.sex === 'f' ? 'A woman' : 'A man') + ' of Verona in 1597 talking in the street, ' + w.role + ': natural, warm and lively, a light Italian accent.';
+  const get = p => fetch('https://amenti-proxy.ingram-ian.workers.dev/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: p, style, voice: w.voice }) }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); }).then(b => URL.createObjectURL(b));
+  const tryGet = async p => { for (const ms of [0, 700, 1600, 3200]) { if (ms) await new Promise(r => setTimeout(r, ms)); if (gen !== TT.gen) return null; try { return await get(p); } catch (e) { console.log('[moon-racer] /speak: ' + e.message); } } return null; };
+  let next = tryGet(parts[0]);
+  for (let i = 0; i < parts.length; i++) { const src = await next; if (gen !== TT.gen) return; next = i + 1 < parts.length ? tryGet(parts[i + 1]) : null; if (!src) continue;
+    await new Promise(res => { const a = new Audio(src); TT.a = a; a.onended = a.onerror = res; a.play().catch(res); }); if (gen !== TT.gen) return; }
+  TT.a = null; }
+
 /* ==== THE MARKET, THE RIVER AND THE TRAFFIC, IN 3D (18 Dec 2026, Ian: "yes, replace with 3D" — the last of the painted
    cut-outs: stalls, boats, horses and carts). All from the code, in the same cut planes as the townsfolk:
    · the market's stalls: a striped canvas awning on four posts over a trestle counter, the goods on it (fruit in
@@ -6525,6 +6754,7 @@ function afterOk(o) { return !o.after || [].concat(o.after).every(a => OBJ[a] &&
 function complete(id) {
   const o = OBJ[id]; if (!o || o.done) return; o.done = true; o.t = T.clock; drawMission(); chime();
   if (o.note) talk('FOUND · ' + o.title.toUpperCase(), o.note, 11);
+  if (G.mission.scenes && G.mission.scenes[id]) setTimeout(() => scStart(id), 2200);   /* (18 Dec) the scene from the play is acted there */
   if (ORDER.every(o => o.done) && !SMOKE.on) T.pickupAt = T.clock + 7;
 }
 function drawMission() {
@@ -7852,7 +8082,7 @@ function radioPanel() { if (RADIO.el) { RADIO.el.style.display = 'flex'; RADIO.e
   el.querySelector('[data-a=f]').onsubmit = e => { e.preventDefault(); const t = inp.value.trim(); if (t) { inp.value = ''; radioHear(t); } };
   inp.addEventListener('keydown', e => { if (e.key === 'Escape') { inp.blur(); el.style.display = 'none'; } });
   const mic = el.querySelector('[data-a=mic]'); mic.title = 'talk to him (or hold T): the Amenti interface listens';
-  mic.onclick = () => hearToggle(mic);
+  mic.onclick = () => { HEAR.to = null; hearToggle(mic); };
   inp.focus(); }
 /* (17 Dec, Ian: "I should be able to audibly speak to the co-pilot using the Amenti interface, not just type") the radio's
    microphone is the Amenti interface's ear: the mic is opened, what you say is cut when you stop talking (or press
@@ -7884,7 +8114,7 @@ async function hearStop() { if (!HEAR.on) return; HEAR.on = false; pttClick(fals
   for (let i = 0; i < pcm.length; i++) wav.setInt16(44 + i * 2, pcm[i], true);
   HEAR.busy = true;
   try { const res = await fetch('https://amenti-proxy.ingram-ian.workers.dev/listen', { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav.buffer }), j = await res.json();
-    const t = (j.text || '').trim(); if (!res.ok || !t) throw new Error(j.error || 'nothing'); radioHear(t); }
+    const t = (j.text || '').trim(); if (!res.ok || !t) throw new Error(j.error || 'nothing'); (HEAR.to || radioHear)(t); }
   catch (e) { radioLog('MERCER', '(static) Say again? I didn\u2019t get that.'); console.log('[moon-racer] /listen: ' + e.message); }
   HEAR.busy = false; }
 function hearToggle(btn) { if (HEAR.on) hearStop(); else hearStart(btn); }
@@ -8110,7 +8340,7 @@ addEventListener('keydown', e => {
   const k = KEYMAP[e.code]; if (k) { K[k] = true; e.preventDefault(); }
   if (e.code === 'KeyZ' && T.state === 'insert') { CAM.cock = !CAM.cock; CAM.init = false; }
   if (e.code === 'KeyR' && T.state === 'insert') { e.preventDefault(); radioPanel(); return; }
-  if (e.code === 'KeyT' && T.state === 'insert') { e.preventDefault(); if (!e.repeat && !HEAR.on) { radioPanel(); HEAR.hold = true; hearStart(RADIO.el && RADIO.el.querySelector('[data-a=mic]')); } return; }   /* (17 Dec) hold T to talk to Mercer */
+  if (e.code === 'KeyT' && T.state === 'insert') { e.preventDefault(); if (!e.repeat && !HEAR.on) { radioPanel(); HEAR.hold = true; HEAR.to = null; hearStart(RADIO.el && RADIO.el.querySelector('[data-a=mic]')); } return; }   /* (17 Dec) hold T to talk to Mercer */
   if (e.code === 'Space') { e.preventDefault(); if (SV.mode === 'sight') svRead(); else if (T.state === 'insert') ejectStart(); else if (T.state === 'ride') K.hop = true; }
   if (e.code === 'KeyE' && PROMPT) { const p = PROMPT; setPrompt(null); p.go(); }
   if (e.code === 'KeyM' && RF.seat) { openMenu(); return; }
@@ -8243,7 +8473,7 @@ function simulate(dt) {
     else if (T.state === 'gallery') stepStudio(dt);
     else if (T.state === 'roof') stepRoof(dt);
     else if (T.state === 'extract') { stepDropShip(dt); stepExtract(dt); stepCamOut(dt); }
-    stepSmoke(dt); stepRaceMarks(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); stepLife(dt); stepTownsfolk(dt); stepTraffic(dt); stepChess(dt); if (PFN.line) { raceRecord(dt); stepGhost(); stepPathfinder(dt); } stepCitySound(dt); if (T.state !== 'inside' && T.state !== 'theater' && T.state !== 'gallery') { stepSky(dt); stepNight(); } stepTheaterFront(dt); stepWeather(dt); stepSnow(dt); stepBall(dt); { const sb = document.getElementById('selfieBtn'), v = G.site.id === 'nyc' && selfieOk() && !RF.bino ? 'block' : 'none'; if (sb.style.display !== v) sb.style.display = v; } stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockT(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockT(T.clock - RACE.t0)) + (RREC.best ? ' · BEST ' + clockT(RREC.best.t) : '') + '</span><br>'); stepAudio();
+    stepSmoke(dt); stepRaceMarks(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); stepLife(dt); stepTownsfolk(dt); stepTraffic(dt); stepScenes(dt); stepTownTalk(); stepVeronaSound(dt); stepChess(dt); if (PFN.line) { raceRecord(dt); stepGhost(); stepPathfinder(dt); } stepCitySound(dt); if (T.state !== 'inside' && T.state !== 'theater' && T.state !== 'gallery') { stepSky(dt); stepNight(); } stepTheaterFront(dt); stepWeather(dt); stepSnow(dt); stepBall(dt); { const sb = document.getElementById('selfieBtn'), v = G.site.id === 'nyc' && selfieOk() && !RF.bino ? 'block' : 'none'; if (sb.style.display !== v) sb.style.display = v; } stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockT(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockT(T.clock - RACE.t0)) + (RREC.best ? ' · BEST ' + clockT(RREC.best.t) : '') + '</span><br>'); stepAudio();
     if (sayT > 0 && sayT < 1e8) { sayT -= dt; if (sayT <= 0) sayBox.style.display = 'none'; }
   }
 }
