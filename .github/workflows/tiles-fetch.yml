@@ -1,0 +1,28 @@
+# Fetches map tiles (Web Mercator z/x/y) for a box into a 3-day artifact, for the sandbox to stitch into a region's
+# height and picture (the sandbox cannot reach the tile servers). 18 Dec 2026: the approach over the Alps.
+# url: a template with {z} {x} {y}; z: zoom; x0 x1 y0 y1: the tile range (inclusive).
+name: tiles-fetch
+on:
+  workflow_dispatch:
+    inputs:
+      url: { description: "Tile URL template with {z} {x} {y}", required: true }
+      z: { description: "Zoom", required: true }
+      x0: { required: true }
+      x1: { required: true }
+      y0: { required: true }
+      y1: { required: true }
+      name: { description: "Artifact name", required: true, default: "tiles" }
+permissions: { contents: read }
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - env: { U: "${{ inputs.url }}", Z: "${{ inputs.z }}", X0: "${{ inputs.x0 }}", X1: "${{ inputs.x1 }}", Y0: "${{ inputs.y0 }}", Y1: "${{ inputs.y1 }}" }
+        run: |
+          mkdir out; n=0; bad=0
+          for x in $(seq $X0 $X1); do for y in $(seq $Y0 $Y1); do
+            u=$(echo "$U" | sed "s/{z}/$Z/; s/{x}/$x/; s/{y}/$y/"); ext="${u##*.}"
+            if curl -sSf -m 60 -A "MoonRacer/1.0 (https://github.com/ianingram/moon-racer)" -o "out/${Z}_${x}_${y}.${ext}" "$u"; then n=$((n+1)); else bad=$((bad+1)); echo "failed $u"; fi
+          done; done; echo "fetched $n, failed $bad"
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ inputs.name }}", path: out, retention-days: 3 }
