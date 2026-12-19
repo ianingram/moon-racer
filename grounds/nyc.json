@@ -1064,6 +1064,27 @@
    "lum": 36,
    "w": 3,
    "strict": true
+  },
+  {
+   "k": "king-black-white-wide",
+   "a": 1.778,
+   "lum": 193,
+   "w": 2,
+   "strict": true
+  },
+  {
+   "k": "king-black-white-mid",
+   "a": 1.25,
+   "lum": 187,
+   "w": 2,
+   "strict": true
+  },
+  {
+   "k": "king-black-white-tall",
+   "a": 0.659,
+   "lum": 189,
+   "w": 2,
+   "strict": true
   }
  ],
  "ball": [
@@ -1779,12 +1800,13 @@
   "_about": "after the drop the airship comes in and circles Midtown at about 3,000 ft, 2.4 km out; the drop ship flies home to her (flyHome)"
  },
  "street_ads": {
-  "_about": "Open Burger on the buses (a king ad each side) and in the bus shelters along the avenues; the shelters share their lightboxes with the other campaigns; (18 Dec, Ian: 'billboards in New York advertising the King's ship, a model leaning on the car') the King campaign — king-wide/mid/tall, rendered from the King herself in a studio with one of our figures leaning on her bow — on the Times Square screens (weight 3) and in the shelters; (19 Dec) the same campaign for the Black King (king-black-*), the model in ivory",
+  "_about": "Open Burger on the buses (a king ad each side) and in the bus shelters along the avenues; the shelters share their lightboxes with the other campaigns; (18 Dec, Ian: 'billboards in New York advertising the King's ship, a model leaning on the car') the King campaign — king-wide/mid/tall, rendered from the King herself in a studio with one of our figures leaning on her bow — on the Times Square screens (weight 3) and in the shelters; (19 Dec) the same campaign for the Black King (king-black-*), the model in ivory; (19 Dec) and a white-studio take of the Black King (king-black-white-*)",
   "bus": "ob-bus",
   "shelter": [
    "ob-shelter",
    "king-tall",
    "ob-shelter",
+   "king-black-white-tall",
    "fruton-orange",
    "studios-dracula-tall",
    "king-black-tall",
