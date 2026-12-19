@@ -625,6 +625,11 @@ function buildEarth(baseY) { const TH = .12, NA = 128, NR = 70, pos = [], uv = [
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals();
   const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.25, 1.3, 1.35) })); m.frustumCulled = false; m.renderOrder = -1; scene.add(m); GROUND.earth = m;
   loadTex('earth-bluemarble.jpg', t => { t.anisotropy = 4; m.material.map = t; m.material.needsUpdate = true; });
+  { const C = [[45.464, 9.19, 3], [45.07, 7.686, 2], [44.407, 8.934, 1.6], [45.44, 12.32, 1.4], [45.406, 11.877, 1.1], [45.438, 10.992, 1.1], [45.548, 11.546, .8], [45.541, 10.211, 1], [45.698, 9.677, .9], [44.494, 11.343, 1.3], [44.647, 10.925, .8], [44.801, 10.328, .8], [44.698, 10.631, .7], [45.052, 9.693, .6], [46.067, 11.121, .6], [46.498, 11.355, .6], [47.269, 11.404, .7], [48.137, 11.575, 2.2], [47.377, 8.541, 1.6], [46.056, 14.506, .8], [45.649, 13.777, .8], [46.063, 13.235, .6], [45.666, 12.243, .6], [44.838, 11.62, .6], [44.418, 12.204, .6], [44.06, 12.566, .6], [43.77, 11.256, 1.3], [43.716, 10.401, .6], [43.548, 10.31, .6], [44.102, 9.824, .5], [45.808, 9.085, .5], [46.004, 8.951, .5], [45.446, 8.622, .5], [44.912, 8.615, .5], [45.156, 10.791, .5], [45.133, 10.022, .5], [45.764, 4.836, 1.8], [46.204, 6.143, 1.2], [43.71, 7.262, 1.2], [43.297, 5.37, 1.8], [43.616, 13.519, .6], [43.111, 12.389, .5], [41.903, 12.496, 3], [47.07, 15.44, .8], [47.81, 13.055, .6], [48.208, 16.373, 2], [40.852, 14.268, 2.4], [43.4, 11.0, .3], [44.3, 9.5, .3]];
+    let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 260; i++) C.push([44.55 + rnd() * 1.4, 7.8 + rnd() * 4.9, .12 + rnd() * .22]);   /* the towns of the plain */
+    const tx = canvasTex(64, 64, (q, w, hh) => { const r = q.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,236,190,1)'); r.addColorStop(.25, 'rgba(255,190,110,.55)'); r.addColorStop(1, 'rgba(255,160,80,0)'); q.fillStyle = r; q.fillRect(0, 0, w, hh); });
+    const L = new THREE.Group(); for (const [la, lo, k] of C) { const [x, z] = toXZ(la, lo), d = Math.hypot(x, z); if (d > TH * EARTH_R * .95 || d < 9000) continue; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, color: 0xffc070, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+      sp.scale.setScalar(500 + k * 1500); sp.material.opacity = .55 + Math.min(.45, k * .3); sp.position.set(x, baseY + 700 - EARTH_DROP(x, z), z); L.add(sp); } L.visible = false; scene.add(L); GROUND.lights = L; }   /* (18 Dec) at night the Earth below is dark and the cities are lit */
   if (GROUND.base) GROUND.base.visible = false;   /* the flat floor past the pictures stood up off the curve: the Earth is there now */
   console.log('[moon-racer] the curved Earth: ' + Math.round(TH * EARTH_R / 1000) + ' km round, Blue Marble'); }
 /* ==== THE PAINTED SKY of the site (sites.json sky {file, sunAz, sunEl}), the cockpit's dome: the band turned so its
@@ -923,11 +928,40 @@ function buildRomanTheatre(C) { const K = RT.cut, g = new THREE.Group(); g.posit
    and asks for the delta: F sweeps the wings back and she is cleared supersonic (to about Mach 1.9; the sound barrier
    is lower and nearer up here, 295 m/s in the cold above 11 km); a boom as she goes through it. Coming up on the site he
    asks for the wings forward for the descent, and if you have not, he does it himself 10 km out. */
+/* ==== YOUR BEARINGS (18 Dec 2026, Ian: "Lt Mercer can give us a guided tour of the region and give us our bearings …
+   below us are the Alps, the coast runs down to the sea … we need to build the establishing shot … understanding
+   geography is part of the game"). On the run in, after a wide shot of her over the mountains, he names what you can see
+   from fifty thousand feet, one at a time, each by the clock (twelve dead ahead), its distance, and a line about it, with
+   its name marked on the screen where it lies; what is past the curve of the horizon he says so.
+   grounds/<id>.json regional: [{ name, label, lat, lon, h, say }]. */
+const RG = { i: -1, next: 0, cur: null, est: 0, started: false };
+const CLOCKW = ['twelve', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven'];
+function rgWhere(f) { const [x, z] = toXZ(f.lat, f.lon), dx = x - DSS.pos.x, dz = z - DSS.pos.z, d = Math.hypot(dx, dz), brg = ((Math.atan2(dx, -dz) / D2R) % 360 + 360) % 360, hdg = ((DSS.yaw / D2R) % 360 + 360) % 360;
+  const rel = ((brg - hdg) % 360 + 360) % 360, ck = Math.round(rel / 30) % 12, alt = DSS.pos.y - (G.base || 0), hz = Math.sqrt(2 * EARTH_R * Math.max(alt, 0)) + Math.sqrt(2 * EARTH_R * Math.max(f.h || 0, 0));
+  return { x, z, d, ck, side: ck === 0 ? 'dead ahead' : ck === 6 ? 'behind you' : ck < 6 ? 'on your right' : 'on your left', beyond: d > hz }; }
+function rgSay(f) { const w = rgWhere(f), km = Math.round(w.d / 1000), dist = km < 4 ? 'right below us' : km + ' kilometres';
+  const lead = w.beyond ? f.name + ', past the horizon ' + (w.ck === 0 ? 'dead ahead' : w.side + ', at ' + CLOCKW[w.ck] + ' o\u2019clock') + ', ' + dist + '. ' : f.name + ', ' + (km < 4 ? 'right below us' : (w.ck === 0 ? 'dead ahead' : w.side + ' at ' + CLOCKW[w.ck] + ' o\u2019clock') + ', ' + dist) + '. ';
+  talkLive(lead + f.say, 6 + (lead + f.say).length / 15); RG.cur = f; }
+function stepRegional(dt) { const L = G.mission.regional; if (!L || !TR.on || T.state !== 'insert' || !FL.on || FL.home || FL.auto) { RG.cur = null; return; }
+  const [dx, dz] = EN(G.mission.dz), c = courseTo(dx, dz), alt = DSS.pos.y - (G.base || 0);
+  if (c.d < 14000 || alt < 6000) { RG.cur = null; return; }
+  const busy = sayT > 0 || (MERCER.a && !MERCER.a.paused); if (busy || T.clock < RG.next) return;
+  if (!RG.started) { RG.started = true; RG.next = T.clock + 2; talkLive(G.mission.regionalOpen || 'Beautiful night for a run. Let me give you your bearings.', 7); return; }
+  if (!DW.said.offer) return;   /* the delta first */
+  RG.i++; if (RG.i >= L.length) { RG.cur = null; return; } rgSay(L[RG.i]); RG.next = T.clock + 3; }
+function rgMarks(show) { if (!RG.cur) return; const f = RG.cur, w = rgWhere(f); show.push(['rg', f.label + (w.beyond ? ' · BEYOND THE HORIZON' : '') + ' · ' + Math.round(w.d / 1000) + ' KM', new THREE.Vector3(w.x, (G.base || 0) + (f.h || 0) - EARTH_DROP(w.x - camera.position.x * 0, w.z) + 300, w.z), '']); }
+/* the establishing shot: as she falls clear, the camera stands off her flank and low, and she crosses the curve of the
+   Earth with the mountains under her; then it comes round behind her */
+const EST = { t: 99, dur: 11 };
 const TR = { on: false, off: new THREE.Vector3(), t0: 0, dur: 600 };
 const DW = { k: 0, want: 0, t: 0, said: {}, mach1: false };
 function transitStart() { const C = G.mission.transit; if (!C) return; const b = (C.brg || 330) * D2R, km = (C.km || 110) * 1000;
-  TR.off.set(Math.sin(b) * km, 0, -Math.cos(b) * km); TR.on = true; TR.t0 = T.clock; TR.dur = C.dur || 600; FL.limit += C.extra || 300;
+  TR.off.set(Math.sin(b) * km, 0, -Math.cos(b) * km); TR.on = true; EST.t = 0; TR.t0 = T.clock; TR.dur = C.dur || 600; FL.limit += C.extra || 300;
   console.log('[moon-racer] the run in: dropped ' + (C.km || 110) + ' km out'); }
+function stepEarthNight() {
+  for (const m of [GROUND.wide, GROUND.mid]) if (m) { const nk2 = NIGHT.k.value ? 1 : 0; if (m.userData.nk !== nk2) { m.userData.nk = nk2; m.userData.c0 ||= m.material.color.clone(); m.material.color.copy(m.userData.c0).multiplyScalar(nk2 ? .3 : 1); } }   /* (18 Dec) the land beyond the city dark at night, under the cities' lights */
+  if (GROUND.earth) { const nk = NIGHT.k.value ? 1 : 0; GROUND.earth.material.color.setRGB(nk ? .07 : 1.25, nk ? .09 : 1.3, nk ? .16 : 1.35); if (GROUND.lights) GROUND.lights.visible = !!nk && camera.position.y - (G.base || 0) > 1500; }
+}
 function machAt() { const a = 340 - 45 * clamp((DSS.pos.y - (G.base || 0)) / 11000, 0, 1); return DSS.v / a; }
 function deltaKey() { if (T.state !== 'insert' || !FL.on || FL.auto || FL.home) return false; DW.want = DW.want ? 0 : 1; chime();
   talk(CP, DW.want ? 'Delta configuration. Wings back, you are cleared supersonic. W to open her up.' : 'Wings forward. She will bleed off to subsonic for the descent.', 5); return true; }
@@ -935,9 +969,10 @@ function stepDelta(dt) {
   if (T.state !== 'insert' || !DS || !DS.craft) { if (DW.k) { DW.k = 0; DW.want = 0; if (DS && DS.craft) buildCraft5.sweep(DS.craft, 0); FL.vmax = 120; } return; }
   if (DW.k !== DW.want) { DW.k += clamp(DW.want - DW.k, -dt / 1.8, dt / 1.8); buildCraft5.sweep(DS.craft, DW.k); }
   FL.vmax = 120 + DW.k * 440;
+  if (EST.t < EST.dur) EST.t += dt; stepRegional(dt);
   if (!FL.on || FL.home) return; DW.t += dt;
   const [dx, dz] = EN(G.mission.dz), c = courseTo(dx, dz), km = c.d / 1000, M = machAt();
-  if (c.d > 30000 && (DW.t > 12 && !DW.said.offer)) { DW.said.offer = true; const h3 = String(Math.round(c.brg / 5) * 5 % 360).padStart(3, '0'); CMP.want = +h3; CMP.wantT = T.clock;
+  if (c.d > 30000 && (DW.t > 12 && !DW.said.offer) && (!G.mission.regional || (RG.started && sayT <= 0 && !(MERCER.a && !MERCER.a.paused)))) { DW.said.offer = true; const h3 = String(Math.round(c.brg / 5) * 5 % 360).padStart(3, '0'); CMP.want = +h3; CMP.wantT = T.clock;
     talkLive('The site is ' + Math.round(km) + ' kilometres out, heading ' + h3.split('').join(' ') + '. Sweep her wings back to the delta for the supersonic run in: press F. Stay high; we lose the height over the city.', 11); }
   if (c.d > 12000 && (DW.t % 20) < dt) { CMP.want = Math.round(c.brg / 5) * 5 % 360; CMP.wantT = T.clock; }   /* the gold bug on the heading tape keeps pointing at the site */
   if (M >= 1 && !DW.mach1) { DW.mach1 = true; thump(); whoosh(1.6); talk(CP, 'Mach one. Through the barrier.', 3); }
@@ -8168,6 +8203,9 @@ function stepCamOut(dt) {
   { const open = T.state === 'insert' && !FL.on && T.clock < 5.5; if (open !== CAM.open) { CAM.open = open; sayBox.style.bottom = open ? 'auto' : ''; sayBox.style.top = open ? '66px' : ''; sayBox.style.left = open ? 'auto' : ''; sayBox.style.right = open ? '22px' : ''; sayBox.style.transform = open ? 'none' : ''; sayBox.style.maxWidth = open ? '360px' : ''; } }   /* the opening shot: the co-pilot's words at the top, clear of the drop ship */
   if (T.state === 'insert' && T.bay && AIRSHIP) { AIRSHIP.updateMatrixWorld(true); const k = Math.max(0, T.bay.t - (T.bay.hold || 5));   /* (18 Dec) from the release: a long brief had the camera sinking onto the bay deck, a grey screen */
     camera.position.copy(AIRSHIP.localToWorld(_bayV.set(15, -60 - k * 2, -115 + 13))); camera.lookAt(AIRSHIP.localToWorld(new THREE.Vector3(0, -100 - k * 25, -115 - 6))); CAM.init = false; return; }
+  if (T.state === 'insert' && !T.bay && FL.on && EST.t < EST.dur && !CAM.cock) { cockpitUI(false); const f = dsForward(), side = new THREE.Vector3(-f.z, 0, f.x), k = EST.t / EST.dur;   /* (18 Dec) the establishing shot */
+    camera.position.copy(DSS.pos).addScaledVector(f, 140 - k * 230).addScaledVector(side, 85 - 30 * k).add(new THREE.Vector3(0, -18 + k * 26, 0)); camera.up.set(0, 1, 0); camera.lookAt(DSS.pos.clone().addScaledVector(f, -25).add(new THREE.Vector3(0, -22, 0)));
+    if (EST.t + .05 >= EST.dur) CAM.init = false; return; }
   if (T.state === 'insert' && !T.bay && FL.ej != null) { cockpitUI(false); const f = dsForward(), side = new THREE.Vector3(-f.z, 0, f.x);   /* the ejection: from the seat back and down to the open door */
     want = DSS.pos.clone().addScaledVector(f, -11).addScaledVector(side, 6).add(new THREE.Vector3(0, DS.belly - 3.5, 0)); look = DS.g.localToWorld(_cpV.set(0, DS.belly - 2, DS.clamp.z));
     CAM.pos.addScaledVector(f, DSS.v * dt); CAM.look.addScaledVector(f, DSS.v * dt); CAM.pos.lerp(want, Math.min(1, dt * 3.2)); CAM.look.lerp(look, Math.min(1, dt * 5)); camera.up.set(0, 1, 0); camera.position.copy(CAM.pos); camera.lookAt(CAM.look); return; }
@@ -8217,7 +8255,7 @@ function stepMarks() {
   for (const o of ORDER) if (o.at && !o.done && afterOk(o)) { const [x, z] = EN(o.at); show.push([o.id, o.mark || o.title.toUpperCase(), new THREE.Vector3(x, groundY(x, z) + (o.up || 6), z), '']); }
   const sph = (G.site.monuments || []).find(m => m.id === 'sphinx');
   if (sph && OBJ.sphinx && !OBJ.sphinx.done) { const [x, z] = toXZ(sph.lat, sph.lon); show.push(['sphinx', 'THE SPHINX', new THREE.Vector3(x, groundY(x, z) + 24, z), '']); }
-  lrMarks(show);
+  lrMarks(show); rgMarks(show);
   if (SMOKE.on) { const [x, z] = EN(G.mission.rv); show.push(['rv', 'PICKUP', new THREE.Vector3(x, groundY(x, z) + 12, z), 'rv']); }
   if (RACE.gates.length && !RACE.done) { const g = RACE.gates[RACE.next]; if (g) show.push(['gate', 'GATE ' + (RACE.next + 1) + ' · ' + g.name.toUpperCase(), new THREE.Vector3(g.x, groundY(g.x, g.z) + 11, g.z), '']); }
   if (T.state === 'fall' && G.mission.gates && !OBJ.land.done) { const [x, z] = EN(G.mission.dz); show.push(['dz', 'DROP ZONE', new THREE.Vector3(x, groundY(x, z) + 30, z), '']); }
@@ -8714,7 +8752,7 @@ function simulate(dt) {
     else if (T.state === 'gallery') stepStudio(dt);
     else if (T.state === 'roof') stepRoof(dt);
     else if (T.state === 'extract') { stepDropShip(dt); stepExtract(dt); stepCamOut(dt); }
-    stepSmoke(dt); stepRaceMarks(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); stepLife(dt); stepTownsfolk(dt); stepTraffic(dt); stepScenes(dt); stepTownTalk(); stepVeronaSound(dt); stepLetter(dt); stepNightLife(dt); stepDelta(dt); stepChess(dt); if (PFN.line) { raceRecord(dt); stepGhost(); stepPathfinder(dt); } stepCitySound(dt); if (T.state !== 'inside' && T.state !== 'theater' && T.state !== 'gallery') { stepSky(dt); stepNight(); } stepTheaterFront(dt); stepWeather(dt); stepSnow(dt); stepBall(dt); { const sb = document.getElementById('selfieBtn'), v = G.site.id === 'nyc' && selfieOk() && !RF.bino ? 'block' : 'none'; if (sb.style.display !== v) sb.style.display = v; } stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockT(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockT(T.clock - RACE.t0)) + (RREC.best ? ' · BEST ' + clockT(RREC.best.t) : '') + '</span><br>'); stepAudio();
+    stepSmoke(dt); stepRaceMarks(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); stepLife(dt); stepTownsfolk(dt); stepTraffic(dt); stepScenes(dt); stepTownTalk(); stepVeronaSound(dt); stepLetter(dt); stepNightLife(dt); stepDelta(dt); stepEarthNight(); stepChess(dt); if (PFN.line) { raceRecord(dt); stepGhost(); stepPathfinder(dt); } stepCitySound(dt); if (T.state !== 'inside' && T.state !== 'theater' && T.state !== 'gallery') { stepSky(dt); stepNight(); } stepTheaterFront(dt); stepWeather(dt); stepSnow(dt); stepBall(dt); { const sb = document.getElementById('selfieBtn'), v = G.site.id === 'nyc' && selfieOk() && !RF.bino ? 'block' : 'none'; if (sb.style.display !== v) sb.style.display = v; } stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockT(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockT(T.clock - RACE.t0)) + (RREC.best ? ' · BEST ' + clockT(RREC.best.t) : '') + '</span><br>'); stepAudio();
     if (sayT > 0 && sayT < 1e8) { sayT -= dt; if (sayT <= 0) sayBox.style.display = 'none'; }
   }
 }
