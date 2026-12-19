@@ -2272,13 +2272,17 @@ const SS_MON = [];
 /* ---- the door to the engine shop (2 Dec): in the port wall, aft of the stand, the shop lit beyond it and its name over it.
    A click on it (or ⚙ ENGINE SHOP) goes through to engine-shop.html. */
 const SHOPDOOR = (() => { const { R, floor } = HALL, Z = -26, W = 8, H = 7, X = -R + 1.6, g = new THREE.Group(); g.position.set(X, floor, Z); g.rotation.y = Math.PI / 2; hall.add(g);
-  const view = canvasTex(1024, 896, (x, w, h) => { const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2a2620'); gr.addColorStop(.7, '#4a4234'); gr.addColorStop(1, '#25272c'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
-    x.fillStyle = 'rgba(255,238,210,.9)'; for (const u of [.2, .5, .8]) { x.beginPath(); x.ellipse(w * u, h * .1, 60, 12, 0, 0, Math.PI * 2); x.fill(); }
-    x.fillStyle = '#d4af50'; for (const u of [.18, .82]) x.fillRect(w * u - 8, h * .18, 16, h * .6); x.fillRect(w * .18, h * .18, w * .64, 16);
-    x.fillStyle = '#e8e2d4'; x.beginPath(); x.ellipse(w * .5, h * .5, w * .3, h * .07, 0, 0, Math.PI * 2); x.fill(); x.fillStyle = '#7fe6ff'; x.fillRect(w * .2 - 40, h * .49, 40, 10);
-    x.fillStyle = '#16181c'; for (const u of [.3, .7]) x.fillRect(w * u - 14, h * .56, 28, h * .2);
-    x.fillStyle = '#1b1d22'; x.fillRect(0, h * .76, w, h * .24); x.fillStyle = '#d9a623'; for (let i = 0; i < 14; i++) x.fillRect(i * 80, h * .86, 46, 10); });
-  const pane = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: view, toneMapped: false, fog: false })); pane.position.set(0, H / 2, -0.6); g.add(pane);
+  /* (18 Dec, Ian: "it looks bad … maybe click to enter, and the doors slide open") a pair of steel sliding doors with a lit
+     window in each; behind them the shop's lit passage. A click on them (or E at the door, or ⚙ ENGINE SHOP) slides them
+     apart and you go through. */
+  const lit = canvasTex(512, 448, (x, w, hh) => { const gr = x.createRadialGradient(w / 2, hh * .35, 10, w / 2, hh * .45, w * .7); gr.addColorStop(0, '#fff1d6'); gr.addColorStop(.5, '#c9a46a'); gr.addColorStop(1, '#4a3a26'); x.fillStyle = gr; x.fillRect(0, 0, w, hh); x.fillStyle = 'rgba(30,24,18,.55)'; x.fillRect(0, hh * .82, w, hh * .18); });   /* the shop's light beyond, soft */
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: lit, toneMapped: false, fog: false })); back.position.set(0, H / 2, -1.1); g.add(back);
+  const steel = new THREE.MeshStandardMaterial({ color: 0x4a5058, roughness: .35, metalness: .85 }), glass = new THREE.MeshBasicMaterial({ color: new THREE.Color(.85, .68, .45), toneMapped: false }), gold = new THREE.MeshStandardMaterial({ color: 0xd4af50, roughness: .4, metalness: .6 });
+  const leaves = [-1, 1].map(s => { const L = new THREE.Group(); const p0 = new THREE.Mesh(new THREE.BoxGeometry(W / 2, H, .16), steel); p0.position.set(0, H / 2, 0); L.add(p0);
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(.5, H * .5), glass); win.position.set(-s * (W / 4 - .5), H * .58, .085); L.add(win);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(W / 2, .14, .18), gold); band.position.set(0, H * .3, 0); L.add(band);
+    const edge = new THREE.Mesh(new THREE.BoxGeometry(.06, H, .18), gold); edge.position.set(-s * (W / 4 - .03), H / 2, 0); L.add(edge);
+    L.position.set(s * W / 4, 0, -.3); L.userData.s = s; g.add(L); return L; });
   const frame = new THREE.MeshStandardMaterial({ color: 0x2a2d33, roughness: .4, metalness: .8 }), yel = new THREE.MeshStandardMaterial({ color: 0xd9a623, roughness: .5, metalness: .2 });
   for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(.7, H + .7, 1.4), frame); p.position.set(s * (W / 2 + .35), (H + .7) / 2, -.2); g.add(p);
     for (let j = 0; j < 5; j++) { const st = new THREE.Mesh(new THREE.BoxGeometry(.72, .2, 1.42), yel); st.position.set(s * (W / 2 + .35), .6 + j * 1.4, -.2); g.add(st); } }
@@ -2287,7 +2291,11 @@ const SHOPDOOR = (() => { const { R, floor } = HALL, Z = -26, W = 8, H = 7, X = 
     x.fillStyle = '#ffb84a'; x.textAlign = 'center'; x.font = '600 76px Menlo, monospace'; x.fillText('⚙  THE ENGINE SHOP', w / 2, 100); x.fillStyle = '#9fb3c2'; x.font = '30px Menlo, monospace'; x.fillText('THE BENCHES · THE THRUST STAND · THE CORE STAND', w / 2, 158); });
   const sg = new THREE.Mesh(new THREE.PlaneGeometry(W + 1, (W + 1) * 192 / 1024), new THREE.MeshBasicMaterial({ map: st, toneMapped: false, color: new THREE.Color(1.3, 1.3, 1.3) })); sg.position.set(0, H + 1.6, .55); g.add(sg);
   const spill = new THREE.Mesh(new THREE.PlaneGeometry(W, 6), new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: .1, depthWrite: false, toneMapped: false })); spill.rotation.x = -Math.PI / 2; spill.position.set(0, .03, 3); g.add(spill);
-  return { hit: [pane, sg] }; })();
+  let opening = false;
+  const go = () => { if (opening) return; opening = true; const t0 = performance.now();
+    const step = () => { const k = Math.min(1, (performance.now() - t0) / 850), e2 = k * k * (3 - 2 * k); for (const L of leaves) L.position.x = L.userData.s * (W / 4 + e2 * (W / 2 - .2)); if (k < 1) requestAnimationFrame(step); else setTimeout(() => { location.href = 'engine-shop.html'; }, 250); };
+    requestAnimationFrame(step); };
+  return { hit: [...leaves.flatMap(L => L.children), sg], go }; })();
 
 /* ==== THE GROUND GOES BY (6 Dec 2026): she is cruising, so everything below her runs astern.
 
@@ -2610,7 +2618,7 @@ for (const [id, M] of Object.entries(MISSIONS)) if (id !== 'globe' && id !== 'as
 const MIS_ASHORE = misBtn(MISSIONS.ashore.n, MISSIONS.ashore.about, () => openAshore((() => { try { return localStorage.getItem('moonracer.at'); } catch (e) { return null; } })() || 'giza'));
 document.body.appendChild(misPanel);
 { const b = document.createElement('button'); b.type = 'button'; b.textContent = '◉ BRIEFING ROOM'; b.onclick = () => { if (!drop && !flight && !run) location.href = 'briefing.html'; }; bar.appendChild(b); }
-{ const b = document.createElement('button'); b.type = 'button'; b.textContent = '⚙ ENGINE SHOP'; b.onclick = () => { if (!drop && !flight && !run) location.href = 'engine-shop.html'; }; bar.appendChild(b); }
+{ const b = document.createElement('button'); b.type = 'button'; b.textContent = '⚙ ENGINE SHOP'; b.onclick = () => { if (!drop && !flight && !run) SHOPDOOR.go(); }; bar.appendChild(b); }
 { const b = document.createElement('button'); b.type = 'button'; b.textContent = '◈ CRAFT LAB'; b.onclick = () => { if (!drop && !flight && !run) location.href = 'craft-lab.html'; }; bar.appendChild(b); }
 /* ==== ON FOOT IN THE HANGAR (18 Dec 2026, Ian: "how do I walk around the hangar"). F (or the button) steps you off the
    gallery and onto the hangar floor: walk round the craft on the stand, down the hall to the stern doors and forward up
@@ -2628,6 +2636,7 @@ function stepWalk(dt) { const K = keyDown, f = (K.w || K.arrowup ? 1 : 0) - (K.s
   if (f || s) { const l = Math.hypot(f, s), fx = -Math.sin(WALK.yaw), fz = -Math.cos(WALK.yaw), rx = Math.cos(WALK.yaw), rz = -Math.sin(WALK.yaw), mx = (fx * f + rx * s) / l * sp * dt, mz = (fz * f + rz * s) / l * sp * dt;
     if (walkFree(WALK.x + mx, WALK.z + mz)) { WALK.x += mx; WALK.z += mz; } else if (walkFree(WALK.x + mx, WALK.z)) WALK.x += mx; else if (walkFree(WALK.x, WALK.z + mz)) WALK.z += mz;   /* slide along what stops you */
     WALK.bob += dt * sp * 2.2; }
+  { const near = WALK.x < -HALL.R + 13 && Math.abs(WALK.z + 26) < 6; if (near !== WALK.atDoor) { WALK.atDoor = near; if (near) say('THE ENGINE SHOP', 'THE PORT DOOR', 'E (or a click on the doors) slides them open: through to the engine shop.'); else say('ON FOOT', 'THE HANGAR FLOOR', 'W A S D or the arrows to walk, drag to look round, SHIFT to run. F or Esc to stop walking.'); } }   /* (18 Dec) at the shop door: E goes in */
   const y = HALL.floor + 1.68 + Math.sin(WALK.bob) * .035; camera.position.set(WALK.x, y, WALK.z);
   camera.rotation.set(WALK.pitch, WALK.yaw, 0, 'YXZ'); }
 renderer.domElement.addEventListener('pointerdown', e => { if (WALK.on) WALK.drag = [e.clientX, e.clientY]; });
@@ -2637,7 +2646,7 @@ addEventListener('pointerup', () => { WALK.drag = null; });
 /* the engine shop's door: a click on it (not a drag) goes through */
 { const ray = new THREE.Raycaster(), m = new THREE.Vector2(); let down = null; const over = e => { m.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(m, camera); return ray.intersectObjects(SHOPDOOR.hit).length > 0; };
   renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
-  renderer.domElement.addEventListener('pointerup', e => { if (!down || drop || flight || run || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return; if (over(e)) location.href = 'engine-shop.html'; });
+  renderer.domElement.addEventListener('pointerup', e => { if (!down || drop || flight || run || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return; if (over(e)) SHOPDOOR.go(); });
   renderer.domElement.addEventListener('pointermove', e => { if (drop || flight || run) return; renderer.domElement.style.cursor = over(e) ? 'pointer' : ''; }); }
 { const b = document.createElement('button'); b.type = 'button'; b.textContent = '☰ MISSIONS'; b.onclick = () => { if (!drop && !flight && !run) misPanel.style.display = misPanel.style.display === 'none' ? 'flex' : 'none'; }; bar.appendChild(b); }
 function launchMission(id) {
@@ -2711,6 +2720,7 @@ addEventListener('keydown', e => {
   if (!WALK.on && (e.key === 't' || e.key === 'T')) { startFlight(); return; }
   if (run) return;
   if (e.key === 'f' || e.key === 'F' || (WALK.on && e.key === 'Escape')) { walkToggle(); return; }
+  if (WALK.on && WALK.atDoor && (e.key === 'e' || e.key === 'E')) { SHOPDOOR.go(); return; }
   if (WALK.on) { if (/^(arrow| )/i.test(e.key)) e.preventDefault(); if (e.key === 'g' || e.key === 'G') { glowOn = !glowOn; } return; }   /* (18 Dec) walking: the keys walk */
   if (e.key === 'ArrowRight') show(at + 1); else if (e.key === 'ArrowLeft') show(at - 1);
   else if (e.key === 'w' || e.key === 'W') { side = 'w'; show(at); } else if (e.key === 'b' || e.key === 'B') { side = 'b'; show(at); }
