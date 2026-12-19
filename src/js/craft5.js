@@ -341,10 +341,7 @@ const headlamp = (g, x, y, z, d) => {
   lens.position.set(x, y, z - .012); lens.rotation.y = Math.PI;
   const halo = mesh(new THREE.CircleGeometry(r * 1.5, 24), BEAM(.30), g);
   halo.position.set(x, y, z - .022); halo.rotation.y = Math.PI;
-  /* the thrown light is ADDITIVE and does not write depth. Built from plasma() it came out a solid grey
-     cone hanging off the nose -- it was dimming what was behind it instead of adding to it. */
-  const beam = mesh(new THREE.ConeGeometry(r * 1.7, r * 5, 16, 1, true), BEAM(.05), g);
-  beam.rotation.x = Math.PI / 2; beam.position.set(x, y, z - r * 2.5);   /* tip at the lens, widening forward */
+  /* (18 Dec 2026, Ian: "the yellow cones coming out of the headlamps look silly, get rid of them on all the ships") no thrown cone: the lens and halo say lit */
 };
 const lamps = (g, x, y, z, w) => { for (const s of [-1, 1]) headlamp(g, s * x, y, z, w); };
 const shoulder = (g, keys, f, lo = 1, hi = 1) => { for (const s of [-1, 1]) g.add(tube(smooth(keys, 4).slice(lo, -hi).map(([z, w, t, , , y]) => V(s * w * f, y + t * 0.62, z)), 0.045, M.gold)); };
