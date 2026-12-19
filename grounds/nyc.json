@@ -1022,6 +1022,27 @@
    "lum": 160,
    "w": 2,
    "strict": true
+  },
+  {
+   "k": "king-wide",
+   "a": 1.778,
+   "lum": 39,
+   "w": 3,
+   "strict": true
+  },
+  {
+   "k": "king-mid",
+   "a": 1.25,
+   "lum": 46,
+   "w": 3,
+   "strict": true
+  },
+  {
+   "k": "king-tall",
+   "a": 0.659,
+   "lum": 42,
+   "w": 3,
+   "strict": true
   }
  ],
  "ball": [
@@ -1737,16 +1758,18 @@
   "_about": "after the drop the airship comes in and circles Midtown at about 3,000 ft, 2.4 km out; the drop ship flies home to her (flyHome)"
  },
  "street_ads": {
-  "_about": "Open Burger on the buses (a king ad each side) and in the bus shelters along the avenues; the shelters share their lightboxes with the other campaigns",
+  "_about": "Open Burger on the buses (a king ad each side) and in the bus shelters along the avenues; the shelters share their lightboxes with the other campaigns; (18 Dec, Ian: 'billboards in New York advertising the King's ship, a model leaning on the car') the King campaign — king-wide/mid/tall, rendered from the King herself in a studio with one of our figures leaning on her bow — on the Times Square screens (weight 3) and in the shelters",
   "bus": "ob-bus",
   "shelter": [
    "ob-shelter",
+   "king-tall",
    "ob-shelter",
    "fruton-orange",
    "studios-dracula-tall",
    "ob-shelter",
    "fruton-kiwi",
-   "studios-carol-tall"
+   "studios-carol-tall",
+   "king-tall"
   ]
  },
  "bayJump": {
