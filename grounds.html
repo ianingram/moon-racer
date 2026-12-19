@@ -197,7 +197,7 @@ renderer.setPixelRatio(Math.min(2, devicePixelRatio));
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x07090c);
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.05, 420000);
+const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.05, 1200000);   /* (18 Dec) out to the horizon from fifty thousand feet, and past it */
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.45, 0.5, 1.25)   /* (4 Dec) was .92: bloom runs before tone mapping, so it saw raw linear values and the sunlit suit cleared the old threshold and haloed the figure. 1.25 keeps what is meant to glow and drops what is merely lit. The indoor rooms are each tuned separately and are left alone. */);
@@ -592,45 +592,67 @@ function buildGround() {
    goes pale and blue into the sky. */
 async function buildBackground() {
   const layers = G.site.ground || [], near = layers.find(g => g !== G.close && g.height), wide = layers.find(g => !g.height), baseY = GROUND.base.position.y, tint = new THREE.Color((G.mission.ground && G.mission.ground.far) || '#ffffff');
-  GROUND.base.scale.setScalar(9);
+  GROUND.base.scale.setScalar(9); try { buildEarth(baseY); } catch (e) { console.log('[moon-racer] no curved Earth: ' + e.message); }
   if (wide) { const [N, S, W, E] = wide.bounds, s = 32, n = s + 1, pos = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2), ix = [];
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const lat = N - (N - S) * j / s, lon = W + (E - W) * i / s, k = j * n + i, [x, z] = toXZ(lat, lon), [u, v] = layerUV(wide, lat, lon); pos.set([x, baseY + 1, z], k * 3); uv.set([u, v], k * 2); }
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const lat = N - (N - S) * j / s, lon = W + (E - W) * i / s, k = j * n + i, [x, z] = toXZ(lat, lon), [u, v] = layerUV(wide, lat, lon); pos.set([x, baseY + 1 - EARTH_DROP(x, z), z], k * 3); uv.set([u, v], k * 2); }
     for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const k = j * n + i; ix.push(k, k + n, k + 1, k + 1, k + n, k + n + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals();
-    loadTex(wide.file, t => { const m = new THREE.Mesh(g, shadowed(new THREE.MeshLambertMaterial({ map: t, color: tint }))); m.frustumCulled = false; scene.add(m); GROUND.wide = m; }); }
+    { const col = new Float32Array(n * n * 4); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const e = Math.min(i, j, s - i, s - j) / 5, a = e >= 1 ? 1 : e * e * (3 - 2 * e); col.set([1, 1, 1, a], (j * n + i) * 4); } g.setAttribute('color', new THREE.BufferAttribute(col, 4)); }   /* (18 Dec) its edge fades into the Earth beyond: no square */
+    loadTex(wide.file, t => { const m = new THREE.Mesh(g, shadowed(new THREE.MeshLambertMaterial({ map: t, color: tint, vertexColors: true, transparent: true, depthWrite: true }))); m.frustumCulled = false; scene.add(m); GROUND.wide = m; }); }
   if (near) { let H; try { H = await loadHeight(near.height); } catch (e) { console.log('[moon-racer] no near height scan'); return; }
     const [N, S, W, E] = near.bounds, [cN, cS, cW, cE] = G.close.bounds, s = 140, n = s + 1, pos = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2), ix = [], mLat = (cN - cS) * .04, mLon = (cE - cW) * .04;
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const lat = N - (N - S) * j / s, lon = W + (E - W) * i / s, k = j * n + i, [x, z] = toXZ(lat, lon), [u, v] = layerUV(near, lat, lon), edge = i === 0 || j === 0 || i === s || j === s;
-      pos.set([x, edge ? baseY + 2 : Math.max(baseY + 3, sampleH(H, u, v) - G.elev - 7), z], k * 3); uv.set([u, v], k * 2); }
+      pos.set([x, (edge ? baseY + 2 : Math.max(baseY + 3, sampleH(H, u, v) - G.elev - 7)) - EARTH_DROP(x, z), z], k * 3); uv.set([u, v], k * 2); }
     for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const lat = N - (N - S) * (j + .5) / s, lon = W + (E - W) * (i + .5) / s, k = j * n + i;
       if (lat < cN - mLat && lat > cS + mLat && lon > cW + mLon && lon < cE - mLon) continue; ix.push(k, k + n, k + 1, k + 1, k + n, k + n + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals();
     loadTex(near.file, t => { const m = new THREE.Mesh(g, shadowed(new THREE.MeshLambertMaterial({ map: t, color: tint }))); m.frustumCulled = false; scene.add(m); GROUND.mid = m; }); }
 }
 
+/* ==== THE EARTH FROM HIGH UP (18 Dec 2026, Ian: "from this height I see the square of the region … the curve of the
+   earth shown, along with the atmospheric thinning and space"). Beyond the site's own pictures the ground is the Earth
+   itself: a cap of the globe (radius 6,371 km) some 750 km round the site, painted with NASA's Blue Marble, and the
+   site's wide and near pictures bent to the same curve so nothing stands up off it. From fifty thousand feet the horizon
+   is 440 km off and dips four degrees below level; the sky overhead darkens toward the black of space as you climb, the
+   painted sky fades out, and a bright band of the thin atmosphere lies along the curved horizon. */
+const EARTH_R = 6371000, EARTH_DROP = (x, z) => (x * x + z * z) / (2 * EARTH_R);
+function buildEarth(baseY) { const TH = .12, NA = 128, NR = 70, pos = [], uv = [], ix = [], la0 = G.lat0 * D2R, lo0 = G.lon0 * D2R;
+  for (let r = 0; r <= NR; r++) { const th = TH * Math.pow(r / NR, 1.6);
+    for (let a = 0; a <= NA; a++) { const az = a / NA * Math.PI * 2, st = Math.sin(th), ct = Math.cos(th);
+      const lat = Math.asin(Math.sin(la0) * ct + Math.cos(la0) * st * Math.cos(az)), lon = lo0 + Math.atan2(Math.sin(az) * st * Math.cos(la0), ct - Math.sin(la0) * Math.sin(lat));
+      pos.push(EARTH_R * st * Math.sin(az), baseY - 30 - EARTH_R * (1 - ct), -EARTH_R * st * Math.cos(az)); uv.push(((lon / D2R + 180) / 360 + 1) % 1, (lat / D2R + 90) / 180); } }
+  for (let r = 0; r < NR; r++) for (let a = 0; a < NA; a++) { const k = r * (NA + 1) + a; ix.push(k, k + 1, k + NA + 1, k + 1, k + NA + 2, k + NA + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.25, 1.3, 1.35) })); m.frustumCulled = false; m.renderOrder = -1; scene.add(m); GROUND.earth = m;
+  loadTex('earth-bluemarble.jpg', t => { t.anisotropy = 4; m.material.map = t; m.material.needsUpdate = true; });
+  if (GROUND.base) GROUND.base.visible = false;   /* the flat floor past the pictures stood up off the curve: the Earth is there now */
+  console.log('[moon-racer] the curved Earth: ' + Math.round(TH * EARTH_R / 1000) + ' km round, Blue Marble'); }
 /* ==== THE PAINTED SKY of the site (sites.json sky {file, sunAz, sunEl}), the cockpit's dome: the band turned so its
    painted sun stands at sunAz, the horizon a tenth up; the real sun and its light put there too. */
 const SKY = { az: 250, el: 18, top: .5 };
 const domeU = { pano: { value: null }, panoOn: { value: 0 }, rot: { value: 0 }, top: { value: .5 }, hz: { value: .1 },
   zen: { value: new THREE.Color(0x2c5a9c) }, hor: { value: new THREE.Color(0xc4d6e6) },
-  sunD: { value: new THREE.Vector3(0, 1, 0) }, glowC: { value: new THREE.Color(0) }, glowK: { value: 0 } };
+  sunD: { value: new THREE.Vector3(0, 1, 0) }, glowC: { value: new THREE.Color(0) }, glowK: { value: 0 }, alt: { value: 0 } };
 const FOG = new THREE.Color(0xc9c6bc);
 let dome, sunL, hemi, sunGlow;
 function buildSky() {
   dome = new THREE.Mesh(new THREE.SphereGeometry(30000, 48, 24), new THREE.ShaderMaterial({ uniforms: domeU, side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n#include <logdepthbuf_vertex>\n}',
     fragmentShader: `#include <logdepthbuf_pars_fragment>
-      uniform sampler2D pano; uniform float panoOn, rot, top, hz, glowK; uniform vec3 zen, hor, sunD, glowC; varying vec3 vD;
+      uniform sampler2D pano; uniform float panoOn, rot, top, hz, glowK, alt; uniform vec3 zen, hor, sunD, glowC; varying vec3 vD;
       void main(){
         #include <logdepthbuf_fragment>
         vec3 d = normalize(vD); float el = asin(clamp(d.y, -1.0, 1.0));
-        vec3 c = el > 0.0 ? mix(hor, zen, pow(clamp(el / 1.4, 0.0, 1.0), 0.55)) : hor * 0.85;
-        if (panoOn > 0.001) {
+        float aK = clamp((alt - 2000.0) / 13000.0, 0.0, 1.0), aS = clamp((alt - 15000.0) / 25000.0, 0.0, 1.0), dip = sqrt(2.0 * max(alt, 0.0) / 6371000.0), pOn = panoOn * (1.0 - smoothstep(4000.0, 11000.0, alt));
+        vec3 zH = mix(zen, mix(vec3(0.04, 0.13, 0.38), vec3(0.004, 0.008, 0.025), aS), aK), hH = mix(hor, vec3(0.7, 0.8, 0.94), aK * 0.7);   /* (18 Dec) the air thins overhead as you climb: deep blue at fifty thousand feet, toward black above */
+        vec3 c = el > -dip ? mix(hH, zH, pow(clamp((el + dip) / 1.4, 0.0, 1.0), 0.45 - 0.22 * aK)) : hH * 0.85;
+        if (pOn > 0.001) {
           float u = fract(atan(d.x, -d.z) / 6.2831853 + rot), v = hz + el / top * (1.0 - hz);
           vec3 p = texture2D(pano, vec2(u, clamp(v, hz + 0.004, 0.996))).rgb;
           p = mix(p, zen, smoothstep(0.93, 1.0, v)); p = mix(p, hor, smoothstep(hz + 0.01, hz - 0.03, v));
-          c = mix(c, p, panoOn);
+          c = mix(c, p, pOn);
         }
+        c += vec3(0.75, 0.86, 1.0) * smoothstep(1500.0, 9000.0, alt) * 0.55 * exp(-pow((el + dip * 0.9) / (0.012 + dip * 0.18), 2.0));   /* the limb: the thin bright air along the curved horizon */
         if (glowK > 0.001) { float g = max(dot(d, sunD), 0.0); c += glowC * glowK * (pow(g, 7.0) * 0.8 + pow(g, 90.0) * 1.2) * (1.0 - smoothstep(0.0, 0.8, el)); }
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
@@ -666,7 +688,7 @@ function stepSky(dt) {
   sunL.position.copy(camera.position).addScaledVector(sunDir(true), 500); sunL.target.position.copy(camera.position);
   sunGlow.position.copy(camera.position).addScaledVector(sunDir(), 26000);
   scene.fog.color.copy(FOG).lerp(domeU.hor.value, .7 * domeU.panoOn.value);
-  { const h = Math.max(0, camera.position.y - (G.base || 0) - 200); scene.fog.near = 1800 + h * 3; scene.fog.far = 17000 + h * 24; stepClouds(h); }
+  { const h = Math.max(0, camera.position.y - (G.base || 0) - 200); domeU.alt.value = h; scene.fog.near = 1800 + h * 3; scene.fog.far = 17000 + h * 25; if (h > 3000) scene.fog.color.lerp(new THREE.Color(.66, .76, .9), Math.min(1, (h - 3000) / 12000) * .7); stepClouds(h); }
 }
 
 /* ==== THE SKY CLOCK (3 Dec 2026): a find with `sky` in the mission is a moment in the sky — Stonehenge's midsummer
