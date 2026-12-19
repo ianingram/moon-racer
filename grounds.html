@@ -41,7 +41,11 @@
      The body is white from the first byte now, and the veil goes up the moment there is a body to hang it on. */
   document.write('<style id="bayveil-css">body{background:#f4f7fb!important}</style>');
   var w = document.createElement('div'); w.style.cssText = 'position:fixed;inset:0;background:#f4f7fb;z-index:99999;pointer-events:none;transition:opacity 1.6s ease .4s';
-  w.innerHTML = '<div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:11px ui-monospace,Menlo,monospace;letter-spacing:.3em;color:#9aa6b2">IN THE CLOUD</div>';
+  /* (18 Dec, Ian: the white "IN THE CLOUD" screen interrupted the drop) while the city loads you are still falling through
+     the cloud: no words, the cloud itself rushing past and opening out round you */
+  document.write('<style>@keyframes mrRush{0%{transform:scale(.6);opacity:0}25%{opacity:.85}100%{transform:scale(2.6);opacity:0}}.mrPuff{position:absolute;inset:-30%;animation:mrRush 1.5s linear infinite;background:radial-gradient(closest-side at 30% 40%,rgba(255,255,255,.95),rgba(255,255,255,0)),radial-gradient(closest-side at 70% 55%,rgba(214,224,236,.9),rgba(214,224,236,0)),radial-gradient(closest-side at 50% 80%,rgba(236,241,247,.9),rgba(236,241,247,0))}</style>');
+  w.style.background = 'radial-gradient(ellipse at 50% 55%,#f7f9fc 0%,#dfe6ee 70%,#c9d3de 100%)'; w.style.overflow = 'hidden';
+  w.innerHTML = [0, .5, 1].map(function (d, i) { return '<div class="mrPuff" style="animation-delay:-' + d + 's;' + (i === 1 ? 'transform-origin:40% 60%' : i === 2 ? 'transform-origin:62% 45%' : '') + '"></div>'; }).join('');
   (function hang() { if (document.body) document.body.appendChild(w); else requestAnimationFrame(hang); })();
   addEventListener('DOMContentLoaded', function () { if (!w.parentNode) document.body.appendChild(w);
     /* (17 Dec, Ian: "the drop sequence seems interrupted by a black cut away") the white holds until the first frames of
@@ -6973,7 +6977,7 @@ const ftClimb = low => (DSS.alt > 2500 ? (low ? 'vortex climb to ' : 'Vortex cli
 function startInsert() {
   BOARD.g.visible = false; CAM.cock = false; if (G.mission.ejectAlt) DSS.alt = G.mission.ejectAlt; if (G.mission.flyLimit) FL.limit = G.mission.flyLimit;   /* (18 Dec) a long way down from fifty thousand feet */
   if (AIRSHIP) { const brief = (G.mission.say && (G.mission.say.brief || G.mission.say.open)) || '';
-    if (new URLSearchParams(location.search).get('fall') === '1') { T.bay = { t: 1.2, fly: !G.mission.bayJump, hold: 1.2 }; T.briefLater = G.mission.descent ? null : brief; stepAirship(); bayHold(0); return; }   /* (18 Dec) the hangar has just shown the drop: she is already falling clear; the brief comes once the engines are lit */
+    if (new URLSearchParams(location.search).get('fall') === '1') { T.bay = { t: 4.2, fly: !G.mission.bayJump, hold: 1.2, rel: true };   /* (18 Dec, Ian: the shot of her in the bay from below interrupted the drop: the hangar has just shown it) straight out of the cloud into the pilot's seat, clear below the airship */ T.briefLater = G.mission.descent ? null : brief; stepAirship(); bayHold(0); return; }   /* (18 Dec) the hangar has just shown the drop: she is already falling clear; the brief comes once the engines are lit */
     T.bay = { t: 0, fly: !G.mission.bayJump, hold: Math.max(5, Math.min(26, brief.length / 15 + 2)) }; stepAirship(); bayHold(0); if (brief) talk(CP, brief, T.bay.hold); return; }
   const [ax, az] = EN(G.mission.approach), [dx, dz] = EN(G.mission.dz);
   DSS.pos.set(ax, groundY(dx, dz) + (G.mission.startAlt || DSS.alt), az); DSS.yaw = Math.atan2(dx - ax, -(dz - az)); DSS.v = 55;
