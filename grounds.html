@@ -456,7 +456,8 @@ function groundY0(x, z) {
   { const R = G.region; if (x < R.x[0] || x > R.x[1] || z < -R.n[1] || z > -R.n[0]) { if (CRS.on) { const c = crsY(x, z); if (c !== null) return c; } return farY(x, z); } }
   const [lat, lon] = toLL(x, z); let h = scanAt(lat, lon);
   if (LID.on) { const R = G.region, e = Math.min(x - R.x[0], R.x[1] - x, z + R.n[1], -R.n[0] - z); h = lerp(h, lidarAt(x, z), sstep(clamp(e / 150, 0, 1))); } else h += relief(x, z);
-  for (const f of G.flats) { const d = Math.max(Math.abs(x - f.x) - f.hx, Math.abs(z - f.z) - f.hz);
+  for (const f of G.flats) { let dx = x - f.x, dz = z - f.z; if (f.c !== undefined) { const a = dx * f.c + dz * f.s; dz = -dx * f.s + dz * f.c; dx = a; }   /* a flat may lie square to a street, not to north */
+    const d = Math.max(Math.abs(dx) - f.hx, Math.abs(dz) - f.hz);
     if (d <= 0) return f.h; if (d < f.blend) h = lerp(f.h, h, sstep(d / f.blend)); }
   if (G.cuts) for (const c of G.cuts) h = c.h(x, z, h);   /* (17 Dec) ground cut away for a structure (the Roman theatre's hillside) */
   return h;
@@ -1451,6 +1452,13 @@ function qsUI() {
 /* ==== the flats and the solids: where the ground is levelled, and what the board cannot ride through */
 function planGround(models) {
   const mons = {}; for (const mo of G.site.monuments || []) mons[mo.id] = mo;
+  /* (21 Dec) a level: a quarter built on one level ground (the Cappello quarter's houses and gardens), turned to its street
+     (brg, the bearing of its long side). The level is the middle of the ground it covers, so the cut and the fill are even */
+  for (const q of G.mission.levels || []) { const [x, z] = EN(q.at), c = Math.sin(q.brg * D2R), sn = -Math.cos(q.brg * D2R), hs = [];
+    for (let i = -4; i <= 4; i++) for (let j = -3; j <= 3; j++) { const a = i / 4 * q.half[0], b = j / 3 * q.half[1]; hs.push(groundY(x + a * c - b * sn, z + a * sn + b * c)); }
+    hs.sort((p, r) => p - r);
+    G.flats.push({ x, z, hx: q.half[0], hz: q.half[1], h: hs[hs.length >> 1] + (q.dh || 0), blend: q.blend || 30, c, s: sn, name: q.name });
+    console.log('[moon-racer] level: ' + q.name + ' at ' + hs[hs.length >> 1].toFixed(2) + ' m (ground ' + hs[0].toFixed(1) + '–' + hs[hs.length - 1].toFixed(1) + ')'); }
   for (const f of G.mission.flats || []) { const mo = mons[f.monument], e = models.find(m => m.id === f.model);
     let x, z, hx, hz, h;
     if (e) { [x, z] = modelSpot(e); const half = (mo && mo.base ? mo.base : e.span || 100) / 2; hx = hz = Math.max(half, (e.span || 0) / 2) + (f.margin || 10);
@@ -7579,10 +7587,13 @@ function stepRide(dt) {
   if (SURF.on) { const ax = nx + fx * .6 * Math.sign(BD.v || 1), az = nz + fz * .6 * Math.sign(BD.v || 1), tp = surfCell(ax, az, SURF.top), fl = surfCell(ax, az);
     if (tp !== null && fl !== null && tp - fl > 1.1 && tp > BD.y - .4) { nx = BD.x; nz = BD.z; if (Math.abs(BD.v) > 5) { thump(); talk('', 'Stone ahead: no way through.', 2); } BD.v *= -.2; } }
   /* among a scan's own stones (grounds/<id>.json walls): a ray ahead at chest height; anything upright stops the board */
-  for (const id of G.mission.walls || []) { const m = G.models[id]; if (!m || Math.hypot(nx - m.grp.position.x, nz - m.grp.position.z) > 75) continue;
+  for (const id of G.mission.walls || []) { const m = G.models[id]; if (!m || Math.hypot(nx - m.grp.position.x, nz - m.grp.position.z) > (m.size ? Math.max(m.size.x, m.size.z) * .55 + 4 : 75)) continue;
+    /* (21 Dec) only what stands in the way: walls, stone, iron, trunks. Leaves, hedges, lawns and paving are left out, so a quarter of
+       houses and gardens costs one or two models' walls a frame, not every leaf card in sight */
+    if (!m.solids) { m.solids = []; m.grp.traverse(o => { if (o.isMesh && !/^(citrus|cyleaf|leaves|ivy|hedge|rose|grass|gravel|pave|limestone|water|fruit|orange|roof|meadow|glasslit)$/.test((o.material && o.material.name) || '')) m.solids.push(o); }); }
     const dx = nx - BD.x, dz = nz - BD.z, d = Math.hypot(dx, dz); if (d < 1e-4) continue;
     WRAY.set(new THREE.Vector3(BD.x, BD.y + .95, BD.z), new THREE.Vector3(dx / d, 0, dz / d)); WRAY.far = d + .75;
-    const hit = WRAY.intersectObject(m.grp, true).find(h => h.face && Math.abs(h.face.normal.clone().transformDirection(h.object.matrixWorld).y) < .6);
+    const hit = WRAY.intersectObjects(m.solids, false).find(h => h.face && Math.abs(h.face.normal.clone().transformDirection(h.object.matrixWorld).y) < .6);
     if (hit) { nx = BD.x; nz = BD.z; if (Math.abs(BD.v) > 5) thump(); BD.v *= -.2; } }
   for (const o of ORDER) if (o.at && !o.read && !o.done && afterOk(o)) { const [ox, oz] = EN(o.at); if (Math.hypot(BD.x - ox, BD.z - oz) < (o.r || 20)) complete(o.id); }
   /* (15 Dec) the city: the board slides along a wall it meets at an angle, and stops at one it meets head on */
