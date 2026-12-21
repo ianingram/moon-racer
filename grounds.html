@@ -1457,7 +1457,8 @@ function planGround(models) {
   for (const q of G.mission.levels || []) { const [x, z] = EN(q.at), c = Math.sin(q.brg * D2R), sn = -Math.cos(q.brg * D2R), hs = [];
     for (let i = -4; i <= 4; i++) for (let j = -3; j <= 3; j++) { const a = i / 4 * q.half[0], b = j / 3 * q.half[1]; hs.push(groundY(x + a * c - b * sn, z + a * sn + b * c)); }
     hs.sort((p, r) => p - r);
-    G.flats.push({ x, z, hx: q.half[0], hz: q.half[1], h: hs[hs.length >> 1] + (q.dh || 0), blend: q.blend || 30, c, s: sn, name: q.name });
+    const like = q.like && G.flats.find(f => f.name === q.like);   /* a level that joins another stands at its height (the tennis ground and the mews at the quarter's) */
+    G.flats.push({ x, z, hx: q.half[0], hz: q.half[1], h: like ? like.h : hs[hs.length >> 1] + (q.dh || 0), blend: q.blend || 30, c, s: sn, name: q.name });
     console.log('[moon-racer] level: ' + q.name + ' at ' + hs[hs.length >> 1].toFixed(2) + ' m (ground ' + hs[0].toFixed(1) + '–' + hs[hs.length - 1].toFixed(1) + ')'); }
   for (const f of G.mission.flats || []) { const mo = mons[f.monument], e = models.find(m => m.id === f.model);
     let x, z, hx, hz, h;

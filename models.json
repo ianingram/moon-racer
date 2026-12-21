@@ -1426,6 +1426,40 @@
     "fresco": "#eed6cc",
     "shut": "#8a7a5a"
    }
+  },
+  {
+   "id": "verona-quarter-tennis",
+   "site": "verona",
+   "name": "The Cappello quarter tennis ground: a clay court and a grass court",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    197.04,
+    -135.05
+   ],
+   "heading": -54.4,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "file": "grounds/verona/tennis.glb",
+   "status": "ok"
+  },
+  {
+   "id": "verona-quarter-mews",
+   "site": "verona",
+   "name": "The Cappello quarter mews: stables, carriage houses and the paddock",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    39.01,
+    -235.42
+   ],
+   "heading": 125.6,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "file": "grounds/verona/mews.glb",
+   "status": "ok"
   }
  ]
 }
