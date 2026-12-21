@@ -1093,11 +1093,14 @@ function stepDelta(dt) {
 const GLTF = new GLTFLoader(); GLTF.setMeshoptDecoder(MeshoptDecoder); GLTF.setCrossOrigin('anonymous');
 const STONE = new THREE.MeshStandardMaterial({ color: 0xc6a878, roughness: .9, metalness: 0 });
 function modelSpot(e) { const o = e.offset || [0, 0]; return toXZ(e.lat + o[1] / M_LAT, e.lon + o[0] / (M_LON * Math.cos(e.lat * D2R))); }
+const GLTF_ONCE = {};   /* (21 Dec) one file, many houses (the Capulet quarter): parsed once, each house a clone */
 function placeModel(e) {
-  const done = gl => { const s = gl.scene; if (e.tilt) { s.rotation.set(e.tilt[0] * D2R, 0, (e.tilt[1] || 0) * D2R); s.updateMatrixWorld(true); }   /* a scan taken off the level: stand it up (models.json tilt: [about x, about z] in degrees) */
+  const done = gl0 => { const gl = e.share ? { scene: gl0.scene.clone(true), parser: gl0.parser } : gl0, s = gl.scene;
+    if (e.tint) s.traverse(o => { if (!o.isMesh || !o.material) return; const m = o.material, t = e.tint[m.name] || (m.name.startsWith('shut_') && e.tint.shut);   /* a house of its own colour: plaster, frescoes, shutters */
+      if (t) { o.material = m.clone(); o.material.color.multiply(new THREE.Color(t)); } }); if (e.tilt) { s.rotation.set(e.tilt[0] * D2R, 0, (e.tilt[1] || 0) * D2R); s.updateMatrixWorld(true); }   /* a scan taken off the level: stand it up (models.json tilt: [about x, about z] in degrees) */
     const box = new THREE.Box3().setFromObject(s, true), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
     const k = e.scale || (e.span ? e.span / Math.max(size.x, size.z, 1e-6) : e.height ? e.height / Math.max(size.y, 1e-6) : 1), inner = new THREE.Group(), grp = new THREE.Group();
-    s.position.set(-c.x, -box.min.y, -c.z); inner.add(s); inner.scale.set(k, k * (e.stretchY || 1), k); inner.rotation.y = (e.heading || 0) * D2R;
+    s.position.set(-c.x, -box.min.y, -c.z); inner.add(s); inner.scale.set(k, k * (e.stretchY || 1), k); inner.rotation.y = (e.heading || 0) * D2R; if (e.mirror) inner.scale.x *= -1;
     const [x, z] = modelSpot(e), f = G.flats.find(f => f.model === e.id);
     grp.position.set(x, f ? f.h : groundY(x, z), z); grp.add(inner); scene.add(grp);
     /* (17 Dec) a scan that brings a ragged fringe of hillside and neighbours: keep only what lies within crop metres of the monument itself (models.json crop) */
@@ -1125,7 +1128,10 @@ function placeModel(e) {
     G.models[e.id] = { e, grp, size: size.multiplyScalar(k) }; credit();
     if (G.mission.pyramid && G.mission.pyramid.model === e.id) markEntrance();
     console.log('[moon-racer] structure: ' + e.id); };
-  GLTF.load(e.file, done, undefined, () => GLTF.load(LIVE + e.file, done, undefined, () => console.log('[moon-racer] could not load ' + e.file)));
+  const load = (cb) => GLTF.load(e.file, cb, undefined, () => GLTF.load(LIVE + e.file, cb, undefined, () => console.log('[moon-racer] could not load ' + e.file)));
+  if (!e.share) return load(done);
+  const L = GLTF_ONCE[e.file] ||= { gl: null, wait: [] }; if (L.gl) return done(L.gl); L.wait.push(done);
+  if (L.wait.length === 1) load(gl => { L.gl = gl; for (const f of L.wait.splice(0)) f(gl); });
 }
 function buildSphinx(mo, h) {
   const g = new THREE.Group(), L = mo.length, H = mo.height, W = mo.width;

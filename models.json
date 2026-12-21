@@ -1137,22 +1137,140 @@
    "fetchedUid": "a32e16109da942a18a585c7a3fa4734e"
   },
   {
+   "id": "verona-quarter-e1",
+   "site": "verona",
+   "name": "A palazzo of the Cappello quarter",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    78.59,
+    -78.78
+   ],
+   "heading": 125.6,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/neighbour.glb",
+   "status": "ok",
+   "tint": {
+    "plaster": "#f3d9b0",
+    "fresco": "#f0e0c8",
+    "shut": "#b07a6a"
+   }
+  },
+  {
    "id": "verona-capulet-estate",
    "site": "verona",
    "name": "The Capulet house and orchard",
    "lat": 45.443,
    "lon": 10.9973,
    "offset": [
-    83.65,
-    -137.5
+    106.54,
+    -117.81
    ],
-   "heading": -90,
+   "heading": 125.6,
    "seat": "min",
    "scale": 1,
    "ao": true,
+   "share": false,
    "file": "grounds/verona/capulet.glb",
    "status": "ok",
-   "note": "Amenti Studios' own model of the Capulets' house (built in Blender, Dec 2026): stage 1, the garden front with Juliet's balcony, the courtyard, the orchard and the lane. Light shade baked into vertex colours (ao). The balcony door stands at the Juliet objective (84.4 E, -130.5 N), the orchard runs west of it, the street front faces Via Cappello."
+   "note": "Amenti Studios' own model of the Capulets' house (Blender, Dec 2026), on the east side of Via Cappello where tradition puts Juliet's house, its street front on the street and square to the Roman grid (Via Cappello is the old cardo, bearing 144). Light shade baked into vertex colours (ao)."
+  },
+  {
+   "id": "verona-quarter-e3",
+   "site": "verona",
+   "name": "A palazzo of the Cappello quarter",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    134.5,
+    -156.84
+   ],
+   "heading": 125.6,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/neighbour.glb",
+   "status": "ok",
+   "tint": {
+    "plaster": "#f2c8b4",
+    "fresco": "#f6d8cc",
+    "shut": "#8a9aa8"
+   }
+  },
+  {
+   "id": "verona-quarter-w1",
+   "site": "verona",
+   "name": "A palazzo of the Cappello quarter",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    28.18,
+    -114.89
+   ],
+   "heading": -54.4,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/neighbour.glb",
+   "status": "ok",
+   "mirror": true,
+   "tint": {
+    "plaster": "#f6ecc8",
+    "fresco": "#f0e8d0",
+    "shut": "#9a8a6a"
+   }
+  },
+  {
+   "id": "verona-quarter-w2",
+   "site": "verona",
+   "name": "A palazzo of the Cappello quarter",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    53.16,
+    -149.77
+   ],
+   "heading": -54.4,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/neighbour.glb",
+   "status": "ok",
+   "tint": {
+    "plaster": "#e8b8a0",
+    "fresco": "#f0d0c0",
+    "shut": "#7a9a7a"
+   }
+  },
+  {
+   "id": "verona-quarter-w3",
+   "site": "verona",
+   "name": "A palazzo of the Cappello quarter",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    84.09,
+    -192.94
+   ],
+   "heading": -54.4,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/neighbour.glb",
+   "status": "ok",
+   "mirror": true,
+   "tint": {
+    "plaster": "#efe2d0",
+    "fresco": "#e8dcd0",
+    "shut": "#a06a5a"
+   }
   }
  ]
 }
