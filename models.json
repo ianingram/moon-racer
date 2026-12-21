@@ -1135,6 +1135,24 @@
    "fetched": "2026-12-17",
    "status": "ok",
    "fetchedUid": "a32e16109da942a18a585c7a3fa4734e"
+  },
+  {
+   "id": "verona-capulet-estate",
+   "site": "verona",
+   "name": "The Capulet house and orchard",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    83.65,
+    -137.5
+   ],
+   "heading": -90,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "file": "grounds/verona/capulet.glb",
+   "status": "ok",
+   "note": "Amenti Studios' own model of the Capulets' house (built in Blender, Dec 2026): stage 1, the garden front with Juliet's balcony, the courtyard, the orchard and the lane. Light shade baked into vertex colours (ao). The balcony door stands at the Juliet objective (84.4 E, -130.5 N), the orchard runs west of it, the street front faces Via Cappello."
   }
  ]
 }

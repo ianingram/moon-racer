@@ -1113,7 +1113,8 @@ function placeModel(e) {
       for (let a = 0; a < 16; a++) { const q = a / 16 * Math.PI * 2; rc.set(new THREE.Vector3(x + Math.cos(q) * R0, f.h + 400, z + Math.sin(q) * R0), new THREE.Vector3(0, -1, 0));
         const hit = rc.intersectObject(inner, true)[0]; if (hit) hs.push(hit.point.y - f.h); }
       if (hs.length > 5) { hs.sort((a, b) => a - b); const m = hs[hs.length >> 1]; if (m > 0 && m < 25) grp.position.y = f.h - m; console.log('[moon-racer] ' + e.id + ': seated on its skirt, ' + m.toFixed(1) + ' m down'); } }
-    s.traverse(o => { if (o.isMesh && o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.fog = true; if (m.map) { m.map.anisotropy = 8; m.vertexColors = false; } }); });   /* a scan's baked vertex shade only darkens it under a real light */
+    s.traverse(o => { if (o.isMesh && o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.fog = true; if (m.map) { m.map.anisotropy = 8; if (!e.ao) m.vertexColors = false; }
+      if (e.ao && m.transparent) { m.transparent = false; m.alphaTest = .5; m.depthWrite = true; } }); if (e.ao && o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });   /* (21 Dec) our own Blender model (models.json ao): its vertex colours are baked shade, keep them; leaf and ivy cards cut out rather than blended, so they sort */   /* a scan's baked vertex shade only darkens it under a real light */
     /* a model whose colour picture is in the old specular-glossiness form comes in blank (three.js no longer reads it): fetch that picture and lay it on */
     { const J = gl.parser.json; s.traverse(o => { if (!o.isMesh || !o.material || o.material.map) return; const as = gl.parser.associations.get(o.material), mi = as && as.materials;
         const sg = mi != null && J.materials[mi] && J.materials[mi].extensions && J.materials[mi].extensions.KHR_materials_pbrSpecularGlossiness;
