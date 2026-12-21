@@ -2354,6 +2354,7 @@ function buildLife(J, M) {
     const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; scene.add(mesh); LIFE.people = mesh;
     const cells = new Map(), ck = (x, z) => Math.floor(x / 20) + ',' + Math.floor(z / 20); for (const p of P) { const k = ck(p.e, -p.n); cells.set(k, (cells.get(k) || 0) + 1); }
     LIFE.crowdNear = (x, z) => { let n = 0; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) n += cells.get((Math.floor(x / 20) + i) + ',' + (Math.floor(z / 20) + j)) || 0; return n; };
+    if (CR.people3d) { mesh.visible = false; try { buildNycFolk(P, CR.people3d, CR.fans3d || 0, M.court); } catch (e) { mesh.visible = true; console.log('[moon-racer] 3D New Yorkers failed: ' + e.message); } }
   }
 
   /* ---- the corners: poles, blades, signals, lamps, hydrants, subway globes */
@@ -5966,6 +5967,8 @@ function townsDress(F, L) {
   const hd = F.head;
   if (L.hat === 'tall') { add(hd, new THREE.CylinderGeometry(.07, .098, .13, 10), M(L.hatC), 0, .19, -.005); add(hd, new THREE.CylinderGeometry(.145, .15, .012, 14), M(L.hatC), 0, .13, -.005); }   /* the capotain: a tapering crown */
   else if (L.hat === 'cap') { const c = add(hd, new THREE.CylinderGeometry(.115, .12, .05, 12), M(L.hatC), .01, .15, -.01); c.rotation.z = .12; }
+  else if (L.hat === 'ball') { add(hd, new THREE.SphereGeometry(.112, 12, 6, 0, Math.PI * 2, 0, Math.PI * .5), M(L.hatC), 0, .06, -.01); const b = add(hd, new THREE.CylinderGeometry(.09, .09, .008, 12, 1, false, -Math.PI * .5, Math.PI), M(L.hatC), 0, .07, .08); b.scale.set(1, 1, .9); }   /* (20 Dec) New York: a ball cap */
+  else if (L.hat === 'beanie') { const c = add(hd, new THREE.SphereGeometry(.116, 12, 7, 0, Math.PI * 2, 0, Math.PI * .56), M(L.hatC), 0, .045, -.012); c.scale.set(1, 1.12, 1.06); }   /* and a knit beanie */
   if (L.coif) { const c = add(hd, new THREE.SphereGeometry(.112, 10, 6, 0, Math.PI * 2, 0, Math.PI * .55), OUTFIT_M(0xeee8da, .9, 0, { side: THREE.DoubleSide }), 0, .045, -.012); c.scale.set(1, 1.05, 1.08); }
   if (L.veil) { const v = add(hd, new THREE.CylinderGeometry(.1, .16, .34, 10, 1, true, Math.PI * .55, Math.PI * .9), OUTFIT_M(0x1e1e24, .9, 0, { side: THREE.DoubleSide }), 0, -.06, -.03); }
   for (const o of F.g.children) o.frustumCulled = false; F.g.traverse(o => { if (o.isMesh) o.castShadow = false; });
@@ -5976,7 +5979,7 @@ function townsPlan() { const L = VL.L; if (!L) return; for (const s of L.streets
       const seg = { ax, az, bx, bz, len }; TF.segs.push(seg); const k = Math.round((ax + bx) / 120) + ',' + Math.round((az + bz) / 120); if (!TF.grid.has(k)) TF.grid.set(k, []); TF.grid.get(k).push(seg); } } }
 function townsPlace(P, cx, cz, rMin, rMax) { for (let tries = 0; tries < 30; tries++) { const a = Math.random() * Math.PI * 2, r = rMin + Math.random() * (rMax - rMin), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
     const list = TF.grid.get(Math.round(x / 60) + ',' + Math.round(z / 60)); if (!list || !list.length) continue; const s = list[(Math.random() * list.length) | 0], t = Math.random();
-    const px = s.ax + (s.bx - s.ax) * t, pz = s.az + (s.bz - s.az) * t, ux = (s.bx - s.ax) / s.len, uz = (s.bz - s.az) / s.len, off = (Math.random() < .5 ? -1 : 1) * (1.2 + Math.random() * 1.8);
+    const px = s.ax + (s.bx - s.ax) * t, pz = s.az + (s.bz - s.az) * t, ux = (s.bx - s.ax) / s.len, uz = (s.bz - s.az) / s.len, off = (Math.random() < .5 ? -1 : 1) * ((TF.off0 ?? 1.2) + Math.random() * (TF.offR ?? 1.8));
     const x0 = px - uz * off, z0 = pz + ux * off; if (cityH(x0, z0) || riverTop(x0, z0) !== null) continue;
     Object.assign(P, { x: x0, z: z0, ux, uz, s, t, off, walk: Math.random() < .72, dir: Math.random() < .5 ? 1 : -1, sp: 1.1 + Math.random() * .45, ph: Math.random() * 6, yaw: Math.atan2(ux, uz), idle: Math.random() * 20 }); P.F.g.visible = true; return true; }
   P.F.g.visible = false; return false; }
@@ -6000,6 +6003,34 @@ function stepTownsfolk(dt) { if (!TF.on) return; const inside = T.state === 'ins
     F.g.position.set(P.x, groundY(P.x, P.z), P.z); F.g.rotation.y = P.yaw;
     if (d < 70 || (TF.tick + i) % 4 === 0) figurePose(F, P.walk ? FIGURE_POSE.walk(P.ph, 1) : FIGURE_POSE.stand(T.clock + P.idle)); }
 }
+
+
+/* ==== NEW YORKERS, IN 3D (20 Dec 2026, Ian: "the paper cut-outs in NYC are not working") — as in Verona, the painted
+   cards give way to our own figures (buildFigure: cut in planes, skinned, the Loomis head) dressed for a New York day:
+   men in dark suits, jeans and jackets, overcoats, hoodies; women in coats over dresses, slacks and blazers, skirts;
+   ball caps and beanies here and there. About a hundred walk the sidewalks near you (the same sidewalk stretches the
+   cards walked, so they are busiest at Times Square and along the races), and a crowd stands round the court and on
+   the Red Steps facing the game, throwing their arms up when it cheers. The cards stay only on the roof terrace. */
+const NYC_LOOKS = (() => { const L = [], skins = [0xc68e6a, 0x8a5a3e, 0xb57a58, 0x5e3a26, 0xd5a07e, 0x9c6b4c, 0x6e4630, 0xe0b090], hairs = [0x17110d, 0x3a2416, 0x5a3a1e, 0x1e1410, 0x8a7a62, 0x2a1a12, 0xb89a6a];
+  const men = [[0x1e2126, 0x1e2126, 0x1e2126, 0x141414], [0x2a3a52, 0x2a3a52, 0x2e3e5a, 0x3a2a1e], [0x5a5048, 0x5a5048, 0x2e3e5a, 0x1a1a1a], [0x3a3a3e, 0x3a3a3e, 0x24262a, 0x141414], [0x7a2a2a, 0x7a2a2a, 0x2e3e5a, 0xe8e8e8], [0x2e4a3a, 0x2e4a3a, 0x3a342e, 0x2a2018], [0x8a8478, 0x8a8478, 0x2a2a2e, 0x3a2a1e], [0x141416, 0x141416, 0x30343a, 0xe8e8e8], [0x6a5a3e, 0x6a5a3e, 0x2e3e5a, 0x5a3a22], [0x2a2e44, 0x2a2e44, 0x6a6458, 0x2a2018]];
+  const women = [[0x8a2a2a, 0x8a2a2a, 0x1e1e22, 0x141414], [0x2a2a2e, 0x2a2a2e, 0x2a2a2e, 0x141414], [0xb8a88a, 0xb8a88a, 0x3a3430, 0x5a3a22], [0x3a4a6a, 0x3a4a6a, 0x2e3e5a, 0xe8e8e8], [0x5a3a4a, 0x5a3a4a, 0x1e1e22, 0x1a1a1a], [0xe0d8c8, 0xe0d8c8, 0x3a3a3e, 0x6a4a2a], [0x2e4a3a, 0x2e4a3a, 0x2a2a2e, 0x141414], [0xa04a2a, 0xa04a2a, 0x3a342e, 0x3a2a1e]];
+  men.forEach(([coat, sleeve, hose, shoes], i) => L.push({ sex: 'm', coat, sleeve, hose, shoes, tunic: i % 4 === 3 ? coat : null, hat: i % 5 === 1 ? 'ball' : i % 7 === 4 ? 'beanie' : null, hatC: i % 2 ? 0x1e2a44 : 0x2a2a2e, skin: skins[i % 8], hair: hairs[i % 7] }));
+  women.forEach(([coat, sleeve, hose, shoes], i) => L.push({ sex: 'f', coat, sleeve, hose: i % 3 === 0 ? skins[(i + 3) % 8] : hose, shoes, tunic: i % 3 === 0 ? coat : i % 3 === 1 ? hose : null, hat: i % 6 === 5 ? 'beanie' : null, hatC: 0xd8d0c0, skin: skins[(i + 3) % 8], hair: hairs[(i + 2) % 7] }));
+  return L; })();
+function buildNycFolk(P, n, nf, court) { const t0 = performance.now(); TF.segs = []; TF.grid = new Map(); TF.off0 = 0; TF.offR = .8;
+  for (const p of P) { if (!p.walk || p.fan) continue; const cx = p.e, cz = -p.n, [ux, uz, wl] = p.walk, ax = cx - ux * wl / 2, az = cz - uz * wl / 2, bx = cx + ux * wl / 2, bz = cz + uz * wl / 2;
+    const seg = { ax, az, bx, bz, len: wl }; TF.segs.push(seg); const k = Math.round((ax + bx) / 120) + ',' + Math.round((az + bz) / 120); if (!TF.grid.has(k)) TF.grid.set(k, []); TF.grid.get(k).push(seg); }
+  const make = (i) => { const L = NYC_LOOKS[i % NYC_LOOKS.length], F = buildFigure({ sex: L.sex, skin: L.skin, hair: L.hair, suit: L.coat, under: L.sleeve }); townsDress(F, L); F.g.scale.multiplyScalar(.94 + Math.random() * .12); scene.add(F.g); return { F, L }; };
+  for (let i = 0; i < n; i++) { const p = make(i); TF.people.push(p); townsPlace(p, 0, 0, 0, 160); }
+  const fans = P.filter(p => p.fan); for (let i = fans.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [fans[i], fans[j]] = [fans[j], fans[i]]; }
+  const [ce, cn] = court ? court.at : [0, 0]; TF.fans = fans.slice(0, nf).map((q, i) => { const p = make(i + 3), x = q.e, z = -q.n; Object.assign(p, { x, z, y: groundY(x, z) + (q.u || 0), yaw: Math.atan2(ce - x, -cn - z) + (Math.random() - .5) * .5, ph: Math.random() * 6, k: .6 + Math.random() * .4 }); return p; });
+  TF.on = true; console.log('[moon-racer] New Yorkers: ' + n + ' walking and ' + TF.fans.length + ' at the court, in 3D, built in ' + Math.round(performance.now() - t0) + ' ms'); }
+function stepNycFans() { if (!TF.fans) return; const inside = T.state === 'inside' || T.state === 'gallery' || T.state === 'theater', c = camera.position, high = c.y - groundY(c.x, c.z) > 120, ch = LIFE.cheer || 0;
+  for (const p of TF.fans) { const F = p.F, d = Math.hypot(p.x - c.x, p.z - c.z); F.g.visible = !inside && !high && d < 220; if (!F.g.visible) continue;
+    F.g.position.set(p.x, p.y, p.z); F.g.rotation.y = p.yaw; if (d > 90 && (TF.tick & 3)) continue;
+    const s = FIGURE_POSE.stand(T.clock + p.ph); if (ch > .12 && p.k > .5) { const up = Math.abs(Math.sin(T.clock * 6 + p.ph)) * .06 * ch, sy = s.hips[1] + FIG.spine + FIG.chest + FIG.shY;
+      s.hands = [{ p: [.24, sy + .38 + up, .1], roll: .3 }, { p: [-.24, sy + .38 + up, .1], roll: -.3 }]; s.elbows = [[1, .3, -.2], [-1, .3, -.2]]; s.hips = [s.hips[0], s.hips[1] + up * .5, s.hips[2]]; }
+    figurePose(F, s); } }
 
 
 /* ==== VERONA'S LANDMARKS, DRAWN (18 Dec 2026, Ian chose "the churches and landmarks": San Zeno, Sant'Anastasia, the
@@ -8939,7 +8970,7 @@ function simulate(dt) {
     else if (T.state === 'gallery') stepStudio(dt);
     else if (T.state === 'roof') stepRoof(dt);
     else if (T.state === 'extract') { stepDropShip(dt); stepExtract(dt); stepCamOut(dt); }
-    stepSmoke(dt); stepRaceMarks(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); stepLife(dt); stepTownsfolk(dt); stepTraffic(dt); stepScenes(dt); stepTownTalk(); stepVeronaSound(dt); stepLetter(dt); stepNightLife(dt); stepDelta(dt); stepEarthNight(); stepExhaust(dt); stepGuide(); if (G.waterT) G.waterT.value = T.clock; stepChess(dt); if (PFN.line) { raceRecord(dt); stepGhost(); stepPathfinder(dt); } stepCitySound(dt); if (T.state !== 'inside' && T.state !== 'theater' && T.state !== 'gallery') { stepSky(dt); stepNight(); } stepTheaterFront(dt); stepWeather(dt); stepSnow(dt); stepBall(dt); { const sb = document.getElementById('selfieBtn'), v = G.site.id === 'nyc' && selfieOk() && !RF.bino ? 'block' : 'none'; if (sb.style.display !== v) sb.style.display = v; } stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockT(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockT(T.clock - RACE.t0)) + (RREC.best ? ' · BEST ' + clockT(RREC.best.t) : '') + '</span><br>'); stepAudio();
+    stepSmoke(dt); stepRaceMarks(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); stepLife(dt); stepTownsfolk(dt); stepNycFans(); stepTraffic(dt); stepScenes(dt); stepTownTalk(); stepVeronaSound(dt); stepLetter(dt); stepNightLife(dt); stepDelta(dt); stepEarthNight(); stepExhaust(dt); stepGuide(); if (G.waterT) G.waterT.value = T.clock; stepChess(dt); if (PFN.line) { raceRecord(dt); stepGhost(); stepPathfinder(dt); } stepCitySound(dt); if (T.state !== 'inside' && T.state !== 'theater' && T.state !== 'gallery') { stepSky(dt); stepNight(); } stepTheaterFront(dt); stepWeather(dt); stepSnow(dt); stepBall(dt); { const sb = document.getElementById('selfieBtn'), v = G.site.id === 'nyc' && selfieOk() && !RF.bino ? 'block' : 'none'; if (sb.style.display !== v) sb.style.display = v; } stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockT(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockT(T.clock - RACE.t0)) + (RREC.best ? ' · BEST ' + clockT(RREC.best.t) : '') + '</span><br>'); stepAudio();
     if (sayT > 0 && sayT < 1e8) { sayT -= dt; if (sayT <= 0) sayBox.style.display = 'none'; }
   }
 }
