@@ -7381,9 +7381,9 @@ function flyShip(dt) {
    co-pilot for the whole way. Docked, the mission ends and the debrief is aboard. Same controls as on the way in:
    W/S throttle, A/D or ←→ turn, ↑↓ climb and dive. No ejecting: SPACE does nothing on the way home. */
 const _fhB = new THREE.Vector3(), _fhT = new THREE.Vector3();
-function flyHomeStart() { T.bay = null; FL.said = T.clock + 6; T.state = 'insert'; FL.on = true; FL.home = true; FL.auto = false; FL.by = null; FL.eject = null; FL.dock = 0; DS.mode = 'fly'; DS.landed = false; DSS.v = Math.max(DSS.v, 20); CAM.init = false;
+function flyHomeStart() { CAM.cock = true; BOARD.g.visible = false; T.bay = null; FL.said = T.clock + 6; T.state = 'insert'; FL.on = true; FL.home = true; FL.auto = false; FL.by = null; FL.eject = null; FL.dock = 0; DS.mode = 'fly'; DS.landed = false; DSS.v = Math.max(DSS.v, 20); CAM.init = false;
   const d = airshipBay(_fhB).distanceTo(DSS.pos); chime();
-  talkLive('Board clamped. She is yours again. The airship is circling ' + (G.site.id === 'nyc' ? 'Manhattan' : G.site.name.charAt(0) + G.site.name.slice(1).toLowerCase()) + ', ' + (d / 1000).toFixed(1) + ' kilometres off and ' + (Math.round((_fhB.y - groundY(DSS.pos.x, DSS.pos.z)) * 3.281 / 100) * 100).toLocaleString('en-US') + ' feet up: fly us to her and up into the ring under the drum. Or H, and I will take us home.', 11); }
+  talkLive('Board racked, you are in the left seat. She is yours again. The airship is circling ' + (G.site.id === 'nyc' ? 'Manhattan' : G.site.name.charAt(0) + G.site.name.slice(1).toLowerCase()) + ', ' + (d / 1000).toFixed(1) + ' kilometres off and ' + (Math.round((_fhB.y - groundY(DSS.pos.x, DSS.pos.z)) * 3.281 / 100) * 100).toLocaleString('en-US') + ' feet up: fly us to her and up into the ring under the drum. Or H, and I will take us home.', 11); }
 /* a line with numbers in it nobody recorded: spoken live in his voice */
 function talkLive(text, secs = 6) { sayBox.innerHTML = '<span class="who">' + esc(CP) + '</span>' + esc(text); sayBox.style.display = 'block'; sayT = secs; radioLog('MERCER', text); mercerFree(text); }
 function flyHome(dt) {
@@ -8263,7 +8263,7 @@ function stepExtract(dt) {
   const inBay = DS.clamp.clone().applyMatrix4(DS.g.matrixWorld), rampEnd = inBay.clone(); rampEnd.y = groundY(rampEnd.x, rampEnd.z) + .75;
   const k = clamp(T.t / 2.2, 0, 1), k2 = clamp((T.t - 2.2) / 1.6, 0, 1), p = k < 1 ? T.ex.from.clone().lerp(rampEnd, sstep(k)) : rampEnd.clone().lerp(inBay, sstep(k2));
   if (T.t <= 3.9) { BD.x = p.x; BD.y = p.y; BD.z = p.z; placeBoard(dt); }
-  else { if (BOARD.g.parent !== DS.g) DS.g.add(BOARD.g); BOARD.g.position.copy(DS.clamp); BOARD.g.rotation.set(0, 0, 0); }
+  else { if (BOARD.g.parent !== DS.g) DS.g.add(BOARD.g); BOARD.g.position.copy(DS.clamp); BOARD.g.rotation.set(0, 0, 0); if (G.mission.flyHome !== false && AIRSHIP) BOARD.g.visible = false; }   /* (20 Dec, Ian: "getting picked up by a drop ship and then having to ride outside is not cool") up the ramp, the board racked in the bay, and you climb through to the pilot's seat */
   if (T.t > 4 && G.mission.flyHome !== false && AIRSHIP && !T.homeward) {   /* (18 Dec, Ian: "after I board the drop ship I should fly her back to the airship") every mission now, not only Manhattan */ T.homeward = true; vxBurst(DSS.pos.x, DSS.pos.z, 1.6, 12); flyHomeStart(); return; }
   if (T.t > 4 && G.mission.flyHome === false) { if (DS.mode !== 'home') vxBurst(DSS.pos.x, DSS.pos.z, 1.6, 12); DS.mode = 'home'; }
   if (T.t > 6.5 && !T.ended && G.mission.flyHome === false) { T.ended = true; finish(); }
