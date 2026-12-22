@@ -6889,8 +6889,8 @@ async function ttHear(t) { const P = TT.who; if (!P) return; const w = P.tt, gen
     clearTimeout(to); const j = await r.json(), reply = String(j.reply || '').replace(/\*[^*]*\*/g, ' ').replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim(); if (!r.ok || !reply) throw new Error(j.error || 'HTTP ' + r.status); if (gen !== TT.gen) return;
     dots.remove(); w.chat.push({ role: 'assistant', content: reply }); ttLog(w.name, reply); talk(w.name.toUpperCase(), reply, 4 + reply.length / 15); ttSpeak(reply, w, gen); }
   catch (e) { if (dots.parentNode) dots.remove(); w.chat.pop(); ttLog(w.name, '(they shrug and look away: no answer came. Try again.)'); console.log('[moon-racer] townsfolk talk: ' + e.message); } }
-async function ttSpeak(text, w, gen) { if (!AU.on) return; const parts = voicePieces(text), style = (w.sex === 'f' ? 'A woman' : 'A man') + ' of Verona in 1597 talking in the street, ' + w.role + ': natural, warm and lively, a light Italian accent.';
-  const get = p => fetch('https://amenti-proxy.ingram-ian.workers.dev/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: p, style, voice: w.voice }) }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); }).then(b => URL.createObjectURL(b));
+async function ttSpeak(text, w, gen) { if (!AU.on) return; const parts = voicePieces(text), style = 'Say it warmly and naturally, as a ' + (w.sex === 'f' ? 'woman' : 'man') + ' in the street';   /* (22 Dec) an instruction, not a description: a description ("...a light Italian accent.") can be read out */
+  const get = p => fetch('https://amenti-proxy.ingram-ian.workers.dev/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(style ? { text: p, style, voice: w.voice } : { text: p, voice: w.voice }) }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); }).then(b => URL.createObjectURL(b));
   const tryGet = async p => { for (const ms of [0, 700, 1600, 3200]) { if (ms) await new Promise(r => setTimeout(r, ms)); if (gen !== TT.gen) return null; try { return await get(p); } catch (e) { console.log('[moon-racer] /speak: ' + e.message); } } return null; };
   let next = tryGet(parts[0]);
   for (let i = 0; i < parts.length; i++) { const src = await next; if (gen !== TT.gen) return; next = i + 1 < parts.length ? tryGet(parts[i + 1]) : null; if (!src) continue;
@@ -9098,7 +9098,7 @@ function pttClick(open) { if (!AU.ctx || !AU.on) return; const c = AU.ctx, t = c
    call the browser will not play before you have touched a key is played the moment you do. */
 const MQ = { items: [], busy: false };
 const mqBusy = () => MQ.busy || MQ.items.length > 0;
-function mqPush(it) { if (!VOICE.on) return; while (MQ.items.length >= 3) MQ.items.shift(); MQ.items.push(it); mqRun(); }
+function mqPush(it) { if (!VOICE.on) return; while (MQ.items.length >= 5) MQ.items.shift(); MQ.items.push(it); mqRun(); }
 function mqRun() { if (MQ.busy || !MQ.items.length) return; const it = MQ.items.shift(); MQ.busy = true; const done = () => { if (MQ.cur !== it) return; MQ.busy = false; MQ.cur = null; MERCER.a = null; pttClick(false); setTimeout(mqRun, 250); }; MQ.cur = it;
   (it.urls ? mercerPlayNow(it.urls, done) : mercerFreeNow(it.text, done)); }
 function mqPlay(a, res) { a.play().catch(() => { const go = () => { removeEventListener('keydown', go, true); removeEventListener('pointerdown', go, true); a.play().catch(res); }; addEventListener('keydown', go, true); addEventListener('pointerdown', go, true); }); }
@@ -9175,7 +9175,7 @@ async function hearStop() { if (!HEAR.on) return; HEAR.on = false; pttClick(fals
   HEAR.busy = false; }
 function hearToggle(btn) { if (HEAR.on) hearStop(); else hearStart(btn); }
 /* his free answers, in his own voice through the Amenti voice engine */
-const MERCER_VOICE = { voice: 'Puck', style: 'A young fighter pilot on the intercom: quick, crisp and upbeat, a bright mid-to-high voice, light American accent.' };   /* the same voice and style as his recorded calls (voice/mercer.json) */
+const MERCER_VOICE = { voice: 'Puck', style: 'Say it quickly and brightly, like a pilot on the intercom' };   /* (22 Dec, Ian: "the co-pilot is talking about accents") the Worker sends "style: text", and a style written as a description ("...a bright voice, light American accent.") was read out; written as Gemini's own "Say it ...:" instruction it is taken as one */   /* the same voice and style as his recorded calls (voice/mercer.json) */
 /* (18 Dec, Ian: "the conversation engine is lagging, 10 to 15 seconds between my question and the answer, and the voice
    keeps changing") the whole answer used to be voiced before a word was played. Now the first sentence goes alone (a
    short piece comes back quickly) and plays while the next is voiced, one ahead (the Worker turns away a burst); a
@@ -9185,7 +9185,7 @@ function voicePieces(text) { const ss = String(text).replace(/\s+/g, ' ').trim()
   return out; }
 async function mercerFreeNow(text, fin) { if (!VOICE.on) return fin();
   const parts = voicePieces(text); if (!parts.length) return fin(); const gen = MERCER.gen = (MERCER.gen || 0) + 1; pttClick(true);
-  const get = p => fetch('https://amenti-proxy.ingram-ian.workers.dev/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: p, style: MERCER_VOICE.style, voice: MERCER_VOICE.voice }) })
+  const get = p => fetch('https://amenti-proxy.ingram-ian.workers.dev/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(MERCER_VOICE.style ? { text: p, style: MERCER_VOICE.style, voice: MERCER_VOICE.voice } : { text: p, voice: MERCER_VOICE.voice }) })
     .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); }).then(b => URL.createObjectURL(b));
   const tryGet = async p => { for (const w of [0, 700, 1600, 3200]) { if (w) await new Promise(r => setTimeout(r, w)); if (gen !== MERCER.gen) return null; try { return await get(p); } catch (e) { console.log('[moon-racer] /speak: ' + e.message); } } return null; };
   let next = tryGet(parts[0]);
@@ -9324,9 +9324,12 @@ function copilotStatus() { if (RADIO.stage || RADIO.tour) return; if (T.state !=
 const NUMW = n => ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty', 'twenty-one', 'twenty-two', ...['three', 'four', 'five', 'six', 'seven', 'eight', 'nine'].map(w => 'twenty-' + w), 'thirty', ...['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'].map(w => 'thirty-' + w), 'forty', ...['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'].map(w => 'forty-' + w)][n];
 const ETAW = e => e < 12 ? 'ten seconds' : e < 17 ? 'fifteen seconds' : e < 25 ? 'twenty seconds' : e < 35 ? 'thirty seconds' : e < 45 ? 'forty seconds' : e < 55 ? 'fifty seconds' : e < 67 ? 'sixty seconds' : e < 82 ? 'seventy-five seconds' : e < 100 ? 'ninety seconds' : e < 150 ? 'two minutes' : e < 210 ? 'three minutes' : e < 270 ? 'four minutes' : 'five minutes';
 function mercerSay(text) {
-  const urls = []; let miss = false; for (const p of String(text).replace(/\s+/g, ' ').trim().split(/(?<=[.!?\u2026])\s+(?=[A-Z0-9\u201c"'])/)) { const f = MERCER.map.files[p.trim()]; if (f) urls.push(MERCER.map.base + f); else miss = true; }
-  if (miss) { mercerFree(text); return; }   /* (18 Dec, Ian: "I lost the co-pilot voice") a line he never recorded is said live in his voice, never skipped */
-  mercerPlay(urls); }
+  /* (22 Dec) sentence by sentence: his recordings where he made them, only the sentences he never recorded said live, in order
+     (a whole line used to go live for one new sentence, and the live voice could read its style notes aloud) */
+  let urls = [], live = []; const flush = () => { if (urls.length) { mercerPlay(urls); urls = []; } if (live.length) { mercerFree(live.join(' ')); live = []; } };
+  for (const p of String(text).replace(/\s+/g, ' ').trim().split(/(?<=[.!?\u2026])\s+(?=[A-Z0-9\u201c"'])/)) { const f = MERCER.map.files[p.trim()];
+    if (f) { if (live.length) flush(); urls.push(MERCER.map.base + f); } else { if (urls.length) flush(); live.push(p); } }
+  flush(); }
 function speak(text) {
   if (!VOICE.on) return; if (MERCER.map) { mercerSay(text); return; }
   MERCER.pending = text; return;   /* (17 Dec, Ian: "it's two different voices") never the browser's voice: until his recordings load, the line waits for them */
