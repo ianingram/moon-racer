@@ -1177,6 +1177,47 @@
    "fetchedUid": "bc64f4ff7966474ca9bacd42fa73a754"
   },
   {
+   "id": "verona-horse-rig",
+   "site": "verona",
+   "uid": "bc64f4ff7966474ca9bacd42fa73a754",
+   "name": "A horse, rigged and walking (Verona's street horses)",
+   "lat": 45.4425,
+   "lon": 10.9976,
+   "heading": 0,
+   "seat": "min",
+   "span": 2.5,
+   "rig": true,
+   "note": "Kept with its skeleton and its animation (rig: true) for the horses of Verona's carts, coaches and riders; left out of the scene by verona.json skipModels.",
+   "credit": {
+    "title": "Horse Rigged(Game Ready)",
+    "author": "abhayexe",
+    "authorUrl": "https://sketchfab.com/abhayexe",
+    "url": "https://sketchfab.com/3d-models/horse-riggedgame-ready-bc64f4ff7966474ca9bacd42fa73a754",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "simplified and recompressed for Moon Racer"
+   },
+   "file": "models/verona/horse-rig.glb",
+   "kb": 770,
+   "triangles": 2914,
+   "from": 2914,
+   "bbox": [
+    [
+     -0.246,
+     -0.823,
+     -1
+    ],
+    [
+     0.246,
+     0.823,
+     1
+    ]
+   ],
+   "fetched": "2026-12-22",
+   "status": "ok",
+   "fetchedUid": "bc64f4ff7966474ca9bacd42fa73a754"
+  },
+  {
    "id": "verona-quarter-e1-house",
    "site": "verona",
    "name": "A palazzo of the Cappello quarter",
@@ -1301,7 +1342,7 @@
    "lat": 45.443,
    "lon": 10.9973,
    "offset": [
-    187,
+    187.0,
     -230.14
    ],
    "heading": 125.6,
@@ -1499,75 +1540,555 @@
    "scale": 1,
    "ao": true,
    "file": "grounds/verona/mews.glb",
-   "status": "ok",
-   "credit": {
-    "title": "Horse Rigged(Game Ready)",
-    "author": "abhayexe",
-    "authorUrl": "https://sketchfab.com/abhayexe",
-    "url": "https://sketchfab.com/3d-models/horse-riggedgame-ready-bc64f4ff7966474ca9bacd42fa73a754",
-    "licence": "CC BY 4.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "changes": "simplified and recompressed for Moon Racer"
-   },
-   "note": "Amenti Studios' own mews (Blender, Dec 2026). The horses are one model in four coats (the Arabian grey above all): Horse Rigged(Game Ready) by abhayexe, CC BY 4.0."
-  },
-  {
-   "id": "verona-quarter-commons",
-   "site": "verona",
-   "name": "The Cappello quarter commons: lawns and shade trees",
-   "lat": 45.443,
-   "lon": 10.9973,
-   "offset": [
-    106.21,
-    -170.58
-   ],
-   "heading": -54.4,
-   "seat": "min",
-   "scale": 1,
-   "ao": true,
-   "file": "grounds/verona/commons.glb",
    "status": "ok"
   },
   {
-   "id": "verona-horse-rig",
+   "id": "verona-q-east-bank-2-strip",
    "site": "verona",
-   "uid": "bc64f4ff7966474ca9bacd42fa73a754",
-   "name": "A horse, rigged and walking (Verona's street horses)",
-   "lat": 45.4425,
-   "lon": 10.9976,
-   "heading": 0,
-   "seat": "min",
-   "span": 2.5,
-   "rig": true,
-   "note": "Kept with its skeleton and its animation (rig: true) for the horses of Verona's carts, coaches and riders; left out of the scene by verona.json skipModels.",
-   "credit": {
-    "title": "Horse Rigged(Game Ready)",
-    "author": "abhayexe",
-    "authorUrl": "https://sketchfab.com/abhayexe",
-    "url": "https://sketchfab.com/3d-models/horse-riggedgame-ready-bc64f4ff7966474ca9bacd42fa73a754",
-    "licence": "CC BY 4.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "changes": "simplified and recompressed for Moon Racer"
-   },
-   "file": "models/verona/horse-rig.glb",
-   "kb": 770,
-   "triangles": 2914,
-   "from": 2914,
-   "bbox": [
-    [
-     -0.246,
-     -0.823,
-     -1
-    ],
-    [
-     0.246,
-     0.823,
-     1
-    ]
+   "name": "A garden walk of the Montague waterfront (the old town’s east bank)",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    241.63,
+    193.19
    ],
-   "fetched": "2026-12-22",
+   "heading": -89.4,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/strip.glb",
    "status": "ok",
-   "fetchedUid": "bc64f4ff7966474ca9bacd42fa73a754"
+   "mirror": true
+  },
+  {
+   "id": "verona-q-east-bank-3-house",
+   "site": "verona",
+   "name": "The Montague house",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    243.9,
+    164.28
+   ],
+   "heading": -89.4,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/neighbour.glb",
+   "status": "ok",
+   "mirror": true,
+   "tint": {
+    "plaster": "#dfe0d8",
+    "fresco": "#d8dce4",
+    "shut": "#3a4a6a"
+   }
+  },
+  {
+   "id": "verona-q-east-bank-4-park",
+   "site": "verona",
+   "name": "A public garden of the Montague waterfront (the old town’s east bank)",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    242.35,
+    124.47
+   ],
+   "heading": -89.4,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/park.glb",
+   "status": "ok",
+   "mirror": true
+  },
+  {
+   "id": "verona-q-east-bank-5-house",
+   "site": "verona",
+   "name": "A palazzo of the Montague waterfront (the old town’s east bank)",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    244.74,
+    84.69
+   ],
+   "heading": -89.4,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/neighbour.glb",
+   "status": "ok",
+   "mirror": true,
+   "tint": {
+    "plaster": "#dfe0d8",
+    "fresco": "#d8dce4",
+    "shut": "#3a4a6a"
+   }
+  },
+  {
+   "id": "verona-q-east-bank-6-strip",
+   "site": "verona",
+   "name": "A garden walk of the Montague waterfront (the old town’s east bank)",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    243.09,
+    55.66
+   ],
+   "heading": -89.3,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/strip.glb",
+   "status": "ok",
+   "mirror": true
+  },
+  {
+   "id": "verona-q-east-bank-7-house",
+   "site": "verona",
+   "name": "A palazzo of the Montague waterfront (the old town’s east bank)",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    245.41,
+    26.76
+   ],
+   "heading": -89.3,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/neighbour.glb",
+   "status": "ok",
+   "mirror": true,
+   "tint": {
+    "plaster": "#dfe0d8",
+    "fresco": "#d8dce4",
+    "shut": "#3a4a6a"
+   }
+  },
+  {
+   "id": "verona-q-east-bank-8-house",
+   "site": "verona",
+   "name": "A palazzo of the Montague waterfront (the old town’s east bank)",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    245.91,
+    -13.14
+   ],
+   "heading": -89.3,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/neighbour.glb",
+   "status": "ok",
+   "mirror": true,
+   "tint": {
+    "plaster": "#dfe0d8",
+    "fresco": "#d8dce4",
+    "shut": "#3a4a6a"
+   }
+  },
+  {
+   "id": "verona-q-east-bank-9-strip",
+   "site": "verona",
+   "name": "A garden walk of the Montague waterfront (the old town’s east bank)",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    244.31,
+    -42.09
+   ],
+   "heading": -89.3,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/strip.glb",
+   "status": "ok",
+   "mirror": true
+  },
+  {
+   "id": "verona-q-east-bank-10-house",
+   "site": "verona",
+   "name": "A palazzo of the Montague waterfront (the old town’s east bank)",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    246.63,
+    -71.0
+   ],
+   "heading": -89.3,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/neighbour.glb",
+   "status": "ok",
+   "mirror": true,
+   "tint": {
+    "plaster": "#efe2d0",
+    "fresco": "#e8dcd0",
+    "shut": "#a06a5a"
+   }
+  },
+  {
+   "id": "verona-q-east-bank-13-strip",
+   "site": "verona",
+   "name": "A garden walk of the Montague waterfront (the old town’s east bank)",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    247.9,
+    -192.27
+   ],
+   "heading": -88.2,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/strip.glb",
+   "status": "ok",
+   "mirror": true
+  },
+  {
+   "id": "verona-q-veronetta-1-house",
+   "site": "verona",
+   "name": "A palazzo of the Veronetta waterfront (the river’s east bank)",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    409.16,
+    308.84
+   ],
+   "heading": 90.4,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/neighbour.glb",
+   "status": "ok",
+   "tint": {
+    "plaster": "#f0d0a0",
+    "fresco": "#f2dcc0",
+    "shut": "#6a7a8a"
+   }
+  },
+  {
+   "id": "verona-q-veronetta-2-strip",
+   "site": "verona",
+   "name": "A garden walk of the Veronetta waterfront (the river’s east bank)",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    411.34,
+    279.92
+   ],
+   "heading": 90.4,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/strip.glb",
+   "status": "ok"
+  },
+  {
+   "id": "verona-q-veronetta-3-house",
+   "site": "verona",
+   "name": "A palazzo of the Veronetta waterfront (the river’s east bank)",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    409.59,
+    250.98
+   ],
+   "heading": 90.4,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/neighbour.glb",
+   "status": "ok",
+   "tint": {
+    "plaster": "#e6c4b8",
+    "fresco": "#eed6cc",
+    "shut": "#8a7a5a"
+   }
+  },
+  {
+   "id": "verona-q-veronetta-4-house",
+   "site": "verona",
+   "name": "A palazzo of the Veronetta waterfront (the river’s east bank)",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    409.88,
+    211.08
+   ],
+   "heading": 90.4,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/neighbour.glb",
+   "status": "ok",
+   "tint": {
+    "plaster": "#f3d9b0",
+    "fresco": "#f0e0c8",
+    "shut": "#b07a6a"
+   }
+  },
+  {
+   "id": "verona-q-veronetta-5-park",
+   "site": "verona",
+   "name": "A public garden of the Veronetta waterfront (the river’s east bank)",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    412.14,
+    171.3
+   ],
+   "heading": 90.4,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/park.glb",
+   "status": "ok"
+  },
+  {
+   "id": "verona-q-veronetta-6-house",
+   "site": "verona",
+   "name": "A palazzo of the Veronetta waterfront (the river’s east bank)",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    410.47,
+    131.48
+   ],
+   "heading": 90.4,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/neighbour.glb",
+   "status": "ok",
+   "tint": {
+    "plaster": "#f2c8b4",
+    "fresco": "#f6d8cc",
+    "shut": "#8a9aa8"
+   }
+  },
+  {
+   "id": "verona-q-veronetta-7-strip",
+   "site": "verona",
+   "name": "A garden walk of the Veronetta waterfront (the river’s east bank)",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    412.65,
+    102.57
+   ],
+   "heading": 90.4,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/strip.glb",
+   "status": "ok"
+  },
+  {
+   "id": "verona-q-veronetta-8-house",
+   "site": "verona",
+   "name": "A palazzo of the Veronetta waterfront (the river’s east bank)",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    410.9,
+    73.63
+   ],
+   "heading": 90.4,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/neighbour.glb",
+   "status": "ok",
+   "tint": {
+    "plaster": "#f6ecc8",
+    "fresco": "#f0e8d0",
+    "shut": "#9a8a6a"
+   }
+  },
+  {
+   "id": "verona-q-veronetta-9-tennis",
+   "site": "verona",
+   "name": "A tennis ground of the Veronetta waterfront (the river’s east bank)",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    411.97,
+    15.95
+   ],
+   "heading": 91.1,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/tennis.glb",
+   "status": "ok"
+  },
+  {
+   "id": "verona-q-veronetta-10-house",
+   "site": "verona",
+   "name": "A palazzo of the Veronetta waterfront (the river’s east bank)",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    412.92,
+    -42.21
+   ],
+   "heading": 91.1,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/neighbour.glb",
+   "status": "ok",
+   "tint": {
+    "plaster": "#e8b8a0",
+    "fresco": "#f0d0c0",
+    "shut": "#7a9a7a"
+   }
+  },
+  {
+   "id": "verona-q-veronetta-11-strip",
+   "site": "verona",
+   "name": "A garden walk of the Veronetta waterfront (the river’s east bank)",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    415.43,
+    -71.1
+   ],
+   "heading": 91.1,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/strip.glb",
+   "status": "ok"
+  },
+  {
+   "id": "verona-q-veronetta-12-house",
+   "site": "verona",
+   "name": "A palazzo of the Veronetta waterfront (the river’s east bank)",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    414.0,
+    -100.17
+   ],
+   "heading": 90.9,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/neighbour.glb",
+   "status": "ok",
+   "tint": {
+    "plaster": "#efe2d0",
+    "fresco": "#e8dcd0",
+    "shut": "#a06a5a"
+   }
+  },
+  {
+   "id": "verona-q-veronetta-13-mews",
+   "site": "verona",
+   "name": "A mews of the Veronetta waterfront (the river’s east bank)",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    413.47,
+    -155.72
+   ],
+   "heading": 90.9,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/mews.glb",
+   "status": "ok"
+  },
+  {
+   "id": "verona-q-veronetta-14-house",
+   "site": "verona",
+   "name": "A palazzo of the Veronetta waterfront (the river’s east bank)",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    415.67,
+    -211.2
+   ],
+   "heading": 90.9,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/neighbour.glb",
+   "status": "ok",
+   "tint": {
+    "plaster": "#f0d0a0",
+    "fresco": "#f2dcc0",
+    "shut": "#6a7a8a"
+   }
+  },
+  {
+   "id": "verona-q-veronetta-15-strip",
+   "site": "verona",
+   "name": "A garden walk of the Veronetta waterfront (the river’s east bank)",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    418.07,
+    -240.09
+   ],
+   "heading": 90.9,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/strip.glb",
+   "status": "ok"
+  },
+  {
+   "id": "verona-q-veronetta-16-house",
+   "site": "verona",
+   "name": "A palazzo of the Veronetta waterfront (the river’s east bank)",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    416.54,
+    -269.05
+   ],
+   "heading": 90.9,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/neighbour.glb",
+   "status": "ok",
+   "tint": {
+    "plaster": "#e6c4b8",
+    "fresco": "#eed6cc",
+    "shut": "#8a7a5a"
+   }
   }
  ]
 }

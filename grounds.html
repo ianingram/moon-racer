@@ -1096,7 +1096,59 @@ const GLTF = new GLTFLoader(); GLTF.setMeshoptDecoder(MeshoptDecoder); GLTF.setC
 const STONE = new THREE.MeshStandardMaterial({ color: 0xc6a878, roughness: .9, metalness: 0 });
 function modelSpot(e) { const o = e.offset || [0, 0]; return toXZ(e.lat + o[1] / M_LAT, e.lon + o[0] / (M_LON * Math.cos(e.lat * D2R))); }
 const GLTF_ONCE = {};   /* (21 Dec) one file, many houses (the Capulet quarter): parsed once, each house a clone */
+/* (21 Dec, Ian: "build out the entire map ... maximize our efforts") the quarters' repeated pieces (models.json share: palazzi,
+   gardens, courts) are drawn as instances: one file, one draw per part for every copy of it, so fifty houses cost the iMac about
+   what one does. Each copy keeps its own colour (tint, by instance colour) and its own collision proxy for the walls */
+const INST = {}, INST_SOFT = /^(citrus|cyleaf|leaves|ivy|hedge|rose|grass|gravel|pave|limestone|water|poolwater|fruit|orange|roof|meadow|glasslit|pane|flame|marble|clay|courtgrass|line|net)$/;
+const INST_PROXY_MAT = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+function placeShared(e) { const I = INST[e.file] ||= { list: [] }; I.list.push(e); if (I.list.length === 1) setTimeout(() => instBuild(I, e.file), 0); }
+function instBuild(I, file) {
+  const ok = gl => { const s = gl.scene; s.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(s, true), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+    const meshes = []; s.traverse(o => { if (o.isMesh) meshes.push(o); });
+    for (const o of meshes) { const m = o.material; m.fog = true; if (m.map) m.map.anisotropy = 8; if (m.transparent) { m.transparent = false; m.alphaTest = .5; m.depthWrite = true; } }
+    const base = new THREE.Matrix4().makeTranslation(-c.x, -box.min.y, -c.z), R = new THREE.Matrix4(), S = new THREE.Matrix4(), M = new THREE.Matrix4();
+    const Q = I.list.map(e => { const [x, z] = modelSpot(e), f = G.flats.find(f => f.model === e.id), y = f ? f.h : groundY(x, z), k = e.scale || 1;
+      const inner = new THREE.Matrix4().multiplyMatrices(R.makeRotationY((e.heading || 0) * D2R), S.makeScale(k * (e.mirror ? -1 : 1), k, k)).multiply(base);
+      return { e, x, y, z, k, inner, m: new THREE.Matrix4().makeTranslation(x, y, z).multiply(inner) }; });
+    const tintOf = (e, mn) => e.tint && (e.tint[mn] || (mn.startsWith('shut_') && e.tint.shut));
+    /* mirrored copies go in their own batch under a mirrored parent, so the GPU winds their faces the right way round (lit, not dark) */
+    const FLIP = new THREE.Matrix4().makeScale(-1, 1, 1);
+    for (const [QQ, flip] of [[Q.filter(q => !q.e.mirror), false], [Q.filter(q => q.e.mirror), true]]) { if (!QQ.length) continue;
+      for (const o of meshes) { const mn = o.material.name || '', im = new THREE.InstancedMesh(o.geometry, o.material, QQ.length); im.castShadow = im.receiveShadow = true; if (flip) im.scale.set(-1, 1, 1);
+        const tinted = QQ.some(q => tintOf(q.e, mn)), col = new THREE.Color();
+        QQ.forEach((q, i) => { M.multiplyMatrices(q.m, o.matrixWorld); if (flip) M.premultiply(FLIP); im.setMatrixAt(i, M); if (tinted) im.setColorAt(i, col.set(tintOf(q.e, mn) || 0xffffff)); });
+        im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); scene.add(im); } }
+    const solid = meshes.filter(o => !INST_SOFT.test(o.material.name || ''));
+    for (const q of Q) { const grp = new THREE.Group(), inner = new THREE.Group(); grp.position.set(q.x, q.y, q.z); inner.matrixAutoUpdate = false; inner.matrix.copy(q.inner); grp.add(inner);
+      const solids = solid.map(o => { const p = new THREE.Mesh(o.geometry, INST_PROXY_MAT); p.matrixAutoUpdate = false; p.matrix.copy(o.matrixWorld); inner.add(p); return p; });
+      grp.updateMatrixWorld(true); G.models[q.e.id] = { e: q.e, grp, size: size.clone().multiplyScalar(q.k), solids, inst: true }; }
+    credit(); console.log('[moon-racer] ' + file + ': ' + Q.length + ' copies, ' + meshes.length + ' parts, drawn as instances'); };
+  GLTF.load(file, ok, undefined, () => GLTF.load(LIVE + file, ok, undefined, () => console.log('[moon-racer] could not load ' + file)));
+}
+/* (21 Dec) the greens: lawn laid over the ground the old houses left, between and round the quarters, following the ground as
+   it lies (grounds/verona/greens.json: rows of cells, [north, east0, east1], cell metres), and its trees planted as instances
+   (a stone pine and a cypress, grounds/verona/tree-*.glb: [east, north, kind 0 pine | 1 cypress, height]) */
+async function buildGreens(src) {
+  let Gr; try { Gr = await (await fetch(src)).json(); } catch (e) { try { Gr = await (await fetch(LIVE + src)).json(); } catch (e2) { console.log('[moon-racer] no greens'); return; } }
+  const c = Gr.cell, P = [], UV = [], I = []; let v = 0;
+  for (const [n, e0, e1] of Gr.rows) { const k = Math.max(1, Math.round((e1 - e0) / c));
+    for (let i = 0; i <= k; i++) { const e = e0 + (e1 - e0) * i / k; for (const nn of [n, n + c]) { const [x, z] = EN([e, nn]); P.push(x, groundY(x, z) + .14, z); UV.push(x / 3, z / 3); } }
+    for (let i = 0; i < k; i++) { const a = v + i * 2; I.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } v += (k + 1) * 2; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setIndex(I); g.computeVertexNormals();
+  const tex = new THREE.TextureLoader().load(src.replace(/greens\.json$/, 'grass.jpg')); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const lawn = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, roughness: .95, color: 0xd8e8c8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); lawn.receiveShadow = true; scene.add(lawn);
+  const kinds = [[], []]; for (const t of Gr.trees) kinds[t[2] | 0].push(t);
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), Sv = new THREE.Vector3(), Pv = new THREE.Vector3();
+  ['grounds/verona/tree-pine.glb', 'grounds/verona/tree-cypress.glb'].forEach((f, kind) => { const L = kinds[kind]; if (!L.length) return;
+    const ok = gl => { gl.scene.updateMatrixWorld(true); gl.scene.traverse(o => { if (!o.isMesh) return; const m = o.material; m.fog = true; if (m.transparent) { m.transparent = false; m.alphaTest = .5; m.depthWrite = true; }
+      const im = new THREE.InstancedMesh(o.geometry, m, L.length); im.castShadow = true;
+      L.forEach((t, i) => { const [x, z] = EN([t[0], t[1]]), s = (t[3] || 8) / 8; Q.setFromAxisAngle(Y, ((t[0] * 7.13 + t[1] * 3.7) % 6.283)); M.compose(Pv.set(x, groundY(x, z) + .1, z), Q, Sv.set(s, s, s)).multiply(o.matrixWorld); im.setMatrixAt(i, M); });
+      im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); scene.add(im); }); };
+    GLTF.load(f, ok, undefined, () => GLTF.load(LIVE + f, ok)); });
+  console.log('[moon-racer] greens: ' + Gr.rows.length + ' rows of lawn, ' + Gr.trees.length + ' trees'); }
 function placeModel(e) {
+  if (e.share && e.inst !== false) return placeShared(e);
   const done = gl0 => { const gl = e.share ? { scene: gl0.scene.clone(true), parser: gl0.parser } : gl0, s = gl.scene;
     if (e.tint) s.traverse(o => { if (!o.isMesh || !o.material) return; const m = o.material, t = e.tint[m.name] || (m.name.startsWith('shut_') && e.tint.shut);   /* a house of its own colour: plaster, frescoes, shutters */
       if (t) { o.material = m.clone(); o.material.color.multiply(new THREE.Color(t)); } }); if (e.tilt) { s.rotation.set(e.tilt[0] * D2R, 0, (e.tilt[1] || 0) * D2R); s.updateMatrixWorld(true); }   /* a scan taken off the level: stand it up (models.json tilt: [about x, about z] in degrees) */
@@ -8943,6 +8995,7 @@ async function boot() {
   if (G.mission.life) try { await riverPlan(G.mission.life); } catch (e) { console.log('[moon-racer] no river plan (' + e.message + ')'); }
   buildSky(); loadSky(G.site); buildGround(); buildBackground(); if (G.mission.aqueducts) try { buildAqueducts(G.mission.aqueducts); } catch (e) { console.log('[moon-racer] no aqueducts (' + e.message + ')'); }
   if (!AGE.want) for (const e of models) placeModel(e);
+  if (G.mission.greens) buildGreens(G.mission.greens);
   const sph = (G.site.monuments || []).find(m => m.id === 'sphinx'), sf = G.flats.find(f => f.monument === 'sphinx');
   if (sph) G.sphinx = buildSphinx(sph, sf ? sf.h : groundY(...toXZ(sph.lat, sph.lon)));
   ORDER = G.mission.objectives.map(o => (OBJ[o.id] = { ...o, done: false })); drawMission();
