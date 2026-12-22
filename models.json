@@ -1460,6 +1460,18 @@
    "ao": true,
    "file": "grounds/verona/mews.glb",
    "status": "ok"
+  },
+  {
+   "id": "verona-horse-src",
+   "site": "verona",
+   "uid": "bc64f4ff7966474ca9bacd42fa73a754",
+   "name": "A horse (source for the Cappello quarter mews)",
+   "lat": 45.4425,
+   "lon": 10.9975,
+   "heading": 0,
+   "seat": "min",
+   "span": 2.5,
+   "note": "Fetched only as the source for the horses in the quarter's mews (grounds/verona/mews.glb): left out of the scene by verona.json skipModels."
   }
  ]
 }
