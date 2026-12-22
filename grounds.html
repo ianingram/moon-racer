@@ -478,7 +478,7 @@ function buildSands(list) { const T_ = sandTex(); T_.wrapS = T_.wrapT = THREE.Re
       const handle = new THREE.Mesh(new THREE.CylinderGeometry(.018, .018, 1.9, 5), V3M_WOOD()); handle.position.set(.22, .55, -.75); handle.rotation.x = -1.15; rake.add(handle);   /* held at the hip, drawn behind */
       const head = new THREE.Mesh(new THREE.BoxGeometry(.75, .05, .06), V3M_WOOD()); head.position.set(.22, .05, -1.6); rake.add(head);
       for (let t = 0; t < 10; t++) { const tooth = new THREE.Mesh(new THREE.BoxGeometry(.02, .1, .02), V3M_WOOD()); tooth.position.set(-.08 + t * .068, .0, -1.6); rake.add(tooth); }
-      F.g.add(rake); scene.add(F.g);
+      F.g.add(rake); scene.add(F.g); figLod(F.g);
       const nS = sec[0] * sec[1], q_ = (k * 2) % nS, su0 = -hl + S.len * (q_ % sec[0]) / sec[0] + 1.3, su1 = su0 + S.len / sec[0] - 2.6, sv0 = -hw + S.wid * Math.floor(q_ / sec[0]) / sec[1] + 1.3, sv1 = sv0 + S.wid / sec[1] - 2.6;
       SANDS.crew.push({ F, S, cx, cz, ux, uz, vx, vz, su0, su1, sv0, sv1, lane: sv0 + (k % 3) * 2, u: su0 + (k * 3.1) % (su1 - su0), dir: k % 2 ? -1 : 1, ph: k * .7, sp: .6 + (k % 3) * .05 }); } });
   for (const [P, UV, I, m_] of [[SP, SU, SI, mat], [KP, KU, KI, clayMat]]) { if (!P.length) continue;
@@ -487,31 +487,47 @@ function buildSands(list) { const T_ = sandTex(); T_.wrapS = T_.wrapT = THREE.Re
   const fm = v3mesh(fence); scene.add(fm);
   const keep = camera.position.clone(); camera.position.set(1e9, 0, 1e9); SANDS.first = true; stepSands(0); SANDS.first = false; camera.position.copy(keep);   /* every groomer at his place from the start */
   console.log('[moon-racer] the sands round the Arena: ' + list.length + ' grounds, ' + SANDS.crew.length + ' groomers at their rakes'); }
+/* (22 Dec, Ian: "the flight is super choppy, this did not occur before") what the last day's building added was cheap to look at
+   but not to draw: every stallholder, buyer, groomer and boatman is a figure of many parts, each its own draw call, ~2,400 more,
+   and every tree, vine and bench set was one instanced mesh as wide as the town, drawn whole (and again for the shadows) whenever
+   any of it was in view. Now the figures are only in the scene within 250 m of the camera, the instanced sets are cut into 250 m
+   tiles that the camera's frustum can skip, each tile dropped past its own distance, and none of them cast shadows */
+const FIGLOD = { list: [], inst: [], t: 0 };
+function figLod(g, r = 250) { FIGLOD.list.push({ g, r }); if (g.parent) g.parent.remove(g); FIGLOD.t = 0; }
+function stepFigLod(dt) { FIGLOD.t -= dt; if (FIGLOD.t > 0) return; FIGLOD.t = .35; const c = camera.position;
+  for (const o of FIGLOD.list) { const p = o.g.position, near = (p.x - c.x) ** 2 + (p.y - c.y) ** 2 + (p.z - c.z) ** 2 < o.r * o.r; if (near && !o.g.parent) scene.add(o.g); else if (!near && o.g.parent === scene) scene.remove(o.g); }
+  for (const o of FIGLOD.inst) { const b = o.im.boundingSphere; _flc.copy(b.center); if (o.flip) _flc.x = -_flc.x; o.im.visible = _flc.distanceTo(c) < o.r + b.radius; } }
+const _flc = new THREE.Vector3();
+function instChunks(geo, mat, ms, { tile = 250, far = 1800, shadow = false, colors = null } = {}) { const B = new Map(), out = [];
+  ms.forEach((m, i) => { const k = Math.floor(m.elements[12] / tile) + ',' + Math.floor(m.elements[14] / tile); if (!B.has(k)) B.set(k, []); B.get(k).push(i); });
+  for (const idx of B.values()) { const im = new THREE.InstancedMesh(geo, mat, idx.length); im.castShadow = shadow; im.receiveShadow = true;
+    idx.forEach((i, j) => { im.setMatrixAt(j, ms[i]); if (colors) im.setColorAt(j, colors[i]); }); im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    im.computeBoundingSphere(); scene.add(im); out.push(im); if (far) FIGLOD.inst.push({ im, r: far }); }
+  FIGLOD.t = 0; return out; }
 /* (21 Dec) the grounds' furniture (verona.json furniture): benches, torch stands, statues. Each kind is one instanced mesh; the
    statues are the marble figure (grounds/verona/statue.glb, from the scan in the Capulets' shrine) and the chess set's pieces
    turned large in marble and bronze, on plinths, until the Roman statues come */
 function buildFurniture(F) { if (!F) return; const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(1, 1, 1), P = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
-  const inst = (geo, mat, list, place) => { if (!list.length) return; const im = new THREE.InstancedMesh(geo, mat, list.length); im.castShadow = true; im.receiveShadow = true;
-    list.forEach((t, i) => { const [x, z] = EN([t[0], t[1]]); const r = place ? place(t) : {}; Q.setFromAxisAngle(Y, r.yaw ?? t[2] ?? 0); M.compose(P.set(x, groundY(x, z) + (r.dy || 0), z), Q, S.set(r.s || 1, r.s || 1, r.s || 1)); im.setMatrixAt(i, M); });
-    im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); scene.add(im); return im; };
+  const inst = (geo, mat, list, place, far = 450) => { if (!list.length) return []; const ms = list.map(t => { const [x, z] = EN([t[0], t[1]]); const r = place ? place(t) : {}; Q.setFromAxisAngle(Y, r.yaw ?? t[2] ?? 0); return M.compose(P.set(x, groundY(x, z) + (r.dy || 0), z), Q, S.set(r.s || 1, r.s || 1, r.s || 1)).clone(); });
+    return instChunks(geo, mat, ms, { far }); };
   /* a stone bench with a wooden seat */
   const bench = mergeGeometries([v3part(new THREE.BoxGeometry(1.8, .08, .5), 0x7a5a3a, v3m(0, .46, 0)), v3part(new THREE.BoxGeometry(1.8, .5, .06), 0x7a5a3a, v3m(0, .78, -.24, -.12)),
     ...[-.7, .7].map(x => v3part(new THREE.BoxGeometry(.16, .44, .46), 0xcfc4ae, v3m(x, .22, 0)))]); bench.computeVertexNormals();
-  inst(bench, V3M, F.bench || []);
+  inst(bench, V3M, F.bench || [], null, 300);
   /* a torch stand: an iron post, a bowl, and a flame that glows */
   const post = mergeGeometries([v3part(new THREE.CylinderGeometry(.05, .07, 2.2, 6), 0x2a2622, v3m(0, 1.1, 0)), v3part(new THREE.CylinderGeometry(.32, .08, .3, 8), 0x3a3028, v3m(0, 2.3, 0)),
     v3part(new THREE.CylinderGeometry(.22, .3, .12, 8), 0x2a2622, v3m(0, .06, 0))]); post.computeVertexNormals();
   inst(post, V3M, F.torch || []);
   const flame = new THREE.ConeGeometry(.2, .65, 7); flame.translate(0, 2.75, 0);
-  const fl = inst(flame, new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.2, .35), toneMapped: false, transparent: true, opacity: .9 }), F.torch || []); if (fl) { fl.castShadow = false; FURN.flame = fl; }
+  FURN.flame = inst(flame, new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.2, .35), toneMapped: false, transparent: true, opacity: .9 }), F.torch || [], null, 700);
   /* the statues: a plinth each, the figure on it */
   const plinth = mergeGeometries([v3part(new THREE.BoxGeometry(1.5, 1.2, 1.5), 0xd8cdb8, v3m(0, .6, 0)), v3part(new THREE.BoxGeometry(1.75, .16, 1.75), 0xe4dac6, v3m(0, 1.24, 0)), v3part(new THREE.BoxGeometry(1.8, .2, 1.8), 0xc8bca4, v3m(0, .1, 0))]); plinth.computeVertexNormals();
-  const ST = F.statue || []; inst(plinth, V3M, ST);
+  const ST = F.statue || []; inst(plinth, V3M, ST, null, 700);
   const marble = new THREE.MeshStandardMaterial({ color: 0xeee8dc, roughness: .42 }), bronze = new THREE.MeshStandardMaterial({ color: 0x5a4632, roughness: .35, metalness: .7 });
-  const cg = chessGeos(); ['k', 'q', 'b', 'n', 'r', 'p'].forEach((p, i) => { const L = ST.filter(t => t[3] === i + 1); inst(cg[p], i % 2 ? bronze : marble, L, () => ({ dy: 1.32, s: 26 })); });
+  const cg = chessGeos(); ['k', 'q', 'b', 'n', 'r', 'p'].forEach((p, i) => { const L = ST.filter(t => t[3] === i + 1); inst(cg[p], i % 2 ? bronze : marble, L, () => ({ dy: 1.32, s: 26 }), 700); });
   const fig = ST.filter(t => !t[3]); if (fig.length) { const ok = gl => { let geo = null; gl.scene.updateMatrixWorld(true); gl.scene.traverse(o => { if (o.isMesh && !geo) { geo = o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); } }); if (!geo) return;
       geo.computeBoundingBox(); const bb = geo.boundingBox, k = 2.3 / (bb.max.y - bb.min.y); geo.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2); geo.scale(k, k, k); geo.computeVertexNormals();
-      inst(geo, marble, fig, () => ({ dy: 1.32 })); };
+      inst(geo, marble, fig, () => ({ dy: 1.32 }), 700); };
     GLTF.load('grounds/verona/statue.glb', ok, undefined, () => GLTF.load(LIVE + 'grounds/verona/statue.glb', ok)); }
   console.log('[moon-racer] furniture: ' + (F.bench || []).length + ' benches, ' + (F.torch || []).length + ' torch stands, ' + ST.length + ' statues'); }
 const FURN = { flame: null, t: 0 };
@@ -546,7 +562,7 @@ function buildCountry(C) { if (!C) return; const t0 = performance.now(), rnd = (
   for (const [k, B] of Object.entries(buf)) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(B.U, 2)); g.setIndex(B.I); g.computeVertexNormals();
     const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: GM[k][0], color: GM[k][1], roughness: .97, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.receiveShadow = true; scene.add(m); }
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), P = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
-  const inst = (geo, mat, list, shadow = true) => { if (!list.length) return null; const im = new THREE.InstancedMesh(geo, mat, list.length); im.castShadow = shadow; im.receiveShadow = true; list.forEach((m, i) => im.setMatrixAt(i, m)); im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); scene.add(im); return im; };
+  const inst = (geo, mat, list, far = 1500, colors = null) => list.length ? instChunks(geo, mat, list, { far, colors }) : [];
   const place = (x, z, yaw, s = 1, dy = 0) => M.compose(P.set(x, groundY(x, z) + dy, z), Q.setFromAxisAngle(Y, yaw), S.set(s, s, s)).clone();
   /* the vines: rows 2.6 m apart along each field, cut in 5 m lengths that follow the ground, leaves and dark grapes */
   const vineTex = canvasTex(256, 64, (q, W, H) => { q.fillStyle = '#2e4a1e'; q.fillRect(0, 0, W, H); for (let k = 0; k < 900; k++) { const g = 60 + Math.random() * 70 | 0; q.fillStyle = 'rgb(' + (g * .6 | 0) + ',' + g + ',' + (g * .35 | 0) + ')'; q.beginPath(); q.arc(Math.random() * W, Math.random() * H, 2 + Math.random() * 3, 0, 6.3); q.fill(); }
@@ -559,7 +575,7 @@ function buildCountry(C) { if (!C) return; const t0 = performance.now(), rnd = (
       const [x0, z0] = f.at(u, v), [x1, z1] = f.at(u1, v), y0 = groundY(x0, z0), y1 = groundY(x1, z1);
       xa.set(x1 - x0, y1 - y0, z1 - z0); const L = xa.length(); xa.normalize(); za.set(f.vx, 0, f.vz).normalize(); ya.crossVectors(za, xa).normalize(); za.crossVectors(xa, ya);
       const m = new THREE.Matrix4().makeBasis(xa.clone().multiplyScalar(L), ya.clone().multiplyScalar(1.35), za.clone().multiplyScalar(.55)); m.setPosition((x0 + x1) / 2, (y0 + y1) / 2 + .1, (z0 + z1) / 2); vm.push(m); } }
-  inst(vbox, new THREE.MeshStandardMaterial({ map: vineTex, roughness: .9 }), vm);
+  inst(vbox, new THREE.MeshStandardMaterial({ map: vineTex, roughness: .9 }), vm, 1200);
   /* the olives: gnarled grey trunks, silvery crowns, 7 m apart; the oranges: round dark crowns hung with fruit, 6 m apart */
   const olive = mergeGeometries([v3part(new THREE.CylinderGeometry(.16, .32, 1.9, 6), 0x6a5e4e, v3m(.1, .95, 0, .12, 0, .1)), v3part(new THREE.IcosahedronGeometry(1, 0), 0x66764e, v3ms(0, 2.7, 0, 2.3, 1.3, 2.1)),
     v3part(new THREE.IcosahedronGeometry(1, 0), 0x5a6a46, v3ms(.8, 3.3, .3, 1.5, 1.0, 1.5)), v3part(new THREE.IcosahedronGeometry(1, 0), 0x707e58, v3ms(-.7, 3.1, -.4, 1.4, .9, 1.4))]); olive.computeVertexNormals();
@@ -591,10 +607,10 @@ function buildCountry(C) { if (!C) return; const t0 = performance.now(), rnd = (
     ...[-.2, .2].map(x => v3part(new THREE.ConeGeometry(.04, .22, 4), 0xe8e0d0, v3m(x, 1.62, 1.12, 0, 0, x * 3)))]); cow.computeVertexNormals();
   const ewe = mergeGeometries([v3part(new THREE.IcosahedronGeometry(.5, 1), 0xf0ece0, v3ms(0, .78, 0, 1, .82, 1.35)), v3part(new THREE.BoxGeometry(.22, .26, .34), 0x2a2622, v3m(0, .95, .72, .35)),
     ...[[-.18, -.35], [.18, -.35], [-.18, .35], [.18, .35]].map(([x, z]) => v3part(new THREE.BoxGeometry(.07, .45, .07), 0x2a2622, v3m(x, .22, z)))]); ewe.computeVertexNormals();
-  const cm = inst(cow, V3M, beasts.cattle.map(([x, z, y]) => place(x, z, y))); if (cm) beasts.cattle.forEach((b, i) => cm.setColorAt(i, new THREE.Color(COATS[b[3] % 5])));
-  inst(ewe, V3M, beasts.sheep.map(([x, z, y]) => place(x, z, y, .9 + rnd() * .2)));
+  inst(cow, V3M, beasts.cattle.map(([x, z, y]) => place(x, z, y)), 600, beasts.cattle.map(b => new THREE.Color(COATS[b[3] % 5])));
+  inst(ewe, V3M, beasts.sheep.map(([x, z, y]) => place(x, z, y, .9 + rnd() * .2)), 600);
   if (beasts.horse.length) { const ok = gl => { let geo = null; gl.scene.updateMatrixWorld(true); gl.scene.traverse(o => { if (o.isMesh && !geo) { geo = o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); } }); if (!geo) return; geo.deleteAttribute('uv'); geo.computeVertexNormals();
-      const hm = inst(geo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .6 }), beasts.horse.map(([x, z, y]) => place(x, z, y))); if (hm) { beasts.horse.forEach((b, i) => hm.setColorAt(i, new THREE.Color([0x9a9690, 0x5a2e18, 0x7a3a18, 0x1e1a18, 0xb0a898][b[3] % 5]))); hm.instanceColor.needsUpdate = true; } };
+      inst(geo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .6 }), beasts.horse.map(([x, z, y]) => place(x, z, y)), 600, beasts.horse.map(b => new THREE.Color([0x9a9690, 0x5a2e18, 0x7a3a18, 0x1e1a18, 0xb0a898][b[3] % 5]))); };
     GLTF.load('grounds/verona/horse-static.glb', ok, undefined, () => GLTF.load(LIVE + 'grounds/verona/horse-static.glb', ok)); }
   /* the farm buildings: plastered walls under tile roofs; the barn's great doors, the cow house's open front, the granary's dovecote */
   const fb = [], PL = [0xe8d8b8, 0xeed2a8, 0xe0ccb0, 0xf0e0c4], ROOF = 0xa8503a;
@@ -628,14 +644,14 @@ function buildCountry(C) { if (!C) return; const t0 = performance.now(), rnd = (
     const crank = new THREE.Mesh(new THREE.BoxGeometry(.06, .7, .06), V3M_WOOD()); crank.position.set(0, .35, len + .15); spin.add(crank);
     g.position.set(x - Math.sin(yaw) * len * .9, wl - .3, z - Math.cos(yaw) * len * .9); g.rotation.y = yaw; scene.add(g);
     const ditch = new THREE.Mesh(new THREE.BoxGeometry(1.6, .5, 2.2), new THREE.MeshStandardMaterial({ color: 0xbcae94, roughness: .9 })); ditch.position.set(x + Math.sin(yaw) * .6, top - .1, z + Math.cos(yaw) * .6); ditch.rotation.y = yaw; scene.add(ditch);
-    const F = v3Figure(FARM.screws.length + 13), cx = x + Math.cos(yaw) * .9, cz = z - Math.sin(yaw) * .9; F.g.position.set(cx, groundY(cx, cz), cz); F.g.rotation.y = yaw - Math.PI / 2; scene.add(F.g); figurePose(F, FIGURE_POSE.stand(FARM.screws.length));
+    const F = v3Figure(FARM.screws.length + 13), cx = x + Math.cos(yaw) * .9, cz = z - Math.sin(yaw) * .9; F.g.position.set(cx, groundY(cx, cz), cz); F.g.rotation.y = yaw - Math.PI / 2; scene.add(F.g); figurePose(F, FIGURE_POSE.stand(FARM.screws.length)); figLod(F.g);
     FARM.screws.push({ spin, x, z }); }
   /* the boats on the farm canals: a flat barge with casks and sacks, a man with the pole, up and down the cut */
   for (const K of C.canals || []) { const P0 = EN(K.path[0]), P1 = EN(K.path[1]), L = Math.hypot(P1[0] - P0[0], P1[1] - P0[1]);
     for (let b = 0; b < (K.boats || 1); b++) { const g = new THREE.Group(), parts = [v3part(new THREE.BoxGeometry(2.2, .55, 7.5), 0x6a4a30, v3m(0, .1, 0)), v3part(new THREE.BoxGeometry(1.7, .12, 6.6), 0x8a6a48, v3m(0, .32, 0)),
         v3part(new THREE.CylinderGeometry(.32, .32, .8, 8), 0x7a5232, v3m(-.4, .78, .8)), v3part(new THREE.CylinderGeometry(.32, .32, .8, 8), 0x7a5232, v3m(.4, .78, 1.4)), v3part(new THREE.BoxGeometry(.7, .45, .5), 0xc8b088, v3m(.2, .6, -1.2)), v3part(new THREE.BoxGeometry(.7, .45, .5), 0xd0b890, v3m(-.3, .6, -1.9))];
       g.add(v3mesh(parts)); const F = v3Figure(b + 21); F.g.position.set(0, .38, -2.8); g.add(F.g); figurePose(F, FIGURE_POSE.stand(b)); const pole = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 5, 5), V3M_WOOD()); pole.position.set(.4, 1.6, -2.4); pole.rotation.x = .45; g.add(pole);
-      scene.add(g); FARM.boats.push({ g, K, P0, P1, L, s: (b * .5 + .2) * L, dir: b % 2 ? -1 : 1, sp: 1.1 + b * .2 }); } }
+      scene.add(g); figLod(g, 500); FARM.boats.push({ g, K, P0, P1, L, s: (b * .5 + .2) * L, dir: b % 2 ? -1 : 1, sp: 1.1 + b * .2 }); } }
   stepCountry(0); console.log('[moon-racer] the country: ' + C.fields.length + ' fields, ' + vm.length + ' lengths of vine, ' + om.length + ' olives, ' + gm.length + ' oranges, ' + beasts.horse.length + ' horses, ' + beasts.cattle.length + ' cattle, ' + beasts.sheep.length + ' sheep, '
     + C.buildings.length + ' farm buildings, ' + FARM.screws.length + ' water screws, ' + FARM.boats.length + ' boats (' + Math.round(performance.now() - t0) + ' ms)'); }
 function stepCountry(dt) { if (!FARM.screws.length && !FARM.boats.length) return; const c = camera.position;
@@ -1424,11 +1440,17 @@ function instBuild(I, file) {
     const tintOf = (e, mn) => e.tint && (e.tint[mn] || (mn.startsWith('shut_') && e.tint.shut));
     /* mirrored copies go in their own batch under a mirrored parent, so the GPU winds their faces the right way round (lit, not dark) */
     const FLIP = new THREE.Matrix4().makeScale(-1, 1, 1);
-    for (const [QQ, flip] of [[Q.filter(q => !q.e.mirror), false], [Q.filter(q => q.e.mirror), true]]) { if (!QQ.length) continue;
+    /* (22 Dec) and in 600 m tiles, so the camera's frustum and the sun's shadow frustum can skip the ones out of view, each tile
+       dropped beyond 3 km: 45 manors and mews in the country made one batch as wide as the map, drawn whole in every pass */
+    const tiles = new Map(); for (const q of Q) { const k = (q.e.mirror ? 'm' : 'n') + Math.floor(q.x / 600) + ',' + Math.floor(q.z / 600); if (!tiles.has(k)) tiles.set(k, []); tiles.get(k).push(q); }
+    for (const QQ of tiles.values()) { const flip = !!QQ[0].e.mirror;
       for (const o of meshes) { const mn = o.material.name || '', im = new THREE.InstancedMesh(o.geometry, o.material, QQ.length); im.castShadow = im.receiveShadow = true; if (flip) im.scale.set(-1, 1, 1);
         const tinted = QQ.some(q => tintOf(q.e, mn)), col = new THREE.Color();
         QQ.forEach((q, i) => { M.multiplyMatrices(q.m, o.matrixWorld); if (flip) M.premultiply(FLIP); im.setMatrixAt(i, M); if (tinted) im.setColorAt(i, col.set(tintOf(q.e, mn) || 0xffffff)); });
-        im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); scene.add(im); } }
+        im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); scene.add(im);
+        if (flip) { im.updateMatrixWorld(true); im.boundingSphere.center.applyMatrix4(im.matrixWorld); im.computeBoundingSphere(); }
+        FIGLOD.inst.push({ im, r: 3000, flip }); } }
+    FIGLOD.t = 0;
     const solid = meshes.filter(o => !INST_SOFT.test(o.material.name || ''));
     for (const q of Q) { const grp = new THREE.Group(), inner = new THREE.Group(); grp.position.set(q.x, q.y, q.z); inner.matrixAutoUpdate = false; inner.matrix.copy(q.inner); grp.add(inner);
       const solids = solid.map(o => { const p = new THREE.Mesh(o.geometry, INST_PROXY_MAT); p.matrixAutoUpdate = false; p.matrix.copy(o.matrixWorld); inner.add(p); return p; });
@@ -1450,14 +1472,13 @@ async function buildGreens(src) {
   const lawn = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, roughness: .95, color: 0xd8e8c8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); lawn.receiveShadow = true; scene.add(lawn);
   const c = Gr.cell;
   if (Gr.poplars && Gr.poplars.length) {   /* (21 Dec) poplars round the town's new grounds: a tall narrow crown on a grey trunk, drawn as instances (cheap: 7,000 of them) */
-    const crown = new THREE.IcosahedronGeometry(1, 1); crown.scale(1.25, 4.6, 1.25); crown.translate(0, 6.6, 0);
+    const crown = new THREE.IcosahedronGeometry(1.08, 0); crown.scale(1.25, 4.6, 1.25); crown.translate(0, 6.6, 0);   /* (22 Dec) 20 faces, not 80: there are 8,700 of them */
     const pa = crown.attributes.position, col = new Float32Array(pa.count * 3); for (let i = 0; i < pa.count; i++) { const k = .72 + ((i * 7919) % 13) / 13 * .35 + (pa.getY(i) - 2) / 18; col[i * 3] = .045 * k; col[i * 3 + 1] = .11 * k; col[i * 3 + 2] = .035 * k; } crown.setAttribute('color', new THREE.BufferAttribute(col, 3));
     const trunk = new THREE.CylinderGeometry(.12, .22, 3.2, 5); trunk.translate(0, 1.6, 0); const tc = new Float32Array(trunk.attributes.position.count * 3).fill(.16); trunk.setAttribute('color', new THREE.BufferAttribute(tc, 3));
     const pg = mergeGeometries([crown.toNonIndexed(), trunk.toNonIndexed()]); pg.computeVertexNormals();
-    const im = new THREE.InstancedMesh(pg, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .9 }), Gr.poplars.length); im.castShadow = true;
-    const M2 = new THREE.Matrix4(), Q2 = new THREE.Quaternion(), S2 = new THREE.Vector3(), P2v = new THREE.Vector3(), Y2 = new THREE.Vector3(0, 1, 0);
-    Gr.poplars.forEach((t, i) => { const [x, z] = EN([t[0], t[1]]), s_ = (t[2] || 12) / 12; Q2.setFromAxisAngle(Y2, (t[0] * 3.1 + t[1]) % 6.28); M2.compose(P2v.set(x, groundY(x, z) - .1, z), Q2, S2.set(s_ * (.9 + (i % 5) * .05), s_, s_ * (.9 + (i % 5) * .05))); im.setMatrixAt(i, M2); });
-    im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); scene.add(im); }
+    const Q2 = new THREE.Quaternion(), S2 = new THREE.Vector3(), P2v = new THREE.Vector3(), Y2 = new THREE.Vector3(0, 1, 0);
+    const ms = Gr.poplars.map((t, i) => { const [x, z] = EN([t[0], t[1]]), s_ = (t[2] || 12) / 12; Q2.setFromAxisAngle(Y2, (t[0] * 3.1 + t[1]) % 6.28); return new THREE.Matrix4().compose(P2v.set(x, groundY(x, z) - .1, z), Q2, S2.set(s_ * (.9 + (i % 5) * .05), s_, s_ * (.9 + (i % 5) * .05))); });
+    instChunks(pg, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .9 }), ms, { far: 2200 }); }
   if (Gr.pave && Gr.pave.length) {   /* (21 Dec) the Arena's precinct: limestone flags, laid row by row like the lawn */
     const P2 = [], U2 = [], I2 = []; let w = 0;
     for (const [n, e0, e1] of Gr.pave) { const k = Math.max(1, Math.round((e1 - e0) / c)); for (let i = 0; i <= k; i++) { const e = e0 + (e1 - e0) * i / k; for (const nn of [n, n + c]) { const [x, z] = EN([e, nn]); P2.push(x, groundY(x, z) + .13, z); U2.push(x / 4.5, z / 4.5); } }
@@ -1477,9 +1498,8 @@ async function buildGreens(src) {
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), Sv = new THREE.Vector3(), Pv = new THREE.Vector3();
   ['grounds/verona/tree-pine.glb', 'grounds/verona/tree-cypress.glb'].forEach((f, kind) => { const L = kinds[kind]; if (!L.length) return;
     const ok = gl => { gl.scene.updateMatrixWorld(true); gl.scene.traverse(o => { if (!o.isMesh) return; const m = o.material; m.fog = true; if (m.transparent) { m.transparent = false; m.alphaTest = .5; m.depthWrite = true; }
-      const im = new THREE.InstancedMesh(o.geometry, m, L.length); im.castShadow = true;
-      L.forEach((t, i) => { const [x, z] = EN([t[0], t[1]]), s = (t[3] || 8) / 8; Q.setFromAxisAngle(Y, ((t[0] * 7.13 + t[1] * 3.7) % 6.283)); M.compose(Pv.set(x, groundY(x, z) + .1, z), Q, Sv.set(s, s, s)).multiply(o.matrixWorld); im.setMatrixAt(i, M); });
-      im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); scene.add(im); }); };
+      const ms = L.map(t => { const [x, z] = EN([t[0], t[1]]), s = (t[3] || 8) / 8; Q.setFromAxisAngle(Y, ((t[0] * 7.13 + t[1] * 3.7) % 6.283)); return M.compose(Pv.set(x, groundY(x, z) + .1, z), Q, Sv.set(s, s, s)).multiply(o.matrixWorld).clone(); });
+      instChunks(o.geometry, m, ms, { far: 2200, shadow: true }); }); };   /* (22 Dec) in tiles, so the sun's shadow pass only draws the near ones */
     GLTF.load(f, ok, undefined, () => GLTF.load(LIVE + f, ok)); });
   console.log('[moon-racer] greens: ' + (Gr.rows.length + (Gr.rows2 || []).length) + ' rows of lawn, ' + Gr.trees.length + ' trees, ' + (Gr.poplars || []).length + ' poplars'); }
 function placeModel(e) {
@@ -6998,7 +7018,7 @@ function buildStalls3D(list) { const by = V3_CANVAS.map(() => []), goods = [], w
   if (goods.length) scene.add(v3mesh(goods));
   by.forEach((list2, i) => { if (!list2.length) return; const g = mergeGeometries(list2, false); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: V3_CANVAS[i], side: THREE.DoubleSide, roughness: .9, flatShading: true })); m.castShadow = true; m.receiveShadow = true; scene.add(m); });
   /* a stallholder behind each of the first twenty */
-  vendors.slice(0, list.vendors || 20).forEach(([x, y, z, yaw], i) => { const F = v3Figure(i + 3), bx = x - Math.sin(yaw) * .75, bz = z - Math.cos(yaw) * .75; F.g.position.set(bx, groundY(bx, bz), bz); F.g.rotation.y = yaw; scene.add(F.g); figurePose(F, FIGURE_POSE.stand(i)); V3.vendors = (V3.vendors || []).concat([F]); });
+  vendors.slice(0, list.vendors || 20).forEach(([x, y, z, yaw], i) => { const F = v3Figure(i + 3), bx = x - Math.sin(yaw) * .75, bz = z - Math.cos(yaw) * .75; F.g.position.set(bx, groundY(bx, bz), bz); F.g.rotation.y = yaw; scene.add(F.g); figurePose(F, FIGURE_POSE.stand(i)); figLod(F.g); V3.vendors = (V3.vendors || []).concat([F]); });
   console.log('[moon-racer] Verona market: ' + list.length + ' stalls in 3D'); }
 /* ---- the river */
 function v3Hull(L, B, H, col) { const s = new THREE.Shape(); s.moveTo(-B / 2, -L / 2 + B * .5); s.quadraticCurveTo(-B / 2, -L / 2, 0, -L / 2 - .1); s.quadraticCurveTo(B / 2, -L / 2, B / 2, -L / 2 + B * .5); s.lineTo(B / 2, L / 2 - B * .9); s.quadraticCurveTo(B / 2, L / 2, 0, L / 2 + .3); s.quadraticCurveTo(-B / 2, L / 2, -B / 2, L / 2 - B * .9); s.closePath();
@@ -9363,7 +9383,7 @@ async function boot() {
   if (G.mission.markets) try {   /* (21 Dec, Ian: "stalls and vendors, outdoor markets") the town's markets: in the parks and down the avenues */
     const L = G.mission.markets.map(m => { const [x, z] = EN([m[0], m[1]]); return { x, z, yaw: m[2], kind: m[3] }; }); L.vendors = 50; buildStalls3D(L);
     L.filter((_, i) => i % 9 === 4).slice(0, 30).forEach((s_, i) => { const F = v3Figure(i + 7), d = 1.5 + (i % 3) * .2, bx = s_.x + Math.sin(s_.yaw) * d, bz = s_.z + Math.cos(s_.yaw) * d;   /* a buyer at the counter */
-      F.g.position.set(bx, groundY(bx, bz), bz); F.g.rotation.y = s_.yaw + Math.PI + (i % 2 ? .3 : -.2); scene.add(F.g); figurePose(F, FIGURE_POSE.stand(i + 3)); });
+      F.g.position.set(bx, groundY(bx, bz), bz); F.g.rotation.y = s_.yaw + Math.PI + (i % 2 ? .3 : -.2); scene.add(F.g); figurePose(F, FIGURE_POSE.stand(i + 3)); figLod(F.g); });
   } catch (e) { console.log('[moon-racer] no town markets (' + e.message + ')'); }
   if (G.mission.furniture) try { buildFurniture(G.mission.furniture); } catch (e) { console.log('[moon-racer] no furniture (' + e.message + ')'); }
   if (G.mission.sands) try { buildSands(G.mission.sands); } catch (e) { console.log('[moon-racer] no sands (' + e.message + ')'); }
@@ -9429,7 +9449,7 @@ function simulate(dt) {
     else if (T.state === 'gallery') stepStudio(dt);
     else if (T.state === 'roof') stepRoof(dt);
     else if (T.state === 'extract') { stepDropShip(dt); stepExtract(dt); stepCamOut(dt); }
-    stepSmoke(dt); stepRaceMarks(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); stepLife(dt); stepTownsfolk(dt); stepNycFans(); stepTraffic(dt); stepSands(dt); stepCountry(dt); stepScenes(dt); stepTownTalk(); stepVeronaSound(dt); stepLetter(dt); stepNightLife(dt); stepDelta(dt); stepEarthNight(); stepExhaust(dt); stepGuide(); if (G.waterT) G.waterT.value = T.clock; stepChess(dt); if (PFN.line) { raceRecord(dt); stepGhost(); stepPathfinder(dt); } stepCitySound(dt); if (T.state !== 'inside' && T.state !== 'theater' && T.state !== 'gallery') { stepSky(dt); stepNight(); } stepTheaterFront(dt); stepWeather(dt); stepSnow(dt); stepBall(dt); { const sb = document.getElementById('selfieBtn'), v = G.site.id === 'nyc' && selfieOk() && !RF.bino ? 'block' : 'none'; if (sb.style.display !== v) sb.style.display = v; } stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockT(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockT(T.clock - RACE.t0)) + (RREC.best ? ' · BEST ' + clockT(RREC.best.t) : '') + '</span><br>'); stepAudio();
+    stepSmoke(dt); stepRaceMarks(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); stepLife(dt); stepTownsfolk(dt); stepNycFans(); stepTraffic(dt); stepSands(dt); stepCountry(dt); stepFigLod(dt); stepScenes(dt); stepTownTalk(); stepVeronaSound(dt); stepLetter(dt); stepNightLife(dt); stepDelta(dt); stepEarthNight(); stepExhaust(dt); stepGuide(); if (G.waterT) G.waterT.value = T.clock; stepChess(dt); if (PFN.line) { raceRecord(dt); stepGhost(); stepPathfinder(dt); } stepCitySound(dt); if (T.state !== 'inside' && T.state !== 'theater' && T.state !== 'gallery') { stepSky(dt); stepNight(); } stepTheaterFront(dt); stepWeather(dt); stepSnow(dt); stepBall(dt); { const sb = document.getElementById('selfieBtn'), v = G.site.id === 'nyc' && selfieOk() && !RF.bino ? 'block' : 'none'; if (sb.style.display !== v) sb.style.display = v; } stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockT(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockT(T.clock - RACE.t0)) + (RREC.best ? ' · BEST ' + clockT(RREC.best.t) : '') + '</span><br>'); stepAudio();
     if (sayT > 0 && sayT < 1e8) { sayT -= dt; if (sayT <= 0) sayBox.style.display = 'none'; }
   }
 }
