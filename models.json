@@ -1301,7 +1301,7 @@
    "lat": 45.443,
    "lon": 10.9973,
    "offset": [
-    187.0,
+    187,
     -230.14
    ],
    "heading": 125.6,
@@ -1539,7 +1539,35 @@
    "seat": "min",
    "span": 2.5,
    "rig": true,
-   "note": "Kept with its skeleton and its animation (rig: true) for the horses of Verona's carts, coaches and riders; left out of the scene by verona.json skipModels."
+   "note": "Kept with its skeleton and its animation (rig: true) for the horses of Verona's carts, coaches and riders; left out of the scene by verona.json skipModels.",
+   "credit": {
+    "title": "Horse Rigged(Game Ready)",
+    "author": "abhayexe",
+    "authorUrl": "https://sketchfab.com/abhayexe",
+    "url": "https://sketchfab.com/3d-models/horse-riggedgame-ready-bc64f4ff7966474ca9bacd42fa73a754",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "simplified and recompressed for Moon Racer"
+   },
+   "file": "models/verona/horse-rig.glb",
+   "kb": 770,
+   "triangles": 2914,
+   "from": 2914,
+   "bbox": [
+    [
+     -0.246,
+     -0.823,
+     -1
+    ],
+    [
+     0.246,
+     0.823,
+     1
+    ]
+   ],
+   "fetched": "2026-12-22",
+   "status": "ok",
+   "fetchedUid": "bc64f4ff7966474ca9bacd42fa73a754"
   }
  ]
 }
