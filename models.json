@@ -1261,7 +1261,7 @@
    "lat": 45.443,
    "lon": 10.9973,
    "offset": [
-    187.0,
+    187,
     -230.14
    ],
    "heading": 125.6,
@@ -1471,7 +1471,35 @@
    "heading": 0,
    "seat": "min",
    "span": 2.5,
-   "note": "Fetched only as the source for the horses in the quarter's mews (grounds/verona/mews.glb): left out of the scene by verona.json skipModels."
+   "note": "Fetched only as the source for the horses in the quarter's mews (grounds/verona/mews.glb): left out of the scene by verona.json skipModels.",
+   "credit": {
+    "title": "Horse Rigged(Game Ready)",
+    "author": "abhayexe",
+    "authorUrl": "https://sketchfab.com/abhayexe",
+    "url": "https://sketchfab.com/3d-models/horse-riggedgame-ready-bc64f4ff7966474ca9bacd42fa73a754",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "simplified and recompressed for Moon Racer"
+   },
+   "file": "models/verona/horse-src.glb",
+   "kb": 844,
+   "triangles": 2914,
+   "from": 2914,
+   "bbox": [
+    [
+     -0.292,
+     -0.03,
+     -1.08
+    ],
+    [
+     0.292,
+     1.918,
+     1.288
+    ]
+   ],
+   "fetched": "2026-12-22",
+   "status": "ok",
+   "fetchedUid": "bc64f4ff7966474ca9bacd42fa73a754"
   }
  ]
 }
