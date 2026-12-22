@@ -420,21 +420,38 @@ function dockBoat(kind, k) { const parts = [];
 const SANDS = { list: [], crew: [] };
 function sandTex() { return canvasTex(512, 512, (q, W, H) => { q.fillStyle = '#d6bd8a'; q.fillRect(0, 0, W, H);
   for (let k = 0; k < 9000; k++) { const v = 170 + Math.random() * 60 | 0; q.fillStyle = 'rgba(' + v + ',' + (v * .86 | 0) + ',' + (v * .6 | 0) + ',.35)'; q.fillRect(Math.random() * W, Math.random() * H, 2, 2); }
-  for (let y = 0; y < H; y += 8) { q.fillStyle = 'rgba(96,72,40,.42)'; q.fillRect(0, y, W, 3); q.fillStyle = 'rgba(255,240,205,.25)'; q.fillRect(0, y + 3, W, 1); } }); }
+  for (let y = 0; y < H; y += 12) { const pass = (y / 96 | 0) % 2; q.fillStyle = 'rgba(92,66,34,' + (pass ? .5 : .38) + ')'; q.fillRect(0, y, W, 4); q.fillStyle = 'rgba(255,242,210,.4)'; q.fillRect(0, y + 5, W, 2); }   /* (21 Dec) the tines' grooves, 9 cm apart: they read from the stands */
+  for (let y = 0; y < H; y += 96) { q.fillStyle = 'rgba(80,58,30,.35)'; q.fillRect(0, y + 94, W, 2); } }); }
+function clayTex() { return canvasTex(256, 256, (q, W, H) => { q.fillStyle = '#b8603a'; q.fillRect(0, 0, W, H);
+  for (let k = 0; k < 5000; k++) { const v = 150 + Math.random() * 60 | 0; q.fillStyle = 'rgba(' + v + ',' + (v * .5 | 0) + ',' + (v * .3 | 0) + ',.3)'; q.fillRect(Math.random() * W, Math.random() * H, 2, 2); }
+  for (let x = 0; x < W; x += 6) { q.fillStyle = 'rgba(140,60,30,.18)'; q.fillRect(x, 0, 2, H); } }); }   /* swept with the drag mat */
 function buildSands(list) { const T_ = sandTex(); T_.wrapS = T_.wrapT = THREE.RepeatWrapping; T_.anisotropy = 8;
   const mat = new THREE.MeshStandardMaterial({ map: T_, color: 0xc9ad80, roughness: 1, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), fence = [];
-  list.forEach((S, si) => { const [cx, cz] = EN(S.at), b = S.brg * D2R, ux = Math.sin(b), uz = -Math.cos(b), vx = -uz, vz = ux, nu = Math.ceil(S.len / 2), nv = Math.ceil(S.wid / 2), P = [], UV = [], I = [];
+  const CT = clayTex(); CT.wrapS = CT.wrapT = THREE.RepeatWrapping; CT.anisotropy = 8;
+  const clayMat = new THREE.MeshStandardMaterial({ map: CT, roughness: 1, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+  const SP = [], SU = [], SI = [], KP = [], KU = [], KI = [];
+  list.forEach((S, si) => { const [cx, cz] = EN(S.at), b = S.brg * D2R, ux = Math.sin(b), uz = -Math.cos(b), vx = -uz, vz = ux, clay = S.kind === 'clay', sec = clay ? [1, 1] : S.sec || [5, 2];
     const at = (u, v) => [cx + ux * u + vx * v, cz + uz * u + vz * v];
-    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = -S.len / 2 + S.len * i / nu, v = -S.wid / 2 + S.wid * j / nv, [x, z] = at(u, v); P.push(x, groundY(x, z) + .16, z); UV.push(u / 4, v / 2); }
-    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i; I.push(a, a + nu + 1, a + 1, a + 1, a + nu + 1, a + nu + 2); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setIndex(I); g.computeVertexNormals();
-    const m = new THREE.Mesh(g, mat); m.receiveShadow = true; scene.add(m);
+    /* (21 Dec) the sand laid square by square, each raked across its neighbours like a chequerboard, so the lines show */
+    for (let si_ = 0; si_ < sec[0]; si_++) for (let sj = 0; sj < sec[1]; sj++) { const P = clay ? KP : SP, UV = clay ? KU : SU, I = clay ? KI : SI, base = P.length / 3;
+      const u0 = -S.len / 2 + S.len * si_ / sec[0], v0 = -S.wid / 2 + S.wid * sj / sec[1], lu = S.len / sec[0], lv = S.wid / sec[1], nu = Math.max(1, Math.ceil(lu / 2)), nv = Math.max(1, Math.ceil(lv / 2)), flip = (si_ + sj) % 2;
+      for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = u0 + lu * i / nu, v = v0 + lv * j / nv, [x, z] = at(u, v); P.push(x, groundY(x, z) + .16, z); UV.push(clay ? u / 3 : flip ? v / 4 : u / 4, clay ? v / 3 : flip ? u / 4 : v / 4); }
+      for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = base + j * (nu + 1) + i; I.push(a, a + nu + 1, a + 1, a + 1, a + nu + 1, a + nu + 2); } }
     /* (21 Dec, Ian: "divide the sand pits with short stone squares so there are ten sections") a low stone kerb round the ground
        and across it, five sections along and two across, each its own raked square */
     const hl = S.len / 2, hw = S.wid / 2, kerb = (u0, v0, u1, v1) => { const [x0, z0] = at(u0, v0), [x1, z1] = at(u1, v1), L = Math.hypot(x1 - x0, z1 - z0), y = (groundY(x0, z0) + groundY(x1, z1)) / 2;
       fence.push(v3part(new THREE.BoxGeometry(L + .5, .42, .5), 0xcfc4ae, v3m((x0 + x1) / 2, y + .37, (z0 + z1) / 2, 0, Math.atan2(-(z1 - z0), x1 - x0), 0))); };
-    kerb(-hl, -hw, hl, -hw); kerb(-hl, hw, hl, hw); kerb(-hl, -hw, -hl, hw); kerb(hl, -hw, hl, hw); kerb(-hl, 0, hl, 0);
-    for (let q = 1; q < 5; q++) kerb(-hl + S.len * q / 5, -hw, -hl + S.len * q / 5, hw);
+    kerb(-hl, -hw, hl, -hw); kerb(-hl, hw, hl, hw); kerb(-hl, -hw, -hl, hw); kerb(hl, -hw, hl, hw);
+    if (!clay) { for (let q = 1; q < sec[1]; q++) kerb(-hl, -hw + S.wid * q / sec[1], hl, -hw + S.wid * q / sec[1]); for (let q = 1; q < sec[0]; q++) kerb(-hl + S.len * q / sec[0], -hw, -hl + S.len * q / sec[0], hw); }
+    else {   /* a clay tennis court: its lines, the net and its posts */
+      const line = (u0, v0, u1, v1) => { const [x0, z0] = at(u0, v0), [x1, z1] = at(u1, v1), L = Math.hypot(x1 - x0, z1 - z0) + .05; fence.push(v3part(new THREE.BoxGeometry(Math.max(.05, L), .03, .05), 0xf4f0e6, v3m((x0 + x1) / 2, groundY((x0 + x1) / 2, (z0 + z1) / 2) + .18, (z0 + z1) / 2, 0, Math.atan2(-(z1 - z0), x1 - x0), 0))); };
+      const BL = 11.885, DW = 5.485, SW = 4.115, SL = 6.4;
+      for (const s_ of [-1, 1]) { line(-BL, s_ * DW, BL, s_ * DW); line(-BL, s_ * SW, BL, s_ * SW); line(s_ * BL, -DW, s_ * BL, DW); line(s_ * SL, -SW, s_ * SL, SW); }
+      line(-SL, 0, SL, 0);
+      { const [x0, z0] = at(0, -DW - .9), [x1, z1] = at(0, DW + .9), y = groundY((x0 + x1) / 2, (z0 + z1) / 2) + .16, L = Math.hypot(x1 - x0, z1 - z0);
+        fence.push(v3part(new THREE.BoxGeometry(L, .86, .03), 0x2a2c2a, v3m((x0 + x1) / 2, y + .45, (z0 + z1) / 2, 0, Math.atan2(-(z1 - z0), x1 - x0), 0)));
+        fence.push(v3part(new THREE.BoxGeometry(L, .06, .06), 0xf4f0e6, v3m((x0 + x1) / 2, y + .9, (z0 + z1) / 2, 0, Math.atan2(-(z1 - z0), x1 - x0), 0)));
+        for (const [px, pz] of [[x0, z0], [x1, z1]]) fence.push(v3part(new THREE.CylinderGeometry(.05, .05, 1.07, 6), 0x3a3a36, v3m(px, y + .53, pz))); } }
     /* (21 Dec) the terrace it stands on: stone walls, a flight of steps the whole length on the Arena side, a balcony with a
        balustrade on the far side and two flights down to the sunk lawns. The ground itself rises and falls under it (planGround's
        terrace and lawn levels); these are its stones */
@@ -457,16 +474,47 @@ function buildSands(list) { const T_ = sandTex(); T_.wrapS = T_.wrapT = THREE.Re
         for (let uu = a0 + .3; uu < a1 - .2; uu += .42) { const [x, z] = aw(uu, bw); fence.push(v3part(new THREE.CylinderGeometry(.07, .1, .76, 6), COPE, v3m(x, yT + .54, z))); }
         for (const uu of [a0, a1]) box(uu - .3, uu + .3, bw - .3, bw + .3, yT, yT + 1.25, WALL); } }   /* piers at the openings */
     /* the groomers */
-    for (let k = 0; k < (S.crew || 3); k++) { const F = v3Figure(si * 3 + k + 11), rake = new THREE.Group();
+    for (let k = 0; k < (S.crew ?? 3); k++) { const F = v3Figure(si * 3 + k + 11), rake = new THREE.Group();
       const handle = new THREE.Mesh(new THREE.CylinderGeometry(.018, .018, 1.9, 5), V3M_WOOD()); handle.position.set(.22, .55, -.75); handle.rotation.x = -1.15; rake.add(handle);   /* held at the hip, drawn behind */
       const head = new THREE.Mesh(new THREE.BoxGeometry(.75, .05, .06), V3M_WOOD()); head.position.set(.22, .05, -1.6); rake.add(head);
       for (let t = 0; t < 10; t++) { const tooth = new THREE.Mesh(new THREE.BoxGeometry(.02, .1, .02), V3M_WOOD()); tooth.position.set(-.08 + t * .068, .0, -1.6); rake.add(tooth); }
       F.g.add(rake); scene.add(F.g);
-      const sec = (k * 2) % 10, su0 = -hl + S.len * (sec % 5) / 5 + 1.3, su1 = su0 + S.len / 5 - 2.6, sv0 = (sec < 5 ? -hw : 0) + 1.3, sv1 = sv0 + hw - 2.6;
+      const nS = sec[0] * sec[1], q_ = (k * 2) % nS, su0 = -hl + S.len * (q_ % sec[0]) / sec[0] + 1.3, su1 = su0 + S.len / sec[0] - 2.6, sv0 = -hw + S.wid * Math.floor(q_ / sec[0]) / sec[1] + 1.3, sv1 = sv0 + S.wid / sec[1] - 2.6;
       SANDS.crew.push({ F, S, cx, cz, ux, uz, vx, vz, su0, su1, sv0, sv1, lane: sv0 + (k % 3) * 2, u: su0 + (k * 3.1) % (su1 - su0), dir: k % 2 ? -1 : 1, ph: k * .7, sp: .6 + (k % 3) * .05 }); } });
+  for (const [P, UV, I, m_] of [[SP, SU, SI, mat], [KP, KU, KI, clayMat]]) { if (!P.length) continue;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setIndex(I); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, m_); m.receiveShadow = true; scene.add(m); }
   const fm = v3mesh(fence); scene.add(fm);
   const keep = camera.position.clone(); camera.position.set(1e9, 0, 1e9); SANDS.first = true; stepSands(0); SANDS.first = false; camera.position.copy(keep);   /* every groomer at his place from the start */
   console.log('[moon-racer] the sands round the Arena: ' + list.length + ' grounds, ' + SANDS.crew.length + ' groomers at their rakes'); }
+/* (21 Dec) the grounds' furniture (verona.json furniture): benches, torch stands, statues. Each kind is one instanced mesh; the
+   statues are the marble figure (grounds/verona/statue.glb, from the scan in the Capulets' shrine) and the chess set's pieces
+   turned large in marble and bronze, on plinths, until the Roman statues come */
+function buildFurniture(F) { if (!F) return; const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(1, 1, 1), P = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
+  const inst = (geo, mat, list, place) => { if (!list.length) return; const im = new THREE.InstancedMesh(geo, mat, list.length); im.castShadow = true; im.receiveShadow = true;
+    list.forEach((t, i) => { const [x, z] = EN([t[0], t[1]]); const r = place ? place(t) : {}; Q.setFromAxisAngle(Y, r.yaw ?? t[2] ?? 0); M.compose(P.set(x, groundY(x, z) + (r.dy || 0), z), Q, S.set(r.s || 1, r.s || 1, r.s || 1)); im.setMatrixAt(i, M); });
+    im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); scene.add(im); return im; };
+  /* a stone bench with a wooden seat */
+  const bench = mergeGeometries([v3part(new THREE.BoxGeometry(1.8, .08, .5), 0x7a5a3a, v3m(0, .46, 0)), v3part(new THREE.BoxGeometry(1.8, .5, .06), 0x7a5a3a, v3m(0, .78, -.24, -.12)),
+    ...[-.7, .7].map(x => v3part(new THREE.BoxGeometry(.16, .44, .46), 0xcfc4ae, v3m(x, .22, 0)))]); bench.computeVertexNormals();
+  inst(bench, V3M, F.bench || []);
+  /* a torch stand: an iron post, a bowl, and a flame that glows */
+  const post = mergeGeometries([v3part(new THREE.CylinderGeometry(.05, .07, 2.2, 6), 0x2a2622, v3m(0, 1.1, 0)), v3part(new THREE.CylinderGeometry(.32, .08, .3, 8), 0x3a3028, v3m(0, 2.3, 0)),
+    v3part(new THREE.CylinderGeometry(.22, .3, .12, 8), 0x2a2622, v3m(0, .06, 0))]); post.computeVertexNormals();
+  inst(post, V3M, F.torch || []);
+  const flame = new THREE.ConeGeometry(.2, .65, 7); flame.translate(0, 2.75, 0);
+  const fl = inst(flame, new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.2, .35), toneMapped: false, transparent: true, opacity: .9 }), F.torch || []); if (fl) { fl.castShadow = false; FURN.flame = fl; }
+  /* the statues: a plinth each, the figure on it */
+  const plinth = mergeGeometries([v3part(new THREE.BoxGeometry(1.5, 1.2, 1.5), 0xd8cdb8, v3m(0, .6, 0)), v3part(new THREE.BoxGeometry(1.75, .16, 1.75), 0xe4dac6, v3m(0, 1.24, 0)), v3part(new THREE.BoxGeometry(1.8, .2, 1.8), 0xc8bca4, v3m(0, .1, 0))]); plinth.computeVertexNormals();
+  const ST = F.statue || []; inst(plinth, V3M, ST);
+  const marble = new THREE.MeshStandardMaterial({ color: 0xeee8dc, roughness: .42 }), bronze = new THREE.MeshStandardMaterial({ color: 0x5a4632, roughness: .35, metalness: .7 });
+  const cg = chessGeos(); ['k', 'q', 'b', 'n', 'r', 'p'].forEach((p, i) => { const L = ST.filter(t => t[3] === i + 1); inst(cg[p], i % 2 ? bronze : marble, L, () => ({ dy: 1.32, s: 26 })); });
+  const fig = ST.filter(t => !t[3]); if (fig.length) { const ok = gl => { let geo = null; gl.scene.updateMatrixWorld(true); gl.scene.traverse(o => { if (o.isMesh && !geo) { geo = o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); } }); if (!geo) return;
+      geo.computeBoundingBox(); const bb = geo.boundingBox, k = 2.3 / (bb.max.y - bb.min.y); geo.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2); geo.scale(k, k, k); geo.computeVertexNormals();
+      inst(geo, marble, fig, () => ({ dy: 1.32 })); };
+    GLTF.load('grounds/verona/statue.glb', ok, undefined, () => GLTF.load(LIVE + 'grounds/verona/statue.glb', ok)); }
+  console.log('[moon-racer] furniture: ' + (F.bench || []).length + ' benches, ' + (F.torch || []).length + ' torch stands, ' + ST.length + ' statues'); }
+const FURN = { flame: null, t: 0 };
 let _v3wood = null; function V3M_WOOD() { return _v3wood ||= new THREE.MeshStandardMaterial({ color: 0x8a6a44, roughness: .85 }); }
 function stepSands(dt) { if (!SANDS.crew.length) return; const c = camera.position;
   for (const G_ of SANDS.crew) { if (!SANDS.first && Math.hypot(G_.cx - c.x, G_.cz - c.z) > 900) continue; 
@@ -598,7 +646,7 @@ function groundY0(x, z) {
   if (!inF && G.cuts) for (const c of G.cuts) h = c.h(x, z, h);   /* (17 Dec) ground cut away for a structure (the Roman theatre's hillside) */
   /* (21 Dec) raised and sunk ground laid over the rest, in order, each running straight down to what lies round it: the Arena's
      sand terraces (their flights of steps follow the slope) and the lawns below them */
-  if (G.tops) for (const f of G.tops) { let dx = x - f.x, dz = z - f.z; const a = dx * f.c + dz * f.s; dz = -dx * f.s + dz * f.c; dx = a;
+  if (G.tops) for (const f of G.tops) { let dx = x - f.x, dz = z - f.z; if (dx * dx + dz * dz > f.r2) continue; const a = dx * f.c + dz * f.s; dz = -dx * f.s + dz * f.c; dx = a;
     const d = Math.max(Math.abs(dx) - f.hx, Math.abs(dz) - f.hz);
     if (d <= 0) return f.h; if (d < f.blend) h = lerp(f.h, h, f.lin ? d / f.blend : sstep(d / f.blend)); }
   return h;
@@ -1271,13 +1319,23 @@ function instBuild(I, file) {
    (a stone pine and a cypress, grounds/verona/tree-*.glb: [east, north, kind 0 pine | 1 cypress, height]) */
 async function buildGreens(src) {
   let Gr; try { Gr = await (await fetch(src)).json(); } catch (e) { try { Gr = await (await fetch(LIVE + src)).json(); } catch (e2) { console.log('[moon-racer] no greens'); return; } }
-  const c = Gr.cell, P = [], UV = [], I = []; let v = 0;
-  for (const [n, e0, e1] of Gr.rows) { const k = Math.max(1, Math.round((e1 - e0) / c));
+  const P = [], UV = [], I = []; let v = 0;
+  for (const [n, e0, e1, c] of Gr.rows.map(r => [r[0], r[1], r[2], Gr.cell]).concat((Gr.rows2 || []).map(r => [r[0], r[1], r[2], Gr.cell2]))) { const k = Math.max(1, Math.round((e1 - e0) / c));   /* (21 Dec) rows2: the town's yards and lots, lawned in 2 m cells */
     for (let i = 0; i <= k; i++) { const e = e0 + (e1 - e0) * i / k; for (const nn of [n, n + c]) { const [x, z] = EN([e, nn]); P.push(x, groundY(x, z) + .14, z); UV.push(x / 3, z / 3); } }
     for (let i = 0; i < k; i++) { const a = v + i * 2; I.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } v += (k + 1) * 2; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setIndex(I); g.computeVertexNormals();
   const tex = new THREE.TextureLoader().load(src.replace(/greens\.json$/, 'grass.jpg')); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   const lawn = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, roughness: .95, color: 0xd8e8c8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); lawn.receiveShadow = true; scene.add(lawn);
+  const c = Gr.cell;
+  if (Gr.poplars && Gr.poplars.length) {   /* (21 Dec) poplars round the town's new grounds: a tall narrow crown on a grey trunk, drawn as instances (cheap: 7,000 of them) */
+    const crown = new THREE.IcosahedronGeometry(1, 1); crown.scale(1.25, 4.6, 1.25); crown.translate(0, 6.6, 0);
+    const pa = crown.attributes.position, col = new Float32Array(pa.count * 3); for (let i = 0; i < pa.count; i++) { const k = .72 + ((i * 7919) % 13) / 13 * .35 + (pa.getY(i) - 2) / 18; col[i * 3] = .1 * k; col[i * 3 + 1] = .22 * k; col[i * 3 + 2] = .08 * k; } crown.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const trunk = new THREE.CylinderGeometry(.12, .22, 3.2, 5); trunk.translate(0, 1.6, 0); const tc = new Float32Array(trunk.attributes.position.count * 3).fill(.42); trunk.setAttribute('color', new THREE.BufferAttribute(tc, 3));
+    const pg = mergeGeometries([crown.toNonIndexed(), trunk.toNonIndexed()]); pg.computeVertexNormals();
+    const im = new THREE.InstancedMesh(pg, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .9 }), Gr.poplars.length); im.castShadow = true;
+    const M2 = new THREE.Matrix4(), Q2 = new THREE.Quaternion(), S2 = new THREE.Vector3(), P2v = new THREE.Vector3(), Y2 = new THREE.Vector3(0, 1, 0);
+    Gr.poplars.forEach((t, i) => { const [x, z] = EN([t[0], t[1]]), s_ = (t[2] || 12) / 12; Q2.setFromAxisAngle(Y2, (t[0] * 3.1 + t[1]) % 6.28); M2.compose(P2v.set(x, groundY(x, z) - .1, z), Q2, S2.set(s_ * (.9 + (i % 5) * .05), s_, s_ * (.9 + (i % 5) * .05))); im.setMatrixAt(i, M2); });
+    im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); scene.add(im); }
   if (Gr.pave && Gr.pave.length) {   /* (21 Dec) the Arena's precinct: limestone flags, laid row by row like the lawn */
     const P2 = [], U2 = [], I2 = []; let w = 0;
     for (const [n, e0, e1] of Gr.pave) { const k = Math.max(1, Math.round((e1 - e0) / c)); for (let i = 0; i <= k; i++) { const e = e0 + (e1 - e0) * i / k; for (const nn of [n, n + c]) { const [x, z] = EN([e, nn]); P2.push(x, groundY(x, z) + .13, z); U2.push(x / 4.5, z / 4.5); } }
@@ -1295,7 +1353,7 @@ async function buildGreens(src) {
       L.forEach((t, i) => { const [x, z] = EN([t[0], t[1]]), s = (t[3] || 8) / 8; Q.setFromAxisAngle(Y, ((t[0] * 7.13 + t[1] * 3.7) % 6.283)); M.compose(Pv.set(x, groundY(x, z) + .1, z), Q, Sv.set(s, s, s)).multiply(o.matrixWorld); im.setMatrixAt(i, M); });
       im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); scene.add(im); }); };
     GLTF.load(f, ok, undefined, () => GLTF.load(LIVE + f, ok)); });
-  console.log('[moon-racer] greens: ' + Gr.rows.length + ' rows of lawn, ' + Gr.trees.length + ' trees'); }
+  console.log('[moon-racer] greens: ' + (Gr.rows.length + (Gr.rows2 || []).length) + ' rows of lawn, ' + Gr.trees.length + ' trees, ' + (Gr.poplars || []).length + ' poplars'); }
 function placeModel(e) {
   if (e.share && e.inst !== false) return placeShared(e);
   const done = gl0 => { const gl = e.share ? { scene: gl0.scene.clone(true), parser: gl0.parser } : gl0, s = gl.scene;
@@ -1662,7 +1720,7 @@ function planGround(models) {
     const like = q.like && G.flats.find(f => f.name === q.like);   /* a level that joins another stands at its height (the tennis ground and the mews at the quarter's) */
     G.flats.push({ x, z, hx: q.half[0], hz: q.half[1], h: (like ? like.h : hs[hs.length >> 1]) + (q.dh || 0), blend: q.blend || 30, c, s: sn, name: q.name, top: !!q.top, lin: !!q.lin });
     console.log('[moon-racer] level: ' + q.name + ' at ' + G.flats[G.flats.length - 1].h.toFixed(2) + ' m (ground ' + hs[0].toFixed(1) + '–' + hs[hs.length - 1].toFixed(1) + ')'); }
-  G.tops = G.flats.filter(f => f.top); if (!G.tops.length) G.tops = null;
+  G.tops = G.flats.filter(f => f.top); for (const f of G.tops) f.r2 = (Math.hypot(f.hx, f.hz) + f.blend + 1) ** 2; if (!G.tops.length) G.tops = null;
   for (const f of G.mission.flats || []) { const mo = mons[f.monument], e = models.find(m => m.id === f.model);
     let x, z, hx, hz, h;
     if (e) { [x, z] = modelSpot(e); const half = (mo && mo.base ? mo.base : e.span || 100) / 2; hx = hz = Math.max(half, (e.span || 0) / 2) + (f.margin || 10);
@@ -9166,6 +9224,7 @@ async function boot() {
   for (const B of G.mission.bridges || []) try { buildPontePietra(B); } catch (e) { console.log('[moon-racer] no ' + B.name + ' (' + e.message + ')'); }   /* (21 Dec, Ian: "this is Verona, we should have arched bridges") Ponte Nuovo and Ponte Navi, the Ponte Pietra's way */
   if (G.mission.canals) try { buildCanalWalls(G.mission.canals); } catch (e) { console.log('[moon-racer] no canal walls (' + e.message + ')'); }
   if (G.mission.arenaMarket) try { const L = G.mission.arenaMarket.map(m => { const [x, z] = EN([m[0], m[1]]); return { x, z, yaw: m[2], kind: m[3] }; }); L.vendors = 40; buildStalls3D(L); } catch (e) { console.log('[moon-racer] no Arena market (' + e.message + ')'); }
+  if (G.mission.furniture) try { buildFurniture(G.mission.furniture); } catch (e) { console.log('[moon-racer] no furniture (' + e.message + ')'); }
   if (G.mission.sands) try { buildSands(G.mission.sands); } catch (e) { console.log('[moon-racer] no sands (' + e.message + ')'); }
   if (G.mission.docks) try { buildDocks(G.mission.docks); } catch (e) { console.log('[moon-racer] no docks (' + e.message + ')'); }
   if (G.mission.landmarks) buildLandmarks(G.mission.landmarks);
