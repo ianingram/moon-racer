@@ -1715,14 +1715,14 @@
    "mirror": true
   },
   {
-   "id": "verona-q-veronetta-1-house",
+   "id": "verona-q-veronetta-4-house",
    "site": "verona",
    "name": "A palazzo of the Veronetta waterfront (the river’s east bank)",
    "lat": 45.443,
    "lon": 10.9973,
    "offset": [
-    409.16,
-    308.84
+    410.02,
+    193.08
    ],
    "heading": 90.4,
    "seat": "min",
@@ -1738,78 +1738,14 @@
    }
   },
   {
-   "id": "verona-q-veronetta-2-strip",
-   "site": "verona",
-   "name": "A garden walk of the Veronetta waterfront (the river’s east bank)",
-   "lat": 45.443,
-   "lon": 10.9973,
-   "offset": [
-    411.34,
-    279.92
-   ],
-   "heading": 90.4,
-   "seat": "min",
-   "scale": 1,
-   "ao": true,
-   "share": true,
-   "file": "grounds/verona/strip.glb",
-   "status": "ok"
-  },
-  {
-   "id": "verona-q-veronetta-3-house",
-   "site": "verona",
-   "name": "A palazzo of the Veronetta waterfront (the river’s east bank)",
-   "lat": 45.443,
-   "lon": 10.9973,
-   "offset": [
-    409.59,
-    250.98
-   ],
-   "heading": 90.4,
-   "seat": "min",
-   "scale": 1,
-   "ao": true,
-   "share": true,
-   "file": "grounds/verona/neighbour.glb",
-   "status": "ok",
-   "tint": {
-    "plaster": "#f0d0a0",
-    "fresco": "#f2dcc0",
-    "shut": "#6a7a8a"
-   }
-  },
-  {
-   "id": "verona-q-veronetta-4-house",
-   "site": "verona",
-   "name": "A palazzo of the Veronetta waterfront (the river’s east bank)",
-   "lat": 45.443,
-   "lon": 10.9973,
-   "offset": [
-    409.88,
-    211.08
-   ],
-   "heading": 90.4,
-   "seat": "min",
-   "scale": 1,
-   "ao": true,
-   "share": true,
-   "file": "grounds/verona/neighbour.glb",
-   "status": "ok",
-   "tint": {
-    "plaster": "#e6c4b8",
-    "fresco": "#eed6cc",
-    "shut": "#8a7a5a"
-   }
-  },
-  {
    "id": "verona-q-veronetta-5-park",
    "site": "verona",
    "name": "A public garden of the Veronetta waterfront (the river’s east bank)",
    "lat": 45.443,
    "lon": 10.9973,
    "offset": [
-    412.14,
-    171.3
+    412.28,
+    153.3
    ],
    "heading": 90.4,
    "seat": "min",
@@ -1826,8 +1762,8 @@
    "lat": 45.443,
    "lon": 10.9973,
    "offset": [
-    410.47,
-    131.48
+    410.6,
+    113.48
    ],
    "heading": 90.4,
    "seat": "min",
@@ -1837,9 +1773,9 @@
    "file": "grounds/verona/neighbour.glb",
    "status": "ok",
    "tint": {
-    "plaster": "#f3d9b0",
-    "fresco": "#f0e0c8",
-    "shut": "#b07a6a"
+    "plaster": "#f0d0a0",
+    "fresco": "#f2dcc0",
+    "shut": "#6a7a8a"
    }
   },
   {
@@ -1849,8 +1785,8 @@
    "lat": 45.443,
    "lon": 10.9973,
    "offset": [
-    412.65,
-    102.57
+    412.78,
+    84.57
    ],
    "heading": 90.4,
    "seat": "min",
@@ -1867,10 +1803,10 @@
    "lat": 45.443,
    "lon": 10.9973,
    "offset": [
-    410.9,
-    73.63
+    411.08,
+    56.07
    ],
-   "heading": 90.4,
+   "heading": 91.1,
    "seat": "min",
    "scale": 1,
    "ao": true,
@@ -1878,28 +1814,33 @@
    "file": "grounds/verona/neighbour.glb",
    "status": "ok",
    "tint": {
-    "plaster": "#f2c8b4",
-    "fresco": "#f6d8cc",
-    "shut": "#8a9aa8"
+    "plaster": "#e6c4b8",
+    "fresco": "#eed6cc",
+    "shut": "#8a7a5a"
    }
   },
   {
-   "id": "verona-q-veronetta-9-tennis",
+   "id": "verona-q-veronetta-10-house",
    "site": "verona",
-   "name": "A tennis ground of the Veronetta waterfront (the river’s east bank)",
+   "name": "A palazzo of the Veronetta waterfront (the river’s east bank)",
    "lat": 45.443,
    "lon": 10.9973,
    "offset": [
-    411.97,
-    15.95
+    413.37,
+    -66.21
    ],
    "heading": 91.1,
    "seat": "min",
    "scale": 1,
    "ao": true,
    "share": true,
-   "file": "grounds/verona/tennis.glb",
-   "status": "ok"
+   "file": "grounds/verona/neighbour.glb",
+   "status": "ok",
+   "tint": {
+    "plaster": "#f3d9b0",
+    "fresco": "#f0e0c8",
+    "shut": "#b07a6a"
+   }
   },
   {
    "id": "verona-q-veronetta-11-strip",
@@ -1908,8 +1849,8 @@
    "lat": 45.443,
    "lon": 10.9973,
    "offset": [
-    415.54,
-    -77.1
+    415.88,
+    -95.1
    ],
    "heading": 91.1,
    "seat": "min",
@@ -1926,8 +1867,8 @@
    "lat": 45.443,
    "lon": 10.9973,
    "offset": [
-    414.1,
-    -106.21
+    414.37,
+    -124.21
    ],
    "heading": 90.9,
    "seat": "min",
@@ -1937,9 +1878,9 @@
    "file": "grounds/verona/neighbour.glb",
    "status": "ok",
    "tint": {
-    "plaster": "#f6ecc8",
-    "fresco": "#f0e8d0",
-    "shut": "#9a8a6a"
+    "plaster": "#f2c8b4",
+    "fresco": "#f6d8cc",
+    "shut": "#8a9aa8"
    }
   },
   {
@@ -1949,8 +1890,8 @@
    "lat": 45.443,
    "lon": 10.9973,
    "offset": [
-    413.56,
-    -161.72
+    413.83,
+    -179.72
    ],
    "heading": 90.9,
    "seat": "min",
@@ -1959,70 +1900,6 @@
    "share": true,
    "file": "grounds/verona/mews.glb",
    "status": "ok"
-  },
-  {
-   "id": "verona-q-veronetta-14-house",
-   "site": "verona",
-   "name": "A palazzo of the Veronetta waterfront (the river’s east bank)",
-   "lat": 45.443,
-   "lon": 10.9973,
-   "offset": [
-    415.76,
-    -217.2
-   ],
-   "heading": 90.9,
-   "seat": "min",
-   "scale": 1,
-   "ao": true,
-   "share": true,
-   "file": "grounds/verona/neighbour.glb",
-   "status": "ok",
-   "tint": {
-    "plaster": "#e8b8a0",
-    "fresco": "#f0d0c0",
-    "shut": "#7a9a7a"
-   }
-  },
-  {
-   "id": "verona-q-veronetta-15-strip",
-   "site": "verona",
-   "name": "A garden walk of the Veronetta waterfront (the river’s east bank)",
-   "lat": 45.443,
-   "lon": 10.9973,
-   "offset": [
-    418.16,
-    -246.09
-   ],
-   "heading": 90.9,
-   "seat": "min",
-   "scale": 1,
-   "ao": true,
-   "share": true,
-   "file": "grounds/verona/strip.glb",
-   "status": "ok"
-  },
-  {
-   "id": "verona-q-veronetta-16-house",
-   "site": "verona",
-   "name": "A palazzo of the Veronetta waterfront (the river’s east bank)",
-   "lat": 45.443,
-   "lon": 10.9973,
-   "offset": [
-    416.63,
-    -275.05
-   ],
-   "heading": 90.9,
-   "seat": "min",
-   "scale": 1,
-   "ao": true,
-   "share": true,
-   "file": "grounds/verona/neighbour.glb",
-   "status": "ok",
-   "tint": {
-    "plaster": "#efe2d0",
-    "fresco": "#e8dcd0",
-    "shut": "#a06a5a"
-   }
   }
  ]
 }
