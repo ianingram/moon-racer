@@ -394,8 +394,8 @@ function buildPontePietra(C) { const [ax, az] = EN(C.a), [bx, bz] = EN(C.b), L =
     for (let k = 0; k < 4; k++) for (let m = -1; m <= 1; m += 2) { const c = new THREE.BoxGeometry(1.1, 1.4, 1.1); c.translate(-T / 2 + 1 + (k - 1.5) * 1.9, lv - 1 + H + .7, m * (T / 2 - .55)); G2.b.push(c.toNonIndexed()); } }
   const grp = new THREE.Group(); grp.position.set(ax, 0, az); grp.rotation.y = Math.atan2(-sz, sx);
   for (const [list, mat] of [[G2.s, stoneM], [G2.b, brickM]]) { if (!list.length) continue; const g = mergeGeometries(list.map(q => { if (!q.attributes.uv) q.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(q.attributes.position.count * 2), 2)); return q; }), false); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; grp.add(m); }
-  if (orn) bridgeOrnament(grp, { L, w, deck, lv, SP_, PI_, orn, name: C.name });
-  scene.add(grp); console.log('[moon-racer] ' + (C.name || 'Ponte Pietra') + ': drawn, ' + spans.length + ' arches, ' + L.toFixed(0) + ' m, deck ' + (deck - lv).toFixed(1) + ' m over the Adige');
+  const OB = { L, w, deck, lv, SP_, PI_, orn, name: C.name }; if (orn) bridgeOrnament(grp, OB);
+  scene.add(grp); if (OB.lodBal) visLodAdd(OB.lodBal, 350); console.log('[moon-racer] ' + (C.name || 'Ponte Pietra') + ': drawn, ' + spans.length + ' arches, ' + L.toFixed(0) + ' m, deck ' + (deck - lv).toFixed(1) + ' m over the Adige');
 }
 
 /* (22 Dec, Ian, with a painting of a bridge with winged statues on columns: "add more features to the bridges like the ones in
@@ -422,8 +422,8 @@ function bridgeOrnament(grp, B) { const { L, w, deck, lv, SP_, PI_, orn } = B, t
     const np = Math.max(2, Math.round(L / 6)); for (let k = 0; k <= np; k++) P.push(v3part(new THREE.BoxGeometry(.6, 1.0, .64), STONE, M(L * k / np, top + .62, z)));
     for (let x = .45; x < L - .2; x += .4) if (Math.abs(((x / L * np) % 1) - .5) < .5 - .4 / (L / np)) bal.push([x, z]); }
   const prof = [[0, 0], [.09, 0], [.09, .06], [.06, .1], [.11, .3], [.13, .42], [.08, .62], [.05, .66], [.09, .7], [.09, .74], [0, .74]].map(([r, y]) => new THREE.Vector2(r, y));
-  const bg = new THREE.LatheGeometry(prof, 6); const bm = new THREE.InstancedMesh(bg, new THREE.MeshStandardMaterial({ color: STONE, roughness: .7 }), bal.length);
-  bal.forEach(([x, z], i) => bm.setMatrixAt(i, M(x, top + .26, z))); bm.instanceMatrix.needsUpdate = true; bm.computeBoundingSphere(); grp.add(bm);
+  const bg = new THREE.LatheGeometry(prof, 5); const bm = new THREE.InstancedMesh(bg, new THREE.MeshStandardMaterial({ color: STONE, roughness: .7 }), bal.length);
+  bal.forEach(([x, z], i) => bm.setMatrixAt(i, M(x, top + .26, z))); bm.instanceMatrix.needsUpdate = true; bm.computeBoundingSphere(); grp.add(bm); B.lodBal = bm;   /* (22 Dec) the balusters only near: visLod */
   /* each arch ringed: a raised archivolt and its keystone, on both faces */
   for (const { u0, s, spring } of SP_) { const r = s / 2, cx = u0 + r; if (spring + r < lv + 1) continue;
     const ring = new THREE.Shape(); ring.absarc(0, 0, r + .75, 0, Math.PI, false); ring.lineTo(-r, 0); ring.absarc(0, 0, r, Math.PI, 0, true); ring.closePath();
@@ -557,6 +557,24 @@ function stepFigLod(dt) { FIGLOD.t -= dt; if (FIGLOD.t > 0) return; FIGLOD.t = .
   for (const o of FIGLOD.list) { const p = o.g.position, near = (p.x - c.x) ** 2 + (p.y - c.y) ** 2 + (p.z - c.z) ** 2 < o.r * o.r; if (near && !o.g.parent) scene.add(o.g); else if (!near && o.g.parent === scene) scene.remove(o.g); }
   for (const o of FIGLOD.inst) { const b = o.im.boundingSphere; _flc.copy(b.center); if (o.flip) _flc.x = -_flc.x; o.im.visible = _flc.distanceTo(c) < o.r + b.radius; } }
 const _flc = new THREE.Vector3();
+/* (22 Dec, Ian: "game play is slowing down as the drop ship approaches: maybe only draw the ground map of the city after the
+   user touches down") the town's small things (inn signs, lanterns, carved ornaments, stalls, carts at rest, the bridges'
+   balusters...) were drawn from the air too, a draw call each, ~1,500 of them, where none can be seen. Now, once the town is
+   built, every small object standing on the ground is drawn only within 450 m of the camera (the larger ones within 900 m);
+   from the drop ship the town is its houses, roofs, greens and water, and the detail comes up round you as you come down.
+   Objects something else shows and hides (the walking townsfolk, the traffic) keep their own rule: only what this hid, it shows. */
+const VIS = { list: [], seen: new WeakSet(), t: 0 };
+function autoLod() { const box = new THREE.Box3(), sp = new THREE.Sphere(); let n = 0;
+  for (const o of scene.children) { if (VIS.seen.has(o)) continue; VIS.seen.add(o); if (!o.visible || o.isLight || o.isInstancedMesh || o === dome || o.isSprite) continue;
+    let bad = false, meshes = 0; o.traverse(q => { if (q.isLight || q.isBone || q.isSkinnedMesh || q.isCamera || q.isPoints) bad = true; if (q.isMesh) meshes++; }); if (bad || !meshes) continue;
+    box.setFromObject(o); if (box.isEmpty()) continue; box.getBoundingSphere(sp); if (sp.radius > 120 || Math.abs(sp.center.x) > 6000 || Math.abs(sp.center.z) > 6000) continue;
+    if (Math.abs(sp.center.y - groundY(sp.center.x, sp.center.z)) > 80) continue;   /* in the air: the airship, the drop ship, the player */
+    VIS.list.push({ o, c: sp.center.clone(), rad: sp.radius, r: sp.radius > 30 ? 900 : 450, moving: false }); n++; }
+  VIS.t = 0; console.log('[moon-racer] drawn only near the camera: ' + n + ' more small things (' + VIS.list.length + ' in all)'); }
+function visLodAdd(o, r) { o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o), s = new THREE.Sphere(); b.getBoundingSphere(s); VIS.seen.add(o); VIS.list.push({ o, c: s.center.clone(), rad: s.radius, r }); }
+function stepVisLod(dt) { VIS.t -= dt; if (VIS.t > 0 || !VIS.list.length) return; VIS.t = .3; const c = camera.position;
+  for (const v of VIS.list) { const p = v.o.parent === scene && v.o.position.lengthSq() ? v.o.position : v.c, near = p.distanceTo(c) < v.r + v.rad;
+    if (!near && v.o.visible) { v.o.visible = false; v.hid = true; } else if (near && v.hid) { v.o.visible = true; v.hid = false; } } }
 function instChunks(geo, mat, ms, { tile = 250, far = 1800, shadow = false, colors = null } = {}) { const B = new Map(), out = [];
   ms.forEach((m, i) => { const k = Math.floor(m.elements[12] / tile) + ',' + Math.floor(m.elements[14] / tile); if (!B.has(k)) B.set(k, []); B.get(k).push(i); });
   for (const idx of B.values()) { const im = new THREE.InstancedMesh(geo, mat, idx.length); im.castShadow = shadow; im.receiveShadow = true;
@@ -9487,6 +9505,7 @@ async function boot() {
   for (const B of G.mission.bridges || []) try { buildPontePietra(B); } catch (e) { console.log('[moon-racer] no ' + B.name + ' (' + e.message + ')'); }   /* (21 Dec, Ian: "this is Verona, we should have arched bridges") Ponte Nuovo and Ponte Navi, the Ponte Pietra's way */
   if (G.mission.canals) try { buildCanalWalls(G.mission.canals); } catch (e) { console.log('[moon-racer] no canal walls (' + e.message + ')'); }
   if (G.mission.country) try { buildCountry(G.mission.country); } catch (e) { console.log('[moon-racer] no country (' + e.message + ')'); }
+  for (const ms of [3000, 15000, 40000]) setTimeout(autoLod, ms);
   if (G.mission.arenaMarket) try { const L = G.mission.arenaMarket.map(m => { const [x, z] = EN([m[0], m[1]]); return { x, z, yaw: m[2], kind: m[3] }; }); L.vendors = 40; buildStalls3D(L); } catch (e) { console.log('[moon-racer] no Arena market (' + e.message + ')'); }
   if (G.mission.markets) try {   /* (21 Dec, Ian: "stalls and vendors, outdoor markets") the town's markets: in the parks and down the avenues */
     const L = G.mission.markets.map(m => { const [x, z] = EN([m[0], m[1]]); return { x, z, yaw: m[2], kind: m[3] }; }); L.vendors = 50; buildStalls3D(L);
@@ -9557,7 +9576,7 @@ function simulate(dt) {
     else if (T.state === 'gallery') stepStudio(dt);
     else if (T.state === 'roof') stepRoof(dt);
     else if (T.state === 'extract') { stepDropShip(dt); stepExtract(dt); stepCamOut(dt); }
-    stepSmoke(dt); stepRaceMarks(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); stepLife(dt); stepTownsfolk(dt); stepNycFans(); stepTraffic(dt); stepSands(dt); stepCountry(dt); stepFigLod(dt); stepScenes(dt); stepTownTalk(); stepVeronaSound(dt); stepLetter(dt); stepNightLife(dt); stepDelta(dt); stepEarthNight(); stepExhaust(dt); stepGuide(); if (G.waterT) G.waterT.value = T.clock; stepRiverWater(); stepChess(dt); if (PFN.line) { raceRecord(dt); stepGhost(); stepPathfinder(dt); } stepCitySound(dt); if (T.state !== 'inside' && T.state !== 'theater' && T.state !== 'gallery') { stepSky(dt); stepNight(); } stepTheaterFront(dt); stepWeather(dt); stepSnow(dt); stepBall(dt); { const sb = document.getElementById('selfieBtn'), v = G.site.id === 'nyc' && selfieOk() && !RF.bino ? 'block' : 'none'; if (sb.style.display !== v) sb.style.display = v; } stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockT(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockT(T.clock - RACE.t0)) + (RREC.best ? ' · BEST ' + clockT(RREC.best.t) : '') + '</span><br>'); stepAudio();
+    stepSmoke(dt); stepRaceMarks(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); stepLife(dt); stepTownsfolk(dt); stepNycFans(); stepTraffic(dt); stepSands(dt); stepCountry(dt); stepFigLod(dt); stepVisLod(dt); stepScenes(dt); stepTownTalk(); stepVeronaSound(dt); stepLetter(dt); stepNightLife(dt); stepDelta(dt); stepEarthNight(); stepExhaust(dt); stepGuide(); if (G.waterT) G.waterT.value = T.clock; stepRiverWater(); stepChess(dt); if (PFN.line) { raceRecord(dt); stepGhost(); stepPathfinder(dt); } stepCitySound(dt); if (T.state !== 'inside' && T.state !== 'theater' && T.state !== 'gallery') { stepSky(dt); stepNight(); } stepTheaterFront(dt); stepWeather(dt); stepSnow(dt); stepBall(dt); { const sb = document.getElementById('selfieBtn'), v = G.site.id === 'nyc' && selfieOk() && !RF.bino ? 'block' : 'none'; if (sb.style.display !== v) sb.style.display = v; } stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockT(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockT(T.clock - RACE.t0)) + (RREC.best ? ' · BEST ' + clockT(RREC.best.t) : '') + '</span><br>'); stepAudio();
     if (sayT > 0 && sayT < 1e8) { sayT -= dt; if (sayT <= 0) sayBox.style.display = 'none'; }
   }
 }

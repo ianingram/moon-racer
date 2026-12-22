@@ -3878,8 +3878,8 @@
   "default": "adige",
   "adige": {
    "name": "THE ADIGE RUN",
-   "sub": "from the hills into the city",
-   "km": 7.4,
+   "sub": "from the hills, round the whole river",
+   "km": 8.7,
    "dz": [
     -1950,
     5300
@@ -3991,77 +3991,129 @@
       -300
      ],
      "r": 7,
-     "say": "Ashore on the right, before the castle bridge."
+     "say": "The castle bridge. Stay on the water now: the whole loop of the river, under every bridge, to the Ponte Navi."
     },
     {
-     "name": "ashore",
+     "name": "the Scaliger bridge",
      "at": [
-      -851,
-      -366
+      -715.8,
+      -270.2
      ],
-     "r": 5
+     "r": 7
     },
     {
-     "name": "round the castle",
+     "name": "the arsenal reach",
      "at": [
-      -805,
-      -438
+      -572.7,
+      -173.2
      ],
-     "r": 5.5
+     "r": 7
     },
     {
-     "name": "Corso Castelvecchio",
+     "name": "the Gardello reach",
      "at": [
-      -735,
-      -410
+      -464.1,
+      -41.4
      ],
-     "r": 5.5
+     "r": 7
     },
     {
-     "name": "Via Roma",
+     "name": "the long reach north",
      "at": [
-      -690,
-      -408
+      -377.2,
+      127.2
      ],
-     "r": 5.5
+     "r": 7
     },
     {
-     "name": "down the Via Roma",
+     "name": "under the Duomo",
      "at": [
-      -638,
-      -440
+      -300.5,
+      301.0
      ],
-     "r": 5.5
+     "r": 7,
+     "say": "The Duomo on your right. The river turns east round the top of the town."
     },
     {
-     "name": "the long street",
+     "name": "the Duomo bend",
      "at": [
-      -525,
-      -482
+      -201.5,
+      462.2
      ],
-     "r": 5.5
+     "r": 7
     },
     {
-     "name": "Portoni della Bra",
+     "name": "the top of the loop",
      "at": [
-      -440,
-      -510
+      -49.5,
+      572.5
      ],
-     "r": 5.5,
-     "say": "Through the gate. The finish is in the square."
+     "r": 7
     },
     {
-     "name": "Piazza Bra",
+     "name": "Ponte Pietra",
      "at": [
-      -302,
-      -517
+      119.5,
+      587.0
+     ],
+     "r": 7,
+     "say": "The Roman bridge ahead. Pick an arch and go through it."
+    },
+    {
+     "name": "the Roman theatre",
+     "at": [
+      273.6,
+      449.5
+     ],
+     "r": 7,
+     "say": "The theatre on the hill to your left. Now south, down the straight."
+    },
+    {
+     "name": "Sant'Anastasia reach",
+     "at": [
+      321.8,
+      277.9
+     ],
+     "r": 7
+    },
+    {
+     "name": "Ponte Nuovo",
+     "at": [
+      329.7,
+      -16.9
+     ],
+     "r": 7,
+     "say": "Ponte Nuovo: the winged figures over the piers. Through the middle arch."
+    },
+    {
+     "name": "the San Fermo reach",
+     "at": [
+      333.6,
+      -201.9
+     ],
+     "r": 7
+    },
+    {
+     "name": "Ponte Navi",
+     "at": [
+      331.8,
+      -386.6
+     ],
+     "r": 7,
+     "say": "Ponte Navi, the tower bridge. Under it, and the finish is just beyond."
+    },
+    {
+     "name": "the finish",
+     "at": [
+      313.3,
+      -520.4
      ],
      "r": 8
     }
    ],
    "land": "Drop from fifty thousand feet through the cloud and land on the ridge above the valley",
-   "title": "The Adige Run: down from the hills, under the aqueducts, along the river into the Piazza Bra",
-   "finish": "That is the Piazza Bra, and the Arena on your right. Now the tour: the market square first, where the brawl begins."
+   "title": "The Adige Run: down from the hills, under the aqueducts, round the whole loop of the river to the Ponte Navi",
+   "finish": "That is the Ponte Navi, and the end of the river run. The Arena is just west of you. Now the tour: the market square first, where the brawl begins."
   }
  },
  "course": {
