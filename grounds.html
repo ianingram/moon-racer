@@ -186,6 +186,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 /* ==== the renderer. A logarithmic depth buffer: the eye is a metre off the sand (or a few centimetres from a passage
    wall) and the horizon is fifteen kilometres away, all in one frame. */
@@ -6624,7 +6625,23 @@ function buildBoats3D(list) { list.forEach((b, k) => { const g = new THREE.Group
     g.rotation.y = yaw; scene.add(g); V3.boats.push({ g, wheel, kind, x: rx, z: rz, yaw, ph: Math.random() * 6, move: kind !== 'mill' && b.walk ? 18 : 0 }); });
   console.log('[moon-racer] the Adige: ' + V3.boats.length + ' boats in 3D (' + V3.boats.filter(b => b.kind === 'mill').length + ' floating mills)'); }
 /* ---- horses */
-function makeHorse(col) { const g = new THREE.Group(), dark = new THREE.Color(col).multiplyScalar(.45).getHex(), mane = 0x1a1410, P = [];
+/* (21 Dec, Ian: horses for Verona's streets) a real horse, rigged and walking ("Horse Rigged (Game Ready)" by abhayexe, CC BY 4.0,
+   models/verona/horse-rig.glb) takes over from each drawn horse once it has loaded: its own clip, cut into a walk (30.0-31.5 s),
+   a gallop (33.7-34.4 s) and a stand (0-14 s, the head and tail moving); tinted to the drawn horse's coat */
+const HRIG = { gl: null, list: [], asked: false, mats: {} };
+function horseRigLoad() { if (HRIG.asked) return; HRIG.asked = true;
+  const ok = gl => { const clip = gl.animations[0]; if (!clip) return; HRIG.walk = THREE.AnimationUtils.subclip(clip, 'walk', 900, 945, 30); HRIG.run = THREE.AnimationUtils.subclip(clip, 'run', 1011, 1032, 30); HRIG.stand = THREE.AnimationUtils.subclip(clip, 'stand', 0, 420, 30);
+    gl.scene.traverse(o => { if (o.isMesh && o.material) { const m = o.material; if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();   /* it came unlit, without normals: give it some so the sun models it */
+      o.material = new THREE.MeshStandardMaterial({ map: m.map, roughness: .75 }); o.castShadow = true; o.frustumCulled = false; } });
+    HRIG.gl = gl; for (const H of HRIG.list) horseRigOn(H); console.log('[moon-racer] street horses: the real horse, ' + HRIG.list.length + ' of them'); };
+  GLTF.load('models/verona/horse-rig.glb', ok, undefined, () => GLTF.load(LIVE + 'models/verona/horse-rig.glb', ok, undefined, () => console.log('[moon-racer] no rigged horse: the drawn ones stay'))); }
+function horseRigOn(H) { if (H.mix) return; const R = SkeletonUtils.clone(HRIG.gl.scene), c = new THREE.Color(H.col), mx = Math.max(c.r, c.g, c.b, 1e-3), key = H.col;
+  if (!HRIG.mats[key]) { let m0 = null; HRIG.gl.scene.traverse(o => { if (o.isMesh && !m0) m0 = o.material; }); const m = m0.clone(); const t = new THREE.Color(c.r / mx, c.g / mx, c.b / mx).lerp(new THREE.Color(1, 1, 1), .35).multiplyScalar(.6 + .5 * mx); m.color.copy(t); HRIG.mats[key] = m; }
+  R.traverse(o => { if (o.isMesh) o.material = HRIG.mats[key]; });
+  for (const ch of H.g.children) ch.visible = false; H.g.add(R);
+  const mixer = new THREE.AnimationMixer(R), A = { walk: mixer.clipAction(HRIG.walk), run: mixer.clipAction(HRIG.run), stand: mixer.clipAction(HRIG.stand) };
+  for (const k in A) { A[k].play(); A[k].weight = 0; } A.stand.weight = 1; A.stand.time = Math.random() * 14; mixer.update(0); H.mix = { mixer, A, cur: 'stand', seed: Math.random() * 14 }; }
+function makeHorse(col) { horseRigLoad(); const g = new THREE.Group(), dark = new THREE.Color(col).multiplyScalar(.45).getHex(), mane = 0x1a1410, P = [];
   const body = new THREE.CylinderGeometry(.33, .31, 1.45, 8); body.rotateX(Math.PI / 2); body.scale(1, 1.15, 1); P.push(v3part(body, col, v3m(0, 1.2, 0)));
   P.push(v3part(new THREE.IcosahedronGeometry(.38, 0), col, v3ms(0, 1.24, .62, .95, 1, 1)), v3part(new THREE.IcosahedronGeometry(.4, 0), col, v3ms(0, 1.27, -.62, 1, 1, 1)));
   P.push(v3part(new THREE.CylinderGeometry(.16, .27, .85, 7), col, v3m(0, 1.62, .9, .62)));
@@ -6637,8 +6654,11 @@ function makeHorse(col) { const g = new THREE.Group(), dark = new THREE.Color(co
     const up = new THREE.CylinderGeometry(.085, .06, .5, 6); up.translate(0, -.25, 0); hip.add(new THREE.Mesh(v3part(up, col), V3M));
     const knee = new THREE.Group(); knee.position.y = -.5; hip.add(knee); const lo = new THREE.CylinderGeometry(.05, .045, .45, 6); lo.translate(0, -.225, 0); const hf = new THREE.CylinderGeometry(.06, .07, .08, 6); hf.translate(0, -.47, 0);
     knee.add(new THREE.Mesh(mergeGeometries([v3part(lo, dark), v3part(hf, 0x14100c)]), V3M)); legs.push({ hip, knee, ph, front: z > 0 }); }
-  g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return { g, legs, tail: tm }; }
-function stepHorse(H, ph, k) { for (const L of H.legs) { const p = (ph + L.ph) * Math.PI * 2, s = Math.sin(p); L.hip.rotation.x = s * .34 * k; L.knee.rotation.x = (L.front ? -1 : 1) * Math.max(0, Math.cos(p)) * .7 * k * (L.front ? -1 : 1) + (L.front ? 0 : 0); L.knee.rotation.x = Math.max(0, Math.sin(p + 1.2)) * .75 * k * (L.front ? 1 : -.6); }
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; }); const H = { g, legs, tail: tm, col }; HRIG.list.push(H); if (HRIG.gl) horseRigOn(H); return H; }
+function stepHorse(H, ph, k) {
+  if (H.mix) { const M = H.mix, want = k > 1.2 ? 'run' : k > .05 ? 'walk' : 'stand'; if (want !== M.cur) { for (const n in M.A) M.A[n].weight = n === want ? 1 : 0; M.cur = want; }
+    const a = M.A[want], d = a.getClip().duration; a.time = want === 'stand' ? (performance.now() / 1000 + M.seed) % d : (((want === 'run' ? ph * .45 : ph) % 1) + 1) % 1 * d; M.mixer.update(0); return; }
+  for (const L of H.legs) { const p = (ph + L.ph) * Math.PI * 2, s = Math.sin(p); L.hip.rotation.x = s * .34 * k; L.knee.rotation.x = (L.front ? -1 : 1) * Math.max(0, Math.cos(p)) * .7 * k * (L.front ? -1 : 1) + (L.front ? 0 : 0); L.knee.rotation.x = Math.max(0, Math.sin(p + 1.2)) * .75 * k * (L.front ? 1 : -.6); }
   H.tail.rotation.z = Math.sin(ph * 3) * .08; }
 /* ---- carts and coaches */
 function makeWheel(r) { const P = [], rim = new THREE.TorusGeometry(r, .045, 4, 14); rim.rotateY(Math.PI / 2); P.push(v3part(rim, 0x3a2a1a));
