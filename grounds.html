@@ -435,6 +435,27 @@ function buildSands(list) { const T_ = sandTex(); T_.wrapS = T_.wrapT = THREE.Re
       fence.push(v3part(new THREE.BoxGeometry(L + .5, .42, .5), 0xcfc4ae, v3m((x0 + x1) / 2, y + .37, (z0 + z1) / 2, 0, Math.atan2(-(z1 - z0), x1 - x0), 0))); };
     kerb(-hl, -hw, hl, -hw); kerb(-hl, hw, hl, hw); kerb(-hl, -hw, -hl, hw); kerb(hl, -hw, hl, hw); kerb(-hl, 0, hl, 0);
     for (let q = 1; q < 5; q++) kerb(-hl + S.len * q / 5, -hw, -hl + S.len * q / 5, hw);
+    /* (21 Dec) the terrace it stands on: stone walls, a flight of steps the whole length on the Arena side, a balcony with a
+       balustrade on the far side and two flights down to the sunk lawns. The ground itself rises and falls under it (planGround's
+       terrace and lawn levels); these are its stones */
+    if (S.ter) { const R_ = S.ter, o = R_.out, run = R_.run, yaw2 = Math.atan2(-uz, ux), aw = (u, w) => at(u, w * o), yT = groundY(cx, cz);
+      const box = (u0, u1, w0, w1, y0, y1, col) => { const [x, z] = aw((u0 + u1) / 2, (w0 + w1) / 2); fence.push(v3part(new THREE.BoxGeometry(Math.abs(u1 - u0), Math.max(.05, y1 - y0), Math.abs(w1 - w0)), col, v3ms(x, (y0 + y1) / 2, z, 1, 1, 1, yaw2))); };
+      const gw = (u, w) => { const [x, z] = aw(u, w); return groundY(x, z); };
+      const U0 = hl + R_.me, wi = -hw - R_.mi, wo = hw + R_.mo, yIn = gw(0, wi - run - .8), yOut = gw(R_.flights[0], wo + run + .8), base = Math.min(yIn, yOut) - .8;
+      const WALL = 0xbcae94, STEP = 0xd2c7b0, COPE = 0xe0d6c0;
+      box(-U0, U0, wi, wo, base, yT + .02, WALL);                                                   /* the terrace's body */
+      for (const sg of [-1, 1]) { box(sg * U0, sg * (U0 + run), wi - run, wo + run, base, yT + .02, WALL); box(sg * (U0 + run - .3), sg * (U0 + run + .1), wi - run, wo + run, yT, yT + .3, COPE); }   /* its ends, coped */
+      const flight = (u0, u1, wEdge, dir, yFoot) => { const rise = yT - yFoot, n = Math.max(3, Math.round(rise / .27));   /* treads at the top of each stretch of the slope under them */
+        for (let k = 1; k <= n; k++) { const d0 = (k - 1) * run / n, d1 = k * run / n; box(u0, u1, wEdge + dir * d0, wEdge + dir * d1, yFoot - .6, yT - (k - 1) * rise / n + .03, k % 2 ? STEP : COPE); }
+        for (const uu of [u0, u1]) box(uu - .3, uu + .3, wEdge, wEdge + dir * run, yFoot - .6, yT + .35, WALL); };   /* its cheeks */
+      flight(-U0, U0, wi, -1, yIn);                                                                 /* up from the market */
+      /* the far side: the balcony wall, broken by the two flights down */
+      const fl = R_.flights.map(c => [c - R_.fw / 2, c + R_.fw / 2]), gaps = [[-U0, fl[0][0]], [fl[0][1], fl[1][0]], [fl[1][1], U0]];
+      for (const [a0, a1] of fl) flight(a0, a1, wo, 1, gw((a0 + a1) / 2, wo + run + .8));
+      for (const [a0, a1] of gaps) { box(a0, a1, wo, wo + run, base, yT + .02, WALL);
+        const bw = wo + run - .35; box(a0, a1, bw - .22, bw + .22, yT, yT + .16, COPE); box(a0, a1, bw - .2, bw + .2, yT + .92, yT + 1.04, COPE);   /* the balustrade: plinth, rail */
+        for (let uu = a0 + .3; uu < a1 - .2; uu += .42) { const [x, z] = aw(uu, bw); fence.push(v3part(new THREE.CylinderGeometry(.07, .1, .76, 6), COPE, v3m(x, yT + .54, z))); }
+        for (const uu of [a0, a1]) box(uu - .3, uu + .3, bw - .3, bw + .3, yT, yT + 1.25, WALL); } }   /* piers at the openings */
     /* the groomers */
     for (let k = 0; k < (S.crew || 3); k++) { const F = v3Figure(si * 3 + k + 11), rake = new THREE.Group();
       const handle = new THREE.Mesh(new THREE.CylinderGeometry(.018, .018, 1.9, 5), V3M_WOOD()); handle.position.set(.22, .55, -.75); handle.rotation.x = -1.15; rake.add(handle);   /* held at the hip, drawn behind */
@@ -570,10 +591,16 @@ function groundY0(x, z) {
   { const R = G.region; if (x < R.x[0] || x > R.x[1] || z < -R.n[1] || z > -R.n[0]) { if (CRS.on) { const c = crsY(x, z); if (c !== null) return c; } return farY(x, z); } }
   const [lat, lon] = toLL(x, z); let h = scanAt(lat, lon);
   if (LID.on) { const R = G.region, e = Math.min(x - R.x[0], R.x[1] - x, z + R.n[1], -R.n[0] - z); h = lerp(h, lidarAt(x, z), sstep(clamp(e / 150, 0, 1))); } else h += relief(x, z);
-  for (const f of G.flats) { let dx = x - f.x, dz = z - f.z; if (f.c !== undefined) { const a = dx * f.c + dz * f.s; dz = -dx * f.s + dz * f.c; dx = a; }   /* a flat may lie square to a street, not to north */
+  let inF = false;
+  for (const f of G.flats) { if (f.top) continue; let dx = x - f.x, dz = z - f.z; if (f.c !== undefined) { const a = dx * f.c + dz * f.s; dz = -dx * f.s + dz * f.c; dx = a; }   /* a flat may lie square to a street, not to north */
     const d = Math.max(Math.abs(dx) - f.hx, Math.abs(dz) - f.hz);
-    if (d <= 0) return f.h; if (d < f.blend) h = lerp(f.h, h, sstep(d / f.blend)); }
-  if (G.cuts) for (const c of G.cuts) h = c.h(x, z, h);   /* (17 Dec) ground cut away for a structure (the Roman theatre's hillside) */
+    if (d <= 0) { h = f.h; inF = true; break; } if (d < f.blend) h = lerp(f.h, h, sstep(d / f.blend)); }
+  if (!inF && G.cuts) for (const c of G.cuts) h = c.h(x, z, h);   /* (17 Dec) ground cut away for a structure (the Roman theatre's hillside) */
+  /* (21 Dec) raised and sunk ground laid over the rest, in order, each running straight down to what lies round it: the Arena's
+     sand terraces (their flights of steps follow the slope) and the lawns below them */
+  if (G.tops) for (const f of G.tops) { let dx = x - f.x, dz = z - f.z; const a = dx * f.c + dz * f.s; dz = -dx * f.s + dz * f.c; dx = a;
+    const d = Math.max(Math.abs(dx) - f.hx, Math.abs(dz) - f.hz);
+    if (d <= 0) return f.h; if (d < f.blend) h = lerp(f.h, h, f.lin ? d / f.blend : sstep(d / f.blend)); }
   return h;
 }
 
@@ -1633,8 +1660,9 @@ function planGround(models) {
     for (let i = -4; i <= 4; i++) for (let j = -3; j <= 3; j++) { const a = i / 4 * q.half[0], b = j / 3 * q.half[1]; hs.push(groundY(x + a * c - b * sn, z + a * sn + b * c)); }
     hs.sort((p, r) => p - r);
     const like = q.like && G.flats.find(f => f.name === q.like);   /* a level that joins another stands at its height (the tennis ground and the mews at the quarter's) */
-    G.flats.push({ x, z, hx: q.half[0], hz: q.half[1], h: like ? like.h : hs[hs.length >> 1] + (q.dh || 0), blend: q.blend || 30, c, s: sn, name: q.name });
-    console.log('[moon-racer] level: ' + q.name + ' at ' + hs[hs.length >> 1].toFixed(2) + ' m (ground ' + hs[0].toFixed(1) + '–' + hs[hs.length - 1].toFixed(1) + ')'); }
+    G.flats.push({ x, z, hx: q.half[0], hz: q.half[1], h: (like ? like.h : hs[hs.length >> 1]) + (q.dh || 0), blend: q.blend || 30, c, s: sn, name: q.name, top: !!q.top, lin: !!q.lin });
+    console.log('[moon-racer] level: ' + q.name + ' at ' + G.flats[G.flats.length - 1].h.toFixed(2) + ' m (ground ' + hs[0].toFixed(1) + '–' + hs[hs.length - 1].toFixed(1) + ')'); }
+  G.tops = G.flats.filter(f => f.top); if (!G.tops.length) G.tops = null;
   for (const f of G.mission.flats || []) { const mo = mons[f.monument], e = models.find(m => m.id === f.model);
     let x, z, hx, hz, h;
     if (e) { [x, z] = modelSpot(e); const half = (mo && mo.base ? mo.base : e.span || 100) / 2; hx = hz = Math.max(half, (e.span || 0) / 2) + (f.margin || 10);

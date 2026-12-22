@@ -1401,30 +1401,6 @@
    "share": true
   },
   {
-   "id": "verona-quarter-w3-house",
-   "site": "verona",
-   "name": "A palazzo of the Cappello quarter",
-   "lat": 45.443,
-   "lon": 10.9973,
-   "offset": [
-    56.13,
-    -153.92
-   ],
-   "heading": -54.4,
-   "seat": "min",
-   "scale": 1,
-   "ao": true,
-   "file": "grounds/verona/neighbour.glb",
-   "status": "ok",
-   "share": true,
-   "mirror": true,
-   "tint": {
-    "plaster": "#efe2d0",
-    "fresco": "#e8dcd0",
-    "shut": "#a06a5a"
-   }
-  },
-  {
    "id": "verona-quarter-w4-strip",
    "site": "verona",
    "name": "A garden walk between the palazzi",
@@ -1461,9 +1437,9 @@
    "share": true,
    "mirror": true,
    "tint": {
-    "plaster": "#f0d0a0",
-    "fresco": "#f2dcc0",
-    "shut": "#6a7a8a"
+    "plaster": "#efe2d0",
+    "fresco": "#e8dcd0",
+    "shut": "#a06a5a"
    }
   },
   {
@@ -1503,9 +1479,9 @@
    "share": true,
    "mirror": true,
    "tint": {
-    "plaster": "#e6c4b8",
-    "fresco": "#eed6cc",
-    "shut": "#8a7a5a"
+    "plaster": "#f0d0a0",
+    "fresco": "#f2dcc0",
+    "shut": "#6a7a8a"
    }
   },
   {
@@ -1900,6 +1876,215 @@
    "share": true,
    "file": "grounds/verona/mews.glb",
    "status": "ok"
+  },
+  {
+   "id": "verona-q-arena-avenue-left-2-strip",
+   "site": "verona",
+   "name": "A garden walk of the Arena avenue",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    -99.03,
+    -285.34
+   ],
+   "heading": -122.1,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/strip.glb",
+   "status": "ok"
+  },
+  {
+   "id": "verona-q-arena-avenue-left-3-house",
+   "site": "verona",
+   "name": "A palazzo of the Arena avenue",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    -81.99,
+    -261.88
+   ],
+   "heading": -122.1,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/neighbour.glb",
+   "status": "ok",
+   "tint": {
+    "plaster": "#f6ecc8",
+    "fresco": "#f0e8d0",
+    "shut": "#9a8a6a"
+   }
+  },
+  {
+   "id": "verona-q-arena-avenue-left-4-park",
+   "site": "verona",
+   "name": "A public garden of the Arena avenue",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    -62.5,
+    -227.12
+   ],
+   "heading": -122.1,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/park.glb",
+   "status": "ok"
+  },
+  {
+   "id": "verona-q-arena-avenue-left-5-house",
+   "site": "verona",
+   "name": "A palazzo of the Arena avenue",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    -39.68,
+    -194.45
+   ],
+   "heading": -122.1,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/neighbour.glb",
+   "status": "ok",
+   "tint": {
+    "plaster": "#e8b8a0",
+    "fresco": "#f0d0c0",
+    "shut": "#7a9a7a"
+   }
+  },
+  {
+   "id": "verona-q-arena-avenue-left-6-strip",
+   "site": "verona",
+   "name": "A garden walk of the Arena avenue",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    -25.97,
+    -168.9
+   ],
+   "heading": -122.1,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/strip.glb",
+   "status": "ok"
+  },
+  {
+   "id": "verona-q-arena-avenue-right-1-house",
+   "site": "verona",
+   "name": "A palazzo of the Arena avenue",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    -43.08,
+    -361.68
+   ],
+   "heading": 57.9,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/neighbour.glb",
+   "status": "ok",
+   "mirror": true,
+   "tint": {
+    "plaster": "#efe2d0",
+    "fresco": "#e8dcd0",
+    "shut": "#a06a5a"
+   }
+  },
+  {
+   "id": "verona-q-arena-avenue-right-2-strip",
+   "site": "verona",
+   "name": "A garden walk of the Arena avenue",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    -26.04,
+    -338.22
+   ],
+   "heading": 57.9,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/strip.glb",
+   "status": "ok",
+   "mirror": true
+  },
+  {
+   "id": "verona-q-arena-avenue-right-3-house",
+   "site": "verona",
+   "name": "A palazzo of the Arena avenue",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    -12.33,
+    -312.67
+   ],
+   "heading": 57.9,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/neighbour.glb",
+   "status": "ok",
+   "mirror": true,
+   "tint": {
+    "plaster": "#f0d0a0",
+    "fresco": "#f2dcc0",
+    "shut": "#6a7a8a"
+   }
+  },
+  {
+   "id": "verona-q-canal-avenue-left-2-strip",
+   "site": "verona",
+   "name": "A garden walk of the Adigetto avenue",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    -340.64,
+    -597.91
+   ],
+   "heading": 68.6,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/strip.glb",
+   "status": "ok"
+  },
+  {
+   "id": "verona-q-canal-avenue-right-1-house",
+   "site": "verona",
+   "name": "A palazzo of the Adigetto avenue",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    -409.76,
+    -533.26
+   ],
+   "heading": -111.4,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "share": true,
+   "file": "grounds/verona/neighbour.glb",
+   "status": "ok",
+   "mirror": true,
+   "tint": {
+    "plaster": "#e6c4b8",
+    "fresco": "#eed6cc",
+    "shut": "#8a7a5a"
+   }
   }
  ]
 }
