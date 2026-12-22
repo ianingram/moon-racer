@@ -8370,7 +8370,9 @@ function finish() {
 const CAM = { pos: new THREE.Vector3(), look: new THREE.Vector3(), init: false };
 /* the pilot's seat (17 Dec): the canopy's frame round the view and the panel under it, her speed, height, heading and climb */
 const CK = { el: null };
-function cockpitUI(on) { if (!on) { if (CK.el && CK.el.style.display !== 'none') CK.el.style.display = 'none'; return; }
+function cockpitUI(on) {   /* (21 Dec) in the seat: her own hull, nose ornament and rings are hidden (they stood in the windscreen like a second ship ahead), and the co-pilot's box rides above the gauges */
+  if (!on) { if (CK.el && CK.el.style.display !== 'none') CK.el.style.display = 'none'; if (CK.hid) { CK.hid = false; if (DS && DS.craft) DS.craft.visible = true; sayBox.style.bottom = ''; } return; }
+  if (!CK.hid) { CK.hid = true; if (DS && DS.craft) DS.craft.visible = false; sayBox.style.bottom = '31%'; }
   if (!CK.el) { const d = document.createElement('div'); d.id = 'cockpit'; d.style.cssText = 'position:fixed;inset:0;z-index:2;pointer-events:none';
     d.innerHTML = '<svg viewBox="0 0 1000 600" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%"><defs><linearGradient id="ckF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1e24"/><stop offset="1" stop-color="#2b313a"/></linearGradient><linearGradient id="ckP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2f36"/><stop offset="1" stop-color="#0e1014"/></linearGradient></defs>'
       + '<path d="M0 0 H1000 V70 Q500 -10 0 70 Z" fill="url(#ckF)"/><path d="M0 0 L70 0 L150 470 L0 520 Z" fill="url(#ckF)"/><path d="M1000 0 L930 0 L850 470 L1000 520 Z" fill="url(#ckF)"/>'

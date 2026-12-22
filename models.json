@@ -1527,6 +1527,19 @@
    "ao": true,
    "file": "grounds/verona/commons.glb",
    "status": "ok"
+  },
+  {
+   "id": "verona-horse-rig",
+   "site": "verona",
+   "uid": "bc64f4ff7966474ca9bacd42fa73a754",
+   "name": "A horse, rigged and walking (Verona's street horses)",
+   "lat": 45.4425,
+   "lon": 10.9976,
+   "heading": 0,
+   "seat": "min",
+   "span": 2.5,
+   "rig": true,
+   "note": "Kept with its skeleton and its animation (rig: true) for the horses of Verona's carts, coaches and riders; left out of the scene by verona.json skipModels."
   }
  ]
 }
