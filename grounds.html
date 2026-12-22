@@ -741,8 +741,19 @@ function buildDocks(list) { const parts = [], up = new THREE.Vector3(0, 1, 0); l
   list.forEach((D, k) => { const [qx, qz] = EN(D.at), dx = D.dir[0], dz = -D.dir[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, yaw = Math.atan2(ux, uz);
     const wx = qx + ux * 6, wz = qz + uz * 6, lv = riverTop(wx, wz) ?? (groundY(qx, qz) - 1.2), gq = groundY(qx, qz); n[D.kind]++;
     const at = (a, s, y) => [qx + ux * a + uz * s, y, qz + uz * a - ux * s];   /* a metres out, s metres to the side */
-    if (D.kind === 'stage') { const len = 9, top = Math.max(lv + .7, gq - .1);
-      for (let a = .5; a <= len; a += 1.6) { const [x, y, z] = at(a, 0, top - .05); parts.push(v3part(new THREE.BoxGeometry(3.2, .1, 1.5), 0x8a6a48, v3mr(x, y, z, yaw)));
+    /* (22 Dec, Ian: "this dock is weird, too high: lower it, and have stairs leading down to it, and the others follow suit") the
+       stages float a hand's breadth over the water now, not at the quay's height on stilts, and a flight of stone steps goes down
+       the bank from the quay to each; the barges have their own flight down beside them */
+    /* the quay's point lies out in the river bed: find the top of the bank behind it and the water's edge in front */
+    const gA = (a, s) => { const [x, , z] = at(a, s, 0); return groundY(x, z); };
+    const flight = (s, wd) => { let gTop = -1e9, aTop = 0; for (let a = -24; a <= 4; a += .5) gTop = Math.max(gTop, gA(a, s)); for (let a = -24; a <= 4; a += .5) if (gA(a, s) >= gTop - .4) aTop = a;
+      let aW = aTop; while (aW < aTop + 30 && gA(aW, s) > lv + .1) aW += .5;
+      const rise = gTop - (lv + .55); if (rise < .35) return 0; const n = Math.ceil(rise / .27), tr = clamp((aW - aTop) / n, .3, .75), run = n * tr;
+      for (let k = 0; k < n; k++) { const a = aTop + (k + .5) * tr, t = gTop - (k + 1) * rise / n, b = Math.min(t - .4, gA(a, s) - .6), [x, , z] = at(a, s, 0); parts.push(v3part(new THREE.BoxGeometry(wd, t - b, tr + .02), k % 2 ? 0xc2b8a2 : 0xb8ad98, v3mr(x, (t + b) / 2, z, yaw))); }
+      for (const sd of [-1, 1]) { const g = new THREE.BoxGeometry(.32, .9, run + .3); g.rotateX(Math.atan2(rise, run)); const [x, , z] = at(aTop + run / 2, s + sd * (wd / 2 + .16), 0); parts.push(v3part(g, 0x9a8f7a, v3mr(x, (gTop + lv + .55) / 2 + .35, z, yaw))); }   /* its sloping cheeks */
+      return aTop + run; };
+    if (D.kind === 'stage') { const a0 = Math.max(0, flight(0, 2.2)) + .1, len = a0 + 9, top = lv + .55;
+      for (let a = a0 + .5; a <= len; a += 1.6) { const [x, y, z] = at(a, 0, top - .05); parts.push(v3part(new THREE.BoxGeometry(3.2, .1, 1.5), 0x8a6a48, v3mr(x, y, z, yaw)));
         for (const s of [-1.4, 1.4]) { const [px, py, pz] = at(a, s, (top + lv - 2) / 2); parts.push(v3part(new THREE.CylinderGeometry(.13, .13, top - lv + 2, 6), 0x4a3422, v3m(px, py, pz))); } }
       for (const s of [-2.6, 2.6]) for (let b = 0; b < 3; b++) { const [px, py, pz] = at(len + .4 + b * .2, s + (b - 1) * .2, lv + 1.6); parts.push(v3part(new THREE.CylinderGeometry(.11, .13, 5.2, 6), b === 1 ? 0xb83a2a : 0xe8e0d0, v3m(px, py, pz))); }   /* the bricole, painted in the house's stripes */
       const bp = dockBoat('row', k), [bx, , bz] = at(len - 3.5, 3.0, 0), g = v3mesh(bp); g.position.set(bx, lv, bz); g.rotation.y = yaw; scene.add(g); }
@@ -750,7 +761,9 @@ function buildDocks(list) { const parts = [], up = new THREE.Vector3(0, 1, 0); l
       { const g = new THREE.BoxGeometry(wd, .4, len); g.rotateX(Math.atan2(drop, len)); const [x, , z] = at(len / 2, 0, 0); parts.push(v3part(g, 0xb8ad98, v3mr(x, gq - drop / 2 - .1, z, yaw))); }
       for (const s of [-wd / 2 - .3, wd / 2 + .3]) { const g = new THREE.BoxGeometry(.5, .6, len); g.rotateX(Math.atan2(drop, len)); const [x, , z] = at(len / 2, s, 0); parts.push(v3part(g, 0x9a8f7a, v3mr(x, gq - drop / 2 + .1, z, yaw))); }
       const bp = dockBoat('row', k + 1), [bx, , bz] = at(3.5, 0, 0), g = v3mesh(bp); g.position.set(bx, gq - drop * 3.5 / len + .35, bz); g.rotation.set(-Math.atan2(drop, len), yaw, 0, 'YXZ'); scene.add(g); }
-    else { const bp = dockBoat('ship', k), [bx, , bz] = at(4.5, 0, 0), g = v3mesh(bp); g.position.set(bx, lv, bz); g.rotation.y = yaw + Math.PI / 2; scene.add(g);
+    else { const run = Math.max(0, flight(11, 2.0)); if (run) for (let a = run; a < run + 2.6; a += 1.3) { const [x, , z] = at(a + .65, 11, 0); parts.push(v3part(new THREE.BoxGeometry(3.0, .1, 1.3), 0x8a6a48, v3mr(x, lv + .5, z, yaw)));
+        for (const s2 of [9.7, 12.3]) { const [px, , pz] = at(a + .65, s2, 0); parts.push(v3part(new THREE.CylinderGeometry(.12, .12, 2.6, 6), 0x4a3422, v3m(px, lv - .7, pz))); } }   /* the landing at its foot */
+      const bp = dockBoat('ship', k), [bx, , bz] = at(Math.max(4.5, run + 2.4), 0, 0), g = v3mesh(bp); g.position.set(bx, lv, bz); g.rotation.y = yaw + Math.PI / 2; scene.add(g);
       for (const s of [-6, 6]) { const [px, py, pz] = at(.6, s, gq + .4); parts.push(v3part(new THREE.CylinderGeometry(.25, .3, .8, 8), 0x6a6258, v3m(px, py, pz))); } } });
   const m = v3mesh(parts); m.receiveShadow = true; scene.add(m);
   console.log('[moon-racer] the docks: ' + n.stage + ' landing stages, ' + n.slip + ' slips, ' + n.ship + ' barges at the quays'); }
@@ -2232,7 +2245,7 @@ async function riverPlan(C) {
    does. One material for the river and every canal; its clock and its sky follow the frame (stepRiverWater). */
 const RWAT = { t: { value: 0 }, hz: { value: new THREE.Color(.62, .68, .74) }, zn: { value: new THREE.Color(.25, .38, .52) }, day: { value: 1 }, mat: null };
 function riverWaterMat() { if (RWAT.mat) return RWAT.mat;
-  const mat = new THREE.MeshStandardMaterial({ color: 0x1f3b37, roughness: .1, metalness: 0, side: THREE.DoubleSide });
+  const mat = new THREE.MeshStandardMaterial({ color: 0x1f3b37, roughness: .17, metalness: 0, side: THREE.DoubleSide });
   mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uRT: RWAT.t, uHz: RWAT.hz, uZn: RWAT.zn, uDay: RWAT.day });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRw;').replace('#include <project_vertex>', '#include <project_vertex>\nvRw = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
@@ -2248,7 +2261,7 @@ float rw(vec2 q, float d){ float t = uRT; vec2 fl = vec2(.15, .55);   /* the cur
         { float pt = rn(vRw.xz * .012 + vec2(.0, uRT * .01)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.19, .27, .21), smoothstep(.45, .85, pt) * .55); }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         { float d = length(vRw - cameraPosition), e = .6 + d * .004, a = rw(vRw.xz, d), bx = rw(vRw.xz + vec2(e, 0.0), d), bz = rw(vRw.xz + vec2(0.0, e), d);
-          float k = mix(.42, .3, smoothstep(60.0, 1500.0, d)); vec3 wn = normalize(vec3(-(bx - a) / e * k, 1.0, -(bz - a) / e * k)); normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz); }`)
+          float k = mix(.3, .26, smoothstep(60.0, 1500.0, d)); vec3 wn = normalize(vec3(-(bx - a) / e * k, 1.0, -(bz - a) / e * k)); normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz); }`)
       .replace('#include <opaque_fragment>', `{ vec3 V = normalize(vViewPosition); float c = clamp(dot(normal, V), 0.0, 1.0), fr = .03 + .97 * pow(1.0 - c, 5.0);
           vec3 R = (inverse(viewMatrix) * vec4(reflect(-V, normal), 0.0)).xyz; vec3 sky = mix(uHz * .78, uZn, smoothstep(0.0, .45, R.y));
           outgoingLight = mix(outgoingLight, sky * uDay, clamp(fr, 0.0, .6)); }
