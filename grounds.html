@@ -368,12 +368,20 @@ function buildPontePietra(C) { const [ax, az] = EN(C.a), [bx, bz] = EN(C.b), L =
       /* (21 Dec, Ian: "the columns need a leading edge like a wedge, to intercept the current") the cutwaters: they had been turned
          into the pier and hidden there. Now pointed outward, up and down stream, rising to the arches' springing, capped with a
          sloping stone hood */
-      const cwTop = Math.max(lv + 3.2, Math.min(deck - 3.2, lv + 5.5)), cwL = Math.max(p * 1.1, 3.2), cw2 = new THREE.Shape(); cw2.moveTo(-p / 2, 0); cw2.lineTo(p / 2, 0); cw2.lineTo(0, cwL); cw2.closePath();
-      for (const sd of [-1, 1]) { const g = new THREE.ExtrudeGeometry(cw2, { depth: cwTop - bed, bevelEnabled: false }); g.rotateX(-Math.PI / 2); if (sd > 0) g.rotateY(Math.PI); g.translate(cx, bed, sd * w / 2); pl.push(g.index ? g.toNonIndexed() : g);
-        const hood = new THREE.BufferGeometry(), z0 = sd * w / 2, za = sd * (w / 2 + cwL), yh = cwTop, ya = cwTop + 1.6;   /* the hood: a sloping roof of stone from the pier face down to the point */
-        hood.setAttribute('position', new THREE.Float32BufferAttribute([cx - p / 2, yh, z0, cx + p / 2, yh, z0, cx, ya, z0,  cx - p / 2, yh, z0, cx, ya, z0, cx, yh, za,  cx + p / 2, yh, z0, cx, yh, za, cx, ya, z0], 3));
-        hood.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(18).fill(0), 2)); hood.computeVertexNormals(); G2.s.push(hood); }
-      const px = ax + sx * cx, pz = az + sz * cx; CRS.piers.push({ x: px, z: pz, ax: sx, az: sz, hw: p / 2 + .5, hd: w / 2 + Math.max(p * 1.1, 3.2) + .5, top: deck, bot: bed }); u += p; } });
+      /* (21 Dec, Ian: "give it more of a slope") the nose rakes back as it rises: long at the river bed and the waterline,
+         short at the top, so the leading edge leans into the current like a ship's bow; the hood over it is steeper too */
+      const cwTop = Math.max(lv + 3.2, Math.min(deck - 3.2, lv + 5.5)), Lb = Math.max(p * 1.6, 4.4), Lt = Math.max(p * .45, 1.2), hp = p / 2;
+      for (const sd of [-1, 1]) { const z0 = sd * w / 2, zb = sd * (w / 2 + Lb), zt = sd * (w / 2 + Lt), ya = cwTop + 2.4;
+        const V = [cx - hp, bed, z0, cx + hp, bed, z0, cx, bed, zb, cx - hp, cwTop, z0, cx + hp, cwTop, z0, cx, cwTop, zt], T = [];
+        const tri = (a, b, c) => { for (const k of (sd > 0 ? [a, b, c] : [a, c, b])) T.push(V[k * 3], V[k * 3 + 1], V[k * 3 + 2]); };
+        tri(0, 2, 5); tri(0, 5, 3); tri(2, 1, 4); tri(2, 4, 5);   /* the two raked faces */
+        const g = new THREE.BufferGeometry(), UVt = []; for (let k = 0; k < T.length; k += 3) UVt.push((T[k] + T[k + 2]) / 2.4, T[k + 1] / 1.2);   /* the stone's courses run on round the nose */
+        g.setAttribute('position', new THREE.Float32BufferAttribute(T, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UVt, 2)); g.computeVertexNormals(); pl.push(g);
+        const hood = new THREE.BufferGeometry(), H = [];   /* the hood: a steep stone roof from the pier face down to the point */
+        const P3 = [[cx - hp, cwTop, z0], [cx + hp, cwTop, z0], [cx, ya, z0], [cx, cwTop, zt]], ht = (a, b, c) => { for (const k of (sd > 0 ? [a, b, c] : [a, c, b])) H.push(...P3[k]); };
+        ht(0, 3, 2); ht(3, 1, 2);
+        const UVh = []; for (let k = 0; k < H.length; k += 3) UVh.push((H[k] + H[k + 2]) / 2.4, H[k + 1] / 1.2); hood.setAttribute('position', new THREE.Float32BufferAttribute(H, 3)); hood.setAttribute('uv', new THREE.Float32BufferAttribute(UVh, 2)); hood.computeVertexNormals(); G2.s.push(hood); }
+      const px = ax + sx * cx, pz = az + sz * cx; CRS.piers.push({ x: px, z: pz, ax: sx, az: sz, hw: p / 2 + .5, hd: w / 2 + Math.max(p * 1.6, 4.4) + .5, top: deck, bot: bed }); u += p; } });
   ext(rect(L + 2, 1.1), L / 2, deck, w + .4, C.allStone ? G2.s : G2.b);   /* the deck's edge band */
   if (C.ramps) for (const [u0, sgn, gx, gz] of [[0, -1, ax, az], [L, 1, bx, bz]]) {   /* (21 Dec) the ramps down to the quays at each end */
     const R = C.ramps, gy = groundY(gx + sx * sgn * R, gz + sz * sgn * R), sh = new THREE.Shape(); sh.moveTo(0, bed); sh.lineTo(0, deck + 1.1); sh.lineTo(sgn * R, gy + .15); sh.lineTo(sgn * R, bed); sh.closePath();
