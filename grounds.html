@@ -693,7 +693,7 @@ function buildCountry(C) { if (!C) return; const t0 = performance.now(), rnd = (
       if (i) WI.push(v0 - 2, v0, v0 - 1, v0 - 1, v0, v0 + 1);
       if (i) { const px = c.ax + dx * (i - .5) / n, pz = c.az + dz * (i - .5) / n, pb = bankY(K, px, pz); for (const s_ of [-1, 1]) SW.push(v3part(new THREE.BoxGeometry(.45, 1.9, L / n + .1), 0xb8ab92, v3m(px + nx * (c.hw + .2) * s_, pb - .8, pz + nz * (c.hw + .2) * s_, 0, Math.atan2(dx, dz), 0))); } } }
   if (WI.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(WP, 3)); g.setIndex(WI); g.computeVertexNormals();
-    const w = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x3c5560, roughness: .2, metalness: .15, side: THREE.DoubleSide })); scene.add(w); scene.add(v3mesh(SW)); }
+    const w = new THREE.Mesh(g, riverWaterMat()); w.receiveShadow = true; scene.add(w); scene.add(v3mesh(SW)); }
   /* the water screws at the farm canals' heads: a wooden screw in its trough, turned by a man at the crank, lifting the canal's water to the ditch */
   for (const [e, n, yaw] of C.screws || []) { const [x, z] = EN([e, n]), g = new THREE.Group(), wl = groundY(x, z) - 1.2, top = groundY(x, z) + .6, len = 7;
     const ang = Math.atan2(top - wl, len * .9), rot = new THREE.Group(); rot.rotation.x = -ang; g.add(rot);
@@ -2225,6 +2225,39 @@ async function riverPlan(C) {
   console.log('[moon-racer] the Adige: ' + polys.length + ' outline(s), the bed cut under the water');
 }
 
+/* (22 Dec, Ian: "can we make the water look a bit more real") the Adige and the canals were a flat green-grey sheet. Now the water
+   moves: long swells running with the current, a chop across them and fine ripples near the eye, so the sun breaks into glints
+   on it; it holds the sky (darker overhead, the horizon's light toward the far bank, the Fresnel way, more of it the flatter you
+   look), the clearer green-brown of a mountain river in patches drifting downstream, and it darkens with the evening as the sky
+   does. One material for the river and every canal; its clock and its sky follow the frame (stepRiverWater). */
+const RWAT = { t: { value: 0 }, hz: { value: new THREE.Color(.62, .68, .74) }, zn: { value: new THREE.Color(.25, .38, .52) }, day: { value: 1 }, mat: null };
+function riverWaterMat() { if (RWAT.mat) return RWAT.mat;
+  const mat = new THREE.MeshStandardMaterial({ color: 0x1f3b37, roughness: .1, metalness: 0, side: THREE.DoubleSide });
+  mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uRT: RWAT.t, uHz: RWAT.hz, uZn: RWAT.zn, uDay: RWAT.day });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRw;').replace('#include <project_vertex>', '#include <project_vertex>\nvRw = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vRw; uniform float uRT, uDay; uniform vec3 uHz, uZn;
+float rh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float rn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(rh(i), rh(i + vec2(1, 0)), f.x), mix(rh(i + vec2(0, 1)), rh(i + vec2(1, 1)), f.x), f.y); }
+float rw(vec2 q, float d){ float t = uRT; vec2 fl = vec2(.15, .55);   /* the current runs south */
+  float h = rn(q * vec2(.035, .012) + fl * t * .025) * 1.0;                                       /* long swells drawn out with the flow */
+  h += rn(q * .11 + vec2(t * .09, -t * .05)) * .45 + rn(q * .13 - vec2(-t * .06, t * .1)) * .35;   /* the chop, two ways */
+  h += (rn(q * .55 + fl * t * .6) * .22 + rn(q * 1.3 - vec2(t * .5, t * .3)) * .12) * (1.0 - smoothstep(30.0, 260.0, d));   /* fine ripples, near */
+  return h; }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        { float pt = rn(vRw.xz * .012 + vec2(.0, uRT * .01)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.19, .27, .21), smoothstep(.45, .85, pt) * .55); }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        { float d = length(vRw - cameraPosition), e = .6 + d * .004, a = rw(vRw.xz, d), bx = rw(vRw.xz + vec2(e, 0.0), d), bz = rw(vRw.xz + vec2(0.0, e), d);
+          float k = mix(.42, .3, smoothstep(60.0, 1500.0, d)); vec3 wn = normalize(vec3(-(bx - a) / e * k, 1.0, -(bz - a) / e * k)); normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz); }`)
+      .replace('#include <opaque_fragment>', `{ vec3 V = normalize(vViewPosition); float c = clamp(dot(normal, V), 0.0, 1.0), fr = .03 + .97 * pow(1.0 - c, 5.0);
+          vec3 R = (inverse(viewMatrix) * vec4(reflect(-V, normal), 0.0)).xyz; vec3 sky = mix(uHz * .78, uZn, smoothstep(0.0, .45, R.y));
+          outgoingLight = mix(outgoingLight, sky * uDay, clamp(fr, 0.0, .6)); }
+        #include <opaque_fragment>`); };
+  return RWAT.mat = mat; }
+function stepRiverWater() { if (!RWAT.mat) return; RWAT.t.value = T.clock;
+  const f = scene.fog ? scene.fog.color : null; if (f) { RWAT.hz.value.copy(f); RWAT.zn.value.copy(f).multiplyScalar(.55).lerp(_rwB, .35); }
+  RWAT.day.value = THREE.MathUtils.clamp(.25 + sunL.intensity / 2.6, .2, 1.05); }
+const _rwB = new THREE.Color(.16, .3, .5);
 async function buildVeronaLife(C) {
   const L = VL.L || await loadJSON(C.file), A = await loadJSON(C.atlas), S = A.sprites, by = k => S.map((s, i) => s[5] === k ? i : -1).filter(i => i >= 0);
   const K = { person: by('person'), horse: by('horse'), vehicle: by('vehicle'), stall: by('stall'), river: by('river') };
@@ -2239,7 +2272,7 @@ async function buildVeronaLife(C) {
       const tri = THREE.ShapeUtils.triangulateShape(pts.map(([x, z]) => new THREE.Vector2(x, z)), []), v0 = pos.length / 3;
       for (const [x, z] of pts) pos.push(x, lowAt(x, z) - .25, z); for (const t of tri) idx.push(v0 + t[0], v0 + t[1], v0 + t[2]); }
     if (idx.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x3c5560, roughness: .22, metalness: .15, envMapIntensity: .8, side: THREE.DoubleSide })); m.renderOrder = 1; scene.add(m); VL.water = m; } }
+      const m = new THREE.Mesh(g, riverWaterMat()); m.renderOrder = 1; m.receiveShadow = true; scene.add(m); VL.water = m; } }
   const inWater = (x, z) => polys.some(p => { let o = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, zi] = p[i], [xj, zj] = p[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) o = !o; } return o; });
   /* ---- the streets: people, riders, carts and coaches */
   const busy = (e, n) => { const d = Math.hypot(e, n); return d < 180 ? 1 : d < 600 ? .65 : d < 1100 ? .3 : .08; };
@@ -9508,7 +9541,7 @@ function simulate(dt) {
     else if (T.state === 'gallery') stepStudio(dt);
     else if (T.state === 'roof') stepRoof(dt);
     else if (T.state === 'extract') { stepDropShip(dt); stepExtract(dt); stepCamOut(dt); }
-    stepSmoke(dt); stepRaceMarks(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); stepLife(dt); stepTownsfolk(dt); stepNycFans(); stepTraffic(dt); stepSands(dt); stepCountry(dt); stepFigLod(dt); stepScenes(dt); stepTownTalk(); stepVeronaSound(dt); stepLetter(dt); stepNightLife(dt); stepDelta(dt); stepEarthNight(); stepExhaust(dt); stepGuide(); if (G.waterT) G.waterT.value = T.clock; stepChess(dt); if (PFN.line) { raceRecord(dt); stepGhost(); stepPathfinder(dt); } stepCitySound(dt); if (T.state !== 'inside' && T.state !== 'theater' && T.state !== 'gallery') { stepSky(dt); stepNight(); } stepTheaterFront(dt); stepWeather(dt); stepSnow(dt); stepBall(dt); { const sb = document.getElementById('selfieBtn'), v = G.site.id === 'nyc' && selfieOk() && !RF.bino ? 'block' : 'none'; if (sb.style.display !== v) sb.style.display = v; } stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockT(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockT(T.clock - RACE.t0)) + (RREC.best ? ' · BEST ' + clockT(RREC.best.t) : '') + '</span><br>'); stepAudio();
+    stepSmoke(dt); stepRaceMarks(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); stepLife(dt); stepTownsfolk(dt); stepNycFans(); stepTraffic(dt); stepSands(dt); stepCountry(dt); stepFigLod(dt); stepScenes(dt); stepTownTalk(); stepVeronaSound(dt); stepLetter(dt); stepNightLife(dt); stepDelta(dt); stepEarthNight(); stepExhaust(dt); stepGuide(); if (G.waterT) G.waterT.value = T.clock; stepRiverWater(); stepChess(dt); if (PFN.line) { raceRecord(dt); stepGhost(); stepPathfinder(dt); } stepCitySound(dt); if (T.state !== 'inside' && T.state !== 'theater' && T.state !== 'gallery') { stepSky(dt); stepNight(); } stepTheaterFront(dt); stepWeather(dt); stepSnow(dt); stepBall(dt); { const sb = document.getElementById('selfieBtn'), v = G.site.id === 'nyc' && selfieOk() && !RF.bino ? 'block' : 'none'; if (sb.style.display !== v) sb.style.display = v; } stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockT(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockT(T.clock - RACE.t0)) + (RREC.best ? ' · BEST ' + clockT(RREC.best.t) : '') + '</span><br>'); stepAudio();
     if (sayT > 0 && sayT < 1e8) { sayT -= dt; if (sayT <= 0) sayBox.style.display = 'none'; }
   }
 }
