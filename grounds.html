@@ -539,9 +539,9 @@ function buildCountry(C) { if (!C) return; const t0 = performance.now(), rnd = (
     gravel: canvasTex(128, 128, (q, W, H) => { q.fillStyle = '#d4c8ae'; q.fillRect(0, 0, W, H); for (let k = 0; k < 2500; k++) { const v = 160 + Math.random() * 80 | 0; q.fillStyle = 'rgb(' + v + ',' + (v * .95 | 0) + ',' + (v * .85 | 0) + ')'; q.fillRect(Math.random() * W, Math.random() * H, 2, 2); } }) };
   for (const t of Object.values(TX)) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
   const grass = new THREE.TextureLoader().load('grounds/verona/grass.jpg'); grass.wrapS = grass.wrapT = THREE.RepeatWrapping; grass.colorSpace = THREE.SRGBColorSpace; grass.anisotropy = 8;
-  const GM = { vine: [TX.soil, 0xffffff, 4], olive: [grass, 0xc8c48c, 3], orange: [grass, 0xb8d0a0, 3], horse: [grass, 0xd0e4b8, 3], cattle: [grass, 0xc8dcb0, 3], sheep: [grass, 0xd8e0b8, 3], gravel: [TX.gravel, 0xffffff, 3] };
+  const GM = { vine: [TX.soil, 0xffffff, 4], olive: [grass, 0xc8c48c, 3], orange: [grass, 0xb8d0a0, 3], horse: [grass, 0xd0e4b8, 3], cattle: [grass, 0xc8dcb0, 3], sheep: [grass, 0xd8e0b8, 3], gravel: [TX.gravel, 0xffffff, 3], lane: [TX.gravel, 0xd8ccb0, 3] };
   const buf = {}; for (const F of C.fields) { const f = frame(F), B = buf[F.kind] ||= { P: [], U: [], I: [] }, nu = Math.ceil(F.len / 4), nv = Math.ceil(F.wid / 4), base = B.P.length / 3, sc = GM[F.kind][2];
-    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = -f.hl + F.len * i / nu, v = -f.hw + F.wid * j / nv, [x, z] = f.at(u, v); B.P.push(x, groundY(x, z) + .32, z); B.U.push(v / sc, u / sc); }
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = -f.hl + F.len * i / nu, v = -f.hw + F.wid * j / nv, [x, z] = f.at(u, v); B.P.push(x, groundY(x, z) + (F.kind === 'lane' || F.kind === 'gravel' ? .55 : .45), z); B.U.push(v / sc, u / sc); }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = base + j * (nu + 1) + i; B.I.push(a, a + nu + 1, a + 1, a + 1, a + nu + 1, a + nu + 2); } }
   for (const [k, B] of Object.entries(buf)) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(B.U, 2)); g.setIndex(B.I); g.computeVertexNormals();
     const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: GM[k][0], color: GM[k][1], roughness: .97, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.receiveShadow = true; scene.add(m); }
@@ -1469,7 +1469,7 @@ async function buildGreens(src) {
     console.log('[moon-racer] the Arena precinct: ' + Gr.pave.length + ' rows of flags'); }
   if (Gr.rows3 && Gr.rows3.length) {   /* (21 Dec) the country's meadow outside the walls, 6 m cells, a drier green */
     const P3 = [], U3 = [], I3 = []; let w = 0, c3 = Gr.cell3;
-    for (const [n, e0, e1] of Gr.rows3) { const k = Math.max(1, Math.round((e1 - e0) / c3)); for (let i = 0; i <= k; i++) { const e = e0 + (e1 - e0) * i / k; for (const nn of [n, n + c3]) { const [x, z] = EN([e, nn]); P3.push(x, groundY(x, z) + .14, z); U3.push(x / 3, z / 3); } }
+    for (const [n, e0, e1] of Gr.rows3) { const k = Math.max(1, Math.round((e1 - e0) / c3)); for (let i = 0; i <= k; i++) { const e = e0 + (e1 - e0) * i / k; for (const nn of [n, n + c3]) { const [x, z] = EN([e, nn]); P3.push(x, groundY(x, z) + .45, z); U3.push(x / 3, z / 3); } }
       for (let i = 0; i < k; i++) { const a = w + i * 2; I3.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } w += (k + 1) * 2; }
     const g3 = new THREE.BufferGeometry(); g3.setAttribute('position', new THREE.Float32BufferAttribute(P3, 3)); g3.setAttribute('uv', new THREE.Float32BufferAttribute(U3, 2)); g3.setIndex(I3); g3.computeVertexNormals();
     const md = new THREE.Mesh(g3, new THREE.MeshStandardMaterial({ map: tex, roughness: .97, color: 0xd8dcb0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); md.receiveShadow = true; scene.add(md); }
@@ -2121,6 +2121,7 @@ const VL = { uT: { value: 0 } };
 function riverTop(x, z) { const R = VL.river; if (!R || !R.inside(x, z)) return null; const l = R.levelAt(x, z); return l == null ? null : l; }
 async function riverPlan(C) {
   const L = VL.L = await loadJSON(C.file);
+  const KI = G.mission.city && G.mission.city.keepIn; if (KI) L.streets = L.streets.filter(r => r.length < 5 || inPolyEN(r[1], r[2], KI));   /* (21 Dec) no townsfolk on the old streets out in the fields */
   /* (21 Dec, Ian: "are there some water ways we can use, real water ways") the canals of 1597, filled in since: the Acqua Morta
      (the Adige's old branch round the Isolo) and the Adigetto (south of the old town). verona.json canals: [{ name, path, w,
      poly: [e, n, …] }]; their water joins the river's: the same bed cut, the same surface, the board skims them too */
