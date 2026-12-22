@@ -1137,6 +1137,46 @@
    "fetchedUid": "a32e16109da942a18a585c7a3fa4734e"
   },
   {
+   "id": "verona-horse-src",
+   "site": "verona",
+   "uid": "bc64f4ff7966474ca9bacd42fa73a754",
+   "name": "A horse (source for the Cappello quarter mews)",
+   "lat": 45.4425,
+   "lon": 10.9975,
+   "heading": 0,
+   "seat": "min",
+   "span": 2.5,
+   "note": "Fetched only as the source for the horses in the quarter's mews (grounds/verona/mews.glb): left out of the scene by verona.json skipModels.",
+   "credit": {
+    "title": "Horse Rigged(Game Ready)",
+    "author": "abhayexe",
+    "authorUrl": "https://sketchfab.com/abhayexe",
+    "url": "https://sketchfab.com/3d-models/horse-riggedgame-ready-bc64f4ff7966474ca9bacd42fa73a754",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "simplified and recompressed for Moon Racer"
+   },
+   "file": "models/verona/horse-src.glb",
+   "kb": 844,
+   "triangles": 2914,
+   "from": 2914,
+   "bbox": [
+    [
+     -0.292,
+     -0.03,
+     -1.08
+    ],
+    [
+     0.292,
+     1.918,
+     1.288
+    ]
+   ],
+   "fetched": "2026-12-22",
+   "status": "ok",
+   "fetchedUid": "bc64f4ff7966474ca9bacd42fa73a754"
+  },
+  {
    "id": "verona-quarter-e1-house",
    "site": "verona",
    "name": "A palazzo of the Cappello quarter",
@@ -1261,7 +1301,7 @@
    "lat": 45.443,
    "lon": 10.9973,
    "offset": [
-    187,
+    187.0,
     -230.14
    ],
    "heading": 125.6,
@@ -1434,8 +1474,8 @@
    "lat": 45.443,
    "lon": 10.9973,
    "offset": [
-    197.04,
-    -135.05
+    197.39,
+    -134.95
    ],
    "heading": -54.4,
    "seat": "min",
@@ -1451,27 +1491,15 @@
    "lat": 45.443,
    "lon": 10.9973,
    "offset": [
-    39.01,
-    -235.42
+    39.28,
+    -235.8
    ],
    "heading": 125.6,
    "seat": "min",
    "scale": 1,
    "ao": true,
    "file": "grounds/verona/mews.glb",
-   "status": "ok"
-  },
-  {
-   "id": "verona-horse-src",
-   "site": "verona",
-   "uid": "bc64f4ff7966474ca9bacd42fa73a754",
-   "name": "A horse (source for the Cappello quarter mews)",
-   "lat": 45.4425,
-   "lon": 10.9975,
-   "heading": 0,
-   "seat": "min",
-   "span": 2.5,
-   "note": "Fetched only as the source for the horses in the quarter's mews (grounds/verona/mews.glb): left out of the scene by verona.json skipModels.",
+   "status": "ok",
    "credit": {
     "title": "Horse Rigged(Game Ready)",
     "author": "abhayexe",
@@ -1481,25 +1509,24 @@
     "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
     "changes": "simplified and recompressed for Moon Racer"
    },
-   "file": "models/verona/horse-src.glb",
-   "kb": 844,
-   "triangles": 2914,
-   "from": 2914,
-   "bbox": [
-    [
-     -0.292,
-     -0.03,
-     -1.08
-    ],
-    [
-     0.292,
-     1.918,
-     1.288
-    ]
+   "note": "Amenti Studios' own mews (Blender, Dec 2026). The horses are one model in four coats (the Arabian grey above all): Horse Rigged(Game Ready) by abhayexe, CC BY 4.0."
+  },
+  {
+   "id": "verona-quarter-commons",
+   "site": "verona",
+   "name": "The Cappello quarter commons: lawns and shade trees",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    106.21,
+    -170.58
    ],
-   "fetched": "2026-12-22",
-   "status": "ok",
-   "fetchedUid": "bc64f4ff7966474ca9bacd42fa73a754"
+   "heading": -54.4,
+   "seat": "min",
+   "scale": 1,
+   "ao": true,
+   "file": "grounds/verona/commons.glb",
+   "status": "ok"
   }
  ]
 }
