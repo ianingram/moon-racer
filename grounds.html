@@ -367,14 +367,50 @@ function buildPontePietra(C) { const [ax, az] = EN(C.a), [bx, bz] = EN(C.b), L =
       const cw = new THREE.Shape(); cw.moveTo(-p / 2, 0); cw.lineTo(p / 2, 0); cw.lineTo(0, p * .9); cw.closePath();   /* the cutwaters, up and down stream */
       for (const sd of [-1, 1]) { const g = new THREE.ExtrudeGeometry(cw, { depth: lv + 3.2 - bed, bevelEnabled: false }); g.rotateX(-Math.PI / 2); if (sd < 0) g.rotateY(Math.PI); g.translate(cx, bed, sd * w / 2); pl.push(g.index ? g.toNonIndexed() : g); }
       const px = ax + sx * cx, pz = az + sz * cx; CRS.piers.push({ x: px, z: pz, ax: sx, az: sz, hw: p / 2 + .5, hd: w / 2 + p * .9 + .5, top: deck, bot: bed }); u += p; } });
-  ext(rect(L + 2, 1.1), L / 2, deck, w + .4, G2.b);   /* the deck's edge band */
-  for (const sd of [-1, 1]) { const g = new THREE.BoxGeometry(L, 1.05, .45); g.translate(L / 2, deck + 1.6, sd * (w / 2 - .1)); G2.b.push(g.toNonIndexed()); }   /* parapets */
-  { const T = 7, H = deck - lv + 12, g = new THREE.BoxGeometry(T, H, T); g.translate(-T / 2 + 1, lv - 1 + H / 2, 0); G2.b.push(g.toNonIndexed());   /* the tower at the city end, its gate on the deck */
+  ext(rect(L + 2, 1.1), L / 2, deck, w + .4, C.allStone ? G2.s : G2.b);   /* the deck's edge band */
+  if (C.ramps) for (const [u0, sgn, gx, gz] of [[0, -1, ax, az], [L, 1, bx, bz]]) {   /* (21 Dec) the ramps down to the quays at each end */
+    const R = C.ramps, gy = groundY(gx + sx * sgn * R, gz + sz * sgn * R), sh = new THREE.Shape(); sh.moveTo(0, bed); sh.lineTo(0, deck + 1.1); sh.lineTo(sgn * R, gy + .15); sh.lineTo(sgn * R, bed); sh.closePath();
+    ext(sh, u0, 0, w + .4, C.allStone ? G2.s : G2.b); }
+  for (const sd of [-1, 1]) { const g = new THREE.BoxGeometry(L, 1.05, .45); g.translate(L / 2, deck + 1.6, sd * (w / 2 - .1)); (C.allStone ? G2.s : G2.b).push(g.toNonIndexed()); }   /* parapets */
+  if (C.tower !== false) { const T = 7, H = deck - lv + 12, g = new THREE.BoxGeometry(T, H, T); g.translate(-T / 2 + 1, lv - 1 + H / 2, 0); G2.b.push(g.toNonIndexed());   /* the tower at the city end, its gate on the deck */
     for (let k = 0; k < 4; k++) for (let m = -1; m <= 1; m += 2) { const c = new THREE.BoxGeometry(1.1, 1.4, 1.1); c.translate(-T / 2 + 1 + (k - 1.5) * 1.9, lv - 1 + H + .7, m * (T / 2 - .55)); G2.b.push(c.toNonIndexed()); } }
   const grp = new THREE.Group(); grp.position.set(ax, 0, az); grp.rotation.y = Math.atan2(-sz, sx);
   for (const [list, mat] of [[G2.s, stoneM], [G2.b, brickM]]) { if (!list.length) continue; const g = mergeGeometries(list.map(q => { if (!q.attributes.uv) q.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(q.attributes.position.count * 2), 2)); return q; }), false); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; grp.add(m); }
-  scene.add(grp); console.log('[moon-racer] Ponte Pietra: drawn, ' + spans.length + ' arches, ' + L.toFixed(0) + ' m, deck ' + (deck - lv).toFixed(1) + ' m over the Adige');
+  scene.add(grp); console.log('[moon-racer] ' + (C.name || 'Ponte Pietra') + ': drawn, ' + spans.length + ' arches, ' + L.toFixed(0) + ' m, deck ' + (deck - lv).toFixed(1) + ' m over the Adige');
 }
+
+/* ==== THE DOCKS (21 Dec 2026, Ian: "can we build docks and ships and slips into the waterway"). Every palazzo on the water has
+   its landing stage on piles out from the quay, striped mooring poles at its end and its boat alongside; the public gardens on
+   the water have a stone slip running down into the river with a boat drawn up; and the bigger barges, masted, lie along the
+   quays between. verona.json docks: [{ at: [e, n] on the quay's edge, dir: [e, n] out over the water, kind: stage | slip | ship }] */
+function dockBoat(kind, k) { const parts = [];
+  if (kind === 'ship') { parts.push(v3Hull(18, 4.2, 1.5, 0x5a4230)); parts.push(v3part(new THREE.BoxGeometry(3.4, 1.8, 4), 0x7a5a3a, v3m(0, 1.4, -5.6)));
+    { const r = new THREE.CylinderGeometry(.01, 2.6, 1.1, 4, 1); r.rotateY(Math.PI / 4); r.scale(1, 1, 1.2); parts.push(v3part(r, 0x6a3a22, v3m(0, 2.85, -5.6))); }
+    parts.push(v3part(new THREE.CylinderGeometry(.1, .15, 12, 6), 0x4a3422, v3m(0, 6.3, 1.0))); parts.push(v3part(new THREE.CylinderGeometry(.06, .06, 6, 5), 0x4a3422, v3m(0, 9.5, 1.0, 0, 0, Math.PI / 2)));
+    for (let i = 0; i < 8; i++) parts.push(v3part(new THREE.CylinderGeometry(.34, .34, .85, 8), 0x7a5232, v3m(-1.1 + (i % 3) * 1.1, 1.0, 2.5 + Math.floor(i / 3) * 1.1, Math.PI / 2)));
+    parts.push(v3part(new THREE.BoxGeometry(5.6, .12, 2.8), 0xd8ccae, v3m(0, 9.4, .95)));   /* the furled sail on its yard */ }
+  else { parts.push(v3Hull(7.5, 1.6, .6, k % 2 ? 0x3a2a20 : 0x6a4c32)); parts.push(v3part(new THREE.BoxGeometry(1.2, .05, .4), 0x8a6a40, v3m(0, .3, -1.5))); parts.push(v3part(new THREE.BoxGeometry(1.2, .05, .4), 0x8a6a40, v3m(0, .3, 1.2)));
+    if (k % 3 === 0) { parts.push(v3part(new THREE.BoxGeometry(1.4, .9, 2.2), 0x2a2420, v3m(0, .75, .2))); }   /* a covered boat, the felze of a Venetian boat */
+    parts.push(v3part(new THREE.CylinderGeometry(.025, .025, 3.4, 4), 0x8a6a40, v3m(.6, .5, -2.6, -1.1))); }
+  return parts; }
+function v3mr(x, y, z, yaw) { return v3m(x, y, z, 0, yaw, 0); }
+function buildDocks(list) { const parts = [], up = new THREE.Vector3(0, 1, 0); let n = { stage: 0, slip: 0, ship: 0 };
+  list.forEach((D, k) => { const [qx, qz] = EN(D.at), dx = D.dir[0], dz = -D.dir[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, yaw = Math.atan2(ux, uz);
+    const wx = qx + ux * 6, wz = qz + uz * 6, lv = riverTop(wx, wz) ?? (groundY(qx, qz) - 1.2), gq = groundY(qx, qz); n[D.kind]++;
+    const at = (a, s, y) => [qx + ux * a + uz * s, y, qz + uz * a - ux * s];   /* a metres out, s metres to the side */
+    if (D.kind === 'stage') { const len = 9, top = Math.max(lv + .7, gq - .1);
+      for (let a = .5; a <= len; a += 1.6) { const [x, y, z] = at(a, 0, top - .05); parts.push(v3part(new THREE.BoxGeometry(3.2, .1, 1.5), 0x8a6a48, v3mr(x, y, z, yaw)));
+        for (const s of [-1.4, 1.4]) { const [px, py, pz] = at(a, s, (top + lv - 2) / 2); parts.push(v3part(new THREE.CylinderGeometry(.13, .13, top - lv + 2, 6), 0x4a3422, v3m(px, py, pz))); } }
+      for (const s of [-2.6, 2.6]) for (let b = 0; b < 3; b++) { const [px, py, pz] = at(len + .4 + b * .2, s + (b - 1) * .2, lv + 1.6); parts.push(v3part(new THREE.CylinderGeometry(.11, .13, 5.2, 6), b === 1 ? 0xb83a2a : 0xe8e0d0, v3m(px, py, pz))); }   /* the bricole, painted in the house's stripes */
+      const bp = dockBoat('row', k), [bx, , bz] = at(len - 3.5, 3.0, 0), g = v3mesh(bp); g.position.set(bx, lv, bz); g.rotation.y = yaw; scene.add(g); }
+    else if (D.kind === 'slip') { const len = 14, wd = 6, drop = gq - (lv - 1.2);
+      { const g = new THREE.BoxGeometry(wd, .4, len); g.rotateX(Math.atan2(drop, len)); const [x, , z] = at(len / 2, 0, 0); parts.push(v3part(g, 0xb8ad98, v3mr(x, gq - drop / 2 - .1, z, yaw))); }
+      for (const s of [-wd / 2 - .3, wd / 2 + .3]) { const g = new THREE.BoxGeometry(.5, .6, len); g.rotateX(Math.atan2(drop, len)); const [x, , z] = at(len / 2, s, 0); parts.push(v3part(g, 0x9a8f7a, v3mr(x, gq - drop / 2 + .1, z, yaw))); }
+      const bp = dockBoat('row', k + 1), [bx, , bz] = at(3.5, 0, 0), g = v3mesh(bp); g.position.set(bx, gq - drop * 3.5 / len + .35, bz); g.rotation.set(-Math.atan2(drop, len), yaw, 0, 'YXZ'); scene.add(g); }
+    else { const bp = dockBoat('ship', k), [bx, , bz] = at(4.5, 0, 0), g = v3mesh(bp); g.position.set(bx, lv, bz); g.rotation.y = yaw + Math.PI / 2; scene.add(g);
+      for (const s of [-6, 6]) { const [px, py, pz] = at(.6, s, gq + .4); parts.push(v3part(new THREE.CylinderGeometry(.25, .3, .8, 8), 0x6a6258, v3m(px, py, pz))); } } });
+  const m = v3mesh(parts); m.receiveShadow = true; scene.add(m);
+  console.log('[moon-racer] the docks: ' + n.stage + ' landing stages, ' + n.slip + ' slips, ' + n.ship + ' barges at the quays'); }
 /* ==== THE RACE COURSE OUT IN THE COUNTRY (18 Dec 2026, Ian: "let's build a race into this board: we have plenty of
    countryside and hills and rivers leading up to the site; going under aqueducts and following river beds into the
    city"). grounds/<id>.json course: { path: [[e, n], …], w } — a corridor w metres wide along the course, outside the
@@ -9003,6 +9039,8 @@ async function boot() {
   /* (15 Dec) a city: its buildings, the water, the race's gates, the court, the Red Steps, the screens */
   if (G.mission.city) { try { await buildCity(G.mission.city); } catch (e) { console.log('[moon-racer] no city (' + e.message + ')'); } }
   if (G.mission.pontePietra) try { buildPontePietra(G.mission.pontePietra); } catch (e) { console.log('[moon-racer] no Ponte Pietra (' + e.message + ')'); }
+  for (const B of G.mission.bridges || []) try { buildPontePietra(B); } catch (e) { console.log('[moon-racer] no ' + B.name + ' (' + e.message + ')'); }   /* (21 Dec, Ian: "this is Verona, we should have arched bridges") Ponte Nuovo and Ponte Navi, the Ponte Pietra's way */
+  if (G.mission.docks) try { buildDocks(G.mission.docks); } catch (e) { console.log('[moon-racer] no docks (' + e.message + ')'); }
   if (G.mission.landmarks) buildLandmarks(G.mission.landmarks);
   if (G.mission.life && CITY.on) try { await buildVeronaLife(G.mission.life); if (G.mission.life.people3d) { buildTownsfolk(G.mission.life.people3d); try { buildVerona3D(); } catch (e) { console.log('[moon-racer] Verona 3D: ' + e.message); } } } catch (e) { console.log('[moon-racer] no Verona street life (' + e.message + ')'); }
   if (G.site.id === 'verona' && new URLSearchParams(location.search).get('rome') === '1') try { romeToggle(true); } catch (e) { console.log('[moon-racer] Roman Verona: ' + e.message); }   /* (18 Dec) ?rome=1 opens in Roman Verona */
