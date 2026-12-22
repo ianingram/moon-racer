@@ -361,7 +361,8 @@ function buildPontePietra(C) { const [ax, az] = EN(C.a), [bx, bz] = EN(C.b), L =
   const rect = (wd, hh) => { const s = new THREE.Shape(); s.moveTo(-wd / 2, 0); s.lineTo(wd / 2, 0); s.lineTo(wd / 2, hh); s.lineTo(-wd / 2, hh); s.closePath(); return s; };
   const spandrel = (span, hh) => { const s = new THREE.Shape(), r = span / 2; s.moveTo(-r, 0); s.lineTo(-r, hh); s.lineTo(r, hh); s.lineTo(r, 0); s.absarc(0, 0, r, 0, Math.PI, false); return s; };
   const spans = C.spans || [16, 17, 18, 15, 13], pier = C.pier || 3.2, tot = spans.reduce((a, b) => a + b, 0) + pier * (spans.length - 1), sc = L / tot, stone = new Set(C.stone || [3, 4]);
-  let u = 0; spans.forEach((s0, i) => { const s = s0 * sc, list = stone.has(i) ? G2.s : G2.b, crown = deck - 1.6, spring = Math.max(lv - .4, crown - s / 2);
+  const SP_ = [], PI_ = [], orn = C.ornate ?? (C === G.mission.pontePietra ? 0 : spans.length >= 4 ? 2 : 1);
+  let u = 0; spans.forEach((s0, i) => { const s = s0 * sc, list = stone.has(i) ? G2.s : G2.b, crown = deck - 1.6, spring = Math.max(lv - .4, crown - s / 2); SP_.push({ u0: u, s, spring });
     ext(spandrel(s, deck - spring), u + s / 2, spring, w, list);
     if (spring > lv - .4) ext(rect(s, 0), u + s / 2, lv, w, list);
     u += s; if (i < spans.length - 1) { const p = pier * sc, cx = u + p / 2, pl = stone.has(i) || stone.has(i + 1) ? G2.s : G2.b;
@@ -372,7 +373,7 @@ function buildPontePietra(C) { const [ax, az] = EN(C.a), [bx, bz] = EN(C.b), L =
          sloping stone hood */
       /* (21 Dec, Ian: "give it more of a slope") the nose rakes back as it rises: long at the river bed and the waterline,
          short at the top, so the leading edge leans into the current like a ship's bow; the hood over it is steeper too */
-      const cwTop = Math.max(lv + 3.2, Math.min(deck - 3.2, lv + 5.5)), Lb = Math.max(p * 1.6, 4.4), Lt = Math.max(p * .45, 1.2), hp = p / 2;
+      const cwTop = Math.max(lv + 3.2, Math.min(deck - 3.2, lv + 5.5)), Lb = Math.max(p * 1.6, 4.4), Lt = Math.max(p * .45, 1.2), hp = p / 2; PI_.push({ cx, p, cwTop });
       for (const sd of [-1, 1]) { const z0 = sd * w / 2, zb = sd * (w / 2 + Lb), zt = sd * (w / 2 + Lt), ya = cwTop + 2.4;
         const V = [cx - hp, bed, z0, cx + hp, bed, z0, cx, bed, zb, cx - hp, cwTop, z0, cx + hp, cwTop, z0, cx, cwTop, zt], T = [];
         const tri = (a, b, c) => { for (const k of (sd > 0 ? [a, b, c] : [a, c, b])) T.push(V[k * 3], V[k * 3 + 1], V[k * 3 + 2]); };
@@ -388,13 +389,71 @@ function buildPontePietra(C) { const [ax, az] = EN(C.a), [bx, bz] = EN(C.b), L =
   if (C.ramps) for (const [u0, sgn, gx, gz] of [[0, -1, ax, az], [L, 1, bx, bz]]) {   /* (21 Dec) the ramps down to the quays at each end */
     const R = C.ramps, gy = groundY(gx + sx * sgn * R, gz + sz * sgn * R), sh = new THREE.Shape(); sh.moveTo(0, bed); sh.lineTo(0, deck + 1.1); sh.lineTo(sgn * R, gy + .15); sh.lineTo(sgn * R, bed); sh.closePath();
     ext(sh, u0, 0, w + .4, C.allStone ? G2.s : G2.b); }
-  for (const sd of [-1, 1]) { const g = new THREE.BoxGeometry(L, 1.05, .45); g.translate(L / 2, deck + 1.6, sd * (w / 2 - .1)); (C.allStone ? G2.s : G2.b).push(g.toNonIndexed()); }   /* parapets */
+  if (!orn) for (const sd of [-1, 1]) { const g = new THREE.BoxGeometry(L, 1.05, .45); g.translate(L / 2, deck + 1.6, sd * (w / 2 - .1)); (C.allStone ? G2.s : G2.b).push(g.toNonIndexed()); }   /* parapets (the ornate bridges have balustrades, bridgeOrnament) */
   if (C.tower !== false) { const T = 7, H = deck - lv + 12, g = new THREE.BoxGeometry(T, H, T); g.translate(-T / 2 + 1, lv - 1 + H / 2, 0); G2.b.push(g.toNonIndexed());   /* the tower at the city end, its gate on the deck */
     for (let k = 0; k < 4; k++) for (let m = -1; m <= 1; m += 2) { const c = new THREE.BoxGeometry(1.1, 1.4, 1.1); c.translate(-T / 2 + 1 + (k - 1.5) * 1.9, lv - 1 + H + .7, m * (T / 2 - .55)); G2.b.push(c.toNonIndexed()); } }
   const grp = new THREE.Group(); grp.position.set(ax, 0, az); grp.rotation.y = Math.atan2(-sz, sx);
   for (const [list, mat] of [[G2.s, stoneM], [G2.b, brickM]]) { if (!list.length) continue; const g = mergeGeometries(list.map(q => { if (!q.attributes.uv) q.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(q.attributes.position.count * 2), 2)); return q; }), false); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; grp.add(m); }
+  if (orn) bridgeOrnament(grp, { L, w, deck, lv, SP_, PI_, orn, name: C.name });
   scene.add(grp); console.log('[moon-racer] ' + (C.name || 'Ponte Pietra') + ': drawn, ' + spans.length + ' arches, ' + L.toFixed(0) + ' m, deck ' + (deck - lv).toFixed(1) + ' m over the Adige');
 }
+
+/* (22 Dec, Ian, with a painting of a bridge with winged statues on columns: "add more features to the bridges like the ones in
+   this picture") the new bridges dressed like the great river bridges: a moulded cornice under a balustrade of turned balusters,
+   the arches ringed with a raised archivolt and a keystone; on the big bridges a column rises from every cutwater through the
+   balustrade to a bronze winged figure, a laurel medallion is set over each pier, and over the middle arch a carved cartouche
+   between two urns. Everything in the bridge's own frame (x along it, z across) under its group. */
+let _bronzeFig = null;
+function bronzeFigure() { return _bronzeFig ||= new Promise(res => { const ok = gl => { let geo = null; gl.scene.updateMatrixWorld(true); gl.scene.traverse(o => { if (o.isMesh && !geo) { geo = o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); } });
+    if (!geo) return res(null); geo.computeBoundingBox(); const bb = geo.boundingBox, k = 2.6 / (bb.max.y - bb.min.y); geo.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2); geo.scale(k, k, k);
+    /* the wings: two great feathered blades from the shoulders, swept up and back */
+    const wing = new THREE.Shape(); wing.moveTo(0, 0); wing.bezierCurveTo(.5, .6, 1.4, 1.6, 1.9, 3.1); wing.lineTo(1.6, 2.7); wing.lineTo(1.75, 2.5); wing.lineTo(1.35, 2.15); wing.lineTo(1.5, 1.9); wing.lineTo(1.05, 1.55); wing.lineTo(1.1, 1.25); wing.lineTo(.6, .9); wing.bezierCurveTo(.4, .5, .2, .3, 0, 0);
+    const parts = [geo.index ? geo.toNonIndexed() : geo]; for (const sd of [-1, 1]) { const wg = new THREE.ExtrudeGeometry(wing, { depth: .07, bevelEnabled: false, curveSegments: 6 }); wg.scale(sd, 1, 1); wg.rotateY(sd * .5); wg.rotateX(-.35); wg.translate(sd * .12, 1.75, -.25); parts.push(wg.toNonIndexed()); }
+    for (const q of parts) { q.deleteAttribute('uv'); for (const n of Object.keys(q.attributes)) if (n !== 'position' && n !== 'normal') q.deleteAttribute(n); }
+    const g = mergeGeometries(parts); g.computeVertexNormals(); res(g); };
+  GLTF.load('grounds/verona/statue.glb', ok, undefined, () => GLTF.load(LIVE + 'grounds/verona/statue.glb', ok, undefined, () => res(null))); }); }
+function bridgeOrnament(grp, B) { const { L, w, deck, lv, SP_, PI_, orn } = B, top = deck + 1.1, P = [], M = (x, y, z, rx = 0, ry = 0, rz = 0) => v3m(x, y, z, rx, ry, rz);
+  const STONE = 0xe6dcc8, CARVE = 0xd8cbb0, GILT = 0xcdb07a;
+  /* the cornice that carries the balustrade, and a string course under it */
+  P.push(v3part(new THREE.BoxGeometry(L + 2, .26, w + 1.1), STONE, M(L / 2, top - .13, 0)), v3part(new THREE.BoxGeometry(L + 2, .14, w + .75), CARVE, M(L / 2, top - .42, 0)));
+  /* the balustrade: plinth, balusters, rail, a pier every few metres */
+  const bal = []; for (const sd of [-1, 1]) { const z = sd * (w / 2 + .12);
+    P.push(v3part(new THREE.BoxGeometry(L, .26, .58), STONE, M(L / 2, top + .13, z)), v3part(new THREE.BoxGeometry(L, .16, .62), STONE, M(L / 2, top + 1.06, z)));
+    const np = Math.max(2, Math.round(L / 6)); for (let k = 0; k <= np; k++) P.push(v3part(new THREE.BoxGeometry(.6, 1.0, .64), STONE, M(L * k / np, top + .62, z)));
+    for (let x = .45; x < L - .2; x += .4) if (Math.abs(((x / L * np) % 1) - .5) < .5 - .4 / (L / np)) bal.push([x, z]); }
+  const prof = [[0, 0], [.09, 0], [.09, .06], [.06, .1], [.11, .3], [.13, .42], [.08, .62], [.05, .66], [.09, .7], [.09, .74], [0, .74]].map(([r, y]) => new THREE.Vector2(r, y));
+  const bg = new THREE.LatheGeometry(prof, 6); const bm = new THREE.InstancedMesh(bg, new THREE.MeshStandardMaterial({ color: STONE, roughness: .7 }), bal.length);
+  bal.forEach(([x, z], i) => bm.setMatrixAt(i, M(x, top + .26, z))); bm.instanceMatrix.needsUpdate = true; bm.computeBoundingSphere(); grp.add(bm);
+  /* each arch ringed: a raised archivolt and its keystone, on both faces */
+  for (const { u0, s, spring } of SP_) { const r = s / 2, cx = u0 + r; if (spring + r < lv + 1) continue;
+    const ring = new THREE.Shape(); ring.absarc(0, 0, r + .75, 0, Math.PI, false); ring.lineTo(-r, 0); ring.absarc(0, 0, r, Math.PI, 0, true); ring.closePath();
+    for (const sd of [-1, 1]) { const g = new THREE.ExtrudeGeometry(ring, { depth: .22, bevelEnabled: false, curveSegments: 20 }); g.translate(cx, spring, sd > 0 ? w / 2 : -w / 2 - .22); P.push(v3part(g, CARVE, M(0, 0, 0)));
+      const ks = new THREE.BoxGeometry(.9, 1.4, .4); P.push(v3part(ks, STONE, M(cx, spring + r + .45, sd * (w / 2 + .12)))); } }
+  if (orn < 2) { /* the small bridges: an urn on a pier at each corner */
+    for (const x of [0, L]) for (const sd of [-1, 1]) { P.push(v3part(new THREE.BoxGeometry(.8, 1.3, .8), STONE, M(x, top + .65, sd * (w / 2 + .12)))); const urn = new THREE.LatheGeometry([[0, 0], [.18, 0], [.12, .1], [.3, .35], [.26, .55], [.14, .62], [.2, .7], [0, .72]].map(([r, y]) => new THREE.Vector2(r, y)), 8); P.push(v3part(urn, CARVE, M(x, top + 1.3, sd * (w / 2 + .12)))); }
+  } else {
+    /* over each pier: a column from the cutwater's hood up through the balustrade, its capital, a bronze winged figure on top; a laurel medallion between */
+    const figs = [];
+    for (const { cx, cwTop } of PI_) for (const sd of [-1, 1]) { const z = sd * (w / 2 + .9), y0 = cwTop + 1.0, y1 = top + 3.2;
+      P.push(v3part(new THREE.BoxGeometry(2.0, 1.2, 2.0), STONE, M(cx, y0 + .6, z)), v3part(new THREE.CylinderGeometry(.72, .78, y1 - y0 - 1.6, 14), STONE, M(cx, (y0 + 1.2 + y1 - .4) / 2, z)));
+      P.push(v3part(new THREE.BoxGeometry(2.1, .4, 2.1), CARVE, M(cx, y1 - .2, z)), v3part(new THREE.BoxGeometry(1.7, .7, 1.7), STONE, M(cx, y1 + .35, z)), v3part(new THREE.BoxGeometry(1.95, .18, 1.95), CARVE, M(cx, y1 + .79, z)));
+      for (let k = 0; k < 4; k++) P.push(v3part(new THREE.TorusGeometry(.75, .07, 4, 16), CARVE, M(cx, y0 + 1.4 + k * (y1 - y0 - 2) / 3, z, Math.PI / 2)));   /* banded drum */
+      figs.push([cx, y1 + .88, z, sd]);
+      const md = new THREE.CylinderGeometry(1.05, 1.05, .25, 20); md.rotateX(Math.PI / 2); P.push(v3part(md, CARVE, M(cx, deck - 2.4, sd * (w / 2 + .12))));
+      P.push(v3part(new THREE.TorusGeometry(1.2, .16, 5, 20), GILT, M(cx, deck - 2.4, sd * (w / 2 + .2)))); }
+    /* the cartouche over the middle arch: a carved shield in a frame of scrolls, crowned, between two urns, on both faces */
+    const mid = SP_[SP_.length >> 1], mx = mid.u0 + mid.s / 2;
+    for (const sd of [-1, 1]) { const z = sd * (w / 2 + .35), y = top + 1.1;
+      const sh = new THREE.Shape(); sh.moveTo(-1.1, 2.2); sh.lineTo(1.1, 2.2); sh.bezierCurveTo(1.25, 1.2, 1.0, .5, 0, 0); sh.bezierCurveTo(-1.0, .5, -1.25, 1.2, -1.1, 2.2);
+      const sg = new THREE.ExtrudeGeometry(sh, { depth: .3, bevelEnabled: true, bevelThickness: .08, bevelSize: .08, bevelSegments: 1, curveSegments: 10 }); sg.translate(0, 0, -.15); P.push(v3part(sg, GILT, M(mx, y + .2, z)));
+      P.push(v3part(new THREE.BoxGeometry(3.4, 1.0, .8), STONE, M(mx, y - .1 + .1, z * .97)));
+      for (const sx of [-1, 1]) { P.push(v3part(new THREE.TorusGeometry(.42, .14, 6, 14, Math.PI * 1.5), CARVE, M(mx + sx * 1.45, y + 1.1, z, 0, 0, sx > 0 ? -.8 : 2.4)), v3part(new THREE.TorusGeometry(.3, .12, 6, 12, Math.PI * 1.5), CARVE, M(mx + sx * 1.3, y + 2.1, z, 0, 0, sx > 0 ? .6 : 3.6)));
+        const urn = new THREE.LatheGeometry([[0, 0], [.25, 0], [.16, .14], [.42, .5], [.36, .8], [.2, .9], [.28, 1.0], [0, 1.05]].map(([r, yy]) => new THREE.Vector2(r, yy)), 10); P.push(v3part(urn, CARVE, M(mx + sx * 2.7, y - .1 + .5, z))); }
+      const crown = new THREE.CylinderGeometry(.55, .45, .45, 8, 1, true); P.push(v3part(crown, GILT, M(mx, y + 2.75, z)));
+      for (let k = 0; k < 5; k++) P.push(v3part(new THREE.ConeGeometry(.09, .32, 4), GILT, M(mx + (k - 2) * .24, y + 3.1, z))); }
+    if (figs.length) bronzeFigure().then(geo => { if (!geo) return; const im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: 0x4a4636, roughness: .38, metalness: .75 }), figs.length);
+      figs.forEach(([x, y, z, sd], i) => im.setMatrixAt(i, v3m(x, y, z, 0, sd > 0 ? 0 : Math.PI, 0))); im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.castShadow = true; grp.add(im); }); }
+  const m = v3mesh(P); m.castShadow = true; m.receiveShadow = true; grp.add(m); }
 
 /* ==== THE DOCKS (21 Dec 2026, Ian: "can we build docks and ships and slips into the waterway"). Every palazzo on the water has
    its landing stage on piles out from the quay, striped mooring poles at its end and its boat alongside; the public gardens on
