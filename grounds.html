@@ -9224,6 +9224,11 @@ async function boot() {
   for (const B of G.mission.bridges || []) try { buildPontePietra(B); } catch (e) { console.log('[moon-racer] no ' + B.name + ' (' + e.message + ')'); }   /* (21 Dec, Ian: "this is Verona, we should have arched bridges") Ponte Nuovo and Ponte Navi, the Ponte Pietra's way */
   if (G.mission.canals) try { buildCanalWalls(G.mission.canals); } catch (e) { console.log('[moon-racer] no canal walls (' + e.message + ')'); }
   if (G.mission.arenaMarket) try { const L = G.mission.arenaMarket.map(m => { const [x, z] = EN([m[0], m[1]]); return { x, z, yaw: m[2], kind: m[3] }; }); L.vendors = 40; buildStalls3D(L); } catch (e) { console.log('[moon-racer] no Arena market (' + e.message + ')'); }
+  if (G.mission.markets) try {   /* (21 Dec, Ian: "stalls and vendors, outdoor markets") the town's markets: in the parks and down the avenues */
+    const L = G.mission.markets.map(m => { const [x, z] = EN([m[0], m[1]]); return { x, z, yaw: m[2], kind: m[3] }; }); L.vendors = 50; buildStalls3D(L);
+    L.filter((_, i) => i % 9 === 4).slice(0, 30).forEach((s_, i) => { const F = v3Figure(i + 7), d = 1.5 + (i % 3) * .2, bx = s_.x + Math.sin(s_.yaw) * d, bz = s_.z + Math.cos(s_.yaw) * d;   /* a buyer at the counter */
+      F.g.position.set(bx, groundY(bx, bz), bz); F.g.rotation.y = s_.yaw + Math.PI + (i % 2 ? .3 : -.2); scene.add(F.g); figurePose(F, FIGURE_POSE.stand(i + 3)); });
+  } catch (e) { console.log('[moon-racer] no town markets (' + e.message + ')'); }
   if (G.mission.furniture) try { buildFurniture(G.mission.furniture); } catch (e) { console.log('[moon-racer] no furniture (' + e.message + ')'); }
   if (G.mission.sands) try { buildSands(G.mission.sands); } catch (e) { console.log('[moon-racer] no sands (' + e.message + ')'); }
   if (G.mission.docks) try { buildDocks(G.mission.docks); } catch (e) { console.log('[moon-racer] no docks (' + e.message + ')'); }
