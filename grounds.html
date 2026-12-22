@@ -409,6 +409,49 @@ function dockBoat(kind, k) { const parts = [];
     parts.push(v3part(new THREE.CylinderGeometry(.025, .025, 3.4, 4), 0x8a6a40, v3m(.6, .5, -2.6, -1.1))); }
   return parts; }
 
+
+/* ==== THE SANDS ROUND THE ARENA (21 Dec 2026, Ian: "move the houses away from the colosseum, place large sand pits, with groomers
+   grooming the sand with rakes like a tennis court"). The houses that crowded the Arena are cleared (the quarter generator) and
+   big sand grounds laid round it, fenced in oak rails with a gate in each long side, the sand drawn raked in lines; in each,
+   groomers in their working clothes walk the length of the ground drawing their rakes behind them, a rake's width over at the
+   end of each pass, like the clay court's groundsmen. verona.json sands: [{ at: [e, n], brg (the long side), len, wid, crew }] */
+const SANDS = { list: [], crew: [] };
+function sandTex() { return canvasTex(512, 512, (q, W, H) => { q.fillStyle = '#d6bd8a'; q.fillRect(0, 0, W, H);
+  for (let k = 0; k < 9000; k++) { const v = 170 + Math.random() * 60 | 0; q.fillStyle = 'rgba(' + v + ',' + (v * .86 | 0) + ',' + (v * .6 | 0) + ',.35)'; q.fillRect(Math.random() * W, Math.random() * H, 2, 2); }
+  for (let y = 0; y < H; y += 8) { q.fillStyle = 'rgba(96,72,40,.42)'; q.fillRect(0, y, W, 3); q.fillStyle = 'rgba(255,240,205,.25)'; q.fillRect(0, y + 3, W, 1); } }); }
+function buildSands(list) { const T_ = sandTex(); T_.wrapS = T_.wrapT = THREE.RepeatWrapping; T_.anisotropy = 8;
+  const mat = new THREE.MeshStandardMaterial({ map: T_, color: 0xc9ad80, roughness: 1, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), fence = [];
+  list.forEach((S, si) => { const [cx, cz] = EN(S.at), b = S.brg * D2R, ux = Math.sin(b), uz = -Math.cos(b), vx = -uz, vz = ux, nu = Math.ceil(S.len / 2), nv = Math.ceil(S.wid / 2), P = [], UV = [], I = [];
+    const at = (u, v) => [cx + ux * u + vx * v, cz + uz * u + vz * v];
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = -S.len / 2 + S.len * i / nu, v = -S.wid / 2 + S.wid * j / nv, [x, z] = at(u, v); P.push(x, groundY(x, z) + .16, z); UV.push(u / 4, v / 2); }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i; I.push(a, a + nu + 1, a + 1, a + 1, a + nu + 1, a + nu + 2); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setIndex(I); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, mat); m.receiveShadow = true; scene.add(m);
+    /* the oak rail fence, a gate gap in the middle of each long side */
+    const yaw = Math.atan2(ux, uz), post = (u, v) => { const [x, z] = at(u, v); fence.push(v3part(new THREE.BoxGeometry(.16, 1.3, .16), 0x6a4a30, v3m(x, groundY(x, z) + .65, z))); };
+    const rail = (u0, v0, u1, v1) => { const [x0, z0] = at(u0, v0), [x1, z1] = at(u1, v1), L = Math.hypot(x1 - x0, z1 - z0), y = (groundY(x0, z0) + groundY(x1, z1)) / 2;
+      for (const h of [.55, 1.1]) fence.push(v3part(new THREE.BoxGeometry(L, .1, .07), 0x7a5a3a, v3m((x0 + x1) / 2, y + h, (z0 + z1) / 2, 0, Math.atan2(-(z1 - z0), x1 - x0), 0))); };
+    const side = (u0, v0, u1, v1, gate) => { const L = Math.hypot(u1 - u0, v1 - v0), n = Math.ceil(L / 3); let last = null;
+      for (let k = 0; k <= n; k++) { const t = k / n, u = u0 + (u1 - u0) * t, v = v0 + (v1 - v0) * t, inGate = gate && Math.abs(t - .5) * L < 2.2; if (!inGate) post(u, v); if (last && !inGate && !last.g) rail(last.u, last.v, u, v); last = { u, v, g: inGate }; } };
+    const hl = S.len / 2, hw = S.wid / 2; side(-hl, -hw, hl, -hw, true); side(hl, hw, -hl, hw, true); side(-hl, -hw, -hl, hw, false); side(hl, -hw, hl, hw, false);
+    /* the groomers */
+    for (let k = 0; k < (S.crew || 3); k++) { const F = v3Figure(si * 3 + k + 11), rake = new THREE.Group();
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(.018, .018, 1.9, 5), V3M_WOOD()); handle.position.set(.22, .55, -.75); handle.rotation.x = -1.15; rake.add(handle);   /* held at the hip, drawn behind */
+      const head = new THREE.Mesh(new THREE.BoxGeometry(.75, .05, .06), V3M_WOOD()); head.position.set(.22, .05, -1.6); rake.add(head);
+      for (let t = 0; t < 10; t++) { const tooth = new THREE.Mesh(new THREE.BoxGeometry(.02, .1, .02), V3M_WOOD()); tooth.position.set(-.08 + t * .068, .0, -1.6); rake.add(tooth); }
+      F.g.add(rake); scene.add(F.g);
+      SANDS.crew.push({ F, S, cx, cz, ux, uz, vx, vz, lane: -hw + 2 + k * (S.wid - 4) / Math.max(1, (S.crew || 3) - 1) * .34, u: -hl + 3 + k * 9, dir: k % 2 ? -1 : 1, ph: k * .7, sp: .65 + k * .05 }); } });
+  const fm = v3mesh(fence); scene.add(fm);
+  const keep = camera.position.clone(); camera.position.set(1e9, 0, 1e9); SANDS.first = true; stepSands(0); SANDS.first = false; camera.position.copy(keep);   /* every groomer at his place from the start */
+  console.log('[moon-racer] the sands round the Arena: ' + list.length + ' grounds, ' + SANDS.crew.length + ' groomers at their rakes'); }
+let _v3wood = null; function V3M_WOOD() { return _v3wood ||= new THREE.MeshStandardMaterial({ color: 0x8a6a44, roughness: .85 }); }
+function stepSands(dt) { if (!SANDS.crew.length) return; const c = camera.position;
+  for (const G_ of SANDS.crew) { if (!SANDS.first && Math.hypot(G_.cx - c.x, G_.cz - c.z) > 900) continue; const S = G_.S, hl = S.len / 2 - 3, hw = S.wid / 2 - 2;
+    G_.u += G_.dir * G_.sp * dt; G_.ph += G_.sp * dt / 1.4;
+    if (G_.u > hl || G_.u < -hl) { G_.u = clamp(G_.u, -hl, hl); G_.dir *= -1; G_.lane += .75; if (G_.lane > hw) G_.lane = -hw; }   /* a rake's width over at the end of each pass */
+    const x = G_.cx + G_.ux * G_.u + G_.vx * G_.lane, z = G_.cz + G_.uz * G_.u + G_.vz * G_.lane, F = G_.F;
+    F.g.position.set(x, groundY(x, z) + .16, z); F.g.rotation.y = Math.atan2(G_.ux * G_.dir, G_.uz * G_.dir);   /* walking the line, the rake drawn behind */
+    if ((G_.t = (G_.t || 0) + dt) > .08) { G_.t = 0; figurePose(F, FIGURE_POSE.walk(G_.ph * Math.PI * 2, .55)); } } }
 /* the canals' stone walls: a quay wall each side from below the water to a low parapet over the street */
 function buildCanalWalls(list) { const P = [], UV = [], I = []; let v = 0, n = 0;
   for (const K of list) { const raw = K.path.map(EN), hw = K.w / 2;
@@ -9078,6 +9121,7 @@ async function boot() {
   if (G.mission.pontePietra) try { buildPontePietra(G.mission.pontePietra); } catch (e) { console.log('[moon-racer] no Ponte Pietra (' + e.message + ')'); }
   for (const B of G.mission.bridges || []) try { buildPontePietra(B); } catch (e) { console.log('[moon-racer] no ' + B.name + ' (' + e.message + ')'); }   /* (21 Dec, Ian: "this is Verona, we should have arched bridges") Ponte Nuovo and Ponte Navi, the Ponte Pietra's way */
   if (G.mission.canals) try { buildCanalWalls(G.mission.canals); } catch (e) { console.log('[moon-racer] no canal walls (' + e.message + ')'); }
+  if (G.mission.sands) try { buildSands(G.mission.sands); } catch (e) { console.log('[moon-racer] no sands (' + e.message + ')'); }
   if (G.mission.docks) try { buildDocks(G.mission.docks); } catch (e) { console.log('[moon-racer] no docks (' + e.message + ')'); }
   if (G.mission.landmarks) buildLandmarks(G.mission.landmarks);
   if (G.mission.life && CITY.on) try { await buildVeronaLife(G.mission.life); if (G.mission.life.people3d) { buildTownsfolk(G.mission.life.people3d); try { buildVerona3D(); } catch (e) { console.log('[moon-racer] Verona 3D: ' + e.message); } } } catch (e) { console.log('[moon-racer] no Verona street life (' + e.message + ')'); }
@@ -9140,7 +9184,7 @@ function simulate(dt) {
     else if (T.state === 'gallery') stepStudio(dt);
     else if (T.state === 'roof') stepRoof(dt);
     else if (T.state === 'extract') { stepDropShip(dt); stepExtract(dt); stepCamOut(dt); }
-    stepSmoke(dt); stepRaceMarks(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); stepLife(dt); stepTownsfolk(dt); stepNycFans(); stepTraffic(dt); stepScenes(dt); stepTownTalk(); stepVeronaSound(dt); stepLetter(dt); stepNightLife(dt); stepDelta(dt); stepEarthNight(); stepExhaust(dt); stepGuide(); if (G.waterT) G.waterT.value = T.clock; stepChess(dt); if (PFN.line) { raceRecord(dt); stepGhost(); stepPathfinder(dt); } stepCitySound(dt); if (T.state !== 'inside' && T.state !== 'theater' && T.state !== 'gallery') { stepSky(dt); stepNight(); } stepTheaterFront(dt); stepWeather(dt); stepSnow(dt); stepBall(dt); { const sb = document.getElementById('selfieBtn'), v = G.site.id === 'nyc' && selfieOk() && !RF.bino ? 'block' : 'none'; if (sb.style.display !== v) sb.style.display = v; } stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockT(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockT(T.clock - RACE.t0)) + (RREC.best ? ' · BEST ' + clockT(RREC.best.t) : '') + '</span><br>'); stepAudio();
+    stepSmoke(dt); stepRaceMarks(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); stepLife(dt); stepTownsfolk(dt); stepNycFans(); stepTraffic(dt); stepSands(dt); stepScenes(dt); stepTownTalk(); stepVeronaSound(dt); stepLetter(dt); stepNightLife(dt); stepDelta(dt); stepEarthNight(); stepExhaust(dt); stepGuide(); if (G.waterT) G.waterT.value = T.clock; stepChess(dt); if (PFN.line) { raceRecord(dt); stepGhost(); stepPathfinder(dt); } stepCitySound(dt); if (T.state !== 'inside' && T.state !== 'theater' && T.state !== 'gallery') { stepSky(dt); stepNight(); } stepTheaterFront(dt); stepWeather(dt); stepSnow(dt); stepBall(dt); { const sb = document.getElementById('selfieBtn'), v = G.site.id === 'nyc' && selfieOk() && !RF.bino ? 'block' : 'none'; if (sb.style.display !== v) sb.style.display = v; } stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockT(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockT(T.clock - RACE.t0)) + (RREC.best ? ' · BEST ' + clockT(RREC.best.t) : '') + '</span><br>'); stepAudio();
     if (sayT > 0 && sayT < 1e8) { sayT -= dt; if (sayT <= 0) sayBox.style.display = 'none'; }
   }
 }
