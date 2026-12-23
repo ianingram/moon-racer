@@ -112,6 +112,7 @@ material('poolwater', None, None, .03); MATS['poolwater'].node_tree.nodes['Princ
 material('straw', None, None, .9); MATS['straw'].node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.62, .5, .22, 1)
 MBL = 'marble_tiles_tjemebuew_2k_ue_mid'
 material('marble', fabfile(MBL, '_B.png'), fabfile(MBL, '_N.png'), .25, (1.5, 1.5))
+material('railtile', os.path.join(TEX, 'railtile.jpg'), fabfile(MBL, '_N.png'), .25, (.45, .45))   # (23 Dec, Ian: "that Turkish white and blue tile ... on the railings") marble octagons with cobalt joints and diamonds (tex/railtile.jpg, from the inlaid marble), 15 cm a tile
 material('marblew', os.path.join(TEX, 'stone.jpg'), None, .35, (1.2, 1.2), tint=(1.32, 1.3, 1.24))   # (23 Dec) plain white marble for the classical dress: columns, pilasters, balustrades, urns
 material('tapestry', os.path.join(TEX, 'tapestry.jpg'), None, .95, (4, 3))
 material('flame', None, None, .5, emit=((1.0, .55, .18), 9.0)); MATS['flame'].node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (1, .6, .2, 1)
@@ -332,7 +333,7 @@ def baluster(x, y, z, h=.62):
     lathe('marblew', [(0, 0), (.09, 0), (.09, .06), (.055, .1), (.1, .26 * h / .62), (.05, .44 * h / .62), (.065, .52 * h / .62), (.08, h - .04), (.08, h), (0, h)], (x, y, z), 8)
 def balustrade(P, ang, u0, u1, z, t):   # P(u, t, z) -> point on the facade; a plinth, balusters at 0.34 m, the rail
     a, b = P(u0, t, z), P(u1, t, z); mid = (a + b) / 2; L = (b - a).length
-    box('marblew', (mid.x, mid.y, z + .1), (L, .4, .2), ang); box('marblew', (mid.x, mid.y, z + .92), (L, .42, .12), ang)
+    box('railtile', (mid.x, mid.y, z + .1), (L, .4, .2), ang); box('railtile', (mid.x, mid.y, z + .92), (L, .42, .14), ang)   # (23 Dec, Ian) the rail and plinth in the white-and-blue inlaid marble
     n = int(L / .34)
     for k in range(n): q = P(u0 + (k + .5) * L / n, t, z + .2); baluster(q.x, q.y, q.z)
 def classical(p0, d, nrm, length, PU, ped=None, loggia_cols=()):
