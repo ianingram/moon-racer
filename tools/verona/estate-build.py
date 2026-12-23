@@ -113,6 +113,7 @@ material('straw', None, None, .9); MATS['straw'].node_tree.nodes['Principled BSD
 MBL = 'marble_tiles_tjemebuew_2k_ue_mid'
 material('marble', fabfile(MBL, '_B.png'), fabfile(MBL, '_N.png'), .25, (1.5, 1.5))
 material('railtile', os.path.join(TEX, 'railtile.jpg'), fabfile(MBL, '_N.png'), .25, (.45, .45))   # (23 Dec, Ian: "that Turkish white and blue tile ... on the railings") marble octagons with cobalt joints and diamonds (tex/railtile.jpg, from the inlaid marble), 15 cm a tile
+material('floortile', os.path.join(TEX, 'railtile.jpg'), fabfile(MBL, '_N.png'), .2, (1.2, 1.2))   # (23 Dec, Ian) the same white-and-blue tile laid on the colonnades' floors, 40 cm a tile
 material('marblew', os.path.join(TEX, 'stone.jpg'), None, .35, (1.2, 1.2), tint=(1.32, 1.3, 1.24))   # (23 Dec) plain white marble for the classical dress: columns, pilasters, balustrades, urns
 material('tapestry', os.path.join(TEX, 'tapestry.jpg'), None, .95, (4, 3))
 material('flame', None, None, .5, emit=((1.0, .55, .18), 9.0)); MATS['flame'].node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (1, .6, .2, 1)
@@ -646,7 +647,7 @@ if CAP:
     H_, YS = 4.0, [-28.0 + k * 2.4 for k in range(11)]
     for s_ in (-1, 1):
         X = s_ * 10.5; XW = s_ * 13.55; xc = (X + XW) / 2; wd = abs(XW - X) + .5
-        box('marble', (s_ * 12.0, -16.25, .035), (3.4, 26.6, .07))                                  # the floor
+        box('floortile', (s_ * 12.0, -16.25, .035), (3.4, 26.6, .07))                                  # the floor
         for y in YS: box('marblew', (X, y, .1), (.7, .7, .2)); ionic(X, y + 0, H_)                  # the columns on their plinths
         box('marblew', (X, -16.0, H_ + .22), (.62, 25.4, .44))                                         # architrave
         box('stone', (X, -16.0, H_ + .62), (.56, 25.4, .36))                                          # frieze
