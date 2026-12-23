@@ -1188,7 +1188,7 @@ function loadSky(site) {
   const sky = site.sky; if (!sky) return; SKY.az = sky.sunAz ?? 250; SKY.el = sky.sunEl ?? 18;
   /* (22 Dec, the park hand-off) sky.near: the air on foot, a pale blue haze that closes in by a couple of km, a warm-white sun
      and a pale-blue fill from the sky; from the air the long haze of the painted sky as before */
-  if (sky.layer && new URLSearchParams(location.search).get('painted') !== '1') { skyDayStart(sky); return; }
+  if (sky.layer && G.dayClock) { skyDayStart(sky); return; }
   if (sky.near) { const n = sky.near; SKY.near = { fog: new THREE.Color(n.fog || '#c3d2e2'), near: n.near ?? 300, far: n.far ?? 2600, sun: new THREE.Color(n.sun || '#fff3e0'), fill: new THREE.Color(n.fill || '#dae7ff'), fillK: n.fillK ?? .55, blueK: n.blueK ?? .6 }; }
   const img = new Image(); img.crossOrigin = 'anonymous';
   img.onload = () => { const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; t.needsUpdate = true;
@@ -2307,7 +2307,7 @@ async function buildCity(C) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(B.nrm, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(B.uv, 2)); g.setIndex(B.idx);
     if (B.col && B.col.length === B.pos.length) g.setAttribute('color', new THREE.Float32BufferAttribute(B.col, 3));
     const m = shadowed(new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: !!(B.col && B.col.length === B.pos.length) })), mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; scene.add(mesh); CITY.mats.push(m); if (C.look ?? G.site.id === 'nyc') cityLook(m, groundY(0, 0));
-    if (G.night) nightWindows(m, name, C.fac + name + '-win.webp');
+    if (G.night || G.dayClock) nightWindows(m, name, C.fac + name + '-win.webp');
     loadTex(C.fac + name + '.webp', t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; m.map = t; m.needsUpdate = true; }); });
   SF.forEach((B, i) => { if (!B.idx.length) return;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(B.nrm, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(B.uv, 2)); g.setIndex(B.idx);
@@ -2576,7 +2576,7 @@ function nightStart() {
    the paving; the few flames nearest you are real lights, so the board, the rider and the faces of the townsfolk
    take their glow. The sky is a moonlit navy without the city's electric glow. ?night=1 brings the night; with no
    word it comes when it is truly night in Verona (the sun more than six degrees down), and ?night=0 keeps the day. */
-const VN = { on: false, pts: [], lights: [], t: 0 };
+const VN = { on: false, pts: [], lights: [], t: 0, k: { value: 1 }, fx: [] };
 function sunAltAt(lat, lon, ms) { const d = ms / 86400000 - 10957.5, r = D2R, g = (357.529 + .98560028 * d) * r, q = 280.459 + .98564736 * d, L = (q + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * r, e = (23.439 - .00000036 * d) * r;
   const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)), dec = Math.asin(Math.sin(e) * Math.sin(L)), lst = ((18.697374558 + 24.06570982441908 * d) * 15 + lon) * r, H = lst - ra;
   return Math.asin(Math.sin(lat * r) * Math.sin(dec) + Math.cos(lat * r) * Math.cos(dec) * Math.cos(H)) / r; }
@@ -2602,12 +2602,12 @@ function veronaNight() { const L = VL.L; if (!L) return; VN.on = true;
   const face = (o, [x, y, z, ax, az]) => { o.position.set(x, y, z); o.rotation.set(0, Math.atan2(ax, az), 0); o.scale.set(1, 1, 1); };
   inst(torchG, iron, torches, (o, p) => face(o, p));
   inst(lampG, iron, lanterns, (o, p) => { face(o, p); o.position.y -= .05; });
-  inst(new THREE.BoxGeometry(.2, .34, .2), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.5, .62), toneMapped: false }), lanterns, (o, p) => { face(o, p); o.position.y -= .03; });   /* the lit panes */
+  VN.pane = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.5, .62), toneMapped: false }); inst(new THREE.BoxGeometry(.2, .34, .2), VN.pane, lanterns, (o, p) => { face(o, p); o.position.y -= .03; });   /* the lit panes */
   const flames = torches.map(([x, y, z, ax, az]) => [x + ax * .34, y + .46, z + az * .34, ax, az, 1]).concat(lanterns.map(([x, y, z, ax, az]) => [x, y, z, ax, az, 0]));
   VN.pts = flames;
   /* the light on the wall and the pool on the paving */
   const glowT = canvasTex(128, 128, (q, w, hh) => { const g = q.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,178,92,.55)'); g.addColorStop(.35, 'rgba(255,150,70,.2)'); g.addColorStop(1, 'rgba(255,140,60,0)'); q.fillStyle = g; q.fillRect(0, 0, w, hh); });
-  const add = new THREE.MeshBasicMaterial({ map: glowT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const add = VN.add = new THREE.MeshBasicMaterial({ map: glowT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   inst(new THREE.PlaneGeometry(1, 1), add, flames, (o, [x, y, z, ax, az, t]) => { o.position.set(x - ax * (t ? .38 : .5), y - .2, z - az * (t ? .38 : .5)); o.rotation.set(0, Math.atan2(ax, az), 0); o.scale.set(t ? 6.5 : 4.5, t ? 5.5 : 4, 1); }).renderOrder = 3;
   inst(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), add, flames, (o, [x, y, z, ax, az, t]) => { const gx = x + ax * 1.8, gz = z + az * 1.8; o.position.set(gx, groundY(gx, gz) + .18, gz); o.rotation.set(0, 0, 0); o.scale.set(t ? 11 : 8, 1, t ? 11 : 8); }).renderOrder = 3;
   /* the fire itself: points that flicker, a flame and a halo round it */
@@ -2616,7 +2616,7 @@ function veronaNight() { const L = VL.L; if (!L) return; VN.on = true;
   const fireT = canvasTex(64, 128, (q, w, hh) => { const g2 = q.createRadialGradient(32, 92, 2, 32, 80, 40); g2.addColorStop(0, 'rgba(255,250,220,1)'); g2.addColorStop(.25, 'rgba(255,205,110,.95)'); g2.addColorStop(.55, 'rgba(255,120,30,.6)'); g2.addColorStop(1, 'rgba(160,40,0,0)');
     q.fillStyle = g2; q.beginPath(); q.moveTo(32, 6); q.bezierCurveTo(52, 50, 58, 82, 32, 122); q.bezierCurveTo(6, 82, 12, 50, 32, 6); q.fill(); });
   const haloT = canvasTex(64, 64, (q, w, hh) => { const g2 = q.createRadialGradient(32, 32, 0, 32, 32, 32); g2.addColorStop(0, 'rgba(255,190,110,.75)'); g2.addColorStop(.3, 'rgba(255,150,70,.25)'); g2.addColorStop(1, 'rgba(255,120,50,0)'); q.fillStyle = g2; q.fillRect(0, 0, w, hh); });
-  VN.u = { uT: { value: 0 }, uPx: { value: renderer.getPixelRatio() * innerHeight / 2 } };
+  VN.u = { uT: { value: 0 }, uPx: { value: renderer.getPixelRatio() * innerHeight / 2 }, uK: VN.k };
   const ptsMat = (tex, size, flick, a) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...VN.u, map: { value: tex } },
     vertexShader: `#include <common>
 #include <logdepthbuf_pars_vertex>
@@ -2625,13 +2625,13 @@ attribute float aSeed, aBig; uniform float uT, uPx; varying float vF; void main(
 #include <logdepthbuf_vertex>
 }`,
     fragmentShader: `#include <logdepthbuf_pars_fragment>
-uniform sampler2D map; varying float vF; void main(){
+uniform sampler2D map; uniform float uK; varying float vF; void main(){
 #include <logdepthbuf_fragment>
- vec4 c = texture2D(map, vec2(gl_PointCoord.x, 1.0 - gl_PointCoord.y)); gl_FragColor = vec4(c.rgb * c.a * ${a.toFixed(2)} * (0.85 + 0.25 * vF), 1.0); }` });
-  for (const [tex, size, flick, a] of [[haloT, 3.6, .12, 2.2], [fireT, 1.05, .22, 4.0]]) { const p = new THREE.Points(g, ptsMat(tex, size, flick, a)); p.frustumCulled = false; p.renderOrder = 4; scene.add(p); }
+ vec4 c = texture2D(map, vec2(gl_PointCoord.x, 1.0 - gl_PointCoord.y)); gl_FragColor = vec4(c.rgb * c.a * ${a.toFixed(2)} * (0.85 + 0.25 * vF) * uK, 1.0); }` });
+  for (const [tex, size, flick, a] of [[haloT, 3.6, .12, 2.2], [fireT, 1.05, .22, 4.0]]) { const p = new THREE.Points(g, ptsMat(tex, size, flick, a)); p.frustumCulled = false; p.renderOrder = 4; scene.add(p); VN.fx.push(p); }
   /* the nearest flames as real lights */
   for (let i = 0; i < 4; i++) { const l = new THREE.PointLight(0xff9a48, 0, 16, 1.8); scene.add(l); VN.lights.push(l); }
-  if (VL.mesh) VL.mesh.material.color.setRGB(.62, .56, .5);
+  if (VL.mesh) { VN.vl0 = VL.mesh.material.color.clone(); VL.mesh.material.color.setRGB(.62, .56, .5); }
   addEventListener('resize', () => { VN.u.uPx.value = renderer.getPixelRatio() * innerHeight / 2; });
   console.log('[moon-racer] Verona by night: ' + torches.length + ' torches, ' + lanterns.length + ' lanterns');
 }
@@ -2639,13 +2639,31 @@ function stepVeronaNight() {
   domeU.zen.value.set(.004, .007, .022); domeU.hor.value.set(.03, .032, .05); domeU.glowK.value = 0;   /* moonlit navy, no electric glow */
   hemi.intensity = .2; hemi.color.setHex(0x7f94c4); hemi.groundColor.setHex(0x1e1812); sunL.intensity = .26; sunL.color.setHex(0xa8bcff);
   if (PFN.mat) PFN.mat.uniforms.uNight.value = .55;
+  vnFlames(1); }
+function vnFlames(k) {   /* the nearest flames as real lights, k their strength (the day clock's dusk brings them up) */
   VN.u.uT.value = T.clock;
   VN.t -= 1 / 60; const c = T.state === 'insert' ? null : (T.state === 'ride' || T.state === 'fall' ? BD : camera.position);
   if (VN.t <= 0 && c) { VN.t = .3; const cx = c.x, cz = c.z, best = [];
     for (const p of VN.pts) { const d = (p[0] - cx) ** 2 + (p[2] - cz) ** 2; if (d > 3600) continue; best.push([d, p]); } best.sort((a, b) => a[0] - b[0]);
     VN.lights.forEach((l, i) => { const b = best[i]; if (!b) { l.intensity = 0; return; } const p = b[1]; l.position.set(p[0] + p[3] * .8, p[1] + .1, p[2] + p[4] * .8); l.userData.base = p[5] ? 4 : 2.5; }); }
-  for (const [i, l] of VN.lights.entries()) l.intensity = (l.userData.base || 0) * (1 + .15 * Math.sin(T.clock * 13 + i * 2.1) + .08 * Math.sin(T.clock * 29 + i));
+  for (const [i, l] of VN.lights.entries()) l.intensity = k * (l.userData.base || 0) * (1 + .15 * Math.sin(T.clock * 13 + i * 2.1) + .08 * Math.sin(T.clock * 29 + i));
 }
+/* (22 Dec, Ian: "let's do it") with the day clock, Verona's night lights come up at dusk and go out at dawn: the torches, the
+   lanterns, the candles in the windows and the shops' glow fade in as the sun goes from the horizon to seven degrees down,
+   and out again in the morning. Built the first time dusk comes. */
+function stepDusk(dt) { if (!SKYDAY.on || G.site.id !== 'verona' || !SKYT.sunA) return;
+  const want = 1 - THREE.MathUtils.smoothstep(SKYT.sunA[1], -7, 0); SKYDAY.k = (SKYDAY.k || 0) + (want - (SKYDAY.k || 0)) * Math.min(1, dt * 2); const k = SKYDAY.k;
+  NIGHT.k.value = k < .02 ? 0 : k; NIGHT.t.value = T.clock;
+  if (k > .02 && !VN.on) { try { veronaNight(); } catch (e) { console.log('[moon-racer] Verona dusk: ' + e.message); VN.on = true; } if (!glowOn) glowOn = true; }
+  if (!VN.on) return;
+  VN.k.value = k; for (const o of VN.fx) o.visible = k > .02; if (VN.add) { VN.add.opacity = k; VN.add.visible = k > .02; } if (VN.pane) VN.pane.color.setRGB(.3 + 2.1 * k, .25 + 1.25 * k, .2 + .42 * k);
+  if (VL.mesh && VN.vl0) VL.mesh.material.color.copy(VN.vl0).lerp(_kc[1].setRGB(.62, .56, .5), k);
+  for (const m of CITY.shops || []) { if (!m.emissiveMap) { m.emissiveMap = m.map; m.needsUpdate = true; } m.emissive.setRGB(.16 * k, .1 * k, .05 * k); }
+  if (PFN.mat) PFN.mat.uniforms.uNight.value = .55 * k;
+  /* full night: the moonlit levels of Verona's night (18 Dec), so the torches carry the streets */
+  if (k > .5 && scene.environment) { SKYDAY.env = scene.environment; scene.environment = null; } else if (k < .5 && !scene.environment && SKYDAY.env) scene.environment = SKYDAY.env;   /* the daylight's reflections off at night */
+  sunL.intensity += (Math.min(sunL.intensity, .26) - sunL.intensity) * k; hemi.intensity += (Math.min(hemi.intensity, .2) - hemi.intensity) * k; hemi.color.lerp(_kc[1].setHex(0x7f94c4), k); hemi.groundColor.lerp(_kc[1].setHex(0x1e1812), k);
+  vnFlames(k); }
 /* every frame after the sky clock: the city's glow in the sky and the street's own light */
 function stepNight() { if (!G.night) return;
   domeU.zen.value.set(.002, .004, .014); domeU.hor.value.set(.07, .045, .04); domeU.glowK.value = 0;   /* a navy night, the city's glow low on the horizon */
@@ -9597,6 +9615,7 @@ async function boot() {
   if (G.mission.races) { const RS = G.mission.races, rid = RS[q.get('race')] ? q.get('race') : RS.default, r = RS[rid]; G.raceId = rid; G.race = r;
     G.mission.dz = r.dz; G.mission.gates = r.gates; for (const o of G.mission.objectives) { if (o.id === 'land' && r.land) o.title = r.land; if (o.id === 'race' && r.title) o.title = r.title; } }
   G.night = q.get('night') === '1' || (q.get('night') !== '0' && G.mission.nightAuto && !(G.site.sky && G.site.sky.layer && q.get('painted') !== '1') && sunAltAt(G.site.lat, G.site.lon, Date.now()) < -6);   /* (18 Dec) Verona: the real night there; (22 Dec) with the day clock, night comes by the clock */
+  G.dayClock = !G.night && !!(G.site.sky && G.site.sky.layer) && q.get('painted') !== '1';
   G.lat0 = G.site.lat; G.lon0 = G.site.lon; G.cosl = Math.cos(G.lat0 * D2R); G.elev = G.site.elev || 0;
   if (G.mission.shore) try { await loadShore(G.mission.shore); } catch (e) { console.log('[moon-racer] no shore (' + e.message + ')'); }
   const R = G.mission.region; G.region = { x: R.x, n: R.n };
@@ -9693,7 +9712,7 @@ function simulate(dt) {
     else if (T.state === 'gallery') stepStudio(dt);
     else if (T.state === 'roof') stepRoof(dt);
     else if (T.state === 'extract') { stepDropShip(dt); stepExtract(dt); stepCamOut(dt); }
-    stepSmoke(dt); stepRaceMarks(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); stepLife(dt); stepTownsfolk(dt); stepNycFans(); stepTraffic(dt); stepSands(dt); stepCountry(dt); stepFigLod(dt); stepVisLod(dt); stepScenes(dt); stepTownTalk(); stepVeronaSound(dt); stepLetter(dt); stepNightLife(dt); stepDelta(dt); stepEarthNight(); stepExhaust(dt); stepGuide(); if (G.waterT) G.waterT.value = T.clock; stepRiverWater(); stepChess(dt); if (PFN.line) { raceRecord(dt); stepGhost(); stepPathfinder(dt); } stepCitySound(dt); if (T.state !== 'inside' && T.state !== 'theater' && T.state !== 'gallery') { stepSky(dt); stepNight(); } stepTheaterFront(dt); stepWeather(dt); stepSnow(dt); stepBall(dt); { const sb = document.getElementById('selfieBtn'), v = G.site.id === 'nyc' && selfieOk() && !RF.bino ? 'block' : 'none'; if (sb.style.display !== v) sb.style.display = v; } stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockT(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockT(T.clock - RACE.t0)) + (RREC.best ? ' · BEST ' + clockT(RREC.best.t) : '') + '</span><br>'); stepAudio();
+    stepSmoke(dt); stepRaceMarks(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); stepLife(dt); stepTownsfolk(dt); stepNycFans(); stepTraffic(dt); stepSands(dt); stepCountry(dt); stepFigLod(dt); stepVisLod(dt); stepScenes(dt); stepTownTalk(); stepVeronaSound(dt); stepLetter(dt); stepNightLife(dt); stepDelta(dt); stepEarthNight(); stepExhaust(dt); stepGuide(); if (G.waterT) G.waterT.value = T.clock; stepRiverWater(); stepChess(dt); if (PFN.line) { raceRecord(dt); stepGhost(); stepPathfinder(dt); } stepCitySound(dt); if (T.state !== 'inside' && T.state !== 'theater' && T.state !== 'gallery') { stepSky(dt); stepNight(); stepDusk(dt); } stepTheaterFront(dt); stepWeather(dt); stepSnow(dt); stepBall(dt); { const sb = document.getElementById('selfieBtn'), v = G.site.id === 'nyc' && selfieOk() && !RF.bino ? 'block' : 'none'; if (sb.style.display !== v) sb.style.display = v; } stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockT(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockT(T.clock - RACE.t0)) + (RREC.best ? ' · BEST ' + clockT(RREC.best.t) : '') + '</span><br>'); stepAudio();
     if (sayT > 0 && sayT < 1e8) { sayT -= dt; if (sayT <= 0) sayBox.style.display = 'none'; }
   }
 }
