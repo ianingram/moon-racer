@@ -2664,7 +2664,9 @@ function stepDusk(dt) { if (!SKYDAY.on || G.site.id !== 'verona' || !SKYT.sunA) 
   /* full night: the moonlit levels of Verona's night (18 Dec), so the torches carry the streets */
   if (k > .5 && scene.environment) { SKYDAY.env = scene.environment; scene.environment = null; } else if (k < .5 && !scene.environment && SKYDAY.env) scene.environment = SKYDAY.env;   /* the daylight's reflections off at night */
   sunL.intensity += (Math.min(sunL.intensity, .26) - sunL.intensity) * k; hemi.intensity += (Math.min(hemi.intensity, .2) - hemi.intensity) * k; hemi.color.lerp(_kc[1].setHex(0x7f94c4), k); hemi.groundColor.lerp(_kc[1].setHex(0x1e1812), k);
-  vnFlames(k); }
+  vnFlames(k);
+  if (SC.feast) { const d = Math.hypot(camera.position.x - SC.feast.ox, camera.position.z - SC.feast.oz), w = (1 - THREE.MathUtils.smoothstep(d, 40, 140)) * k;   /* the feast's glow */
+    hemi.intensity += (.62 - hemi.intensity) * w; hemi.color.lerp(_kc[1].setHex(0xffb878), w * .8); hemi.groundColor.lerp(_kc[1].setHex(0x5a3a22), w * .7); } }
 /* every frame after the sky clock: the city's glow in the sky and the street's own light */
 function stepNight() { if (!G.night) return;
   domeU.zen.value.set(.002, .004, .014); domeU.hor.value.set(.07, .045, .04); domeU.glowK.value = 0;   /* a navy night, the city's glow low on the horizon */
@@ -7014,10 +7016,27 @@ function scFeastSet(S) { const P = (x, z) => scXZ(x, z), add = (m, x, z, y = 0, 
     for (let i = 0; i < 5; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .22, 6), cloth); c.position.set(-1.6 + i * .8, .92, 0); g.add(c); const f = new THREE.Mesh(new THREE.SphereGeometry(.03, 6, 4), flameM); f.position.set(-1.6 + i * .8, 1.05, 0); g.add(f);
       const d = new THREE.Mesh(new THREE.CylinderGeometry(.16, .12, .05, 10), new THREE.MeshStandardMaterial({ color: 0xb8bcc4, metalness: .8, roughness: .3 })); d.position.set(-1.2 + i * .6, .83, i % 2 ? .25 : -.25); g.add(d); }
     add(g, x, 1.1, 0, Math.PI / 2 - Math.PI / 2); }
-  const lights = []; for (const [x, z] of [[-9, 6], [14, 6], [-9, 20], [14, 20], [-3, 13], [8, 13]]) { const g = new THREE.Group(), p = new THREE.Mesh(new THREE.CylinderGeometry(.05, .07, 2.4, 6), new THREE.MeshStandardMaterial({ color: 0x2a2622 })); p.position.y = 1.2; g.add(p);
-    const f = new THREE.Mesh(new THREE.ConeGeometry(.16, .5, 7), flameM); f.position.y = 2.65; g.add(f); add(g, x, z); }
   for (const [x, z] of [[2.5, 6], [2.5, 19]]) { const l = new THREE.PointLight(0xffb070, 16, 30, 1.2), [wx, wz] = P(x, z); l.position.set(wx, groundY(wx, wz) + 3, wz); scene.add(l); S.props.push(l); }
-  const F = SC.feast = { people: [], leave: false, t: 0 }, gate = [2.5, 27.5];
+  /* (23 Dec, Ian: "there is only one light on during a great feast???") the house ablaze: every window of the palazzo lit for the
+     feast; lanterns strung from the house across the orchard and round the fountain; torches all down the paths and along the
+     walls; the orchard itself warm with their light (stepDusk) */
+  { const md = G.models['verona-capulet-estate'], lit = new THREE.MeshStandardMaterial({ color: 0x3a2412, emissive: new THREE.Color(1.0, .62, .28), emissiveIntensity: 1.5, roughness: .4 }); S.restore = [];
+    if (md && md.grp) md.grp.traverse(o => { if (!o.isMesh) return; const ms = [].concat(o.material); if (!ms.some(m => /^glass/.test(m.name || ''))) return; S.restore.push([o, o.material]); o.material = Array.isArray(o.material) ? o.material.map(m => /^glass/.test(m.name || '') ? lit : m) : lit; }); }
+  const halo = canvasTex(64, 64, (q, w, h) => { const g = q.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,236,190,1)'); g.addColorStop(.18, 'rgba(255,200,120,.8)'); g.addColorStop(.5, 'rgba(255,150,70,.18)'); g.addColorStop(1, 'rgba(255,130,60,0)'); q.fillStyle = g; q.fillRect(0, 0, w, h); });
+  const LP = [], lamp = (x, z, y) => { const [wx, wz] = P(x, z); LP.push(wx, groundY(wx, wz) + y, wz); };
+  const string = (a, b, n, sag) => { for (let i = 0; i <= n; i++) { const t = i / n; lamp(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t - sag * 4 * t * (1 - t)); } };
+  for (const x of [-9, -4, 2.5, 9, 14]) for (const tx of [x - 3, x + 3]) string([x, -1.7, 5.2], [tx, 13, 3.0], 14, .9);   /* from the house wall out over the orchard */
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, b = (i + 1) / 12 * Math.PI * 2; string([2.5 + Math.sin(a) * 6.5, 13 + Math.cos(a) * 6.5, 3.0], [2.5 + Math.sin(b) * 6.5, 13 + Math.cos(b) * 6.5, 3.0], 4, .35); }   /* the ring round the fountain */
+  string([-10, 26, 3.2], [15, 26, 3.2], 30, 1.0); string([-10, 6, 3.2], [-10, 26, 3.2], 22, .8); string([15, 6, 3.2], [15, 26, 3.2], 22, .8);   /* along the orchard walls */
+  const TP = [[-9, 6], [14, 6], [-9, 20], [14, 20], [-3, 13], [8, 13], [2.5, 5], [2.5, 21], [-1, 26], [6, 26], [-6, 1.6], [11, 1.6], [-9, 13], [14, 13], [0, 9.5], [5, 16.5], [0, 16.5], [5, 9.5]];
+  for (const [x, z] of TP) { const g = new THREE.Group(), p = new THREE.Mesh(new THREE.CylinderGeometry(.05, .07, 2.4, 6), new THREE.MeshStandardMaterial({ color: 0x2a2622 })); p.position.y = 1.2; g.add(p);
+    const f = new THREE.Mesh(new THREE.ConeGeometry(.16, .5, 7), flameM); f.position.y = 2.65; g.add(f); add(g, x, z); lamp(x, z, 2.75); lamp(x, z, 2.75); }
+  { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(LP, 3));
+    const pts = new THREE.Points(g, new THREE.PointsMaterial({ map: halo, size: 1.0, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, color: new THREE.Color(1.3, .95, .6) }));
+    pts.frustumCulled = false; pts.renderOrder = 4; scene.add(pts); S.props.push(pts);
+    const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(.07, 6, 4), flameM, LP.length / 3), O = new THREE.Object3D(); for (let i = 0; i < LP.length / 3; i++) { O.position.set(LP[i * 3], LP[i * 3 + 1], LP[i * 3 + 2]); O.updateMatrix(); bulbs.setMatrixAt(i, O.matrix); } scene.add(bulbs); S.props.push(bulbs); }
+  if (!glowOn) glowOn = true;
+  const F = SC.feast = { people: [], leave: false, t: 0, ox: S.ox, oz: S.oz }, gate = [2.5, 27.5];
   const mk = (i, look) => { const L = look || TF_LOOKS[i % TF_LOOKS.length], Fg = buildFigure({ sex: L.sex === 'f' ? 'f' : 'm', skin: L.skin, hair: L.hair, suit: L.coat, under: L.sleeve }); townsDress(Fg, L); if (i % 3 !== 2) scMask(Fg, [0x101018, 0x6a1a1a, 0xe8e0d0, 0x1a3a5a][i % 4]); scene.add(Fg.g); S.props.push(Fg.g); return Fg; };
   for (let i = 0; i < 16; i++) { const Fg = mk(i + (i % 2 ? 8 : 0)); F.people.push({ F: Fg, kind: 'dance', a: (i >> 1) / 8 * Math.PI * 2 + (i % 2 ? .22 : 0), r: i % 2 ? 4.2 : 3.6, ph: Math.random() * 6 }); }
   for (const [x, z] of [[-5, 14.2], [-5.6, 15], [9.8, 12.2], [10.4, 13.4], [0.4, 18.5], [4.6, 18.8], [-7, 9], [12, 9.4], [6.2, 21], [-1.4, 21.6]]) { const Fg = mk(F.people.length); F.people.push({ F: Fg, kind: 'stand', x, z, ph: Math.random() * 6 }); }
@@ -7078,7 +7097,7 @@ function stepScenes(dt) { const S = SC.run; if (!S) return; S.t += dt; stepFeast
       const d = h.clone().sub(e).normalize(); if (A.pose === 'guard' || A.pose === 'lunge') d.multiplyScalar(.45).add(fw.multiplyScalar(.9)).add(new THREE.Vector3(0, .12, 0)); else if (A.spec.dagger) d.set(0, -1, 0).add(fw.multiplyScalar(-.6)); else d.add(fw.multiplyScalar(.3));
       A.sword.position.copy(h); A.sword.quaternion.setFromUnitVectors(UP, d.normalize()); } }
   if (S.endT != null && (S.endT -= dt) <= 0) scEnd(); }
-function scEnd() { const S = SC.run; if (!S) return; if (SC.track) { try { SC.track.pause(); } catch (e) {} SC.track = null; } SC.feast = null; for (const A of Object.values(SC.cast)) { A.F.g.visible = false; A.sword.visible = false; } for (const m of S.props) scene.remove(m); if (SC.music) try { SC.music.stop(); } catch (e) {} SC.music = null; SC.run = null; }
+function scEnd() { const S = SC.run; if (!S) return; for (const [o, m] of S.restore || []) o.material = m; if (SC.track) { try { SC.track.pause(); } catch (e) {} SC.track = null; } SC.feast = null; for (const A of Object.values(SC.cast)) { A.F.g.visible = false; A.sword.visible = false; } for (const m of S.props) scene.remove(m); if (SC.music) try { SC.music.stop(); } catch (e) {} SC.music = null; SC.run = null; }
 
 /* ==== TALK TO THE TOWNSFOLK (18 Dec 2026, Ian chose "talking to townsfolk"). Stop beside anyone in the street, or a
    stallholder at the market, and E talks to them: they stop, turn to you, and answer in character, a person of Verona
