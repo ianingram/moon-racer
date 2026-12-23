@@ -632,7 +632,8 @@ function buildCountry(C) { if (!C) return; const t0 = performance.now(), rnd = (
     gravel: canvasTex(128, 128, (q, W, H) => { q.fillStyle = '#d4c8ae'; q.fillRect(0, 0, W, H); for (let k = 0; k < 2500; k++) { const v = 160 + Math.random() * 80 | 0; q.fillStyle = 'rgb(' + v + ',' + (v * .95 | 0) + ',' + (v * .85 | 0) + ')'; q.fillRect(Math.random() * W, Math.random() * H, 2, 2); } }) };
   for (const t of Object.values(TX)) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
   const grass = new THREE.TextureLoader().load('grounds/verona/grass.jpg'); grass.wrapS = grass.wrapT = THREE.RepeatWrapping; grass.colorSpace = THREE.SRGBColorSpace; grass.anisotropy = 8;
-  const GM = { vine: [TX.soil, 0xffffff, 4], olive: [grass, 0xc8c48c, 3], orange: [grass, 0xb8d0a0, 3], horse: [grass, 0xd0e4b8, 3], cattle: [grass, 0xc8dcb0, 3], sheep: [grass, 0xd8e0b8, 3], gravel: [TX.gravel, 0xffffff, 3], lane: [TX.gravel, 0xd8ccb0, 3] };
+  const meadow = new THREE.TextureLoader().load('grounds/verona/meadow.jpg'); meadow.wrapS = meadow.wrapT = THREE.RepeatWrapping; meadow.colorSpace = THREE.SRGBColorSpace; meadow.anisotropy = 8;
+  const GM = { vine: [TX.soil, 0xffffff, 4], olive: [meadow, 0xe8dcb0, 3], orange: [grass, 0xc8d8b0, 3], horse: [meadow, 0xf4f4e4, 3], cattle: [meadow, 0xecf0dc, 3], sheep: [meadow, 0xf4f4e0, 3], gravel: [TX.gravel, 0xffffff, 3], lane: [TX.gravel, 0xd8ccb0, 3] };
   const buf = {}; for (const F of C.fields) { const f = frame(F), B = buf[F.kind] ||= { P: [], U: [], I: [] }, nu = Math.ceil(F.len / 4), nv = Math.ceil(F.wid / 4), base = B.P.length / 3, sc = GM[F.kind][2];
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = -f.hl + F.len * i / nu, v = -f.hw + F.wid * j / nv, [x, z] = f.at(u, v); B.P.push(x, groundY(x, z) + (F.kind === 'lane' || F.kind === 'gravel' ? .55 : .45), z); B.U.push(v / sc, u / sc); }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = base + j * (nu + 1) + i; B.I.push(a, a + nu + 1, a + 1, a + 1, a + nu + 1, a + nu + 2); } }
@@ -1559,16 +1560,14 @@ async function buildGreens(src) {
     for (let i = 0; i < k; i++) { const a = v + i * 2; I.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } v += (k + 1) * 2; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setIndex(I); g.computeVertexNormals();
   const tex = new THREE.TextureLoader().load(src.replace(/greens\.json$/, 'grass.jpg')); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-  const lawn = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, roughness: .95, color: 0xd8e8c8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); lawn.receiveShadow = true; scene.add(lawn);
+  const lawn = new THREE.Mesh(g, grassVary(new THREE.MeshStandardMaterial({ map: tex, roughness: .95, color: 0xd4e2c0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), .07)); lawn.receiveShadow = true; scene.add(lawn);
   const c = Gr.cell;
-  if (Gr.poplars && Gr.poplars.length) {   /* (21 Dec) poplars round the town's new grounds: a tall narrow crown on a grey trunk, drawn as instances (cheap: 7,000 of them) */
-    const crown = new THREE.IcosahedronGeometry(1.08, 0); crown.scale(1.25, 4.6, 1.25); crown.translate(0, 6.6, 0);   /* (22 Dec) 20 faces, not 80: there are 8,700 of them */
-    const pa = crown.attributes.position, col = new Float32Array(pa.count * 3); for (let i = 0; i < pa.count; i++) { const k = .72 + ((i * 7919) % 13) / 13 * .35 + (pa.getY(i) - 2) / 18; col[i * 3] = .045 * k; col[i * 3 + 1] = .11 * k; col[i * 3 + 2] = .035 * k; } crown.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    const trunk = new THREE.CylinderGeometry(.12, .22, 3.2, 5); trunk.translate(0, 1.6, 0); const tc = new Float32Array(trunk.attributes.position.count * 3).fill(.16); trunk.setAttribute('color', new THREE.BufferAttribute(tc, 3));
-    const pg = mergeGeometries([crown.toNonIndexed(), trunk.toNonIndexed()]); pg.computeVertexNormals();
+  if (Gr.poplars && Gr.poplars.length) {   /* (21 Dec) poplars round the town's new grounds; (22 Dec) Lombardy poplars of real leaves on cards (tree-poplar.glb, trees.py), instanced in tiles, no shadows */
     const Q2 = new THREE.Quaternion(), S2 = new THREE.Vector3(), P2v = new THREE.Vector3(), Y2 = new THREE.Vector3(0, 1, 0);
-    const ms = Gr.poplars.map((t, i) => { const [x, z] = EN([t[0], t[1]]), s_ = (t[2] || 12) / 12; Q2.setFromAxisAngle(Y2, (t[0] * 3.1 + t[1]) % 6.28); return new THREE.Matrix4().compose(P2v.set(x, groundY(x, z) - .1, z), Q2, S2.set(s_ * (.9 + (i % 5) * .05), s_, s_ * (.9 + (i % 5) * .05))); });
-    instChunks(pg, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .9 }), ms, { far: 2200 }); }
+    const ok = gl => { gl.scene.updateMatrixWorld(true); gl.scene.traverse(o => { if (!o.isMesh) return; if (o.material.alphaTest) o.material.color.setHex(0xa6bc8a);   /* the birch-leaf cards, a deeper poplar green */
+      const ms = Gr.poplars.map((t, i) => { const [x, z] = EN([t[0], t[1]]), s_ = (t[2] || 12) / 8; Q2.setFromAxisAngle(Y2, (t[0] * 3.1 + t[1]) % 6.28); return new THREE.Matrix4().compose(P2v.set(x, groundY(x, z) - .1, z), Q2, S2.set(s_ * (.85 + (i % 5) * .06), s_, s_ * (.85 + (i % 5) * .06))).multiply(o.matrixWorld); });
+      instChunks(o.geometry, o.material, ms, { far: 2200 }); }); };
+    GLTF.load('grounds/verona/tree-poplar.glb', ok, undefined, () => GLTF.load(LIVE + 'grounds/verona/tree-poplar.glb', ok)); }
   if (Gr.pave && Gr.pave.length) {   /* (21 Dec) the Arena's precinct: limestone flags, laid row by row like the lawn */
     const P2 = [], U2 = [], I2 = []; let w = 0;
     for (const [n, e0, e1] of Gr.pave) { const k = Math.max(1, Math.round((e1 - e0) / c)); for (let i = 0; i <= k; i++) { const e = e0 + (e1 - e0) * i / k; for (const nn of [n, n + c]) { const [x, z] = EN([e, nn]); P2.push(x, groundY(x, z) + .13, z); U2.push(x / 4.5, z / 4.5); } }
@@ -1583,13 +1582,27 @@ async function buildGreens(src) {
     for (const [n, e0, e1] of Gr.rows3) { const k = Math.max(1, Math.round((e1 - e0) / c3)); for (let i = 0; i <= k; i++) { const e = e0 + (e1 - e0) * i / k; for (const nn of [n, n + c3]) { const [x, z] = EN([e, nn]); P3.push(x, groundY(x, z) + .45, z); U3.push(x / 3, z / 3); } }
       for (let i = 0; i < k; i++) { const a = w + i * 2; I3.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } w += (k + 1) * 2; }
     const g3 = new THREE.BufferGeometry(); g3.setAttribute('position', new THREE.Float32BufferAttribute(P3, 3)); g3.setAttribute('uv', new THREE.Float32BufferAttribute(U3, 2)); g3.setIndex(I3); g3.computeVertexNormals();
-    const md = new THREE.Mesh(g3, new THREE.MeshStandardMaterial({ map: tex, roughness: .97, color: 0xd8dcb0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); md.receiveShadow = true; scene.add(md); }
-  const kinds = [[], []]; for (const t of Gr.trees) kinds[t[2] | 0].push(t);
+    const mt = new THREE.TextureLoader().load(src.replace(/greens\.json$/, 'meadow.jpg')); mt.wrapS = mt.wrapT = THREE.RepeatWrapping; mt.colorSpace = THREE.SRGBColorSpace; mt.anisotropy = 8;
+    const md = new THREE.Mesh(g3, grassVary(new THREE.MeshStandardMaterial({ map: mt, roughness: .97, color: 0xf0f0dc, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), .02)); md.receiveShadow = true; scene.add(md); }
+  if (Gr.paths && Gr.paths.length) {   /* (22 Dec) gravel walks through the parks, a ribbon laid on the ground */
+    const gt = new THREE.TextureLoader().load(src.replace(/greens\.json$/, 'gravel.jpg')); gt.wrapS = gt.wrapT = THREE.RepeatWrapping; gt.colorSpace = THREE.SRGBColorSpace; gt.anisotropy = 8;
+    const P4 = [], U4 = [], I4 = []; let w4 = 0;
+    for (const p of Gr.paths) { const hw = p[0] / 2, pts = []; for (let i = 1; i + 1 < p.length; i += 2) pts.push(EN([p[i], p[i + 1]])); let along = 0;
+      for (let i = 0; i < pts.length; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L, [x, z] = pts[i];
+        if (i) along += Math.hypot(x - pts[i - 1][0], z - pts[i - 1][1]);
+        for (const sd of [-1, 1]) { const px = x + nx * hw * sd, pz = z + nz * hw * sd; P4.push(px, groundY(px, pz) + .2, pz); U4.push(sd * hw / 2, along / 2); }
+        if (i) I4.push(w4 - 2, w4, w4 - 1, w4 - 1, w4, w4 + 1); w4 += 2; } }
+    const g4 = new THREE.BufferGeometry(); g4.setAttribute('position', new THREE.Float32BufferAttribute(P4, 3)); g4.setAttribute('uv', new THREE.Float32BufferAttribute(U4, 2)); g4.setIndex(I4); g4.computeVertexNormals();
+    const pm = new THREE.Mesh(g4, new THREE.MeshStandardMaterial({ map: gt, roughness: .95, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); pm.receiveShadow = true; scene.add(pm); }
+  const kinds = [[], [], [], [], [], []]; for (const t of Gr.trees) (kinds[t[2] | 0] || kinds[0]).push(t);
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), Sv = new THREE.Vector3(), Pv = new THREE.Vector3();
-  ['grounds/verona/tree-pine.glb', 'grounds/verona/tree-cypress.glb'].forEach((f, kind) => { const L = kinds[kind]; if (!L.length) return;
+  /* (22 Dec, Ian, of the park round the Hoop Dreams booth: "rolling hills, nice trees, grass, it looks like a real park: use it in
+     Verona") kinds 2-5: oak, plane, birch and the flowering shrub, built by trees.py from real leaves (ambientCG, CC0) on crossed
+     cards round a branching tree; kinds 0-1 the stone pine and cypress as before */
+  ['grounds/verona/tree-pine.glb', 'grounds/verona/tree-cypress.glb', 'grounds/verona/tree-oak.glb', 'grounds/verona/tree-plane.glb', 'grounds/verona/tree-birch.glb', 'grounds/verona/tree-shrub.glb'].forEach((f, kind) => { const L = kinds[kind]; if (!L.length) return;
     const ok = gl => { gl.scene.updateMatrixWorld(true); gl.scene.traverse(o => { if (!o.isMesh) return; const m = o.material; m.fog = true; if (m.transparent) { m.transparent = false; m.alphaTest = .5; m.depthWrite = true; }
       const ms = L.map(t => { const [x, z] = EN([t[0], t[1]]), s = (t[3] || 8) / 8; Q.setFromAxisAngle(Y, ((t[0] * 7.13 + t[1] * 3.7) % 6.283)); return M.compose(Pv.set(x, groundY(x, z) + .1, z), Q, Sv.set(s, s, s)).multiply(o.matrixWorld).clone(); });
-      instChunks(o.geometry, m, ms, { far: 2200, shadow: true }); }); };   /* (22 Dec) in tiles, so the sun's shadow pass only draws the near ones */
+      instChunks(o.geometry, m, ms, { far: kind === 5 ? 450 : 2200, shadow: true }); }); };   /* (22 Dec) in tiles, so the sun's shadow pass only draws the near ones */
     GLTF.load(f, ok, undefined, () => GLTF.load(LIVE + f, ok)); });
   console.log('[moon-racer] greens: ' + (Gr.rows.length + (Gr.rows2 || []).length) + ' rows of lawn, ' + Gr.trees.length + ' trees, ' + (Gr.poplars || []).length + ' poplars'); }
 function placeModel(e) {
@@ -2289,6 +2302,17 @@ function stepRiverWater() { if (!RWAT.mat) return; RWAT.t.value = T.clock;
   const f = scene.fog ? scene.fog.color : null; if (f) { RWAT.hz.value.copy(f); RWAT.zn.value.copy(f).multiplyScalar(.55).lerp(_rwB, .35); }
   RWAT.day.value = THREE.MathUtils.clamp(.25 + sunL.intensity / 2.6, .2, 1.05); }
 const _rwB = new THREE.Color(.16, .3, .5);
+/* (22 Dec) the lawns' colour drifts over tens of metres, greener and yellower, lighter and darker, so the grass never reads as
+   one tile repeated; amt is how far it drifts */
+function grassVary(mat, amt) { mat.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGw;').replace('#include <project_vertex>', '#include <project_vertex>\nvGw = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vGw; float gh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float gn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(gh(i), gh(i + vec2(1, 0)), f.x), mix(gh(i + vec2(0, 1)), gh(i + vec2(1, 1)), f.x), f.y); }`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        { float a = gn(vGw.xz * .025) * .65 + gn(vGw.xz * .11) * .35, b = gn(vGw.xz * .013 + 7.0); diffuseColor.rgb *= mix(vec3(1.0 - ${(amt * 3).toFixed(2)}), vec3(1.0 + ${(amt * 1.6).toFixed(2)}, 1.0 + ${(amt * 2).toFixed(2)}, 1.0), a);
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.12, 1.05, .78), smoothstep(.55, .9, b) * ${(amt * 4).toFixed(2)}); }`); };
+  return mat; }
 async function buildVeronaLife(C) {
   const L = VL.L || await loadJSON(C.file), A = await loadJSON(C.atlas), S = A.sprites, by = k => S.map((s, i) => s[5] === k ? i : -1).filter(i => i >= 0);
   const K = { person: by('person'), horse: by('horse'), vehicle: by('vehicle'), stall: by('stall'), river: by('river') };
