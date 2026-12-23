@@ -6949,12 +6949,19 @@ const SC_LOOKS = {
   citizen: { sex: 'm', coat: 0x6a5434, sleeve: 0x4a3a28, hose: 0x2e2a26, shoes: 0x241a14, ruff: false, hat: 'cap', hatC: 0x2e2620, skin: 0x9c6b4c, hair: 0x1e1410 },
   citizen2: { sex: 'm', coat: 0x3e4a2a, sleeve: 0x2c3420, hose: 0x5a4a38, shoes: 0x241a14, ruff: false, skin: 0xb57a58, hair: 0x5a3a1e },
   juliet: { sex: 'f', coat: 0xc8b8a0, sleeve: 0xc8b8a0, hose: 0xe0d4c0, shoes: 0x2a1e18, skirt: 0xe0d4c0, ruff: false, skin: 0xd5a07e, hair: 0x3a2416 },
+  nurse: { sex: 'f', coat: 0x3a3a46, sleeve: 0x3a3a46, hose: 0x2a2a30, shoes: 0x2a1e18, skirt: 0x2e2e38, ruff: false, coif: true, skin: 0xc68e6a, hair: 0x6a5a48 },
+  cousin: { sex: 'm', coat: 0x5a2a3a, sleeve: 0x3a1a28, hose: 0x2a1a20, shoes: 0x241a14, ruff: true, hat: 'cap', hatC: 0x2a1a20, skin: 0xc68e6a, hair: 0xa89a88 },
+  servant: { sex: 'm', coat: 0x7a1e1e, sleeve: 0xd8ccb0, hose: 0x3a2a20, shoes: 0x241a14, ruff: false, skin: 0xb57a58, hair: 0x2a1a12 },
   friar: { sex: 'm', coat: 0x4a3424, sleeve: 0x4a3424, hose: 0x4a3424, shoes: 0x2a1e14, cassock: 0x4a3424, skin: 0xc68e6a, hair: 0x8a8070 } };
 function scSword(len = .95) { if (!SC.steel) SC.steel = new THREE.MeshStandardMaterial({ color: 0x8a9098, metalness: .7, roughness: .4 }); const g = new THREE.Group(), dk = new THREE.MeshStandardMaterial({ color: 0x2a1e14, roughness: .8 });
   const bl = new THREE.Mesh(new THREE.BoxGeometry(.016, len, .006), SC.steel); bl.position.y = .06 + len / 2; const gd = new THREE.Mesh(new THREE.BoxGeometry(.2, .018, .018), SC.steel); gd.position.y = .05;
   const gr = new THREE.Mesh(new THREE.CylinderGeometry(.013, .013, .11, 6), dk); gr.position.y = -.01; const pm = new THREE.Mesh(new THREE.SphereGeometry(.024, 6, 4), SC.steel); pm.position.y = -.07; g.add(bl, gd, gr, pm); g.visible = false; scene.add(g); return g; }
+/* (22 Dec) a half-mask for the feast: a band over the eyes, curved to the face, with its edge in gold */
+function scMask(F, col) { if (!SC.maskG) { const g = new THREE.CylinderGeometry(.088, .088, .05, 14, 1, true, -1.05, 2.1); g.rotateY(Math.PI / 2); SC.maskG = g; }
+  const m = new THREE.Mesh(SC.maskG, new THREE.MeshStandardMaterial({ color: col, roughness: .35, metalness: .3, side: THREE.DoubleSide, emissive: col, emissiveIntensity: .15 })); m.position.set(0, .112, .004); m.scale.set(1, 1, 1.12); F.head.add(m);
+  const e = new THREE.Mesh(new THREE.TorusGeometry(.089, .005, 4, 16, 2.1), new THREE.MeshStandardMaterial({ color: 0xd4af50, metalness: 1, roughness: .3 })); e.rotation.set(Math.PI / 2, 0, Math.PI / 2 - 1.05); e.position.set(0, .136, .004); e.scale.set(1, 1.12, 1); F.head.add(e); return m; }
 function scActor(id, spec) { if (SC.cast[id]) return SC.cast[id]; const L = { ...(SC_LOOKS[spec.look] || SC_LOOKS.citizen) }, F = buildFigure({ sex: L.sex, skin: L.skin, hair: L.hair, suit: L.coat, under: L.sleeve }); townsDress(F, L);
-  F.g.visible = false; scene.add(F.g); const A = { id, spec, F, x: 0, z: 0, y: 0, yaw: 0, go: null, face: null, pose: 'stand', ph: Math.random() * 6, sword: scSword(spec.dagger ? .26 : .95), armed: false, fall: 0, lie: 0, foe: null, t0: Math.random() * 9 };
+  F.g.visible = false; scene.add(F.g); if (spec.mask) scMask(F, spec.look === 'romeo' ? 0x101018 : spec.look === 'mercutio' ? 0xb08a2a : 0x6a1a1a); const A = { id, spec, F, x: 0, z: 0, y: 0, yaw: 0, go: null, face: null, pose: 'stand', ph: Math.random() * 6, sword: scSword(spec.dagger ? .26 : .95), armed: false, fall: 0, lie: 0, foe: null, t0: Math.random() * 9 };
   return (SC.cast[id] = A); }
 /* the stage: laid round the place, facing you (x across, z toward you) unless the scene fixes it */
 function scXZ(sx, sz) { const S = SC.run; return [S.ox + S.rx * sx + S.ux * sz, S.oz + S.rz * sx + S.uz * sz]; }
@@ -6981,7 +6988,9 @@ function scSay(A, text, done) { const who = A.spec.name || A.id; talk(who.toUppe
   const a = SC.audio[text] || new Audio(url); const d = Math.hypot(A.x - camera.position.x, A.z - camera.position.z); a.volume = clamp(1.25 / (1 + d / 14), .25, 1); a.currentTime = 0; a.onended = () => setTimeout(end, 250); a.onerror = () => setTimeout(end, 900 + text.length * 62);
   a.play().catch(() => setTimeout(end, 900 + text.length * 62)); SC.playing = a; }
 function scStart(id) { const C = G.mission.scenes && G.mission.scenes[id]; if (!C || SC.run || SC.done && SC.done[id]) return; SC.done = SC.done || {}; SC.done[id] = true;
-  const o = OBJ[id]; let ox, oz, ux, uz; if (C.frame) { [ox, oz] = EN(C.frame.at); const a = (C.frame.brg || 0) * D2R; ux = Math.sin(a); uz = -Math.cos(a); }
+  const o = OBJ[id]; let ox, oz, ux, uz; const md = C.model && G.models && G.models[C.model];
+  if (md && md.grp) { const fr = md.grp.children[0] || md.grp; fr.updateMatrixWorld(true); const p0 = fr.localToWorld(new THREE.Vector3(0, 0, 0)), pz = fr.localToWorld(new THREE.Vector3(0, 0, 1)).sub(p0); ox = p0.x; oz = p0.z; ux = pz.x; uz = pz.z; }   /* (22 Dec) the house's own frame: x along it, z out into the orchard */
+  else if (C.frame) { [ox, oz] = EN(C.frame.at); const a = (C.frame.brg || 0) * D2R; ux = Math.sin(a); uz = -Math.cos(a); }
   else if (C.balcony) { [ox, oz] = EN(o.at); let hit = null;   /* the balcony: on the nearest house wall round the place, facing out over the courtyard */
     const rc = new THREE.Raycaster(), y3 = groundY(ox, oz) + 3.2; rc.far = 18; rc.camera = camera;   /* the wall as drawn: a ray at first-floor height round the place */
     for (let a = 0; a < 36; a++) { const q = a * Math.PI / 18; rc.set(new THREE.Vector3(ox, y3, oz), new THREE.Vector3(Math.cos(q), 0, Math.sin(q)));
@@ -6989,11 +6998,40 @@ function scStart(id) { const C = G.mission.scenes && G.mission.scenes[id]; if (!
       if (h && (!hit || h.distance < hit.r)) { const n = h.face.normal.clone().transformDirection(h.object.matrixWorld); hit = { r: h.distance, x: h.point.x, z: h.point.z, nx: n.x, nz: n.z }; } }
     if (hit) { const l = Math.hypot(hit.nx, hit.nz) || 1; ux = hit.nx / l; uz = hit.nz / l; ox = hit.x + ux * .05; oz = hit.z + uz * .05; } else { ux = 0; uz = 1; } }
   else { [ox, oz] = C.at ? EN(C.at) : EN(o.at); const dx = BD.x - ox, dz = BD.z - oz, l = Math.hypot(dx, dz); if (l > 6 && l < 60) { ox += dx / l * Math.min(6, l * .4); oz += dz / l * Math.min(6, l * .4); } ux = dx / (l || 1); uz = dz / (l || 1); if (l < .1) { ux = 0; uz = 1; } }
-  SC.run = { id, C, i: 0, wait: 0, busy: false, ox, oz, ux, uz, rx: -uz, rz: ux, t: 0, props: [] }; SC.audio = {};
+  SC.run = { id, C, i: 0, wait: 0, busy: false, ox, oz, ux, uz, rx: md && md.grp ? uz : -uz, rz: md && md.grp ? -ux : ux, t: 0, props: [] }; SC.audio = {};
   for (const s of C.plan) { if (s[0] === 'music') vsLoad(s[1]); if (s[0] === 'sound') vsLoad('oneshot/' + s[1]); }
   for (const [, , t] of C.plan.filter(s => s[0] === 'say')) { const u = scLine(t); if (u) { const a = new Audio(); a.preload = 'auto'; a.src = u; SC.audio[t] = a; } }
   for (const k in C.cast) { const A = scActor(k, C.cast[k]); A.F.g.visible = false; A.armed = false; A.sword.visible = false; A.go = null; A.face = null; A.fall = 0; A.lie = 0; A.foe = null; A.pose = 'stand'; A.y = 0; A.exit = false; }
   console.log('[moon-racer] scene: ' + (C.title || id)); if (C.title) talk('', C.title, 4); }
+function scTime() { const S = SC.run, a = SC.track; if (a && !a.paused && a.readyState > 1) return a.currentTime; return S ? S.t - (S.trackT0 || 0) : 0; }
+function scSkip() { const S = SC.run; if (!S || !SC.track) return false; const t = scTime(), nx = S.C.plan.find(q => q[0] === 'until' && q[1] > t + .5); if (!nx) return false;
+  try { SC.track.currentTime = nx[1] - .3; } catch (e) {} S.trackT0 = S.t - (nx[1] - .3); return true; }
+/* (22 Dec) the feast's company: banquet tables along the house, torches round the orchard, the musicians by the wall, eight couples
+   dancing round the fountain and guests in their masks along the paths; when the feast ends they go out by the orchard gate */
+function scFeastSet(S) { const P = (x, z) => scXZ(x, z), add = (m, x, z, y = 0, yaw = 0) => { const [wx, wz] = P(x, z); m.position.set(wx, groundY(wx, wz) + y, wz); m.rotation.y = Math.atan2(S.ux, S.uz) + yaw; scene.add(m); S.props.push(m); return m; };
+  const wood = new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: .7 }), cloth = new THREE.MeshStandardMaterial({ color: 0xece4d2, roughness: .9 }), flameM = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.3, .4), toneMapped: false });
+  for (const x of [-8.5, -3.8, 8.6, 13.3]) { const g = new THREE.Group(), t = new THREE.Mesh(new THREE.BoxGeometry(4.2, .06, 1.0), cloth); t.position.y = .78; g.add(t); for (const sx of [-1.9, 1.9]) for (const sz of [-.4, .4]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.08, .76, .08), wood); l.position.set(sx, .38, sz); g.add(l); }
+    for (let i = 0; i < 5; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .22, 6), cloth); c.position.set(-1.6 + i * .8, .92, 0); g.add(c); const f = new THREE.Mesh(new THREE.SphereGeometry(.03, 6, 4), flameM); f.position.set(-1.6 + i * .8, 1.05, 0); g.add(f);
+      const d = new THREE.Mesh(new THREE.CylinderGeometry(.16, .12, .05, 10), new THREE.MeshStandardMaterial({ color: 0xb8bcc4, metalness: .8, roughness: .3 })); d.position.set(-1.2 + i * .6, .83, i % 2 ? .25 : -.25); g.add(d); }
+    add(g, x, 1.1, 0, Math.PI / 2 - Math.PI / 2); }
+  const lights = []; for (const [x, z] of [[-9, 6], [14, 6], [-9, 20], [14, 20], [-3, 13], [8, 13]]) { const g = new THREE.Group(), p = new THREE.Mesh(new THREE.CylinderGeometry(.05, .07, 2.4, 6), new THREE.MeshStandardMaterial({ color: 0x2a2622 })); p.position.y = 1.2; g.add(p);
+    const f = new THREE.Mesh(new THREE.ConeGeometry(.16, .5, 7), flameM); f.position.y = 2.65; g.add(f); add(g, x, z); }
+  for (const [x, z] of [[2.5, 6], [2.5, 19]]) { const l = new THREE.PointLight(0xffb070, 16, 30, 1.2), [wx, wz] = P(x, z); l.position.set(wx, groundY(wx, wz) + 3, wz); scene.add(l); S.props.push(l); }
+  const F = SC.feast = { people: [], leave: false, t: 0 }, gate = [2.5, 27.5];
+  const mk = (i, look) => { const L = look || TF_LOOKS[i % TF_LOOKS.length], Fg = buildFigure({ sex: L.sex === 'f' ? 'f' : 'm', skin: L.skin, hair: L.hair, suit: L.coat, under: L.sleeve }); townsDress(Fg, L); if (i % 3 !== 2) scMask(Fg, [0x101018, 0x6a1a1a, 0xe8e0d0, 0x1a3a5a][i % 4]); scene.add(Fg.g); S.props.push(Fg.g); return Fg; };
+  for (let i = 0; i < 16; i++) { const Fg = mk(i + (i % 2 ? 8 : 0)); F.people.push({ F: Fg, kind: 'dance', a: (i >> 1) / 8 * Math.PI * 2 + (i % 2 ? .22 : 0), r: i % 2 ? 4.2 : 3.6, ph: Math.random() * 6 }); }
+  for (const [x, z] of [[-5, 14.2], [-5.6, 15], [9.8, 12.2], [10.4, 13.4], [0.4, 18.5], [4.6, 18.8], [-7, 9], [12, 9.4], [6.2, 21], [-1.4, 21.6]]) { const Fg = mk(F.people.length); F.people.push({ F: Fg, kind: 'stand', x, z, ph: Math.random() * 6 }); }
+  for (const [i, [x, z]] of [[-8.6, 3.4], [-7.6, 3.6], [-6.6, 3.4], [-9.4, 4.4]].entries()) { const Fg = mk(30 + i, TF_LOOKS[(i * 3) % 8]); F.people.push({ F: Fg, kind: 'band', x, z, ph: i }); }
+  F.gate = gate; F.P = P; }
+function stepFeast(dt) { const F = SC.feast; if (!F || !SC.run) return; F.t += dt; const S = SC.run, fy = Math.atan2(S.ux, S.uz);
+  for (const p of F.people) { const Fg = p.F; if (!Fg.g.visible) continue; let x, z, yaw, walk = 0;
+    if (F.leave && !p.out) { p.out = true; const c = p.kind === 'dance' ? [2.5 + Math.sin(p.a) * p.r, 13 + Math.cos(p.a) * p.r] : [p.x, p.z]; p.x = c[0]; p.z = c[1]; p.kind = 'leave'; }
+    if (p.kind === 'dance') { p.a += dt * .16; x = 2.5 + Math.sin(p.a) * p.r; z = 13 + Math.cos(p.a) * p.r; yaw = p.a + Math.PI / 2; walk = 1; }
+    else if (p.kind === 'leave') { const dx = F.gate[0] - p.x, dz = F.gate[1] - p.z, d = Math.hypot(dx, dz); if (d < .4) { Fg.g.visible = false; continue; } p.x += dx / d * dt * 1.3; p.z += dz / d * dt * 1.3; x = p.x; z = p.z; yaw = Math.atan2(dx, dz); walk = 1; }
+    else { x = p.x; z = p.z; yaw = Math.atan2(2.5 - x, 13 - z); }
+    const [wx, wz] = F.P(x, z); Fg.g.position.set(wx, groundY(wx, wz), wz);
+    const w = F.P(x + Math.sin(yaw), z + Math.cos(yaw)); Fg.g.rotation.y = Math.atan2(w[0] - wx, w[1] - wz);
+    p.ph += dt * (walk ? 3.4 : 1); figurePose(Fg, walk ? FIGURE_POSE.walk(p.ph, .8) : FIGURE_POSE.stand(p.ph + F.t)); } }
 function scTarget(A, w) { if (typeof w === 'string') { const B = SC.cast[w]; return B ? [B.x, B.z] : null; } return scXZ(w[0], w[1]); }
 function scStep() { const S = SC.run, C = S.C; if (S.busy || S.wait > 0) return;
   while (S.i < C.plan.length && !S.busy && S.wait <= 0) { const s = C.plan[S.i++], op = s[0], A = SC.cast[s[1]];
@@ -7018,8 +7056,13 @@ function scStep() { const S = SC.run, C = S.C; if (S.busy || S.wait > 0) return;
     else if (op === 'music') { if (AU.ctx && AU.on) { if (SC.music) try { SC.music.stop(); } catch (e) {} SC.music = vsShot(s[1], null, null, s[2] || .35, 1); } }
     else if (op === 'say') { S.busy = true; scSay(A, s[2], () => { S.busy = false; }); }
     else if (op === 'wait') S.wait = s[1];
+    else if (op === 'track') { if (SC.track) try { SC.track.pause(); } catch (e) {} const a = SC.track = new Audio(); a.crossOrigin = 'anonymous'; a.preload = 'auto'; a.src = s[1]; S.trackT0 = S.t; if (AU.on) a.play().catch(() => {}); }   /* (22 Dec) a scene played to its recording */
+    else if (op === 'until') { if (scTime() < s[1]) { S.i--; S.untilT = s[1]; return; } S.untilT = null; }
+    else if (op === 'line') { const nx = C.plan.slice(S.i).find(q => q[0] === 'until'); const dur = nx ? Math.max(3, nx[1] - scTime()) : 6; talk((s[1] || '').toUpperCase(), s[2], Math.min(dur, 30)); }
+    else if (op === 'set') scFeastSet(S);
+    else if (op === 'dance') { if (SC.feast) SC.feast.leave = s[1] === 'off'; }
     else if (op === 'end') { S.endT = 4; } } }
-function stepScenes(dt) { const S = SC.run; if (!S) return; S.t += dt; if (S.wait > 0) S.wait -= dt; scStep();
+function stepScenes(dt) { const S = SC.run; if (!S) return; S.t += dt; stepFeast(dt); if (SC.track) { const d = Math.hypot(S.ox - camera.position.x, S.oz - camera.position.z); SC.track.volume = clamp(1.3 / (1 + Math.max(0, d - 12) / 25), .12, 1); } if (S.wait > 0) S.wait -= dt; scStep();
   for (const A of Object.values(SC.cast)) { if (!A.F.g.visible) continue; const F = A.F;
     if (A.go) { const dx = A.go[0] - A.x, dz = A.go[1] - A.z, d = Math.hypot(dx, dz), sp = A.run ? 3.4 : 1.5; if (d < .15) { A.go = null; if (A.exit) { F.g.visible = false; A.sword.visible = false; continue; } }
       else { const st = Math.min(d, sp * dt); A.x += dx / d * st; A.z += dz / d * st; A.yaw = Math.atan2(dx, dz); A.ph += dt * sp * 4.3; } }
@@ -7035,7 +7078,7 @@ function stepScenes(dt) { const S = SC.run; if (!S) return; S.t += dt; if (S.wai
       const d = h.clone().sub(e).normalize(); if (A.pose === 'guard' || A.pose === 'lunge') d.multiplyScalar(.45).add(fw.multiplyScalar(.9)).add(new THREE.Vector3(0, .12, 0)); else if (A.spec.dagger) d.set(0, -1, 0).add(fw.multiplyScalar(-.6)); else d.add(fw.multiplyScalar(.3));
       A.sword.position.copy(h); A.sword.quaternion.setFromUnitVectors(UP, d.normalize()); } }
   if (S.endT != null && (S.endT -= dt) <= 0) scEnd(); }
-function scEnd() { const S = SC.run; if (!S) return; for (const A of Object.values(SC.cast)) { A.F.g.visible = false; A.sword.visible = false; } for (const m of S.props) scene.remove(m); if (SC.music) try { SC.music.stop(); } catch (e) {} SC.music = null; SC.run = null; }
+function scEnd() { const S = SC.run; if (!S) return; if (SC.track) { try { SC.track.pause(); } catch (e) {} SC.track = null; } SC.feast = null; for (const A of Object.values(SC.cast)) { A.F.g.visible = false; A.sword.visible = false; } for (const m of S.props) scene.remove(m); if (SC.music) try { SC.music.stop(); } catch (e) {} SC.music = null; SC.run = null; }
 
 /* ==== TALK TO THE TOWNSFOLK (18 Dec 2026, Ian chose "talking to townsfolk"). Stop beside anyone in the street, or a
    stallholder at the market, and E talks to them: they stop, turn to you, and answer in character, a person of Verona
@@ -8440,7 +8483,7 @@ function stepRide(dt) {
     WRAY.set(new THREE.Vector3(BD.x, BD.y + .95, BD.z), new THREE.Vector3(dx / d, 0, dz / d)); WRAY.far = d + .75;
     const hit = WRAY.intersectObjects(m.solids, false).find(h => h.face && Math.abs(h.face.normal.clone().transformDirection(h.object.matrixWorld).y) < .6);
     if (hit) { nx = BD.x; nz = BD.z; if (Math.abs(BD.v) > 5) thump(); BD.v *= -.2; } }
-  for (const o of ORDER) if (o.at && !o.read && !o.done && afterOk(o)) { const [ox, oz] = EN(o.at); if (Math.hypot(BD.x - ox, BD.z - oz) < (o.r || 20)) complete(o.id); }
+  for (const o of ORDER) if (o.at && !o.read && !o.done && afterOk(o)) { const [ox, oz] = EN(o.at); if (Math.hypot(BD.x - ox, BD.z - oz) < (o.r || 20)) { if (o.night && !(NIGHT.k.value > .5)) { if (!o.dayHint) { o.dayHint = true; talk('', o.dayNote || 'Come back after dark.', 7); } } else complete(o.id); } }
   /* (15 Dec) the city: the board slides along a wall it meets at an angle, and stops at one it meets head on */
   if (CITY.on) { const ax = Math.sign(nx - BD.x) * .7, az = Math.sign(nz - BD.z) * .7;
     if (cityH(nx + ax, nz + az)) { let slid = true; if (!cityH(nx + ax, BD.z)) nz = BD.z; else if (!cityH(BD.x, nz + az)) nx = BD.x; else { nx = BD.x; nz = BD.z; slid = false; }
@@ -8520,7 +8563,7 @@ function stepFoot(dt) { figureHelmet(BOARD.rider, SV.helm); const thr = (K.f ? 1
   let nx = BD.x + Math.sin(BD.yaw) * BD.v * dt, nz = BD.z - Math.cos(BD.yaw) * BD.v * dt;
   for (const s of G.solids) { const dx = nx - s.x, dz = nz - s.z; if (Math.abs(dx) < s.hx && Math.abs(dz) < s.hz) { const px = s.hx - Math.abs(dx), pz = s.hz - Math.abs(dz); if (px < pz) nx = s.x + Math.sign(dx) * s.hx; else nz = s.z + Math.sign(dz) * s.hz; BD.v *= .3; } }
   const X = G.ext; BD.x = clamp(nx, X.x0, X.x1); BD.z = clamp(nz, X.z0, X.z1); BD.y = groundY(BD.x, BD.z);
-  for (const o of ORDER) if (o.at && !o.read && !o.done && afterOk(o)) { const [ox, oz] = EN(o.at); if (Math.hypot(BD.x - ox, BD.z - oz) < (o.r || 20)) complete(o.id); }
+  for (const o of ORDER) if (o.at && !o.read && !o.done && afterOk(o)) { const [ox, oz] = EN(o.at); if (Math.hypot(BD.x - ox, BD.z - oz) < (o.r || 20)) { if (o.night && !(NIGHT.k.value > .5)) { if (!o.dayHint) { o.dayHint = true; talk('', o.dayNote || 'Come back after dark.', 7); } } else complete(o.id); } }
   BD.ph = (BD.ph || 0) + dt * (2.2 + 5.2 * Math.min(1, Math.abs(BD.v) / 1.5)); const amp = Math.min(1, Math.abs(BD.v) / 1.5);
   RIDERG.position.set(BD.x, BD.y, BD.z); RIDERG.rotation.set(0, -BD.yaw + Math.PI, 0); figurePose(BOARD.rider, amp < .03 ? FIGURE_POSE.stand(T.clock) : FIGURE_POSE.walk(BD.ph, amp, turn));
   let p = null; if (PYR.foot && Math.hypot(BD.x - PYR.foot.x, BD.z - PYR.foot.z) < 26) p = { say: 'E — climb to the entrance, 17 m up the north face', go: goIn };
@@ -9701,6 +9744,7 @@ addEventListener('keydown', e => {
   auInit(); if (e.metaKey || e.ctrlKey) return; KC[e.code] = true;
   if (CO.panel) { e.preventDefault(); coachPanelKey(e); return; }
   if (e.code === 'KeyY' && G.dayClock && coachOk()) { e.preventDefault(); coachKey(); return; }   /* (22 Dec) Verona: Y hails a coach */
+  if (e.code === 'Enter' && SC.run && SC.track && !CO.riding) { e.preventDefault(); scSkip(); return; }
   if (e.code === 'Enter' && CO.riding) { e.preventDefault(); CO.i = Math.max(0, CO.path.length - 2); CO.t = .7; CAM.init = false; return; }
   if (T.state !== 'insert' && T.state !== 'inside' && svKey(e.code)) { e.preventDefault(); return; }
   const k = KEYMAP[e.code]; if (k) { K[k] = true; e.preventDefault(); }

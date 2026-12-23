@@ -3339,6 +3339,21 @@
    "note": "The Montecchi's house by tradition, a battlemented medieval house in Via Arche Scaligere. Dante names the Montecchi and the Cappelletti as feuding families in the Purgatorio."
   },
   {
+   "id": "feast",
+   "title": "I.5 · The Capulets’ feast: come by coach after dark",
+   "mark": "THE CAPULETS’ FEAST",
+   "at": [
+    106.5,
+    -110.0
+   ],
+   "r": 26,
+   "after": "land",
+   "up": 8,
+   "night": true,
+   "dayNote": "The Capulets’ feast is tonight. Come back after dark: ] turns the clock on, Y calls a coach.",
+   "note": "‘Go ask his name.’ Old Capulet keeps an open house tonight: masks are welcome, and so, unknowingly, is a Montague."
+  },
+  {
    "id": "juliet",
    "title": "II.2 · Under the balcony at Juliet's house",
    "mark": "CASA DI GIULIETTA",
@@ -5942,6 +5957,1131 @@
     [
      "wait",
      9
+    ],
+    [
+     "end"
+    ]
+   ]
+  },
+  "feast": {
+   "title": "Act I, Scene V · The Capulets’ feast, in the orchard by night.",
+   "model": "verona-capulet-estate",
+   "timed": true,
+   "_about": "(22 Dec 2026) played to the Amenti Studios recording of I.5 (Amenti-Readings romeo-and-juliet/ep05.json): the party song, then the scene; each step waits for its cue's time in the recording. Laid out in the house's own frame: the house wall at z -2 with the balcony at x 2.5, the fountain at (2.5, 13), the orchard gate at z 27.",
+   "cast": {
+    "capulet": {
+     "look": "capulet",
+     "name": "Capulet"
+    },
+    "cousin": {
+     "look": "cousin",
+     "name": "Capulet’s Cousin"
+    },
+    "juliet": {
+     "look": "juliet",
+     "name": "Juliet"
+    },
+    "nurse": {
+     "look": "nurse",
+     "name": "Nurse"
+    },
+    "tybalt": {
+     "look": "tybalt",
+     "name": "Tybalt"
+    },
+    "romeo": {
+     "look": "romeo",
+     "name": "Romeo",
+     "mask": true
+    },
+    "benvolio": {
+     "look": "benvolio",
+     "name": "Benvolio",
+     "mask": true
+    },
+    "mercutio": {
+     "look": "mercutio",
+     "name": "Mercutio",
+     "mask": true
+    },
+    "servant1": {
+     "look": "servant",
+     "name": "Servant"
+    },
+    "servant2": {
+     "look": "citizen2",
+     "name": "Second Servant"
+    }
+   },
+   "plan": [
+    [
+     "track",
+     "https://amenti-media.ingram-ian.workers.dev/m/romeo-and-juliet/site/sound/scene-ep05-v10.mp3"
+    ],
+    [
+     "set",
+     "feast"
+    ],
+    [
+     "at",
+     "capulet",
+     3,
+     2.6
+    ],
+    [
+     "face",
+     "capulet",
+     [
+      3,
+      12
+     ]
+    ],
+    [
+     "at",
+     "cousin",
+     1,
+     3.4
+    ],
+    [
+     "face",
+     "cousin",
+     [
+      2.5,
+      13
+     ]
+    ],
+    [
+     "at",
+     "juliet",
+     5.6,
+     9.4
+    ],
+    [
+     "face",
+     "juliet",
+     [
+      2.5,
+      13
+     ]
+    ],
+    [
+     "at",
+     "nurse",
+     7.6,
+     3.2
+    ],
+    [
+     "face",
+     "nurse",
+     "juliet"
+    ],
+    [
+     "at",
+     "tybalt",
+     10,
+     5.2
+    ],
+    [
+     "face",
+     "tybalt",
+     [
+      2.5,
+      13
+     ]
+    ],
+    [
+     "at",
+     "servant1",
+     -6,
+     1.4
+    ],
+    [
+     "at",
+     "servant2",
+     -4.4,
+     1.4
+    ],
+    [
+     "line",
+     "",
+     "The Capulets’ feast. Enter: skip ahead."
+    ],
+    [
+     "until",
+     150
+    ],
+    [
+     "at",
+     "romeo",
+     2.5,
+     26.4
+    ],
+    [
+     "at",
+     "benvolio",
+     1.4,
+     26.8
+    ],
+    [
+     "at",
+     "mercutio",
+     3.6,
+     26.8
+    ],
+    [
+     "go",
+     "romeo",
+     -3.4,
+     18.4
+    ],
+    [
+     "go",
+     "benvolio",
+     -4.8,
+     19.4
+    ],
+    [
+     "go",
+     "mercutio",
+     -2.2,
+     19.8
+    ],
+    [
+     "line",
+     "",
+     "Romeo, Benvolio and Mercutio come in from the street, masked."
+    ],
+    [
+     "until",
+     176.0
+    ],
+    [
+     "line",
+     "",
+     "Musicians waiting. Enter Servants."
+    ],
+    [
+     "until",
+     184.0
+    ],
+    [
+     "line",
+     "First Servant",
+     "Where’s Potpan, that he helps not to take away? He shift a trencher! He scrape a trencher!"
+    ],
+    [
+     "go",
+     "servant1",
+     -1.2,
+     1.6
+    ],
+    [
+     "until",
+     190.72
+    ],
+    [
+     "line",
+     "Second Servant",
+     "When good manners shall lie all in one or two men’s hands, and they unwash’d too, ’tis a foul thing."
+    ],
+    [
+     "until",
+     197.96
+    ],
+    [
+     "line",
+     "First Servant",
+     "Away with the join-stools, remove the court-cupboard, look to the plate. Good thou, save me a piece of marchpane; and as thou loves me, let the porter let in Susan Grindstone and Nell. Antony and Potpan!"
+    ],
+    [
+     "go",
+     "servant2",
+     7.8,
+     1.6
+    ],
+    [
+     "until",
+     215.24
+    ],
+    [
+     "line",
+     "Second Servant",
+     "Ay, boy, ready."
+    ],
+    [
+     "until",
+     216.55
+    ],
+    [
+     "line",
+     "First Servant",
+     "You are looked for and called for, asked for and sought for, in the great chamber."
+    ],
+    [
+     "until",
+     222.48
+    ],
+    [
+     "line",
+     "Second Servant",
+     "We cannot be here and there too. Cheerly, boys. Be brisk awhile, and the longer liver take all."
+    ],
+    [
+     "until",
+     229.77
+    ],
+    [
+     "exit",
+     "servant2",
+     2.5,
+     -1.4
+    ],
+    [
+     "go",
+     "servant1",
+     -2.6,
+     16.6
+    ],
+    [
+     "until",
+     229.77
+    ],
+    [
+     "line",
+     "",
+     "Enter Capulet, &c. with the Guests and Gentlewomen to the Maskers."
+    ],
+    [
+     "until",
+     229.77
+    ],
+    [
+     "go",
+     "capulet",
+     2.5,
+     8.1
+    ],
+    [
+     "face",
+     "capulet",
+     "romeo"
+    ],
+    [
+     "pose",
+     "capulet",
+     "arms"
+    ],
+    [
+     "line",
+     "Capulet",
+     "Welcome, gentlemen, ladies that have their toes Unplagu’d with corns will have a bout with you. Ah my mistresses, which of you all Will now deny to dance? She that makes dainty, She I’ll swear hath corns. Am I come near ye now? Welcome, gentlemen! I have seen the day That I have worn a visor, and could tell A whispering tale in a fair lady’s ear, Such as would please; ’tis gone, ’tis gone, ’tis gone, You are welcome, gentlemen! Come, musicians, play. A hall, a hall, give room! And foot it, girls."
+    ],
+    [
+     "until",
+     270.7
+    ],
+    [
+     "pose",
+     "capulet",
+     "stand"
+    ],
+    [
+     "line",
+     "",
+     "[Music plays, and they dance.]"
+    ],
+    [
+     "until",
+     278.7
+    ],
+    [
+     "face",
+     "capulet",
+     "cousin"
+    ],
+    [
+     "go",
+     "cousin",
+     1.0,
+     7.6
+    ],
+    [
+     "line",
+     "Capulet",
+     "More light, you knaves; and turn the tables up, And quench the fire, the room is grown too hot. Ah sirrah, this unlook’d-for sport comes well. Nay sit, nay sit, good cousin Capulet, For you and I are past our dancing days; How long is’t now since last yourself and I Were in a mask?"
+    ],
+    [
+     "until",
+     302.06
+    ],
+    [
+     "face",
+     "cousin",
+     "capulet"
+    ],
+    [
+     "line",
+     "Capulet’s Cousin",
+     "By’r Lady, thirty years."
+    ],
+    [
+     "until",
+     305.13
+    ],
+    [
+     "face",
+     "cousin",
+     "capulet"
+    ],
+    [
+     "line",
+     "Capulet",
+     "What, man, ’tis not so much, ’tis not so much: ’Tis since the nuptial of Lucentio, Come Pentecost as quickly as it will, Some five and twenty years; and then we mask’d."
+    ],
+    [
+     "until",
+     318.48
+    ],
+    [
+     "face",
+     "cousin",
+     "capulet"
+    ],
+    [
+     "line",
+     "Capulet’s Cousin",
+     "’Tis more, ’tis more, his son is elder, sir; His son is thirty."
+    ],
+    [
+     "until",
+     323.65
+    ],
+    [
+     "face",
+     "cousin",
+     "capulet"
+    ],
+    [
+     "line",
+     "Capulet",
+     "Will you tell me that? His son was but a ward two years ago."
+    ],
+    [
+     "until",
+     329.78
+    ],
+    [
+     "face",
+     "romeo",
+     "juliet"
+    ],
+    [
+     "pose",
+     "romeo",
+     "point"
+    ],
+    [
+     "line",
+     "Romeo",
+     "What lady is that, which doth enrich the hand Of yonder knight?"
+    ],
+    [
+     "until",
+     335.5
+    ],
+    [
+     "face",
+     "servant1",
+     "romeo"
+    ],
+    [
+     "line",
+     "Servant",
+     "I know not, sir."
+    ],
+    [
+     "until",
+     337.06
+    ],
+    [
+     "pose",
+     "romeo",
+     "reach"
+    ],
+    [
+     "line",
+     "Romeo",
+     "O, she doth teach the torches to burn bright! It seems she hangs upon the cheek of night As a rich jewel in an Ethiop’s ear; Beauty too rich for use, for earth too dear! So shows a snowy dove trooping with crows As yonder lady o’er her fellows shows. The measure done, I’ll watch her place of stand, And touching hers, make blessed my rude hand. Did my heart love till now? Forswear it, sight! For I ne’er saw true beauty till this night."
+    ],
+    [
+     "until",
+     377.82
+    ],
+    [
+     "face",
+     "tybalt",
+     "romeo"
+    ],
+    [
+     "pose",
+     "tybalt",
+     "point"
+    ],
+    [
+     "pose",
+     "romeo",
+     "stand"
+    ],
+    [
+     "line",
+     "Tybalt",
+     "This by his voice, should be a Montague. Fetch me my rapier, boy. What, dares the slave Come hither, cover’d with an antic face, To fleer and scorn at our solemnity? Now by the stock and honour of my kin, To strike him dead I hold it not a sin."
+    ],
+    [
+     "until",
+     402.56
+    ],
+    [
+     "go",
+     "tybalt",
+     4.4,
+     7.0
+    ],
+    [
+     "face",
+     "capulet",
+     "tybalt"
+    ],
+    [
+     "pose",
+     "tybalt",
+     "stand"
+    ],
+    [
+     "line",
+     "Capulet",
+     "Why how now, kinsman! Wherefore storm you so?"
+    ],
+    [
+     "until",
+     402.56
+    ],
+    [
+     "face",
+     "tybalt",
+     "capulet"
+    ],
+    [
+     "pose",
+     "tybalt",
+     "point"
+    ],
+    [
+     "line",
+     "Tybalt",
+     "Uncle, this is a Montague, our foe; A villain that is hither come in spite, To scorn at our solemnity this night."
+    ],
+    [
+     "until",
+     419.4
+    ],
+    [
+     "pose",
+     "capulet",
+     "stand"
+    ],
+    [
+     "pose",
+     "tybalt",
+     "stand"
+    ],
+    [
+     "line",
+     "Capulet",
+     "Young Romeo, is it?"
+    ],
+    [
+     "until",
+     423.37
+    ],
+    [
+     "pose",
+     "capulet",
+     "stand"
+    ],
+    [
+     "pose",
+     "tybalt",
+     "point"
+    ],
+    [
+     "line",
+     "Tybalt",
+     "’Tis he, that villain Romeo."
+    ],
+    [
+     "until",
+     428.52
+    ],
+    [
+     "pose",
+     "capulet",
+     "stand"
+    ],
+    [
+     "pose",
+     "tybalt",
+     "stand"
+    ],
+    [
+     "line",
+     "Capulet",
+     "Content thee, gentle coz, let him alone, A bears him like a portly gentleman; And, to say truth, Verona brags of him To be a virtuous and well-govern’d youth. I would not for the wealth of all the town Here in my house do him disparagement. Therefore be patient, take no note of him, It is my will; the which if thou respect, Show a fair presence and put off these frowns, An ill-beseeming semblance for a feast."
+    ],
+    [
+     "until",
+     459.18
+    ],
+    [
+     "pose",
+     "capulet",
+     "stand"
+    ],
+    [
+     "pose",
+     "tybalt",
+     "point"
+    ],
+    [
+     "line",
+     "Tybalt",
+     "It fits when such a villain is a guest: I’ll not endure him."
+    ],
+    [
+     "until",
+     465.82
+    ],
+    [
+     "pose",
+     "capulet",
+     "arms"
+    ],
+    [
+     "pose",
+     "tybalt",
+     "stand"
+    ],
+    [
+     "line",
+     "Capulet",
+     "He shall be endur’d. What, goodman boy! I say he shall, go to; Am I the master here, or you? Go to. You’ll not endure him! God shall mend my soul, You’ll make a mutiny among my guests! You will set cock-a-hoop, you’ll be the man!"
+    ],
+    [
+     "until",
+     492.25
+    ],
+    [
+     "pose",
+     "capulet",
+     "stand"
+    ],
+    [
+     "pose",
+     "tybalt",
+     "point"
+    ],
+    [
+     "line",
+     "Tybalt",
+     "Why, uncle, ’tis a shame."
+    ],
+    [
+     "until",
+     495.86
+    ],
+    [
+     "pose",
+     "capulet",
+     "arms"
+    ],
+    [
+     "pose",
+     "tybalt",
+     "stand"
+    ],
+    [
+     "line",
+     "Capulet",
+     "Go to, go to! You are a saucy boy. Is’t so, indeed? This trick may chance to scathe you, I know what. You must contrary me! Marry, ’tis time. Well said, my hearts!—You are a princox; go: Be quiet, or—More light, more light!—For shame! I’ll make you quiet. What, cheerly, my hearts."
+    ],
+    [
+     "until",
+     523.3
+    ],
+    [
+     "pose",
+     "capulet",
+     "stand"
+    ],
+    [
+     "pose",
+     "tybalt",
+     "point"
+    ],
+    [
+     "line",
+     "Tybalt",
+     "Patience perforce with wilful choler meeting Makes my flesh tremble in their different greeting. I will withdraw: but this intrusion shall, Now seeming sweet, convert to bitter gall."
+    ],
+    [
+     "until",
+     540.65
+    ],
+    [
+     "pose",
+     "tybalt",
+     "stand"
+    ],
+    [
+     "exit",
+     "tybalt",
+     2.5,
+     -1.4
+    ],
+    [
+     "go",
+     "capulet",
+     2.0,
+     5.2
+    ],
+    [
+     "face",
+     "capulet",
+     [
+      3,
+      12
+     ]
+    ],
+    [
+     "until",
+     540.65
+    ],
+    [
+     "go",
+     "romeo",
+     4.9,
+     10.2
+    ],
+    [
+     "face",
+     "juliet",
+     "romeo"
+    ],
+    [
+     "line",
+     "Romeo",
+     "If I profane with my unworthiest hand This holy shrine, the gentle sin is this, My lips, two blushing pilgrims, ready stand To smooth that rough touch with a tender kiss."
+    ],
+    [
+     "until",
+     553.91
+    ],
+    [
+     "face",
+     "romeo",
+     "juliet"
+    ],
+    [
+     "pose",
+     "romeo",
+     "reach"
+    ],
+    [
+     "line",
+     "Juliet",
+     "Good pilgrim, you do wrong your hand too much, Which mannerly devotion shows in this; For saints have hands that pilgrims’ hands do touch, And palm to palm is holy palmers’ kiss."
+    ],
+    [
+     "until",
+     569.89
+    ],
+    [
+     "line",
+     "Romeo",
+     "Have not saints lips, and holy palmers too?"
+    ],
+    [
+     "until",
+     574.91
+    ],
+    [
+     "line",
+     "Juliet",
+     "Ay, pilgrim, lips that they must use in prayer."
+    ],
+    [
+     "until",
+     580.52
+    ],
+    [
+     "line",
+     "Romeo",
+     "O, then, dear saint, let lips do what hands do: They pray, grant thou, lest faith turn to despair."
+    ],
+    [
+     "until",
+     590.72
+    ],
+    [
+     "line",
+     "Juliet",
+     "Saints do not move, though grant for prayers’ sake."
+    ],
+    [
+     "until",
+     595.39
+    ],
+    [
+     "line",
+     "Romeo",
+     "Then move not while my prayer’s effect I take. Thus from my lips, by thine my sin is purg’d."
+    ],
+    [
+     "until",
+     605.14
+    ],
+    [
+     "pose",
+     "romeo",
+     "lean"
+    ],
+    [
+     "line",
+     "",
+     "He kisses her."
+    ],
+    [
+     "until",
+     605.14
+    ],
+    [
+     "line",
+     "Juliet",
+     "Then have my lips the sin that they have took."
+    ],
+    [
+     "until",
+     608.37
+    ],
+    [
+     "pose",
+     "romeo",
+     "stand"
+    ],
+    [
+     "line",
+     "Romeo",
+     "Sin from my lips? O trespass sweetly urg’d! Give me my sin again."
+    ],
+    [
+     "until",
+     615.92
+    ],
+    [
+     "line",
+     "Juliet",
+     "You kiss by the book."
+    ],
+    [
+     "until",
+     618.06
+    ],
+    [
+     "go",
+     "nurse",
+     6.4,
+     9.0
+    ],
+    [
+     "line",
+     "Nurse",
+     "Madam, your mother craves a word with you."
+    ],
+    [
+     "until",
+     621.79
+    ],
+    [
+     "line",
+     "Romeo",
+     "What is her mother?"
+    ],
+    [
+     "until",
+     623.31
+    ],
+    [
+     "line",
+     "Nurse",
+     "Marry, bachelor, Her mother is the lady of the house, And a good lady, and a wise and virtuous. I nurs’d her daughter that you talk’d withal. I tell you, he that can lay hold of her Shall have the chinks."
+    ],
+    [
+     "until",
+     639.9
+    ],
+    [
+     "pose",
+     "romeo",
+     "sad"
+    ],
+    [
+     "line",
+     "Romeo",
+     "Is she a Capulet? O dear account! My life is my foe’s debt."
+    ],
+    [
+     "until",
+     646.34
+    ],
+    [
+     "go",
+     "benvolio",
+     4.0,
+     11.2
+    ],
+    [
+     "line",
+     "Benvolio",
+     "Away, be gone; the sport is at the best."
+    ],
+    [
+     "until",
+     651.22
+    ],
+    [
+     "line",
+     "Romeo",
+     "Ay, so I fear; the more is my unrest."
+    ],
+    [
+     "until",
+     654.65
+    ],
+    [
+     "go",
+     "capulet",
+     2.5,
+     7.6
+    ],
+    [
+     "pose",
+     "capulet",
+     "arms"
+    ],
+    [
+     "face",
+     "capulet",
+     [
+      2.5,
+      20
+     ]
+    ],
+    [
+     "line",
+     "Capulet",
+     "Nay, gentlemen, prepare not to be gone, We have a trifling foolish banquet towards. Is it e’en so? Why then, I thank you all; I thank you, honest gentlemen; good night. More torches here! Come on then, let’s to bed. Ah, sirrah, by my fay, it waxes late, I’ll to my rest."
+    ],
+    [
+     "until",
+     676.52
+    ],
+    [
+     "dance",
+     "off"
+    ],
+    [
+     "pose",
+     "romeo",
+     "stand"
+    ],
+    [
+     "exit",
+     "romeo",
+     2.5,
+     27
+    ],
+    [
+     "exit",
+     "benvolio",
+     1.6,
+     27.2
+    ],
+    [
+     "exit",
+     "mercutio",
+     3.4,
+     27.2
+    ],
+    [
+     "exit",
+     "servant1",
+     2.5,
+     -1.4
+    ],
+    [
+     "exit",
+     "capulet",
+     2.5,
+     -1.4
+    ],
+    [
+     "exit",
+     "cousin",
+     2.2,
+     -1.4
+    ],
+    [
+     "face",
+     "juliet",
+     "nurse"
+    ],
+    [
+     "face",
+     "nurse",
+     "juliet"
+    ],
+    [
+     "line",
+     "Juliet",
+     "Come hither, Nurse. What is yond gentleman?"
+    ],
+    [
+     "until",
+     679.38
+    ],
+    [
+     "line",
+     "Nurse",
+     "The son and heir of old Tiberio."
+    ],
+    [
+     "until",
+     682.58
+    ],
+    [
+     "line",
+     "Juliet",
+     "What’s he that now is going out of door?"
+    ],
+    [
+     "until",
+     685.49
+    ],
+    [
+     "line",
+     "Nurse",
+     "Marry, that I think be young Petruchio."
+    ],
+    [
+     "until",
+     688.5
+    ],
+    [
+     "line",
+     "Juliet",
+     "What’s he that follows here, that would not dance?"
+    ],
+    [
+     "until",
+     692.6
+    ],
+    [
+     "line",
+     "Nurse",
+     "I know not."
+    ],
+    [
+     "until",
+     694.3
+    ],
+    [
+     "line",
+     "Juliet",
+     "Go ask his name. If he be married, My grave is like to be my wedding bed."
+    ],
+    [
+     "until",
+     702.09
+    ],
+    [
+     "line",
+     "Nurse",
+     "His name is Romeo, and a Montague, The only son of your great enemy."
+    ],
+    [
+     "until",
+     709.39
+    ],
+    [
+     "line",
+     "Juliet",
+     "My only love sprung from my only hate! Too early seen unknown, and known too late! Prodigious birth of love it is to me, That I must love a loathed enemy."
+    ],
+    [
+     "until",
+     725.54
+    ],
+    [
+     "line",
+     "Nurse",
+     "What’s this? What’s this?"
+    ],
+    [
+     "until",
+     727.82
+    ],
+    [
+     "line",
+     "Juliet",
+     "A rhyme I learn’d even now Of one I danc’d withal."
+    ],
+    [
+     "until",
+     733.98
+    ],
+    [
+     "line",
+     "",
+     "One calls within: ‘Juliet!’"
+    ],
+    [
+     "until",
+     733.98
+    ],
+    [
+     "line",
+     "Nurse",
+     "Anon, anon! Come let’s away, the strangers all are gone."
+    ],
+    [
+     "until",
+     746.74
+    ],
+    [
+     "exit",
+     "juliet",
+     2.2,
+     -1.4
+    ],
+    [
+     "exit",
+     "nurse",
+     2.8,
+     -1.4
+    ],
+    [
+     "wait",
+     7
     ],
     [
      "end"
@@ -30173,5 +31313,17 @@
    }
   ]
  },
- "coachHouse": {"_about": "(22 Dec) Amenti Coaches in the Cappello quarter mews (verona-quarter-mews): the four coaches before four of the carriage-house doors, in the mews' own frame (metres, x along the range, z toward the gate); the sign over the gate", "at": [-2.85, -11.2], "gap": 5.4, "yaw": 0, "sign": [0, 9]}
+ "coachHouse": {
+  "_about": "(22 Dec) Amenti Coaches in the Cappello quarter mews (verona-quarter-mews): the four coaches before four of the carriage-house doors, in the mews' own frame (metres, x along the range, z toward the gate); the sign over the gate",
+  "at": [
+   -2.85,
+   -11.2
+  ],
+  "gap": 5.4,
+  "yaw": 0,
+  "sign": [
+   0,
+   9
+  ]
+ }
 }
