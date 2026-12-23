@@ -9,3 +9,6 @@ ambientCG Gravel022 toned down; all CC0 1.0.
 
 The generators for the quarters, the town's grounds, the estates and the sky are kept in tools/verona/ (run with
 Blender's Python where they need it: quarter.py, quarters.py, fill.py, estates.py in that order, then paint.py for the sky).
+
+Daisy clumps (flowers.png) are built by tools/verona/flowers.py from ambientCG FlowerSet001, CC0 1.0. The oak, plane and birch
+files carry a second, "far" tree (a trunk and seven big cards) drawn past 450 m.

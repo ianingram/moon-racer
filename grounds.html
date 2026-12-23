@@ -555,7 +555,7 @@ const FIGLOD = { list: [], inst: [], t: 0 };
 function figLod(g, r = 250) { FIGLOD.list.push({ g, r }); if (g.parent) g.parent.remove(g); FIGLOD.t = 0; }
 function stepFigLod(dt) { FIGLOD.t -= dt; if (FIGLOD.t > 0) return; FIGLOD.t = .35; const c = camera.position;
   for (const o of FIGLOD.list) { const p = o.g.position, near = (p.x - c.x) ** 2 + (p.y - c.y) ** 2 + (p.z - c.z) ** 2 < o.r * o.r; if (near && !o.g.parent) scene.add(o.g); else if (!near && o.g.parent === scene) scene.remove(o.g); }
-  for (const o of FIGLOD.inst) { const b = o.im.boundingSphere; _flc.copy(b.center); if (o.flip) _flc.x = -_flc.x; o.im.visible = _flc.distanceTo(c) < o.r + b.radius; } }
+  for (const o of FIGLOD.inst) { const b = o.im.boundingSphere; _flc.copy(b.center); if (o.flip) _flc.x = -_flc.x; const d = _flc.distanceTo(c); o.im.visible = d < (o.hi ?? o.r + b.radius) && d >= (o.lo ?? -1); } }   /* (22 Dec) lo/hi: a band by tile centre, for near and far versions of the trees */
 const _flc = new THREE.Vector3();
 /* (22 Dec, Ian: "game play is slowing down as the drop ship approaches: maybe only draw the ground map of the city after the
    user touches down") the town's small things (inn signs, lanterns, carved ornaments, stalls, carts at rest, the bridges'
@@ -575,11 +575,11 @@ function visLodAdd(o, r) { o.updateMatrixWorld(true); const b = new THREE.Box3()
 function stepVisLod(dt) { VIS.t -= dt; if (VIS.t > 0 || !VIS.list.length) return; VIS.t = .3; const c = camera.position;
   for (const v of VIS.list) { const p = v.o.parent === scene && v.o.position.lengthSq() ? v.o.position : v.c, near = p.distanceTo(c) < v.r + v.rad;
     if (!near && v.o.visible) { v.o.visible = false; v.hid = true; } else if (near && v.hid) { v.o.visible = true; v.hid = false; } } }
-function instChunks(geo, mat, ms, { tile = 250, far = 1800, shadow = false, colors = null } = {}) { const B = new Map(), out = [];
+function instChunks(geo, mat, ms, { tile = 250, far = 1800, shadow = false, colors = null, lo = null, hi = null } = {}) { const B = new Map(), out = [];
   ms.forEach((m, i) => { const k = Math.floor(m.elements[12] / tile) + ',' + Math.floor(m.elements[14] / tile); if (!B.has(k)) B.set(k, []); B.get(k).push(i); });
   for (const idx of B.values()) { const im = new THREE.InstancedMesh(geo, mat, idx.length); im.castShadow = shadow; im.receiveShadow = true;
     idx.forEach((i, j) => { im.setMatrixAt(j, ms[i]); if (colors) im.setColorAt(j, colors[i]); }); im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
-    im.computeBoundingSphere(); scene.add(im); out.push(im); if (far) FIGLOD.inst.push({ im, r: far }); }
+    im.computeBoundingSphere(); scene.add(im); out.push(im); if (far) FIGLOD.inst.push({ im, r: far, lo, hi }); }
   FIGLOD.t = 0; return out; }
 /* (21 Dec) the grounds' furniture (verona.json furniture): benches, torch stands, statues. Each kind is one instanced mesh; the
    statues are the marble figure (grounds/verona/statue.glb, from the scan in the Capulets' shrine) and the chess set's pieces
@@ -591,6 +591,7 @@ function buildFurniture(F) { if (!F) return; const M = new THREE.Matrix4(), Q = 
   const bench = mergeGeometries([v3part(new THREE.BoxGeometry(1.8, .08, .5), 0x7a5a3a, v3m(0, .46, 0)), v3part(new THREE.BoxGeometry(1.8, .5, .06), 0x7a5a3a, v3m(0, .78, -.24, -.12)),
     ...[-.7, .7].map(x => v3part(new THREE.BoxGeometry(.16, .44, .46), 0xcfc4ae, v3m(x, .22, 0)))]); bench.computeVertexNormals();
   inst(bench, V3M, F.bench || [], null, 300);
+  { const fl = []; for (const b of F.bench || []) for (let k = 0; k < 3; k++) { const a = b[2] + k * 2.1 + .5, r = 1.4 + k * .6; fl.push([b[0] + Math.sin(a) * r, b[1] + Math.cos(a) * r]); } daisies(fl); }   /* (22 Dec) daisies round the benches */
   /* a torch stand: an iron post, a bowl, and a flame that glows */
   const post = mergeGeometries([v3part(new THREE.CylinderGeometry(.05, .07, 2.2, 6), 0x2a2622, v3m(0, 1.1, 0)), v3part(new THREE.CylinderGeometry(.32, .08, .3, 8), 0x3a3028, v3m(0, 2.3, 0)),
     v3part(new THREE.CylinderGeometry(.22, .3, .12, 8), 0x2a2622, v3m(0, .06, 0))]); post.computeVertexNormals();
@@ -599,6 +600,14 @@ function buildFurniture(F) { if (!F) return; const M = new THREE.Matrix4(), Q = 
   FURN.flame = inst(flame, new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.2, .35), toneMapped: false, transparent: true, opacity: .9 }), F.torch || [], null, 700);
   /* the statues: a plinth each, the figure on it */
   const plinth = mergeGeometries([v3part(new THREE.BoxGeometry(1.5, 1.2, 1.5), 0xd8cdb8, v3m(0, .6, 0)), v3part(new THREE.BoxGeometry(1.75, .16, 1.75), 0xe4dac6, v3m(0, 1.24, 0)), v3part(new THREE.BoxGeometry(1.8, .2, 1.8), 0xc8bca4, v3m(0, .1, 0))]); plinth.computeVertexNormals();
+  /* (22 Dec, for the Hoop Dreams park's swing set, "something of the period") a Veronese wellhead: an octagonal stone curb with a
+     moulded rim, the dark water inside, two stone posts and an iron arch with its pulley */
+  if ((F.well || []).length) { const W = []; const st = 0xbfb39a, ir = 0x2a2622;
+    W.push(v3part(new THREE.CylinderGeometry(.78, .84, .86, 8), st, v3m(0, .43, 0)), v3part(new THREE.CylinderGeometry(.9, .86, .14, 8), 0xccc1a8, v3m(0, .93, 0)),
+      v3part(new THREE.CylinderGeometry(.62, .62, .02, 8), 0x141412, v3m(0, .99, 0)), v3part(new THREE.CylinderGeometry(1.15, 1.2, .12, 8), 0xbdb39c, v3m(0, .06, 0)));
+    for (const sx of [-1, 1]) W.push(v3part(new THREE.BoxGeometry(.16, 1.3, .16), st, v3m(sx * .95, 1.6, 0)));
+    W.push(v3part(new THREE.TorusGeometry(.95, .035, 5, 14, Math.PI), ir, v3m(0, 2.25, 0)), v3part(new THREE.CylinderGeometry(.12, .12, .06, 10), ir, v3m(0, 2.95, 0, Math.PI / 2)), v3part(new THREE.CylinderGeometry(.01, .01, 1.9, 4), 0x6a5a40, v3m(.1, 1.98, 0)));
+    const wg = mergeGeometries(W); wg.computeVertexNormals(); inst(wg, V3M, F.well, null, 500); }
   const ST = F.statue || []; inst(plinth, V3M, ST, null, 700);
   const marble = new THREE.MeshStandardMaterial({ color: 0xeee8dc, roughness: .42 }), bronze = new THREE.MeshStandardMaterial({ color: 0x5a4632, roughness: .35, metalness: .7 });
   const cg = chessGeos(); ['k', 'q', 'b', 'n', 'r', 'p'].forEach((p, i) => { const L = ST.filter(t => t[3] === i + 1); inst(cg[p], i % 2 ? bronze : marble, L, () => ({ dy: 1.32, s: 26 }), 700); });
@@ -1106,14 +1115,14 @@ function buildEarth(baseY) { const TH = .12, NA = 128, NR = 70, pos = [], uv = [
 const SKY = { az: 250, el: 18, top: .5 };
 const domeU = { pano: { value: null }, panoOn: { value: 0 }, rot: { value: 0 }, top: { value: .5 }, hz: { value: .1 },
   zen: { value: new THREE.Color(0x2c5a9c) }, hor: { value: new THREE.Color(0xc4d6e6) },
-  sunD: { value: new THREE.Vector3(0, 1, 0) }, glowC: { value: new THREE.Color(0) }, glowK: { value: 0 }, alt: { value: 0 } };
+  sunD: { value: new THREE.Vector3(0, 1, 0) }, glowC: { value: new THREE.Color(0) }, glowK: { value: 0 }, alt: { value: 0 }, haze: { value: new THREE.Color(0xc3d2e2) }, hazeK: { value: 0 } };
 const FOG = new THREE.Color(0xc9c6bc);
 let dome, sunL, hemi, sunGlow;
 function buildSky() {
   dome = new THREE.Mesh(new THREE.SphereGeometry(30000, 48, 24), new THREE.ShaderMaterial({ uniforms: domeU, side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n#include <logdepthbuf_vertex>\n}',
     fragmentShader: `#include <logdepthbuf_pars_fragment>
-      uniform sampler2D pano; uniform float panoOn, rot, top, hz, glowK, alt; uniform vec3 zen, hor, sunD, glowC; varying vec3 vD;
+      uniform sampler2D pano; uniform float panoOn, rot, top, hz, glowK, alt, hazeK; uniform vec3 zen, hor, sunD, glowC, haze; varying vec3 vD;
       void main(){
         #include <logdepthbuf_fragment>
         vec3 d = normalize(vD); float el = asin(clamp(d.y, -1.0, 1.0));
@@ -1126,6 +1135,7 @@ function buildSky() {
           p = mix(p, zen, smoothstep(0.93, 1.0, v)); p = mix(p, hor, smoothstep(hz + 0.01, hz - 0.03, v));
           c = mix(c, p, pOn);
         }
+        c = mix(c, haze, hazeK * (1.0 - smoothstep(-0.01, 0.07, el)));   /* (22 Dec) on foot the near haze meets the sky's foot */
         c += vec3(0.75, 0.86, 1.0) * smoothstep(1500.0, 9000.0, alt) * 0.55 * exp(-pow((el + dip * 0.9) / (0.012 + dip * 0.18), 2.0));   /* the limb: the thin bright air along the curved horizon */
         if (glowK > 0.001) { float g = max(dot(d, sunD), 0.0); c += glowC * glowK * (pow(g, 7.0) * 0.8 + pow(g, 90.0) * 1.2) * (1.0 - smoothstep(0.0, 0.8, el)); }
         gl_FragColor = vec4(c, 1.0);
@@ -1142,6 +1152,9 @@ function buildSky() {
 }
 function loadSky(site) {
   const sky = site.sky; if (!sky) return; SKY.az = sky.sunAz ?? 250; SKY.el = sky.sunEl ?? 18;
+  /* (22 Dec, the park hand-off) sky.near: the air on foot, a pale blue haze that closes in by a couple of km, a warm-white sun
+     and a pale-blue fill from the sky; from the air the long haze of the painted sky as before */
+  if (sky.near) { const n = sky.near; SKY.near = { fog: new THREE.Color(n.fog || '#c3d2e2'), near: n.near ?? 300, far: n.far ?? 2600, sun: new THREE.Color(n.sun || '#fff3e0'), fill: new THREE.Color(n.fill || '#dae7ff'), fillK: n.fillK ?? .55, blueK: n.blueK ?? .6 }; }
   const img = new Image(); img.crossOrigin = 'anonymous';
   img.onload = () => { const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; t.needsUpdate = true;
     const c = document.createElement('canvas'), W = 256, H = Math.round(256 * img.height / img.width); c.width = W; c.height = H;
@@ -1163,7 +1176,15 @@ function stepSky(dt) {
   sunGlow.position.copy(camera.position).addScaledVector(sunDir(), 26000);
   scene.fog.color.copy(FOG).lerp(domeU.hor.value, .7 * domeU.panoOn.value);
   { const h = Math.max(0, camera.position.y - (G.base || 0) - 200); domeU.alt.value = h; scene.fog.near = 1800 + h * 3; scene.fog.far = 17000 + h * 25; if (h > 3000) scene.fog.color.lerp(new THREE.Color(.66, .76, .9), Math.min(1, (h - 3000) / 12000) * .7); stepClouds(h); }
+  if (nearAir(1) && !(WX.k > .01)) { sunL.color.copy(SKY.near.sun); hemi.color.setHex(0xfff1e0).lerp(SKY.near.fill, SKY.near.fillK); }
 }
+/* (22 Dec) the air on foot (sky.near): the haze closes in by a couple of km and meets the sky's foot. Its colour starts from the sky
+   that is running, the painted one by day or the active sky at sunrise and sunset, and leans toward the park's pale blue only as
+   far as the daylight allows (day 0-1), so a sunset still glows gold through the trees */
+function nearAir(day) { const N = SKY.near; if (!N || G.night) { domeU.hazeK.value = 0; return false; }
+  const k = 1 - THREE.MathUtils.smoothstep(camera.position.y - (G.base || 0), 60, 900);
+  scene.fog.color.lerp(N.fog, N.blueK * day * k); scene.fog.near += (N.near - scene.fog.near) * k; scene.fog.far += (N.far - scene.fog.far) * k;
+  domeU.haze.value.copy(scene.fog.color); domeU.hazeK.value = .75 * k * (SKYT.on ? 1 : domeU.panoOn.value); return true; }
 
 /* ==== THE SKY CLOCK (3 Dec 2026): a find with `sky` in the mission is a moment in the sky — Stonehenge's midsummer
    sunrise, midwinter sunset and the major-standstill moonrise. Ride to the place and the day jumps there: the screen
@@ -1228,7 +1249,7 @@ function stepSkyClock(dt) { const S = SKYT.tr; let sun, moon;
   SKY_C.set(0, groundY(0, 0), 0); sunL.position.copy(SKY_C).addScaledVector(_sd, 650); sunL.target.position.copy(SKY_C);
   sunL.intensity = 2.6 * sunUp + .5 * moonUp; sunL.color.setHex(0xffe2b8).lerp(_kc[0].setHex(0xff8a40), 1 - THREE.MathUtils.smoothstep(h, 0, 10)); if (moonUp > sunUp) sunL.color.setHex(0xa8bcff);
   hemi.intensity = .2 + 1.4 * THREE.MathUtils.smoothstep(h, -12, 8) + .18 * moonUp; hemi.color.copy(domeU.zen.value).lerp(_kc[1].setHex(0xfff1e0), THREE.MathUtils.smoothstep(h, -4, 12)); hemi.groundColor.setHex(0x2a2418).lerp(_kc[1].setHex(0xb09070), THREE.MathUtils.smoothstep(h, -4, 12));
-  scene.fog.color.copy(domeU.hor.value); { const hh = Math.max(0, cp.y - (G.base || 0) - 200); scene.fog.near = 1800 + hh * 3; scene.fog.far = 17000 + hh * 24; stepClouds(hh); }
+  scene.fog.color.copy(domeU.hor.value); { const hh = Math.max(0, cp.y - (G.base || 0) - 200); scene.fog.near = 1800 + hh * 3; scene.fog.far = 17000 + hh * 24; stepClouds(hh); } nearAir(THREE.MathUtils.smoothstep(h, 8, 25));
   /* the clock card */
   if (S.live) { SKYO.clock.innerHTML = '<b>' + esc(S.label) + '</b>' + esc(sunTimeLabel(S.ms)); return; }
   const t = new Date(Date.parse(S.start) + SKYT.k * S.mins * 60000 + (S.tz || 0) * 3600000), hr = t.getUTCHours(), mi = t.getUTCMinutes();
@@ -1552,6 +1573,21 @@ function instBuild(I, file) {
 /* (21 Dec) the greens: lawn laid over the ground the old houses left, between and round the quarters, following the ground as
    it lies (grounds/verona/greens.json: rows of cells, [north, east0, east1], cell metres), and its trees planted as instances
    (a stone pine and a cypress, grounds/verona/tree-*.glb: [east, north, kind 0 pine | 1 cypress, height]) */
+/* (22 Dec, the park hand-off: "small flower clumps near paths and benches") daisies in the grass: two crossed cards of blades
+   and daisy heads (flowers.png, from ambientCG FlowerSet001, CC0), lit like the lawn, drawn within 120 m */
+const DAISY = {};
+function daisies(list) { if (!list.length) return; const f = 'grounds/verona/flowers.png';
+  if (!DAISY.mat) { DAISY.mat = new THREE.MeshStandardMaterial({ alphaTest: .5, side: THREE.DoubleSide, roughness: .95 });
+    const set = t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; DAISY.mat.map = t; DAISY.mat.needsUpdate = true; };
+    new THREE.TextureLoader().load(f, set, undefined, () => new THREE.TextureLoader().load(LIVE + f, set));
+    const g = new THREE.BufferGeometry(), P = [], U = [], N = [], I = [];
+    for (let k = 0; k < 2; k++) { const a = k * Math.PI / 2, cx = Math.cos(a) * .36, cz = Math.sin(a) * .36, b = P.length / 3;
+      for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { P.push((u * 2 - 1) * cx, v * .36, (u * 2 - 1) * cz); U.push(u, v); N.push(0, 1, 0); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); DAISY.geo = g; }
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), S = new THREE.Vector3(), P = new THREE.Vector3();
+  const ms = list.map(([e, n], i) => { const [x, z] = EN([e, n]), h = Math.sin(e * 1.7 + n * 3.3) * 9137.3, r = h - Math.floor(h), s = 1.1 + .7 * r; Q.setFromAxisAngle(Y, r * 6.283 + i);
+    return M.compose(P.set(x, groundY(x, z) + .02, z), Q, S.set(s, s * (.8 + .4 * ((r * 7) % 1)), s)).clone(); });
+  instChunks(DAISY.geo, DAISY.mat, ms, { far: 120, tile: 120 }); console.log('[moon-racer] daisies: ' + list.length); }
 async function buildGreens(src) {
   let Gr; try { Gr = await (await fetch(src)).json(); } catch (e) { try { Gr = await (await fetch(LIVE + src)).json(); } catch (e2) { console.log('[moon-racer] no greens'); return; } }
   const P = [], UV = [], I = []; let v = 0;
@@ -1590,19 +1626,34 @@ async function buildGreens(src) {
     for (const p of Gr.paths) { const hw = p[0] / 2, pts = []; for (let i = 1; i + 1 < p.length; i += 2) pts.push(EN([p[i], p[i + 1]])); let along = 0;
       for (let i = 0; i < pts.length; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L, [x, z] = pts[i];
         if (i) along += Math.hypot(x - pts[i - 1][0], z - pts[i - 1][1]);
-        for (const sd of [-1, 1]) { const px = x + nx * hw * sd, pz = z + nz * hw * sd; P4.push(px, groundY(px, pz) + .2, pz); U4.push(sd * hw / 2, along / 2); }
+        for (const sd of [-1, 1]) { const px = x + nx * hw * 1.18 * sd, pz = z + nz * hw * 1.18 * sd; P4.push(px, groundY(px, pz) + .2, pz); U4.push(sd * .65, along / 2); }
         if (i) I4.push(w4 - 2, w4, w4 - 1, w4 - 1, w4, w4 + 1); w4 += 2; } }
     const g4 = new THREE.BufferGeometry(); g4.setAttribute('position', new THREE.Float32BufferAttribute(P4, 3)); g4.setAttribute('uv', new THREE.Float32BufferAttribute(U4, 2)); g4.setIndex(I4); g4.computeVertexNormals();
-    const pm = new THREE.Mesh(g4, new THREE.MeshStandardMaterial({ map: gt, roughness: .95, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); pm.receiveShadow = true; scene.add(pm); }
+    const pmat = new THREE.MeshStandardMaterial({ map: gt, color: 0xc8bba2, roughness: .95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    pmat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      { float e = abs(vMapUv.x) / 0.65, n = texture2D(map, vMapUv * 0.23 + 0.31).g; if (e > 0.66 + 0.42 * n) discard; diffuseColor.rgb *= mix(vec3(1.0), vec3(0.82, 0.9, 0.72), smoothstep(0.45, 1.0, e)); }`); };   /* (22 Dec) soft edges: grass grows into the gravel */
+    const pm = new THREE.Mesh(g4, pmat);
+    { const fl = []; for (const p of Gr.paths) for (let i = 1; i + 3 < p.length; i += 2) { const a = [p[i], p[i + 1]], b = [p[i + 2], p[i + 3]], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (!L) continue;
+        const ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L; for (let d = 0; d < L; d += 2.2) { const h = Math.sin(a[0] * 3.1 + d * 7.7) * 4375.85, r = h - Math.floor(h); if (r > .55) continue; const sd = r < .27 ? -1 : 1, off = p[0] / 2 + .9 + r * 3;
+          fl.push([a[0] + ux * d - uy * off * sd, a[1] + uy * d + ux * off * sd]); } }
+      daisies(fl, src.replace(/greens\.json$/, 'flowers.png')); } pm.receiveShadow = true; scene.add(pm); }
   const kinds = [[], [], [], [], [], []]; for (const t of Gr.trees) (kinds[t[2] | 0] || kinds[0]).push(t);
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), Sv = new THREE.Vector3(), Pv = new THREE.Vector3();
   /* (22 Dec, Ian, of the park round the Hoop Dreams booth: "rolling hills, nice trees, grass, it looks like a real park: use it in
      Verona") kinds 2-5: oak, plane, birch and the flowering shrub, built by trees.py from real leaves (ambientCG, CC0) on crossed
      cards round a branching tree; kinds 0-1 the stone pine and cypress as before */
   ['grounds/verona/tree-pine.glb', 'grounds/verona/tree-cypress.glb', 'grounds/verona/tree-oak.glb', 'grounds/verona/tree-plane.glb', 'grounds/verona/tree-birch.glb', 'grounds/verona/tree-shrub.glb'].forEach((f, kind) => { const L = kinds[kind]; if (!L.length) return;
-    const ok = gl => { gl.scene.updateMatrixWorld(true); gl.scene.traverse(o => { if (!o.isMesh) return; const m = o.material; m.fog = true; if (m.transparent) { m.transparent = false; m.alphaTest = .5; m.depthWrite = true; }
-      const ms = L.map(t => { const [x, z] = EN([t[0], t[1]]), s = (t[3] || 8) / 8; Q.setFromAxisAngle(Y, ((t[0] * 7.13 + t[1] * 3.7) % 6.283)); return M.compose(Pv.set(x, groundY(x, z) + .1, z), Q, Sv.set(s, s, s)).multiply(o.matrixWorld).clone(); });
-      instChunks(o.geometry, m, ms, { far: kind === 5 ? 450 : 2200, shadow: true }); }); };   /* (22 Dec) in tiles, so the sun's shadow pass only draws the near ones */
+    /* (22 Dec, the park hand-off: "no two alike") each tree its own turn, girth and green, lighter or darker, warmer or cooler;
+       a tree file with a "far" node (oak, plane, birch) is drawn as that, a trunk and seven big cards, past 450 m */
+    const fr = (t, k) => { const v = Math.sin(t[0] * 12.9898 + t[1] * 78.233 + k * 37.7) * 43758.5453; return v - Math.floor(v); };
+    const tint = L.map(t => { const l = .84 + .3 * fr(t, 1), w = (fr(t, 2) - .5) * .16; return new THREE.Color(l * (1 + w), l, l * (1 - w * 1.4)); });
+    const ok = gl => { gl.scene.updateMatrixWorld(true); let hasFar = false; gl.scene.traverse(o => { if (/^far/.test(o.name)) hasFar = true; });
+      gl.scene.traverse(o => { if (!o.isMesh) return; const m = o.material; m.fog = true; if (m.transparent) { m.transparent = false; m.alphaTest = .5; m.depthWrite = true; }
+      const isFar = /^far/.test(o.name) || (o.parent && /^far/.test(o.parent.name));
+      const ms = L.map(t => { const [x, z] = EN([t[0], t[1]]), s = (t[3] || 8) / 8, g1 = .9 + .22 * fr(t, 3), g2 = .9 + .22 * fr(t, 4); Q.setFromAxisAngle(Y, fr(t, 5) * 6.283); return M.compose(Pv.set(x, groundY(x, z) + .1, z), Q, Sv.set(s * g1, s, s * g2)).multiply(o.matrixWorld).clone(); });
+      const leafy = !!m.alphaTest, opt = { far: kind === 5 ? 450 : 2200, shadow: !isFar, colors: leafy ? tint : null };
+      if (hasFar) { if (isFar) { opt.lo = 450; } else { opt.hi = 450; } }
+      instChunks(o.geometry, m, ms, opt); }); };   /* (22 Dec) in tiles, so the sun's shadow pass only draws the near ones */
     GLTF.load(f, ok, undefined, () => GLTF.load(LIVE + f, ok)); });
   console.log('[moon-racer] greens: ' + (Gr.rows.length + (Gr.rows2 || []).length) + ' rows of lawn, ' + Gr.trees.length + ' trees, ' + (Gr.poplars || []).length + ' poplars'); }
 function placeModel(e) {

@@ -53,7 +53,7 @@ MI, MO, ME, RUN, RISE = 1.0, 2.5, 1.5, 2.4, .9
 def foot(K):   # the terrace's whole footprint with its steps
     if K['kind'] == 'clay': return K['len'] + 4, K['wid'] + 4
     return K['len'] + 2 * (ME + RUN), K['wid'] + MI + MO + 2 * RUN
-SANDS, LEVELS, TREES, POPLARS, BENCH, TORCH, STATUE, ROWS2, MARKET, PATHS = [], [], [], [], [], [], [], [], [], []
+SANDS, LEVELS, TREES, POPLARS, BENCH, TORCH, STATUE, ROWS2, MARKET, PATHS, WELL = [], [], [], [], [], [], [], [], [], [], []
 rt = random.Random(22)
 mk = 0
 random.seed(21); nk = 0; crew_left = 26
@@ -163,22 +163,47 @@ for bi, B in enumerate(blobs):
                     if B.buffer(-9).contains(p) and not taken.buffer(9).contains(p) and not walks.buffer(3).contains(p):
                         LEVELS.append({"name": "verona-fill-hill-%d" % len(LEVELS), "at": [round(p.x, 1), round(p.y, 1)], "brg": round(b0, 1), "half": [4.0, 3.0], "blend": 15, "dh": rt.uniform(1.2, 2.2), "top": True})
                         break
-        gi = B.buffer(-7).difference(walks).difference(taken.buffer(2)); PG = prep(gi)
+        # (22 Dec, the park hand-off: "trees in loose groups, lawn between, no rows, no two alike; a dense belt closes the view")
+        # first the belt, broadleaves in a close band just inside the poplars, clumped, with a gap now and then; then the open
+        # lawn, trees in groups of two to five of one kind, the groups well apart; every tree 0.8-1.15 of its kind's height
+        BASE = {2: 10.5, 3: 13.5, 4: 11.5, 0: 9.0}
+        def plant(x, y, k): TREES.append([round(x, 1), round(y, 1), k, round(BASE[k] * rt.uniform(.8, 1.15), 1)])
+        birchy = rt.random() < .4; clear = taken.buffer(2).union(walks)
+        # (22 Dec, in place of the Hoop Dreams park's swing set, "something of the period") a Veronese wellhead on the grass
+        # beside the walk, with a bench facing it
+        if B.area > 1400:
+            B8 = prep(B.buffer(-7)); CL3 = prep(clear.buffer(2)); WK = prep(walks.buffer(7))
+            for tries in range(400):
+                mx, my, Mx, My = B.bounds; p = Point(rt.uniform(mx, Mx), rt.uniform(my, My))
+                if B8.contains(p) and not CL3.contains(p) and WK.contains(p) and (spt is None or p.distance(spt) > 10):
+                    yaw = rt.uniform(0, 6.283); WELL.append([round(p.x, 1), round(p.y, 1), round(yaw, 2)])
+                    bp = (p.x + math.sin(yaw) * 4.5, p.y + math.cos(yaw) * 4.5)
+                    if B.buffer(-3).contains(Point(bp)) and not clear.contains(Point(bp)): BENCH.append([round(bp[0], 1), round(bp[1], 1), round(yaw + math.pi, 3)])
+                    clear = clear.union(p.buffer(4)); break
+        if B.area > 1400:
+            band = B.buffer(-6.5)
+            for g in getattr(band, 'geoms', [band]):
+                if g.is_empty or g.geom_type != 'Polygon' or g.length < 40: continue
+                ex = g.exterior; d = rt.uniform(0, 5); k = rt.choice((2, 3))
+                while d < ex.length:
+                    if rt.random() < .12: d += rt.uniform(10, 18); k = rt.choice((2, 3, 4) if birchy else (2, 3)); continue   # a gap, and a new kind after it
+                    p = ex.interpolate(d); x, y = p.x + rt.uniform(-1.5, 1.5), p.y + rt.uniform(-1.5, 1.5)
+                    if B.buffer(-4).contains(Point(x, y)) and not clear.contains(Point(x, y)): plant(x, y, k)
+                    d += rt.uniform(5, 8)
+        gi = B.buffer(-9).difference(walks).difference(taken.buffer(2)); PG = prep(gi)
         if not gi.is_empty:
-            minx, miny, maxx, maxy = gi.bounds; birchy = rt.random() < .4; y = miny
-            while y < maxy:
-                x = minx + rt.uniform(0, 6)
-                while x < maxx:
-                    p = Point(x + rt.uniform(-2.5, 2.5), y + rt.uniform(-2.5, 2.5))
-                    if PG.contains(p) and rt.random() < .7:
-                        r_ = rt.random()
-                        if birchy and r_ < .45:   # a grove of birches, three or four together
-                            for gk in range(rt.randint(2, 4)): TREES.append([round(p.x + rt.uniform(-3, 3), 1), round(p.y + rt.uniform(-3, 3), 1), 4, round(rt.uniform(10, 13), 1)])
-                        elif r_ < .55: TREES.append([round(p.x, 1), round(p.y, 1), 2, round(rt.uniform(9, 12), 1)])     # oak
-                        elif r_ < .88: TREES.append([round(p.x, 1), round(p.y, 1), 3, round(rt.uniform(12, 15), 1)])    # plane
-                        else: TREES.append([round(p.x, 1), round(p.y, 1), 0, round(rt.uniform(8, 10), 1)])              # stone pine
-                    x += rt.uniform(13, 19)
-                y += rt.uniform(12, 17)
+            minx, miny, maxx, maxy = gi.bounds; cen = []
+            for tries in range(int(gi.area / 60) + 4):
+                if len(cen) >= int(gi.area / 520) + 1: break
+                p = (rt.uniform(minx, maxx), rt.uniform(miny, maxy))
+                if PG.contains(Point(p)) and all(math.hypot(p[0] - c[0], p[1] - c[1]) > 22 for c in cen): cen.append(p)
+            for (cx, cy) in cen:
+                r_ = rt.random(); k = 4 if birchy and r_ < .45 else 2 if r_ < .55 else 3 if r_ < .88 else 0
+                n = rt.randint(2, 5) if k != 0 else rt.randint(1, 2)
+                for j in range(n):
+                    a = rt.uniform(0, 6.283); rr = 0 if j == 0 else rt.uniform(4, 7.5 if k != 4 else 4.5)
+                    x, y = cx + math.cos(a) * rr, cy + math.sin(a) * rr
+                    if PG.contains(Point(x, y)): plant(x, y, k)
         for p in PATHS[-8:]:   # flowering shrubs along the walk, in twos and threes
             L_ = LineString([(p[i], p[i + 1]) for i in range(1, len(p) - 1, 2)]); d = rt.uniform(3, 10)
             while d < L_.length:
@@ -221,9 +246,9 @@ for n_, e0, e1 in []: pass
 V['sands'] = [S for S in V['sands'] if not S.get('fill')] + SANDS
 V['levels'] = [l for l in V['levels'] if not l['name'].startswith('verona-fill-')] + LEVELS
 V['furniture'] = {"_about": "(21 Dec) benches [east, north, yaw], torch stands [east, north], statues [east, north, yaw, kind 0 the marble figure | 1-6 chess pieces k q b n r p], made by fill.py",
-                  "bench": BENCH, "torch": TORCH, "statue": STATUE}
+                  "bench": BENCH, "torch": TORCH, "statue": STATUE, "well": WELL}
 V['markets'] = MARKET
 G['rows2'] = ROWS2; G['cell2'] = C2; G['trees'] = G['trees'] + TREES; G['poplars'] = POPLARS; G['paths'] = PATHS
 json.dump(G, open(REPO + '/grounds/verona/greens.json', 'w'), separators=(',', ':'))
 open(REPO + '/grounds/verona.json', 'w').write(json.dumps(V, indent=1, ensure_ascii=False) + '\n')
-print(len(SANDS), 'grounds (', sum(1 for S in SANDS if S.get('kind') == 'clay'), 'tennis );', len(ROWS2), 'lawn rows;', len(TREES), 'pines,', len(POPLARS), 'poplars;', len(BENCH), 'benches,', len(TORCH), 'torches,', len(STATUE), 'statues,', len(MARKET), 'market stalls')
+print(len(WELL), 'wells;', len(SANDS), 'grounds (', sum(1 for S in SANDS if S.get('kind') == 'clay'), 'tennis );', len(ROWS2), 'lawn rows;', len(TREES), 'pines,', len(POPLARS), 'poplars;', len(BENCH), 'benches,', len(TORCH), 'torches,', len(STATUE), 'statues,', len(MARKET), 'market stalls')

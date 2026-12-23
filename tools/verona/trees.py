@@ -100,7 +100,8 @@ def birchBark():
         y=rnd.randrange(256); x=rnd.randrange(128); w=rnd.randrange(6,30); h=rnd.randrange(1,4); a[y:y+h, x:x+w]=[40,38,36]
     return jpg(Image.fromarray(np.clip(a,0,255).astype(np.uint8)))
 # --- glb writer
-def glb(path, bark, leaf, barkImg, leafImg, leafSize):
+def glb(path, lods, barkImg, leafImg, leafSize):
+    """lods: [(name, bark, leaf), ...], one node and mesh each, sharing the two materials (bark 0, leaves 1)"""
     bufs=bytearray(); views=[]; accs=[]
     def add(data, target=None):
         nonlocal bufs
@@ -113,35 +114,49 @@ def glb(path, bark, leaf, barkImg, leafImg, leafSize):
         d={"bufferView":vi,"componentType":comp,"count":len(a),"type":typ}
         if typ=='VEC3': d["min"]=a.min(0).tolist(); d["max"]=a.max(0).tolist()
         accs.append(d); return len(accs)-1
-    prims=[]; images=[]; textures=[]; mats=[]
-    for mi,(m,img,leafy) in enumerate(((bark,barkImg,False),(leaf,leafImg,True))):
-        if not m.I: continue
-        P=np.array(m.P); N=np.array([unit(n) for n in m.N]); U=np.array(m.U)
-        a_p=acc(P,'VEC3',5126,34962); a_n=acc(N,'VEC3',5126,34962); a_u=acc(U,'VEC2',5126,34962); a_i=acc(np.array(m.I,np.uint32),'SCALAR',5125,34963)
+    images=[]; textures=[]; mats=[]
+    for img,leafy in ((barkImg,False),(leafImg,True)):
         data,mime=img; bv=add(data); images.append({"bufferView":bv,"mimeType":mime}); textures.append({"source":len(images)-1,"sampler":0})
         mat={"pbrMetallicRoughness":{"baseColorTexture":{"index":len(textures)-1},"metallicFactor":0,"roughnessFactor":.9},"name":"leaves" if leafy else "bark"}
         if leafy: mat.update({"alphaMode":"MASK","alphaCutoff":.45,"doubleSided":True})
-        mats.append(mat); prims.append({"attributes":{"POSITION":a_p,"NORMAL":a_n,"TEXCOORD_0":a_u},"indices":a_i,"material":len(mats)-1})
-    js={"asset":{"version":"2.0","generator":"moon-racer trees.py"},"scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"mesh":0,"name":"tree"}],"meshes":[{"primitives":prims}],
+        mats.append(mat)
+    meshes=[]; nodes=[]; tris={}
+    for name,bark,leaf in lods:
+        prims=[]
+        for mi,m in enumerate((bark,leaf)):
+            if not m.I: continue
+            P=np.array(m.P); N=np.array([unit(n) for n in m.N]); U=np.array(m.U)
+            a_p=acc(P,'VEC3',5126,34962); a_n=acc(N,'VEC3',5126,34962); a_u=acc(U,'VEC2',5126,34962); a_i=acc(np.array(m.I,np.uint32),'SCALAR',5125,34963)
+            prims.append({"attributes":{"POSITION":a_p,"NORMAL":a_n,"TEXCOORD_0":a_u},"indices":a_i,"material":mi})
+        meshes.append({"primitives":prims,"name":name}); nodes.append({"mesh":len(meshes)-1,"name":name}); tris[name]=sum(len(m.I)//3 for m in (bark,leaf))
+    js={"asset":{"version":"2.0","generator":"moon-racer trees.py"},"scene":0,"scenes":[{"nodes":list(range(len(nodes)))}],"nodes":nodes,"meshes":meshes,
         "materials":mats,"textures":textures,"images":images,"samplers":[{"magFilter":9729,"minFilter":9987,"wrapS":10497,"wrapT":10497}],"accessors":accs,"bufferViews":views,"buffers":[{"byteLength":len(bufs)}]}
     jb=json.dumps(js,separators=(',',':')).encode();
     while len(jb)%4: jb+=b' '
     while len(bufs)%4: bufs+=b'\0'
     out=struct.pack('<III',0x46546C67,2,12+8+len(jb)+8+len(bufs))+struct.pack('<II',len(jb),0x4E4F534A)+jb+struct.pack('<II',len(bufs),0x004E4942)+bytes(bufs)
-    open(path,'wb').write(out); return len(out), sum(len(m.I)//3 for m in (bark,leaf))
+    open(path,'wb').write(out); return len(out), tris
+def far(seed, trunk_h, trunk_r, crown_c, crown_r, card, n=7):
+    """the far tree (past ~450 m): a plain trunk and a handful of big cards round the crown"""
+    rnd=random.Random(seed+1000); bark=Mesh(); leaf=Mesh(); centre=np.array(crown_c,float)
+    bark.tube([0,-.3,0],[0,crown_c[1],0],trunk_r*1.1,trunk_r*.6,4)
+    pts=[np.array([0,.55,0])]+[np.array([math.cos(a)*.62,rnd.uniform(-.35,.1),math.sin(a)*.62]) for a in np.linspace(0,2*math.pi,n-1,endpoint=False)+rnd.uniform(0,1)]
+    for p in pts: foliage(leaf, centre+p*np.array(crown_r), card, centre, rnd)
+    return bark, leaf
 def scale8(b,l,H):   # fit to 8 m tall
     k=8.0/H
     for m in (b,l): m.P=[np.asarray(p)*k for p in m.P]
     return b,l
 specs={
- 'oak':   lambda: scale8(*broadleaf(11, 2.6,.36, 6, 55, 3.4, (0,6.4,0), (5.0,3.6,5.0), 2.3, 60, droop=.02), 10.6),
- 'plane': lambda: scale8(*broadleaf(23, 4.0,.36, 5, 38, 3.6, (0,8.8,0), (4.4,4.2,4.4), 2.3, 60), 13.6),
- 'birch': lambda: scale8(*broadleaf(37, 5.0,.17, 5, 30, 3.0, (0,8.6,0), (2.6,3.8,2.6), 1.6, 44, droop=.12), 12.4),
- 'shrub': lambda: shrub(5),
- 'cypress': lambda: cypress(7), 'poplar': lambda: poplar(9) }
+ 'oak':   (lambda: scale8(*broadleaf(11, 2.6,.36, 6, 55, 3.4, (0,6.4,0), (5.0,3.6,5.0), 2.3, 60, droop=.02), 10.6), lambda: scale8(*far(11, 2.6,.36,(0,6.4,0),(5.0,3.6,5.0),5.6), 10.6)),
+ 'plane': (lambda: scale8(*broadleaf(23, 4.0,.36, 5, 38, 3.6, (0,8.8,0), (4.4,4.2,4.4), 2.3, 60), 13.6), lambda: scale8(*far(23, 4.0,.36,(0,8.8,0),(4.4,4.2,4.4),5.4), 13.6)),
+ 'birch': (lambda: scale8(*broadleaf(37, 5.0,.17, 5, 30, 3.0, (0,8.6,0), (2.6,3.8,2.6), 1.6, 44, droop=.12), 12.4), lambda: scale8(*far(37, 5.0,.17,(0,8.6,0),(2.6,3.8,2.6),4.2), 12.4)),
+ 'shrub': (lambda: shrub(5), None),
+ 'cypress': (lambda: cypress(7), None), 'poplar': (lambda: poplar(9), None) }
 leafImgs={'oak':png(Image.open(T+'leaves-oak.png'),1024),'plane':png(Image.open(T+'leaves-plane.png'),1024),'birch':png(Image.open(T+'leaves-birch.png'),1024),
           'shrub':png(Image.open(T+'leaves-shrub.png'),512),'poplar':png(Image.open(T+'leaves-birch.png'),512),'cypress':png(Image.open(T+'leaves-cypress.png'),512)}
 bb=birchBark()
-for nm,f in specs.items():
-    b,l=f(); size,tris=glb(f'/home/claude/park/out/tree-{nm}.glb', b, l, bb if nm=='birch' else barkTex, leafImgs[nm], 0)
-    ys=[p[1] for p in b.P+l.P]; print(nm, size//1024,'KB', tris,'tris', 'h %.1f'%max(ys))
+for nm,(f,ff) in specs.items():
+    b,l=f(); lods=[('tree',b,l)]+([('far',*ff())] if ff else [])
+    size,tris=glb(f'/home/claude/park/out/tree-{nm}.glb', lods, bb if nm=='birch' else barkTex, leafImgs[nm], 0)
+    ys=[p[1] for p in b.P+l.P]; print(nm, size//1024,'KB', tris,'h %.1f'%max(ys))
