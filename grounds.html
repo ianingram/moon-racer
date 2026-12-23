@@ -1115,14 +1115,15 @@ function buildEarth(baseY) { const TH = .12, NA = 128, NR = 70, pos = [], uv = [
 const SKY = { az: 250, el: 18, top: .5 };
 const domeU = { pano: { value: null }, panoOn: { value: 0 }, rot: { value: 0 }, top: { value: .5 }, hz: { value: .1 },
   zen: { value: new THREE.Color(0x2c5a9c) }, hor: { value: new THREE.Color(0xc4d6e6) },
-  sunD: { value: new THREE.Vector3(0, 1, 0) }, glowC: { value: new THREE.Color(0) }, glowK: { value: 0 }, alt: { value: 0 }, haze: { value: new THREE.Color(0xc3d2e2) }, hazeK: { value: 0 } };
+  sunD: { value: new THREE.Vector3(0, 1, 0) }, glowC: { value: new THREE.Color(0) }, glowK: { value: 0 }, alt: { value: 0 }, haze: { value: new THREE.Color(0xc3d2e2) }, hazeK: { value: 0 },
+  layer: { value: null }, layerOn: { value: 0 }, litC: { value: new THREE.Color(1, 1, 1) }, shadeC: { value: new THREE.Color(.5, .5, .55) } };
 const FOG = new THREE.Color(0xc9c6bc);
 let dome, sunL, hemi, sunGlow;
 function buildSky() {
   dome = new THREE.Mesh(new THREE.SphereGeometry(30000, 48, 24), new THREE.ShaderMaterial({ uniforms: domeU, side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n#include <logdepthbuf_vertex>\n}',
     fragmentShader: `#include <logdepthbuf_pars_fragment>
-      uniform sampler2D pano; uniform float panoOn, rot, top, hz, glowK, alt, hazeK; uniform vec3 zen, hor, sunD, glowC, haze; varying vec3 vD;
+      uniform sampler2D pano; uniform sampler2D layer; uniform float panoOn, rot, top, hz, glowK, alt, hazeK, layerOn; uniform vec3 zen, hor, sunD, glowC, haze, litC, shadeC; varying vec3 vD;
       void main(){
         #include <logdepthbuf_fragment>
         vec3 d = normalize(vD); float el = asin(clamp(d.y, -1.0, 1.0));
@@ -1134,6 +1135,18 @@ function buildSky() {
           vec3 p = texture2D(pano, vec2(u, clamp(v, hz + 0.004, 0.996))).rgb;
           p = mix(p, zen, smoothstep(0.93, 1.0, v)); p = mix(p, hor, smoothstep(hz + 0.01, hz - 0.03, v));
           c = mix(c, p, pOn);
+        }
+        if (layerOn > 0.001) {   /* (22 Dec) the painted layer over the active sky: its clouds lit by the sun of the moment, its mountains in the air's colour */
+          float u = fract(atan(d.x, -d.z) / 6.2831853 + rot), v = hz + el / top * (1.0 - hz), lk = layerOn * (1.0 - smoothstep(4000.0, 11000.0, alt));
+          vec3 L = texture2D(layer, vec2(u, clamp(v, hz + 0.004, 0.996))).rgb; float land = L.b;
+          float elD = degrees(el), sunK = pow(max(dot(d, sunD), 0.0), 6.0);
+          vec3 cl = mix(shadeC, litC, L.r) + litC * sunK * 0.35 * L.r;   /* (in land, R is the land's kind; the land covers it) */
+          cl = mix(cl, hor, clamp(1.0 - elD / 12.0, 0.0, 1.0) * 0.45);
+          c = mix(c, cl, L.g * lk * (1.0 - smoothstep(44.0, 53.0, elD)));   /* the painting ends at 54 degrees: thin the clouds out before it */
+          float lum = dot(hor, vec3(0.3, 0.55, 0.15));
+          vec3 hills = mix(hor, vec3(0.16, 0.24, 0.24) * (0.25 + lum), 0.6), alps = mix(hor, zen, 0.3) * 0.82, snow = mix(alps, litC * 0.9 + hor * 0.15, 0.75);
+          vec3 lc = L.r < 0.25 ? hills : mix(alps, snow, smoothstep(0.6, 0.95, L.r));
+          c = mix(c, lc, land * lk * step(-0.02, el));
         }
         c = mix(c, haze, hazeK * (1.0 - smoothstep(-0.01, 0.07, el)));   /* (22 Dec) on foot the near haze meets the sky's foot */
         c += vec3(0.75, 0.86, 1.0) * smoothstep(1500.0, 9000.0, alt) * 0.55 * exp(-pow((el + dip * 0.9) / (0.012 + dip * 0.18), 2.0));   /* the limb: the thin bright air along the curved horizon */
@@ -1150,10 +1163,32 @@ function buildSky() {
   sunGlow.scale.set(2600, 2600, 1); scene.add(sunGlow);
   scene.fog = new THREE.Fog(FOG, 1800, 17000);
 }
+/* ==== THE PAINTED SKY AND THE ACTIVE SKY TOGETHER (22 Dec 2026, Ian: "can painted and active skies work together? this is
+   something I have been thinking about for a while"). sky.layer is the painting without its sky: its clouds, cirrus and mountains
+   as data (layer.py: R how lit, G cloud, B land kind, A land). The active sky draws the colour from Verona's real sun, blue by day,
+   gold and rose at sunset, navy at night with the stars and moon, and the painting's clouds are lit over it in the sun's colour of
+   the moment, their shade taken from the sky's own. sky.day: { hour (Verona's local time to start), speed (game minutes per real
+   minute), tz }. ?hour=18.5 starts at that hour; [ and ] turn the clock an hour back or on; ?painted=1 the old painting. */
+const SKYDAY = { flash: 0 };
+function skyDayStart(sky) { const q = new URLSearchParams(location.search), D = sky.day || {}, now = new Date();
+  const hr = +(q.get('hour') ?? D.hour ?? 14), tz = D.tz ?? 1, ms = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) + (hr - tz) * 3600000;
+  SKY.az = sky.sunAz ?? 250; SKY.el = sky.sunEl ?? 18;
+  if (sky.near) { const n = sky.near; SKY.near = { fog: new THREE.Color(n.fog || '#c3d2e2'), near: n.near ?? 300, far: n.far ?? 2600, sun: new THREE.Color(n.sun || '#fff3e0'), fill: new THREE.Color(n.fill || '#dae7ff'), fillK: n.fillK ?? .55, blueK: n.blueK ?? .6 }; }
+  const img = new Image(); img.crossOrigin = 'anonymous';
+  img.onload = () => astroLoad().then(() => { const t = new THREE.Texture(img); t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.needsUpdate = true;   /* no mips: they leave a hairline where the band wraps */
+      domeU.layer.value = t; domeU.top.value = img.height * .9 * 2 * Math.PI / img.width; domeU.rot.value = 1 / 6 - SKY.az / 360; domeU.layerOn.value = 1;
+      const S = { live: true, ms, speed: (q.get('daySpeed') ? +q.get('daySpeed') : D.speed ?? 12), label: (G.site.name || 'Verona').toUpperCase(), tzName: '', day: true, tz };
+      skyBuild(); SKYT.on = true; SKYT.o = { id: '_day', live: true, done: false, sky: S }; SKYT.tr = S; SKYT.k = 0; domeU.panoOn.value = 0; SKY.fade = false; SKYDAY.on = true;
+      addEventListener('keydown', e => { if (!SKYDAY.on || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return; if (e.key === '[' || e.key === ']') { S.ms += (e.key === ']' ? 1 : -1) * 3600000; S.cache = null; SKYDAY.flash = 3; } });
+      console.log('[moon-racer] the painted sky over the active sky: ' + sky.layer + ', from ' + hr + ':00 local, ' + S.speed + 'x'); })
+    .catch(() => { console.log('[moon-racer] no star charts: the painting alone'); loadSky({ sky: { ...sky, layer: null } }); });
+  img.onerror = () => { if (!img.src.startsWith(LIVE)) img.src = LIVE + sky.layer; else loadSky({ sky: { ...sky, layer: null } }); };
+  img.src = sky.layer; }
 function loadSky(site) {
   const sky = site.sky; if (!sky) return; SKY.az = sky.sunAz ?? 250; SKY.el = sky.sunEl ?? 18;
   /* (22 Dec, the park hand-off) sky.near: the air on foot, a pale blue haze that closes in by a couple of km, a warm-white sun
      and a pale-blue fill from the sky; from the air the long haze of the painted sky as before */
+  if (sky.layer && new URLSearchParams(location.search).get('painted') !== '1') { skyDayStart(sky); return; }
   if (sky.near) { const n = sky.near; SKY.near = { fog: new THREE.Color(n.fog || '#c3d2e2'), near: n.near ?? 300, far: n.far ?? 2600, sun: new THREE.Color(n.sun || '#fff3e0'), fill: new THREE.Color(n.fill || '#dae7ff'), fillK: n.fillK ?? .55, blueK: n.blueK ?? .6 }; }
   const img = new Image(); img.crossOrigin = 'anonymous';
   img.onload = () => { const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; t.needsUpdate = true;
@@ -1233,7 +1268,7 @@ function skyShadows(on) { if (SKYT.shadow === on) return; SKYT.shadow = on; rend
     m.receiveShadow = on; m.castShadow = on && !big; [].concat(m.material).forEach(mt => mt && (mt.needsUpdate = true)); }); }
 const SKY_C = new THREE.Vector3(), _sd = new THREE.Vector3();
 function stepSkyClock(dt) { const S = SKYT.tr; let sun, moon;
-  if (S.live) { S.ms += dt * 1000; S.acc = (S.acc || 0) + dt; if (!S.cache || S.acc > .5) { S.acc = 0; S.cache = skyLive(S.ms); } sun = S.cache.sun; moon = S.cache.moon; }
+  if (S.live) { S.ms += dt * 1000 * (S.speed || 1); S.acc = (S.acc || 0) + dt; if (!S.cache || S.acc > .5) { S.acc = 0; S.cache = skyLive(S.ms); } sun = S.cache.sun; moon = S.cache.moon; }
   else { SKYT.k = Math.min(1, SKYT.k + dt / (S.secs || 60)); sun = skyAt(S.sun, SKYT.k); moon = skyAt(S.moon, SKYT.k); }
   SKYT.sunA = sun; SKYT.moonA = moon; const h = sun[1];
   const sd = azAlt(sun[0], sun[1]); domeU.sunD.value.copy(sd); domeU.zen.value.copy(skyKF(h, 1)); domeU.hor.value.copy(skyKF(h, 2)); domeU.glowC.value.copy(skyKF(h, 3)); domeU.glowK.value = skyKF(h, 4);
@@ -1246,11 +1281,18 @@ function stepSkyClock(dt) { const S = SKYT.tr; let sun, moon;
   /* the light: the sun when it is up or near, else the moon */
   const sunUp = THREE.MathUtils.smoothstep(h, -2, 6), moonUp = moon ? THREE.MathUtils.smoothstep(moon[1], -.5, 4) * (1 - sunUp) : 0;
   const ld = sunUp > .02 || !moon ? sd : azAlt(moon[0], moon[1]); _sd.copy(ld); _sd.y = Math.max(_sd.y, Math.sin(1.4 * D2R)); _sd.normalize();
-  SKY_C.set(0, groundY(0, 0), 0); sunL.position.copy(SKY_C).addScaledVector(_sd, 650); sunL.target.position.copy(SKY_C);
+  if (S.day) SKY_C.copy(cp); else SKY_C.set(0, groundY(0, 0), 0); sunL.position.copy(SKY_C).addScaledVector(_sd, 650); sunL.target.position.copy(SKY_C);
   sunL.intensity = 2.6 * sunUp + .5 * moonUp; sunL.color.setHex(0xffe2b8).lerp(_kc[0].setHex(0xff8a40), 1 - THREE.MathUtils.smoothstep(h, 0, 10)); if (moonUp > sunUp) sunL.color.setHex(0xa8bcff);
   hemi.intensity = .2 + 1.4 * THREE.MathUtils.smoothstep(h, -12, 8) + .18 * moonUp; hemi.color.copy(domeU.zen.value).lerp(_kc[1].setHex(0xfff1e0), THREE.MathUtils.smoothstep(h, -4, 12)); hemi.groundColor.setHex(0x2a2418).lerp(_kc[1].setHex(0xb09070), THREE.MathUtils.smoothstep(h, -4, 12));
   scene.fog.color.copy(domeU.hor.value); { const hh = Math.max(0, cp.y - (G.base || 0) - 200); scene.fog.near = 1800 + hh * 3; scene.fog.far = 17000 + hh * 24; stepClouds(hh); } nearAir(THREE.MathUtils.smoothstep(h, 8, 25));
   /* the clock card */
+  if (S.day) { /* the clouds' light: white by day, the sun's gold low, rose after it sets, near dark at night (a little moonlight) */
+    const lit = domeU.litC.value.setRGB(1, .98, .95).lerp(skyKF(Math.max(h, -4), 3), 1 - THREE.MathUtils.smoothstep(h, 2, 16)).multiplyScalar(.06 + .94 * THREE.MathUtils.smoothstep(h, -9, 3));
+    lit.lerp(_kc[1].copy(domeU.hor.value).multiplyScalar(.5), 1 - THREE.MathUtils.smoothstep(h, -8, -3));   /* past dusk the clouds go grey-blue, then dark */
+    if (moonUp > .05) lit.lerp(_kc[1].setRGB(.16, .18, .24), moonUp);
+    domeU.shadeC.value.copy(domeU.zen.value).lerp(domeU.hor.value, .55).multiplyScalar(.78).add(_kc[1].copy(lit).multiplyScalar(.1));
+    SKYDAY.flash -= dt; SKYO.clock.style.display = SKYDAY.flash > 0 ? 'block' : 'none'; if (SKYDAY.flash <= 0) return;
+    const t = new Date(S.ms + S.tz * 3600000), hr = t.getUTCHours(), mi = t.getUTCMinutes(); SKYO.clock.innerHTML = '<b>' + esc(S.label) + '</b>' + ((hr + 11) % 12 + 1) + ':' + String(mi).padStart(2, '0') + (hr < 12 ? ' AM' : ' PM'); return; }
   if (S.live) { SKYO.clock.innerHTML = '<b>' + esc(S.label) + '</b>' + esc(sunTimeLabel(S.ms)); return; }
   const t = new Date(Date.parse(S.start) + SKYT.k * S.mins * 60000 + (S.tz || 0) * 3600000), hr = t.getUTCHours(), mi = t.getUTCMinutes();
   SKYO.clock.innerHTML = '<b>' + esc(S.label) + '</b>' + esc(S.day) + ' · ' + ((hr + 11) % 12 + 1) + ':' + String(mi).padStart(2, '0') + (hr < 12 ? ' AM ' : ' PM ') + esc(S.tzName || ''); }
@@ -9554,7 +9596,7 @@ async function boot() {
   /* (16 Dec) a city with several races (grounds/<id>.json races): ?race=<id> picks one; its drop zone, gates and words */
   if (G.mission.races) { const RS = G.mission.races, rid = RS[q.get('race')] ? q.get('race') : RS.default, r = RS[rid]; G.raceId = rid; G.race = r;
     G.mission.dz = r.dz; G.mission.gates = r.gates; for (const o of G.mission.objectives) { if (o.id === 'land' && r.land) o.title = r.land; if (o.id === 'race' && r.title) o.title = r.title; } }
-  G.night = q.get('night') === '1' || (q.get('night') !== '0' && G.mission.nightAuto && sunAltAt(G.site.lat, G.site.lon, Date.now()) < -6);   /* (18 Dec) Verona: the real night there */
+  G.night = q.get('night') === '1' || (q.get('night') !== '0' && G.mission.nightAuto && !(G.site.sky && G.site.sky.layer && q.get('painted') !== '1') && sunAltAt(G.site.lat, G.site.lon, Date.now()) < -6);   /* (18 Dec) Verona: the real night there; (22 Dec) with the day clock, night comes by the clock */
   G.lat0 = G.site.lat; G.lon0 = G.site.lon; G.cosl = Math.cos(G.lat0 * D2R); G.elev = G.site.elev || 0;
   if (G.mission.shore) try { await loadShore(G.mission.shore); } catch (e) { console.log('[moon-racer] no shore (' + e.message + ')'); }
   const R = G.mission.region; G.region = { x: R.x, n: R.n };
