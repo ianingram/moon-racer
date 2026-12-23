@@ -7027,8 +7027,8 @@ function scFeastSet(S) { const P = (x, z) => scXZ(x, z), add = (m, x, z, y = 0, 
   const string = (a, b, n, sag) => { for (let i = 0; i <= n; i++) { const t = i / n; lamp(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t - sag * 4 * t * (1 - t)); } };
   for (const x of [-9, -4, 2.5, 9, 14]) for (const tx of [x - 3, x + 3]) string([x, -1.7, 5.2], [tx, 13, 3.0], 14, .9);   /* from the house wall out over the orchard */
   for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, b = (i + 1) / 12 * Math.PI * 2; string([2.5 + Math.sin(a) * 6.5, 13 + Math.cos(a) * 6.5, 3.0], [2.5 + Math.sin(b) * 6.5, 13 + Math.cos(b) * 6.5, 3.0], 4, .35); }   /* the ring round the fountain */
-  string([-10, 26, 3.2], [15, 26, 3.2], 30, 1.0); string([-10, 6, 3.2], [-10, 26, 3.2], 22, .8); string([15, 6, 3.2], [15, 26, 3.2], 22, .8);   /* along the orchard walls */
-  const TP = [[-9, 6], [14, 6], [-9, 20], [14, 20], [-3, 13], [8, 13], [2.5, 5], [2.5, 21], [-1, 26], [6, 26], [-6, 1.6], [11, 1.6], [-9, 13], [14, 13], [0, 9.5], [5, 16.5], [0, 16.5], [5, 9.5]];
+  string([-7.4, 26.5, 3.2], [12.5, 26.5, 3.2], 26, 1.0); for (const x of [-7.6, 12.7]) for (let k = 0; k < 10; k++) string([x, 3.4 + k * 2.4, 3.75], [x, 5.8 + k * 2.4, 3.75], 3, .35);   /* along the south wall, and swung between the colonnades' columns (23 Dec) */
+  const TP = [[-6.4, 6], [11.5, 6], [-6.4, 20], [11.5, 20], [-3, 13], [8, 13], [2.5, 5], [2.5, 21], [-1, 26], [6, 26], [-6, 1.6], [11, 1.6], [-6.4, 13], [11.5, 13], [0, 9.5], [5, 16.5], [0, 16.5], [5, 9.5]];
   for (const [x, z] of TP) { const g = new THREE.Group(), p = new THREE.Mesh(new THREE.CylinderGeometry(.05, .07, 2.4, 6), new THREE.MeshStandardMaterial({ color: 0x2a2622 })); p.position.y = 1.2; g.add(p);
     const f = new THREE.Mesh(new THREE.ConeGeometry(.16, .5, 7), flameM); f.position.y = 2.65; g.add(f); add(g, x, z); lamp(x, z, 2.75); lamp(x, z, 2.75); }
   { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(LP, 3));
@@ -7039,7 +7039,7 @@ function scFeastSet(S) { const P = (x, z) => scXZ(x, z), add = (m, x, z, y = 0, 
   const F = SC.feast = { people: [], leave: false, t: 0, ox: S.ox, oz: S.oz }, gate = [2.5, 27.5];
   const mk = (i, look) => { const L = look || TF_LOOKS[i % TF_LOOKS.length], Fg = buildFigure({ sex: L.sex === 'f' ? 'f' : 'm', skin: L.skin, hair: L.hair, suit: L.coat, under: L.sleeve }); townsDress(Fg, L); if (i % 3 !== 2) scMask(Fg, [0x101018, 0x6a1a1a, 0xe8e0d0, 0x1a3a5a][i % 4]); scene.add(Fg.g); S.props.push(Fg.g); return Fg; };
   for (let i = 0; i < 16; i++) { const Fg = mk(i + (i % 2 ? 8 : 0)); F.people.push({ F: Fg, kind: 'dance', a: (i >> 1) / 8 * Math.PI * 2 + (i % 2 ? .22 : 0), r: i % 2 ? 4.2 : 3.6, ph: Math.random() * 6 }); }
-  for (const [x, z] of [[-5, 14.2], [-5.6, 15], [9.8, 12.2], [10.4, 13.4], [0.4, 18.5], [4.6, 18.8], [-7, 9], [12, 9.4], [6.2, 21], [-1.4, 21.6]]) { const Fg = mk(F.people.length); F.people.push({ F: Fg, kind: 'stand', x, z, ph: Math.random() * 6 }); }
+  for (const [x, z] of [[-5, 14.2], [-5.6, 15], [9.8, 12.2], [10.4, 13.4], [0.4, 18.5], [4.6, 18.8], [-5.6, 9], [10.6, 9.4], [6.2, 21], [-1.4, 21.6]]) { const Fg = mk(F.people.length); F.people.push({ F: Fg, kind: 'stand', x, z, ph: Math.random() * 6 }); }
   for (const [i, [x, z]] of [[-8.6, 3.4], [-7.6, 3.6], [-6.6, 3.4], [-9.4, 4.4]].entries()) { const Fg = mk(30 + i, TF_LOOKS[(i * 3) % 8]); F.people.push({ F: Fg, kind: 'band', x, z, ph: i }); }
   F.gate = gate; F.P = P; }
 function stepFeast(dt) { const F = SC.feast; if (!F || !SC.run) return; F.t += dt; const S = SC.run, fy = Math.atan2(S.ux, S.uz);
