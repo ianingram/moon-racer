@@ -2654,6 +2654,7 @@ function vnFlames(k) {   /* the nearest flames as real lights, k their strength 
 function stepDusk(dt) { if (!SKYDAY.on || G.site.id !== 'verona' || !SKYT.sunA) return;
   const want = 1 - THREE.MathUtils.smoothstep(SKYT.sunA[1], -7, 0); SKYDAY.k = (SKYDAY.k || 0) + (want - (SKYDAY.k || 0)) * Math.min(1, dt * 2); const k = SKYDAY.k;
   NIGHT.k.value = k < .02 ? 0 : k; NIGHT.t.value = T.clock;
+  if (k > .6 && !SKYDAY.saidCoach && (T.state === 'foot' || T.state === 'ride')) { SKYDAY.saidCoach = true; talk('', 'Night is falling on Verona. Press Y for a coach: the horses know the way.', 7); }
   if (k > .02 && !VN.on) { try { veronaNight(); } catch (e) { console.log('[moon-racer] Verona dusk: ' + e.message); VN.on = true; } if (!glowOn) glowOn = true; }
   if (!VN.on) return;
   VN.k.value = k; for (const o of VN.fx) o.visible = k > .02; if (VN.add) { VN.add.opacity = k; VN.add.visible = k > .02; } if (VN.pane) VN.pane.color.setRGB(.3 + 2.1 * k, .25 + 1.25 * k, .2 + .42 * k);
@@ -5910,6 +5911,23 @@ build.doors = (g, v) => { const u = Math.max(0, Math.min(1, v));
 build.tilt = (g, v) => { const u = Math.max(0, Math.min(1, v));
   for (const p of (g.userData.tiltPivots || [])) p.rotation.x = u * TILT_MAX; };
 build.TILT_MAX = TILT_MAX;
+/* ==== AMENTI COACHES: the King coach (22 Dec 2026, Ian: "Amenti Coaches. We need a coach house, with various designs like
+   the King, Queen, Rook and Knight. For now let's build our own coach based on the King design"). The King's Grand Tourer
+   cut to a 1597 town coach: the same coke-bottle body, flared at the haunches and pinched at the doors, in pearl lacquer
+   with the gold shoulder line, glass all round the cabin under a domed roof with a gilt rail, the King's crown on top,
+   his K crest on the doors and the house's name on the haunches. Metres; bow to -Z like the fleet. */
+function kingCoach(paint) { const g = new THREE.Group();
+  const keys = [[-1.55, .40, .28, .26, 3, 1.42], [-1.3, .74, .6, .42, 4, 1.46], [-0.75, .8, .7, .5, 4.2, 1.5], [-0.15, .66, .76, .52, 3.4, 1.52], [0.5, .68, .78, .52, 3.4, 1.52], [1.15, .82, .72, .52, 4.2, 1.5], [1.6, .76, .58, .44, 4, 1.46], [1.85, .42, .28, .26, 3, 1.42]];
+  mesh(loft(keys, 6, 32), paint, g);
+  const win = [[-0.95, .6, .02, .02, 2, 1.86], [-0.7, .79, .3, .03, 3.6, 1.86], [0.85, .79, .3, .03, 3.6, 1.86], [1.1, .6, .02, .02, 2, 1.86]]; mesh(loft(win, 5, 32), M.glass, g);
+  for (const z of [-.15, .5]) for (const sd of [-1, 1]) mesh(new THREE.BoxGeometry(.05, .34, .07), M.gold, g).position.set(sd * .7, 1.95, z);   /* the window posts */
+  mesh(loft([[-1.0, .3, .06, .04, 2, 2.22], [-0.6, .76, .16, .04, 3.2, 2.2], [1.0, .76, .16, .04, 3.2, 2.2], [1.35, .3, .06, .04, 2, 2.2]], 5, 32), paint, g);   /* the domed roof */
+  for (const sd of [-1, 1]) { mesh(new THREE.BoxGeometry(.03, .05, 1.7), M.gold, g).position.set(sd * .62, 2.4, .2); for (let z = -.6; z <= 1.0; z += .4) mesh(new THREE.CylinderGeometry(.015, .015, .1, 5), M.gold, g).position.set(sd * .62, 2.35, z); }
+  shoulder(g, keys, .99, 2, 2);
+  ornament(g, [[-1, .3, .2, .04, 2, 2.2], [1, .3, .2, .04, 2, 2.2]], 'king', .2, 1.1);
+  badge(g, 'K', .18, 1.32, .46, .7); decal(g, 'AMENTI COACHES', 1.32, 1.18, .62, .09, .84); decal(g, 'AMENTI COACHES', -1.05, 1.18, .62, .09, .82);
+  return g; }
+build.kingCoach = () => kingCoach(lacquer(0xf1ebdf));
 return build;
 })();
 /* ---- end of the fleet's code */
@@ -6866,7 +6884,7 @@ function stepVeronaSound(dt) {
   vsSet('bed/verona', .32 * low * (1 - night * .75)); vsSet('bed/orchard_night', .3 * low * night); vsSet('bed/river', .55 * low * clamp(1 - VS.riverD / 130, 0, 1));
   /* the carts and the riders nearest you */
   let cart = null, horse = null;
-  for (const R of V3.traffic || []) { if (!R.g.visible) continue; const d = Math.hypot(R.x - P.x, R.z - P.z); if (R.kind === 'cart' || R.kind === 'coach') { if (!cart || d < cart.d) cart = { R, d }; } else if (!horse || d < horse.d) horse = { R, d }; }
+  for (const R of (V3.traffic || []).concat(CO.rig && CO.rig.g.visible ? [CO.rig] : [])) { if (!R.g.visible) continue; const d = Math.hypot(R.x - P.x, R.z - P.z); if (R.kind === 'cart' || R.kind === 'coach') { if (!cart || d < cart.d) cart = { R, d }; } else if (!horse || d < horse.d) horse = { R, d }; }
   for (const [k, n, rate] of [['oneshot/cart', cart, .95], ['oneshot/horse_walk_up', horse, 1]]) { if (n && n.d < 60) { const w = vsWhere(n.R.x, n.R.z); vsSet(k, .7 * low / (1 + w.d / 5), w.pan, rate); } else vsSet(k, 0); }
   if (horse && horse.d < 25 && due('snort', 9, 22)) vsShot(Math.random() < .7 ? 'oneshot/horse_snort' : 'oneshot/horse_neigh', horse.R.x, horse.R.z, .6 * low, 6);
   /* the market's voices, from the stalls round you */
@@ -7392,6 +7410,84 @@ function stepTraffic(dt) { if (!V3.traffic.length && !V3.boats.length) return; c
   for (const B of V3.boats) { if (high && Math.hypot(B.x - c.x, B.z - c.z) > 2500) continue; B.ph += dt; if (B.wheel) B.wheel.rotation.x -= dt * .5;
     const off = B.move ? Math.sin(B.ph * .04) * B.move : 0; B.g.position.x = B.x + Math.sin(B.yaw) * off; B.g.position.z = B.z + Math.cos(B.yaw) * off; B.g.rotation.z = Math.sin(B.ph * .9) * .015; B.g.rotation.x = Math.sin(B.ph * .7) * .01; }
 }
+
+/* ==== A COACH FOR HIRE (22 Dec 2026, Ian: "it is quite dark at night: how will the user get around? by coach most likely.
+   Horses know the way"). Y in Verona hails one: pick where to go (1-9), a coach comes round the corner to you, Y climbs in,
+   and the horses take the shortest way there through the streets (the street graph the carts and coaches use). A lantern
+   swings on the box at night. Enter: there already. Y on the way: let me down here. */
+const CO = { on: false };
+function coachOk() { return G.site && G.site.id === 'verona' && V3.segs && V3.segs.length && (T.state === 'foot' || T.state === 'ride' || CO.riding); }
+function coachGraph() { if (CO.N) return CO.N; const N = new Map(), key = (x, z) => Math.round(x / 3) + ',' + Math.round(z / 3);
+  for (const g of V3.segs) { const a = key(g.ax, g.az), b = key(g.bx, g.bz); if (a === b) continue;
+    if (!N.has(a)) N.set(a, { x: g.ax, z: g.az, adj: [] }); if (!N.has(b)) N.set(b, { x: g.bx, z: g.bz, adj: [] }); N.get(a).adj.push([b, g.len]); N.get(b).adj.push([a, g.len]); }
+  CO.N = N; return N; }
+function coachNear(x, z) { let best = null, bd = 1e18; for (const [k, n] of coachGraph()) { const d = (n.x - x) ** 2 + (n.z - z) ** 2; if (d < bd && !cityH(n.x, n.z)) { bd = d; best = k; } } return best; }
+function coachDijkstra(src) { const N = coachGraph(), dist = new Map([[src, 0]]), prev = new Map(), H = [[0, src]];
+  const push = it => { H.push(it); let i = H.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (H[p][0] <= H[i][0]) break; [H[p], H[i]] = [H[i], H[p]]; i = p; } };
+  const pop = () => { const top = H[0], last = H.pop(); if (H.length) { H[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < H.length && H[l][0] < H[m][0]) m = l; if (r < H.length && H[r][0] < H[m][0]) m = r; if (m === i) break; [H[m], H[i]] = [H[i], H[m]]; i = m; } } return top; };
+  while (H.length) { const [d, k] = pop(); if (d > (dist.get(k) ?? 1e18)) continue; for (const [j, w] of N.get(k).adj) { const nd = d + w; if (nd < (dist.get(j) ?? 1e18)) { dist.set(j, nd); prev.set(j, k); push([nd, j]); } } }
+  return { dist, prev }; }
+function coachPath(D, from, to) { const N = coachGraph(), out = []; let k = to; while (k && k !== from) { out.push(N.get(k)); k = D.prev.get(k); } if (k !== from) return null; out.push(N.get(from)); return out.reverse().map(n => [n.x, n.z]); }
+function coachPlaces() { const L = (G.mission.landmarks || []).filter(l => l.at && !/abbey tower|Gardello/i.test(l.name)), out = [];
+  const cap = G.models && G.models['verona-capulet-estate']; if (cap && cap.grp) out.push({ name: "the Capulets' house", x: cap.grp.position.x, z: cap.grp.position.z });
+  for (const l of L) { const [x, z] = EN(l.at); out.push({ name: /Lamberti/.test(l.name) ? 'Piazza delle Erbe' : l.name, x, z }); }
+  return out.slice(0, 9); }
+function coachKey() {
+  if (CO.riding) { coachArrive(true); return; }
+  if (CO.state === 'come' || CO.state === 'wait') { if (CO.state === 'wait' && Math.hypot(BD.x - CO.x, BD.z - CO.z) < 9) coachBoard(); else talk('', CO.state === 'come' ? 'Your coach is on its way.' : 'Your coach is waiting: walk up to it and press Y.', 3); return; }
+  coachPanel(true); }
+function coachPanel(on) { if (!CO.el) { CO.el = document.createElement('div'); CO.el.id = 'coachP'; CO.el.style.cssText = 'position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:20;font:12px ui-monospace,Menlo,monospace;letter-spacing:.12em;color:#f2efe6;background:rgba(10,8,6,.82);border:1px solid rgba(212,175,80,.55);padding:12px 18px;min-width:300px'; document.body.appendChild(CO.el); }
+  CO.panel = on; CO.el.style.display = on ? 'block' : 'none'; if (!on) return;
+  const P = coachPlaces(); CO.places = P;
+  CO.el.innerHTML = '<b style="color:#d4af50;letter-spacing:.3em">A COACH · WHERE TO?</b><br><br>' + P.map((p, i) => '<div data-i="' + i + '" style="cursor:pointer;padding:3px 0">' + (i + 1) + ' · ' + esc(p.name.toUpperCase()) + ' <span style="color:#9fb3c2">' + (Math.hypot(p.x - BD.x, p.z - BD.z) / 1000).toFixed(1) + ' KM</span></div>').join('') + '<br><span style="color:#9fb3c2">1-' + P.length + ' OR CLICK · ESC CLOSES</span>';
+  for (const d of CO.el.querySelectorAll('[data-i]')) d.onclick = () => coachCall(+d.dataset.i); }
+function coachPanelKey(e) { if (e.code === 'Escape' || e.code === 'KeyY') { coachPanel(false); return; } const n = +(e.key || '') - 1; if (n >= 0 && CO.places && n < CO.places.length) coachCall(n); }
+function coachCall(i) { coachPanel(false); const dest = CO.places[i]; if (!dest) return;
+  const s0 = coachNear(BD.x, BD.z), s1 = coachNear(dest.x, dest.z); if (!s0 || !s1) { talk('', 'No coach can get in here: walk out to a wider street.', 4); return; }
+  const D = coachDijkstra(s0); const ride = coachPath(D, s0, s1); if (!ride) { talk('', 'No road for a coach from here to ' + dest.name + '.', 4); return; }
+  let spawn = null; for (const [k, d] of D.dist) if (d > 45 && d < 110 && (!spawn || Math.abs(d - 70) < Math.abs(D.dist.get(spawn) - 70))) spawn = k;
+  const come = spawn ? coachPath(D, s0, spawn).reverse() : [ride[0]];
+  if (!CO.rig) { CO.rig = makeAmentiCoach(); CO.lampM = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.5, .62), toneMapped: false }); for (const sd of [-1, 1]) { const lamp = new THREE.Mesh(new THREE.BoxGeometry(.16, .26, .16), CO.lampM); lamp.position.set(sd * .62, 1.95, 2.25); CO.rig.g.add(lamp); }   /* the box lanterns */
+    CO.light = new THREE.PointLight(0xffa860, 0, 18, 1.6); CO.light.position.set(0, 2.1, 2.6); CO.rig.g.add(CO.light); }
+  Object.assign(CO, { state: 'come', dest, ride, path: come, i: 0, t: 0, x: come[0][0], z: come[0][1], yaw: 0, ph: 0, dist: 0, sp: 0 }); CO.rig.g.visible = true;
+  talk('', 'A coach for ' + dest.name + ' is coming round to you. The horses know the way.', 5); console.log('[moon-racer] coach: ' + dest.name + ', ' + Math.round(D.dist.get(s1)) + ' m by the streets'); }
+function makeAmentiCoach() { const R = { kind: 'coach', g: new THREE.Group(), wheels: [], horses: [], len: 7.5, figs: [] };
+  const body = buildCraft5.kingCoach(); body.rotation.y = Math.PI; body.position.z = -.4; R.g.add(body);
+  const P = [];
+  P.push(v3part(new THREE.BoxGeometry(.12, .1, 3.6), 0x2a1e14, v3m(-.45, .78, -.3)), v3part(new THREE.BoxGeometry(.12, .1, 3.6), 0x2a1e14, v3m(.45, .78, -.3)));   /* the perch */
+  for (const sd of [-1, 1]) for (const z of [-1.5, .9]) { const t = new THREE.TorusGeometry(.22, .03, 5, 12, Math.PI * 1.3); P.push(v3part(t, 0xd4af50, v3m(sd * .45, 1.0, z, 0, Math.PI / 2, .3))); }   /* gilt C-springs */
+  P.push(v3part(new THREE.BoxGeometry(1.1, .1, .5), 0x2a1e14, v3m(0, 1.55, 2.0)), v3part(new THREE.BoxGeometry(1.1, .5, .08), 0x2a1e14, v3m(0, 1.25, 2.25)), v3part(new THREE.BoxGeometry(1.0, .08, .4), 0x2a1e14, v3m(0, 1.0, 2.45)));   /* the box and footboard */
+  P.push(v3part(new THREE.BoxGeometry(.08, .08, 3.0), 0x3a2a1a, v3m(0, .9, 3.7, -.04)), v3part(new THREE.BoxGeometry(1.5, .07, .07), 0x3a2a1a, v3m(0, .95, 3.0)));   /* the pole and the bar */
+  R.g.add(v3mesh(P));
+  for (const [z, r] of [[1.5, .5], [-1.55, .72]]) for (const sd of [-1, 1]) { const w = makeWheel(r); w.position.set(sd * .92, r, z); const rim = new THREE.Mesh(new THREE.TorusGeometry(r, .03, 4, 18), new THREE.MeshStandardMaterial({ color: 0xd4af50, metalness: 1, roughness: .3 })); rim.rotation.y = Math.PI / 2; rim.position.x = sd * .04; w.add(rim); R.g.add(w); R.wheels.push({ m: w, r }); }
+  for (const sd of [-1, 1]) { const H = makeHorse(0xa89a88); H.g.position.set(sd * .62, 0, 4.4); R.g.add(H.g); R.horses.push(H); }
+  const F = v3Figure(3); F.g.position.set(0, 1.62, 2.0); R.g.add(F.g); R.figs.push(F);
+  scene.add(R.g); return R; }
+function coachBoard() { if (T.state === 'ride') dismount(); T.state = 'foot'; CO.riding = true; CO.state = 'ride'; CO.path = CO.ride; CO.i = 0; CO.t = 0; CO.sp = 0;
+  if (RIDERG) RIDERG.visible = false; BOARD.g.visible = false; talk('', 'In you get. On to ' + CO.dest.name + '. Enter: there already · Y: let me down here.', 6); }
+function coachArrive(early) { CO.riding = false; CO.state = 'off'; CO.offT = 20; if (RIDERG) RIDERG.visible = true;
+  const sx = Math.cos(CO.yaw) * 2.2, sz = -Math.sin(CO.yaw) * 2.2; BD.x = CO.x + sx; BD.z = CO.z + sz; BD.y = groundY(BD.x, BD.z); BD.v = 0; BD.yaw = Math.PI - CO.yaw;
+  BRD.x = BD.x + sx * .6; BRD.z = BD.z + sz * .6; BRD.y = BD.y; BRD.yaw = BD.yaw; BRD.mode = 'heel'; BOARD.g.visible = true; CAM.init = false;
+  talk('', early ? 'The driver pulls up and lets you down.' : CO.dest.name.replace(/^./, c => c.toUpperCase()) + '. The driver touches his hat. B: the board.', 5); }
+function stepCoach(dt) { if (!CO.rig || !CO.rig.g.visible) return; const R = CO.rig, nk = NIGHT.k.value || 0;
+  CO.light.intensity = 3.2 * nk; CO.lampM.color.setRGB(.3 + 2.1 * nk, .25 + 1.25 * nk, .2 + .42 * nk);
+  if (CO.state === 'off') { CO.offT -= dt; if ((CO.offT < 0 && Math.hypot(BD.x - CO.x, BD.z - CO.z) > 45) || CO.offT < -90) { R.g.visible = false; CO.state = null; return; } }
+  if (CO.state === 'wait' && Math.hypot(BD.x - CO.x, BD.z - CO.z) > 160) { R.g.visible = false; CO.state = null; talk('', 'The coach went on without you.', 3); return; }
+  const P = CO.path, last = P.length - 1; let want = CO.state === 'wait' || CO.state === 'off' ? 0 : CO.state === 'ride' ? 6.5 : 4.5;
+  if (CO.state !== 'off') { let rem = (1 - CO.t) * Math.hypot(P[Math.min(last, CO.i + 1)][0] - P[CO.i][0], P[Math.min(last, CO.i + 1)][1] - P[CO.i][1]); for (let j = CO.i + 1; j < last; j++) rem += Math.hypot(P[j + 1][0] - P[j][0], P[j + 1][1] - P[j][1]); want = Math.min(want, rem * .8 + (rem > .5 ? .6 : 0)); }
+  CO.sp += (want - CO.sp) * Math.min(1, dt * (want > CO.sp ? .8 : 2.2));
+  let go = CO.sp * dt;
+  while (go > 0 && CO.i < last) { const a = P[CO.i], b = P[CO.i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || .01, left = (1 - CO.t) * L; if (go < left) { CO.t += go / L; go = 0; } else { go -= left; CO.i++; CO.t = 0; } }
+  if (CO.i >= last && CO.state !== 'off') { if (CO.state === 'come') { CO.state = 'wait'; talk('', 'Your coach is here. Y to climb in.', 4); } else if (CO.state === 'ride') coachArrive(false); }
+  const a = P[Math.min(CO.i, last)], b = P[Math.min(last, CO.i + 1)], px = a[0] + (b[0] - a[0]) * CO.t, pz = a[1] + (b[1] - a[1]) * CO.t;
+  if (Math.hypot(b[0] - a[0], b[1] - a[1]) > .1) { const wy = Math.atan2(b[0] - a[0], b[1] - a[1]); CO.yaw += Math.atan2(Math.sin(wy - CO.yaw), Math.cos(wy - CO.yaw)) * Math.min(1, dt * 2.5); }
+  CO.x = px; CO.z = pz; CO.dist += CO.sp * dt; R.x = px; R.z = pz; R.g.position.set(px, groundY(px, pz), pz); R.g.rotation.y = CO.yaw;
+  CO.ph += CO.sp * dt / (CO.sp > 5 ? 3.6 : 2.4); for (const H of R.horses) stepHorse(H, CO.ph, CO.sp > 5 ? 1.6 : CO.sp > .3 ? 1 : 0); for (const w of R.wheels) w.m.rotation.x = CO.dist / w.r;
+  for (const F of R.figs) poseSit(F, T.clock, false);
+  if (CO.riding) { BD.x = px; BD.z = pz; BD.y = groundY(px, pz) + 1.6; BD.yaw = Math.PI - CO.yaw; BD.v = CO.sp; } }
+function coachCam(dt) { const back = new THREE.Vector3(-Math.sin(CO.yaw), 0, -Math.cos(CO.yaw)), want = new THREE.Vector3(CO.x, groundY(CO.x, CO.z), CO.z).addScaledVector(back, 10).add(new THREE.Vector3(0, 4.6, 0)),
+    look = new THREE.Vector3(CO.x, groundY(CO.x, CO.z) + 1.6, CO.z).addScaledVector(back, -9);
+  CAM.pos.lerp(want, Math.min(1, dt * 3)); CAM.look.lerp(look, Math.min(1, dt * 4)); const gy = groundY(CAM.pos.x, CAM.pos.z) + .8; if (CAM.pos.y < gy) CAM.pos.y = gy; camera.position.copy(CAM.pos); camera.lookAt(CAM.look); }
 /* ---- the poses */
 const FIGURE_POSE = {
   /* at ease: legs straight and the weight stacked over the heels, toes a little out, arms hanging with a soft elbow, breathing in the chest */
@@ -9556,6 +9652,9 @@ addEventListener('keydown', e => {
   if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
   if (e.code === 'Escape' && ATL.seat) { atelierStand(); return; }
   auInit(); if (e.metaKey || e.ctrlKey) return; KC[e.code] = true;
+  if (CO.panel) { e.preventDefault(); coachPanelKey(e); return; }
+  if (e.code === 'KeyY' && G.dayClock && coachOk()) { e.preventDefault(); coachKey(); return; }   /* (22 Dec) Verona: Y hails a coach */
+  if (e.code === 'Enter' && CO.riding) { e.preventDefault(); CO.i = Math.max(0, CO.path.length - 2); CO.t = .7; CAM.init = false; return; }
   if (T.state !== 'insert' && T.state !== 'inside' && svKey(e.code)) { e.preventDefault(); return; }
   const k = KEYMAP[e.code]; if (k) { K[k] = true; e.preventDefault(); }
   if (e.code === 'KeyZ' && T.state === 'insert') { CAM.cock = !CAM.cock; CAM.init = false; }
@@ -9706,13 +9805,14 @@ function simulate(dt) {
     else if (T.state === 'ride') { stepDropShip(dt); stepRide(dt); stepCamOut(dt); }
     else if (T.state === 'sky') { stepDropShip(dt); stepSkyDive(dt); stepFreeBoard(dt); stepCamOut(dt); }
     else if (T.state === 'chute') { stepDropShip(dt); stepChute(dt); stepFreeBoard(dt); stepCamOut(dt); }
+    else if (T.state === 'foot' && CO.riding) { stepDropShip(dt); coachCam(dt); }
     else if (T.state === 'foot') { stepDropShip(dt); if (SV.mode) { stepSight(dt); sightCam(); } else { if (SV.busy) stepBusy(dt); else stepFoot(dt); stepFreeBoard(dt); stepCamOut(dt); } }
     else if (T.state === 'inside') { stepDropShip(dt); stepWalk(dt); }
     else if (T.state === 'theater') stepTheater(dt);
     else if (T.state === 'gallery') stepStudio(dt);
     else if (T.state === 'roof') stepRoof(dt);
     else if (T.state === 'extract') { stepDropShip(dt); stepExtract(dt); stepCamOut(dt); }
-    stepSmoke(dt); stepRaceMarks(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); stepLife(dt); stepTownsfolk(dt); stepNycFans(); stepTraffic(dt); stepSands(dt); stepCountry(dt); stepFigLod(dt); stepVisLod(dt); stepScenes(dt); stepTownTalk(); stepVeronaSound(dt); stepLetter(dt); stepNightLife(dt); stepDelta(dt); stepEarthNight(); stepExhaust(dt); stepGuide(); if (G.waterT) G.waterT.value = T.clock; stepRiverWater(); stepChess(dt); if (PFN.line) { raceRecord(dt); stepGhost(); stepPathfinder(dt); } stepCitySound(dt); if (T.state !== 'inside' && T.state !== 'theater' && T.state !== 'gallery') { stepSky(dt); stepNight(); stepDusk(dt); } stepTheaterFront(dt); stepWeather(dt); stepSnow(dt); stepBall(dt); { const sb = document.getElementById('selfieBtn'), v = G.site.id === 'nyc' && selfieOk() && !RF.bino ? 'block' : 'none'; if (sb.style.display !== v) sb.style.display = v; } stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockT(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockT(T.clock - RACE.t0)) + (RREC.best ? ' · BEST ' + clockT(RREC.best.t) : '') + '</span><br>'); stepAudio();
+    stepSmoke(dt); stepRaceMarks(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); stepLife(dt); stepTownsfolk(dt); stepNycFans(); stepTraffic(dt); stepCoach(dt); stepSands(dt); stepCountry(dt); stepFigLod(dt); stepVisLod(dt); stepScenes(dt); stepTownTalk(); stepVeronaSound(dt); stepLetter(dt); stepNightLife(dt); stepDelta(dt); stepEarthNight(); stepExhaust(dt); stepGuide(); if (G.waterT) G.waterT.value = T.clock; stepRiverWater(); stepChess(dt); if (PFN.line) { raceRecord(dt); stepGhost(); stepPathfinder(dt); } stepCitySound(dt); if (T.state !== 'inside' && T.state !== 'theater' && T.state !== 'gallery') { stepSky(dt); stepNight(); stepDusk(dt); } stepTheaterFront(dt); stepWeather(dt); stepSnow(dt); stepBall(dt); { const sb = document.getElementById('selfieBtn'), v = G.site.id === 'nyc' && selfieOk() && !RF.bino ? 'block' : 'none'; if (sb.style.display !== v) sb.style.display = v; } stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockT(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockT(T.clock - RACE.t0)) + (RREC.best ? ' · BEST ' + clockT(RREC.best.t) : '') + '</span><br>'); stepAudio();
     if (sayT > 0 && sayT < 1e8) { sayT -= dt; if (sayT <= 0) sayBox.style.display = 'none'; }
   }
 }
