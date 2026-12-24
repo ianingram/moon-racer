@@ -5967,7 +5967,7 @@
    "title": "Act I, Scene V · The Capulets’ feast, in the orchard by night.",
    "model": "verona-capulet-estate",
    "timed": true,
-   "_about": "(22 Dec 2026) played to the Amenti Studios recording of I.5 (Amenti-Readings romeo-and-juliet/ep05.json): the party song, then the scene; each step waits for its cue's time in the recording. Laid out in the house's own frame: the house wall at z -2 with the balcony at x 2.5, the fountain at (2.5, 13), the orchard gate at z 27.",
+   "_about": "(22 Dec 2026) played to the Amenti Studios recording of I.5 (Amenti-Readings romeo-and-juliet/ep05.json): the party song, then the scene; each step waits for its cue's time in the recording. Laid out in the house's own frame: the house wall at z -2 with the balcony at x 2.5, the fountain at (2.5, 13), the orchard's garden gate in the east colonnade at (16.3, 8); the banquet under the colonnades; fireworks as it ends.",
    "cast": {
     "capulet": {
      "look": "capulet",
@@ -6113,20 +6113,20 @@
     [
      "at",
      "romeo",
-     2.5,
-     26.4
+     16.4,
+     8.0
     ],
     [
      "at",
      "benvolio",
-     1.4,
-     26.8
+     16.8,
+     7.2
     ],
     [
      "at",
      "mercutio",
-     3.6,
-     26.8
+     16.8,
+     8.8
     ],
     [
      "go",
@@ -6149,7 +6149,7 @@
     [
      "line",
      "",
-     "Romeo, Benvolio and Mercutio come in from the street, masked."
+     "Romeo, Benvolio and Mercutio come in by the garden gate, masked."
     ],
     [
      "until",
@@ -6907,20 +6907,20 @@
     [
      "exit",
      "romeo",
-     2.5,
-     27
+     16.4,
+     8.0
     ],
     [
      "exit",
      "benvolio",
-     1.6,
-     27.2
+     16.6,
+     7.4
     ],
     [
      "exit",
      "mercutio",
-     3.4,
-     27.2
+     16.6,
+     8.6
     ],
     [
      "exit",

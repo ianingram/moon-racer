@@ -363,7 +363,7 @@ def classical(p0, d, nrm, length, PU, ped=None, loggia_cols=()):
         q = P(u, .32, 0); box('marblew', (q.x, q.y, .1), (.62, .62, .2), ang)
         lathe('marblew', [(0, 0), (.26, 0), (.26, .08), (.21, .14)] + [(.21 - .035 * t * t, .14 + t * 3.4) for t in (0, .3, .6, 1)] + [(.2, 3.6), (.27, 3.7), (.3, 3.82), (0, 3.82)], (q.x, q.y, .2), 14)
         box('marblew', (q.x, q.y, 4.08), (.7, .7, .14), ang)
-if CAP:
+if CAP or VARIANT == 'neighbour':   # (23 Dec, Ian: "1-7") the neighbours' houses in the same classical dress
     PU = [4.5, 8.5, 12.0, 16.0, 19.5, 23.5]
     classical((-14, 0, 0), (1, 0, 0), (0, -1, 0), 28, PU, ped=(10.9, 17.1), loggia_cols=[9.05, 12.35, 15.65, 18.95])   # the garden front, Juliet's balcony in the middle bay
     classical((14, 26, 0), (-1, 0, 0), (0, 1, 0), 28, PU, ped=(10.9, 17.1))                                             # the street front, over the portal
@@ -564,8 +564,16 @@ ground('pave', -13.55, -14.45, -34, 30, 0)
 ground('meadow', -60, 60, -60, -30.45, -.01)   # beyond the south wall (a neighbour's orchard, seen over the wall)
 # the fountain at the crossing: an octagonal basin, a column, a bowl
 if CAP:
-    lathe('stone', [(2.0, 0), (2.0, .55), (1.75, .55), (1.75, .15)], (0, -15, 0), 8); lathe('water', [(1.76, .45), (0, .45)], (0, -15, 0), 8)
-    lathe('stone', [(.25, 0), (.18, .3), (.14, 1.3), (.6, 1.45), (.7, 1.6), (.12, 1.7), (.08, 2.1), (.14, 2.2), (0, 2.25)], (0, -15, 0), 12)
+    # (23 Dec, Ian: "1-7") a grander fountain: a three-tiered marble fountain in an octagonal basin with a moulded rim, water
+    # standing in each bowl and falling in veils from the two upper bowls into the ones below, a pine-cone finial on top
+    FX, FY = 0, -15
+    lathe('marblew', [(2.35, 0), (2.4, .1), (2.4, .5), (2.5, .58), (2.5, .66), (2.2, .66), (2.12, .58), (2.1, .15)], (FX, FY, 0), 8); lathe('water', [(2.12, .5), (0, .5)], (FX, FY, 0), 8)
+    lathe('marblew', [(.5, 0), (.42, .3), (.3, .5), (.26, 1.1), (.34, 1.2), (1.2, 1.3), (1.32, 1.42), (1.3, 1.52), (.3, 1.4), (.2, 1.5)], (FX, FY, 0), 18)   # the lower bowl on its baluster
+    lathe('water', [(1.22, 1.47), (0, 1.47)], (FX, FY, 0), 18)
+    lathe('marblew', [(.2, 1.5), (.14, 1.9), (.18, 2.2), (.7, 2.3), (.78, 2.4), (.76, 2.48), (.18, 2.4), (.12, 2.5)], (FX, FY, 0), 16)   # the middle bowl
+    lathe('water', [(.7, 2.44), (0, 2.44)], (FX, FY, 0), 16)
+    lathe('marblew', [(.12, 2.5), (.09, 2.85), (.12, 3.0), (.36, 3.08), (.4, 3.16), (.1, 3.14), (.16, 3.3), (.12, 3.5), (.05, 3.62), (0, 3.66)], (FX, FY, 0), 14)   # the top cup and its pine cone
+    lathe('water', [(.36, 3.13), (0, 3.13)], (FX, FY, 0), 14)   # water standing in the top cup (the falling water is the game's: the veils read as a solid cone)
 else:   # (21 Dec, Ian: "add some swimming pools, this is a nice neighbourhood") the neighbours swim: a raised pool on the garden's axis
     PX, PY0, PY1, PZ = 2.2, -23.0, -7.0, .45
     ground('limestone', -3.8, 3.8, PY0 - 1.4, PY1 + 1.4, .03)                       # the deck
@@ -705,6 +713,66 @@ if CAP:
     STATUE_SPOTS = [(-3.0, -8.6, 0), (3.0, -8.6, 0), (-3.0, -21.4, 0), (3.0, -21.4, 0)]
     for (x, y, _) in STATUE_SPOTS:
         box('stone', (x, y, .55), (.8, .8, 1.1)); box('stone', (x, y, 1.12), (.95, .95, .08)); box('stone', (x, y, .05), (.95, .95, .1))
+
+# ---------------------------------------------------------------- (23 Dec, Ian: "1-7") the rest of the Capulets' orchard:
+# (1) arched niches in the colonnades' back walls, each with a marble figure, every other bay (the bays between are left plain
+#     for the production's paintings, hung by the game); (3) lemon trees in pots along the colonnades, clipped topiary at the
+#     corners of the paths, a pergola of vines over the far end of the main walk to the shrine; (4) the Capulet arms (Cappello:
+#     a hat on a shield) in both pediments and over the street portal
+NICHE_STATUES = []
+def niche(s_, y):   # on the back wall at x = s_ * 13.44, facing in
+    xw = s_ * 13.44; ux = (0, 1, 0) if s_ < 0 else (0, -1, 0); n = -s_
+    box('stone', (xw + n * .05, y, .55), (.1, 1.5, 1.1)); box('stone', (xw + n * .3, y, 1.08), (.5, 1.2, .08))                # the plinth
+    box('plaster', (xw + n * .02, y, 2.2), (.04, 1.1, 2.3))                                                                        # the niche's back
+    for d in (-.66, .66): box('marblew', (xw + n * .1, y + d, 2.0), (.16, .24, 2.0))                                              # its pilasters
+    o = (xw, y, 0); ring = [(.62 * math.cos(t), 3.05 + .62 * math.sin(t)) for t in [math.pi * k / 12 for k in range(13)]]
+    pl = [(.78, 3.75), (.78, 3.05)] + ring[1:12] + [(-.78, 3.05), (-.78, 3.75)]
+    if s_ > 0: pl = [(-a, b) for (a, b) in pl][::-1]
+    prism('marblew', pl, (xw, y, 0), ux, (0, 0, 1), .2)                                                                          # the arch
+    NICHE_STATUES.append((xw + n * .3, y, 1.12, math.pi / 2 if s_ < 0 else -math.pi / 2))
+if CAP:
+    for s_ in (-1, 1):
+        for k in range(10):
+            yb = -26.8 + k * 2.4
+            if s_ > 0 and abs(yb + 10.0) < 1.3: continue   # the garden gate's bay
+            if k % 2 == 1: niche(s_, yb)
+        for k in range(11): orange_tree(s_ * 9.55, -28.0 + k * 2.4 + (1.2 if k < 10 else -1.2)) if False else None
+        for k in range(10):
+            yb = -26.8 + k * 2.4
+            if s_ > 0 and abs(yb + 10.0) < 1.3: continue
+            if k % 2 == 0: orange_tree(s_ * 9.6, yb)   # lemons in pots before the painting bays
+    def topiary(x, y, kind):
+        lathe('pot', [(0, 0), (.2, 0), (.22, .03), (.26, .34), (.29, .36), (.29, .42), (0, .42)], (x, y, 0), 12)
+        if kind == 'ball': lathe('hedge', [(0, .42)] + [(.42 * math.sin(math.pi * t / 8), .82 + .42 * -math.cos(math.pi * t / 8)) for t in range(1, 8)] + [(0, 1.24)], (x, y, 0), 12)
+        else: lathe('hedge', [(0, .42), (.36, .5), (.04, 2.0), (0, 2.05)], (x, y, 0), 12)
+    for sx in (-1, 1):
+        for (yy, kd) in ((-3.5, 'cone'), (-13.3, 'ball'), (-16.7, 'ball'), (-29.0, 'cone')): topiary(sx * (IN_ + .45), yy, kd)
+        for yy in (-13.3, -16.7): topiary(sx * 9.4, yy, 'ball')
+    # the pergola over the far end of the main walk, to the shrine: stone posts, oak beams, a roof of vine leaves
+    for y in (-23.6, -25.2, -26.8, -28.4):
+        for sx in (-1, 1): box('marblew', (sx * 1.45, y, 1.35), (.22, .22, 2.7)); box('marblew', (sx * 1.45, y, .08), (.34, .34, .16))
+        box('oak', (0, y, 2.78), (3.4, .14, .16))
+    for sx in (-1, 1): box('oak', (sx * 1.45, -26.0, 2.62), (.12, 5.4, .14))
+    for k in range(10): box('oak', (0, -23.4 - k * .55, 2.92), (.08 * 0 + 3.2, .06, .06)) if False else box('oak', (-1.5 + k * .33, -26.0, 2.92), (.06, 5.4, .06))
+    b = bm('leaves'); random.seed(41)
+    for k in range(520):
+        x = random.uniform(-1.9, 1.9); y = random.uniform(-29.0, -23.0); z = 2.95 + random.uniform(-.05, .28)
+        if random.random() < .35: x = random.choice((-1, 1)) * random.uniform(1.4, 1.65); z = random.uniform(.6, 2.9)   # trailing down the posts' sides
+        c = Vector((x, y, z)); a = random.uniform(0, math.pi); s_ = random.uniform(.16, .26)
+        ux_ = Vector((math.cos(a), math.sin(a), random.uniform(-.3, .3))) * s_; uz_ = Vector((random.uniform(-.4, .4), random.uniform(-.4, .4), 1)).normalized() * s_
+        b.faces.new([b.verts.new(c - ux_ - uz_), b.verts.new(c + ux_ - uz_), b.verts.new(c + ux_ + uz_), b.verts.new(c - ux_ + uz_)])
+    for k in range(18): lathe('fruit', [(0, -.04), (.035, -.02), (.04, 0), (.035, .02), (0, .04)], (random.uniform(-1.6, 1.6), random.uniform(-28.8, -23.2), 2.75 + random.uniform(-.1, .05)), 6)   # grapes
+    def arms(x, y, z, face, k=1.0):   # face -1: toward -y (the garden), +1: toward +y (the street)
+        ux = (1, 0, 0) if face < 0 else (-1, 0, 0); o = (x, y + face * .02, z)
+        sh = [(-.45, .55), (.45, .55), (.45, 0), (.32, -.36), (0, -.58), (-.32, -.36), (-.45, 0)]
+        prism('marblew', [(a * k * 1.14, b * k * 1.12) for (a, b) in sh], (x, y - face * .02, z), ux, (0, 0, 1), .08)   # the cartouche
+        prism('tapestry', [(a * k, b * k) for (a, b) in sh], (x, y + face * .04, z), ux, (0, 0, 1), .06)               # the field
+        crown = [(.22 * math.cos(t), .06 + .22 * math.sin(t)) for t in [math.pi * i / 10 for i in range(11)]]
+        hat = [(.4, -.02), (.37, .04), (.22, .06)] + crown[1:10] + [(-.22, .06), (-.37, .04), (-.4, -.02), (-.34, -.08), (.34, -.08)]
+        prism('marblew', [(a * k, b * k) for (a, b) in hat], (x, y + face * .1, z), ux, (0, 0, 1), .05)                # the hat, the Cappello
+        box('marblew', (x, y + face * .12, z - .02 * k), (.5 * k, .02, .03 * k), 0)                                     # its band
+    arms(0, -.62, TOP + .62, -1, .7); arms(0, 26.62, TOP + .62, 1, .7)    # in the pediments' tympana
+    arms(0, 26.3, 3.72, 1, .85)                                            # over the street portal
 
 
 # ================================================================ (21 Dec, Ian: "place more public gardens in the area") a public garden
@@ -980,6 +1048,9 @@ def place_scan(path, x, y, z, height, rotz=0, ratio=.45):
     for o in [o for o in bpy.data.objects if o not in before and o.type != 'MESH']: bpy.data.objects.remove(o)
     return new
 MADONNA = CAP and place_scan(os.path.join(FAB, 'statue_scan_free.glb'), NX, NY + .4, 1.1, 1.6, math.pi)
+for (x_, y_, z_, r_) in (NICHE_STATUES if CAP else []):   # (23 Dec) the colonnades' figures, sharing the Madonna's marble (one set of pictures, not ten)
+    for o_ in place_scan(os.path.join(FAB, 'statue_scan_free.glb'), x_, y_, z_, 1.75, r_, .28):
+        for k_, sl in enumerate(o_.material_slots): sl.material = MADONNA[0].material_slots[min(k_, len(MADONNA[0].material_slots) - 1)].material
 # (21 Dec, Ian: "add horses to the stable and the outer lawn", "some Arabians would be nice") horses in the mews: one horse
 # (Horse Rigged (Game Ready) by abhayexe, CC BY 4.0, via Sketchfab) in four coats, the Arabian grey above all
 if VARIANT == 'mews':

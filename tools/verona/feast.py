@@ -8,8 +8,8 @@ def at(n): P.append(['until', round(M[n], 2)])
 P += [['at', 'capulet', 3, 2.6], ['face', 'capulet', [3, 12]], ['at', 'cousin', 1, 3.4], ['face', 'cousin', [2.5, 13]], ['at', 'juliet', 5.6, 9.4], ['face', 'juliet', [2.5, 13]],
       ['at', 'nurse', 7.6, 3.2], ['face', 'nurse', 'juliet'], ['at', 'tybalt', 10, 5.2], ['face', 'tybalt', [2.5, 13]], ['at', 'servant1', -6, 1.4], ['at', 'servant2', -4.4, 1.4],
       ['line', '', 'The Capulets\u2019 feast. Enter: skip ahead.']]
-P += [['until', 150], ['at', 'romeo', 2.5, 26.4], ['at', 'benvolio', 1.4, 26.8], ['at', 'mercutio', 3.6, 26.8], ['go', 'romeo', -3.4, 18.4], ['go', 'benvolio', -4.8, 19.4], ['go', 'mercutio', -2.2, 19.8],
-      ['line', '', 'Romeo, Benvolio and Mercutio come in from the street, masked.']]
+P += [['until', 150], ['at', 'romeo', 16.4, 8.0], ['at', 'benvolio', 16.8, 7.2], ['at', 'mercutio', 16.8, 8.8], ['go', 'romeo', -3.4, 18.4], ['go', 'benvolio', -4.8, 19.4], ['go', 'mercutio', -2.2, 19.8],
+      ['line', '', 'Romeo, Benvolio and Mercutio come in by the garden gate, masked.']]
 at(2); P += [ln(2)]
 at(3); P += [ln(3), ['go', 'servant1', -1.2, 1.6]]
 at(4); P += [ln(4)]
@@ -43,14 +43,14 @@ at(48); P += [['pose', 'romeo', 'sad'], ln(48)]
 at(49); P += [['go', 'benvolio', 4.0, 11.2], ln(49)]
 at(50); P += [ln(50)]
 at(51); P += [['go', 'capulet', 2.5, 7.6], ['pose', 'capulet', 'arms'], ['face', 'capulet', [2.5, 20]], ln(51)]
-at(52); P += [['dance', 'off'], ['pose', 'romeo', 'stand'], ['exit', 'romeo', 2.5, 27], ['exit', 'benvolio', 1.6, 27.2], ['exit', 'mercutio', 3.4, 27.2], ['exit', 'servant1', 2.5, -1.4],
+at(52); P += [['dance', 'off'], ['pose', 'romeo', 'stand'], ['exit', 'romeo', 16.4, 8.0], ['exit', 'benvolio', 16.6, 7.4], ['exit', 'mercutio', 16.6, 8.6], ['exit', 'servant1', 2.5, -1.4],
               ['exit', 'capulet', 2.5, -1.4], ['exit', 'cousin', 2.2, -1.4], ['face', 'juliet', 'nurse'], ['face', 'nurse', 'juliet'], ln(53)]
 for n in range(54, 64): at(n); P += [ln(n) if T[n]['role'] != 'Stage directions' else ['line', '', T[n]['text'].replace('*', '').strip('[] ')]]
 at(64); P += [['line', '', 'One calls within: \u2018Juliet!\u2019']]
 at(65); P += [ln(65)]
 at(66); P += [['exit', 'juliet', 2.2, -1.4], ['exit', 'nurse', 2.8, -1.4], ['wait', 7], ['end']]
 S = {"title": "Act I, Scene V \u00b7 The Capulets\u2019 feast, in the orchard by night.", "model": "verona-capulet-estate", "timed": True,
-     "_about": "(22 Dec 2026) played to the Amenti Studios recording of I.5 (Amenti-Readings romeo-and-juliet/ep05.json): the party song, then the scene; each step waits for its cue's time in the recording. Laid out in the house's own frame: the house wall at z -2 with the balcony at x 2.5, the fountain at (2.5, 13), the orchard gate at z 27.",
+     "_about": "(22 Dec 2026) played to the Amenti Studios recording of I.5 (Amenti-Readings romeo-and-juliet/ep05.json): the party song, then the scene; each step waits for its cue's time in the recording. Laid out in the house's own frame: the house wall at z -2 with the balcony at x 2.5, the fountain at (2.5, 13), the orchard's garden gate in the east colonnade at (16.3, 8); the banquet under the colonnades; fireworks as it ends.",
      "cast": {"capulet": {"look": "capulet", "name": "Capulet"}, "cousin": {"look": "cousin", "name": "Capulet\u2019s Cousin"}, "juliet": {"look": "juliet", "name": "Juliet"}, "nurse": {"look": "nurse", "name": "Nurse"},
               "tybalt": {"look": "tybalt", "name": "Tybalt"}, "romeo": {"look": "romeo", "name": "Romeo", "mask": True}, "benvolio": {"look": "benvolio", "name": "Benvolio", "mask": True}, "mercutio": {"look": "mercutio", "name": "Mercutio", "mask": True},
               "servant1": {"look": "servant", "name": "Servant"}, "servant2": {"look": "citizen2", "name": "Second Servant"}}, "plan": P}

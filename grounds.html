@@ -7012,11 +7012,21 @@ function scSkip() { const S = SC.run; if (!S || !SC.track) return false; const t
    dancing round the fountain and guests in their masks along the paths; when the feast ends they go out by the orchard gate */
 function scFeastSet(S) { const P = (x, z) => scXZ(x, z), add = (m, x, z, y = 0, yaw = 0) => { const [wx, wz] = P(x, z); m.position.set(wx, groundY(wx, wz) + y, wz); m.rotation.y = Math.atan2(S.ux, S.uz) + yaw; scene.add(m); S.props.push(m); return m; };
   const wood = new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: .7 }), cloth = new THREE.MeshStandardMaterial({ color: 0xece4d2, roughness: .9 }), flameM = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.3, .4), toneMapped: false });
-  for (const x of [-8.5, -3.8, 8.6, 13.3]) { const g = new THREE.Group(), t = new THREE.Mesh(new THREE.BoxGeometry(4.2, .06, 1.0), cloth); t.position.y = .78; g.add(t); for (const sx of [-1.9, 1.9]) for (const sz of [-.4, .4]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.08, .76, .08), wood); l.position.set(sx, .38, sz); g.add(l); }
-    for (let i = 0; i < 5; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .22, 6), cloth); c.position.set(-1.6 + i * .8, .92, 0); g.add(c); const f = new THREE.Mesh(new THREE.SphereGeometry(.03, 6, 4), flameM); f.position.set(-1.6 + i * .8, 1.05, 0); g.add(f);
-      const d = new THREE.Mesh(new THREE.CylinderGeometry(.16, .12, .05, 10), new THREE.MeshStandardMaterial({ color: 0xb8bcc4, metalness: .8, roughness: .3 })); d.position.set(-1.2 + i * .6, .83, i % 2 ? .25 : -.25); g.add(d); }
-    add(g, x, 1.1, 0, Math.PI / 2 - Math.PI / 2); }
-  for (const [x, z] of [[2.5, 6], [2.5, 19]]) { const l = new THREE.PointLight(0xffb070, 16, 30, 1.2), [wx, wz] = P(x, z); l.position.set(wx, groundY(wx, wz) + 3, wz); scene.add(l); S.props.push(l); }
+  /* (23 Dec, Ian: "1-7") the banquet laid under the colonnades: each table one merged mesh (cloth, legs, a roast on its platter,
+     loaves, bowls of fruit, flagons of wine, pewter cups), its candles lit */
+  const flames = [], tbl = (x, z) => { const P = [], c = 0xece4d2, w = 0x5a3a22, pew = 0xb8bcc4, Mx = (a, b, c2, ry = 0) => v3m(a, b, c2, 0, ry, 0);
+      P.push(v3part(new THREE.BoxGeometry(1.0, .06, 4.2), c, Mx(0, .78, 0)), v3part(new THREE.BoxGeometry(1.08, .3, 4.28), c, Mx(0, .62, 0)));
+      for (const sx of [-.4, .4]) for (const sz of [-1.9, 1.9]) P.push(v3part(new THREE.BoxGeometry(.08, .76, .08), w, Mx(sx, .38, sz)));
+      for (const sz of [-1.2, 1.2]) { P.push(v3part(new THREE.CylinderGeometry(.26, .2, .04, 14), pew, Mx(0, .83, sz))); const r = new THREE.SphereGeometry(.17, 10, 6); r.scale(1.25, .62, .85); P.push(v3part(r, 0x7a3e1a, Mx(0, .92, sz))); }
+      for (let i = 0; i < 4; i++) { const b = new THREE.SphereGeometry(.09, 8, 5); b.scale(1.5, .7, 1); P.push(v3part(b, 0xc89a5a, Mx(.28, .85, -1.7 + i * 1.1))); }
+      for (const sz of [-.4, .4]) { P.push(v3part(new THREE.CylinderGeometry(.2, .12, .1, 12), pew, Mx(-.2, .86, sz))); for (let i = 0; i < 6; i++) P.push(v3part(new THREE.SphereGeometry(.055, 6, 4), [0xd88a2a, 0xb82a1a, 0x8aa040, 0x6a2a5a][i % 4], Mx(-.2 + Math.cos(i) * .08, .94 + (i % 2) * .05, sz + Math.sin(i) * .08))); }
+      for (const sz of [-1.6, 0, 1.6]) { P.push(v3part(new THREE.CylinderGeometry(.06, .08, .3, 8), 0x2a3a22, Mx(.3, .95, sz)), v3part(new THREE.CylinderGeometry(.025, .03, .1, 6), 0x2a3a22, Mx(.3, 1.14, sz))); }
+      for (let i = 0; i < 8; i++) P.push(v3part(new THREE.CylinderGeometry(.04, .025, .12, 8), pew, Mx(i % 2 ? .4 : -.4, .87, -1.75 + i * .5)));
+      for (let i = 0; i < 4; i++) { P.push(v3part(new THREE.CylinderGeometry(.025, .025, .22, 6), c, Mx(0, .92, -1.8 + i * 1.2))); flames.push([x, z, -1.8 + i * 1.2]); }
+      const m = v3mesh(P); add(m, x, z); };
+  for (const z of [5, 10, 15, 20, 25]) tbl(-9.45, z);
+  for (const z of [3, 13, 18, 23]) tbl(14.55, z);
+  { const g = mergeGeometries(flames.map(([x, z, dz]) => { const q = new THREE.SphereGeometry(.035, 6, 4); const [wx, wz] = P(x, z + dz); q.translate(wx, groundY(wx, wz) + 1.06, wz); return q; })); const m = new THREE.Mesh(g, flameM); scene.add(m); S.props.push(m); }
   /* (23 Dec, Ian: "there is only one light on during a great feast???") the house ablaze: every window of the palazzo lit for the
      feast; lanterns strung from the house across the orchard and round the fountain; torches all down the paths and along the
      walls; the orchard itself warm with their light (stepDusk) */
@@ -7036,21 +7046,51 @@ function scFeastSet(S) { const P = (x, z) => scXZ(x, z), add = (m, x, z, y = 0, 
     pts.frustumCulled = false; pts.renderOrder = 4; scene.add(pts); S.props.push(pts);
     const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(.07, 6, 4), flameM, LP.length / 3), O = new THREE.Object3D(); for (let i = 0; i < LP.length / 3; i++) { O.position.set(LP[i * 3], LP[i * 3 + 1], LP[i * 3 + 2]); O.updateMatrix(); bulbs.setMatrixAt(i, O.matrix); } scene.add(bulbs); S.props.push(bulbs); }
   if (!glowOn) glowOn = true;
-  const F = SC.feast = { people: [], leave: false, t: 0, ox: S.ox, oz: S.oz }, gate = [2.5, 27.5];
+  const F = SC.feast = { people: [], leave: false, t: 0, ox: S.ox, oz: S.oz, fw: [] }, gate = [16.3, 8];   /* (23 Dec) in and out by the orchard's garden gate */
   const mk = (i, look) => { const L = look || TF_LOOKS[i % TF_LOOKS.length], Fg = buildFigure({ sex: L.sex === 'f' ? 'f' : 'm', skin: L.skin, hair: L.hair, suit: L.coat, under: L.sleeve }); townsDress(Fg, L); if (i % 3 !== 2) scMask(Fg, [0x101018, 0x6a1a1a, 0xe8e0d0, 0x1a3a5a][i % 4]); scene.add(Fg.g); S.props.push(Fg.g); return Fg; };
-  for (let i = 0; i < 16; i++) { const Fg = mk(i + (i % 2 ? 8 : 0)); F.people.push({ F: Fg, kind: 'dance', a: (i >> 1) / 8 * Math.PI * 2 + (i % 2 ? .22 : 0), r: i % 2 ? 4.2 : 3.6, ph: Math.random() * 6 }); }
+  for (let i = 0; i < 16; i++) { const Fg = mk(i + (i % 2 ? 8 : 0)); F.people.push({ F: Fg, kind: 'dance', a: (i >> 1) / 8 * Math.PI * 2, side: i % 2 ? 1 : -1, r: 3.05, ph: Math.random() * 6 }); }   /* (23 Dec) eight couples in a pavane round the fountain */
   for (const [x, z] of [[-5, 14.2], [-5.6, 15], [9.8, 12.2], [10.4, 13.4], [0.4, 18.5], [4.6, 18.8], [-5.6, 9], [10.6, 9.4], [6.2, 21], [-1.4, 21.6]]) { const Fg = mk(F.people.length); F.people.push({ F: Fg, kind: 'stand', x, z, ph: Math.random() * 6 }); }
-  for (const [i, [x, z]] of [[-8.6, 3.4], [-7.6, 3.6], [-6.6, 3.4], [-9.4, 4.4]].entries()) { const Fg = mk(30 + i, TF_LOOKS[(i * 3) % 8]); F.people.push({ F: Fg, kind: 'band', x, z, ph: i }); }
+  for (const [i, [x, z]] of [[-6.2, 3.0], [-5.2, 3.3], [-4.2, 3.0], [-7.0, 3.9]].entries()) { const Fg = mk(30 + i, TF_LOOKS[(i * 3) % 8]); F.people.push({ F: Fg, kind: 'band', x, z, ph: i });
+    const P2 = [], wd = 0x8a5a2a;   /* (23 Dec) the band's instruments: a lute, a viol, a tabor, a recorder */
+    if (i === 0) { const b = new THREE.SphereGeometry(.16, 10, 8); b.scale(1, 1.25, .5); P2.push(v3part(b, wd, v3m(.08, 1.12, .22, 0, 0, .6)), v3part(new THREE.BoxGeometry(.05, .42, .03), 0x3a2414, v3m(-.12, 1.32, .24, 0, 0, .6))); }
+    if (i === 1) { const b = new THREE.SphereGeometry(.18, 10, 8); b.scale(1, 1.6, .5); P2.push(v3part(b, wd, v3m(0, .9, .26)), v3part(new THREE.BoxGeometry(.05, .55, .03), 0x3a2414, v3m(0, 1.38, .27)), v3part(new THREE.CylinderGeometry(.006, .006, .6, 3), 0xd8c8a0, v3m(.18, 1.15, .3, 0, 0, 1.2))); }
+    if (i === 2) P2.push(v3part(new THREE.CylinderGeometry(.18, .18, .26, 14), 0xb08a5a, v3m(.22, .98, .12, Math.PI / 2, 0, 0)), v3part(new THREE.CylinderGeometry(.01, .01, .34, 4), 0x3a2414, v3m(-.12, 1.1, .3, .5, 0, .8)));
+    if (i === 3) P2.push(v3part(new THREE.CylinderGeometry(.015, .02, .36, 6), 0x7a4a22, v3m(0, 1.42, .22, -.9, 0, 0)));
+    if (P2.length) Fg.g.add(v3mesh(P2)); }
+  for (let i = 0; i < 4; i++) { const Fg = mk(40 + i, SC_LOOKS.servant); const pl = v3mesh([v3part(new THREE.CylinderGeometry(.24, .22, .03, 14), 0xb8bcc4, v3m(0, 1.18, .32)), (() => { const r = new THREE.SphereGeometry(.14, 10, 6); r.scale(1.2, .6, .9); return v3part(r, i % 2 ? 0x7a3e1a : 0xc8a050, v3m(0, 1.25, .32)); })()]); Fg.g.add(pl);
+    F.people.push({ F: Fg, kind: 'serve', leg: 0, from: [2.5, -1.2], to: i < 2 ? [-8.6, 6 + i * 10] : [13.6, 4 + (i - 2) * 10], t: i * .27, ph: i }); }   /* (23 Dec) servants carrying platters from the house to the tables and back */
   F.gate = gate; F.P = P; }
 function stepFeast(dt) { const F = SC.feast; if (!F || !SC.run) return; F.t += dt; const S = SC.run, fy = Math.atan2(S.ux, S.uz);
   for (const p of F.people) { const Fg = p.F; if (!Fg.g.visible) continue; let x, z, yaw, walk = 0;
     if (F.leave && !p.out) { p.out = true; const c = p.kind === 'dance' ? [2.5 + Math.sin(p.a) * p.r, 13 + Math.cos(p.a) * p.r] : [p.x, p.z]; p.x = c[0]; p.z = c[1]; p.kind = 'leave'; }
-    if (p.kind === 'dance') { p.a += dt * .16; x = 2.5 + Math.sin(p.a) * p.r; z = 13 + Math.cos(p.a) * p.r; yaw = p.a + Math.PI / 2; walk = 1; }
+    let bow = 0;
+    if (p.kind === 'dance') {   /* the pavane: a stately walk, two steps and a pause, partners side by side; every so often they stop, turn to each other and bow */
+      const cyc = (F.t % 14) / 14, still = cyc > .82, step = still ? 0 : Math.max(0, Math.sin(F.t * Math.PI / 1.4)); p.a += dt * .085 * step;
+      const r = p.r + p.side * .32; x = 2.55 + Math.sin(p.a) * r; z = 13 + Math.cos(p.a) * r; yaw = p.a + Math.PI / 2; walk = step > .2 ? .6 : 0;
+      if (still) { yaw += p.side * Math.PI / 2; bow = Math.sin((cyc - .82) / .18 * Math.PI) * .32; } }
+    else if (p.kind === 'serve') { p.t += dt / 22; const k = p.t % 1, go = k < .5, u = go ? k * 2 : (k - .5) * 2, a = go ? p.from : p.to, b = go ? p.to : p.from; x = a[0] + (b[0] - a[0]) * u; z = a[1] + (b[1] - a[1]) * u; yaw = Math.atan2(b[0] - a[0], b[1] - a[1]); walk = 1; }
     else if (p.kind === 'leave') { const dx = F.gate[0] - p.x, dz = F.gate[1] - p.z, d = Math.hypot(dx, dz); if (d < .4) { Fg.g.visible = false; continue; } p.x += dx / d * dt * 1.3; p.z += dz / d * dt * 1.3; x = p.x; z = p.z; yaw = Math.atan2(dx, dz); walk = 1; }
     else { x = p.x; z = p.z; yaw = Math.atan2(2.5 - x, 13 - z); }
     const [wx, wz] = F.P(x, z); Fg.g.position.set(wx, groundY(wx, wz), wz);
-    const w = F.P(x + Math.sin(yaw), z + Math.cos(yaw)); Fg.g.rotation.y = Math.atan2(w[0] - wx, w[1] - wz);
-    p.ph += dt * (walk ? 3.4 : 1); figurePose(Fg, walk ? FIGURE_POSE.walk(p.ph, .8) : FIGURE_POSE.stand(p.ph + F.t)); } }
+    const w = F.P(x + Math.sin(yaw), z + Math.cos(yaw)); Fg.g.rotation.set(bow, Math.atan2(w[0] - wx, w[1] - wz), 0, 'YXZ');
+    p.ph += dt * (walk ? 3.4 : 1); figurePose(Fg, walk ? FIGURE_POSE.walk(p.ph, .8) : FIGURE_POSE.stand(p.ph + F.t)); }
+  stepFireworks(dt); }
+/* (23 Dec, Ian: "1-7") fireworks over the orchard as the feast ends: rockets from beyond the south wall burst gold, red, white
+   and green over the garden, each with its pop (a burst of noise, heard after its light) */
+function stepFireworks(dt) { const F = SC.feast; if (!F || !F.leave) return; F.fwT = (F.fwT ?? 0) - dt; F.fwN = F.fwN ?? 0;
+  if (F.fwT <= 0 && F.fwN < 22) { F.fwT = .8 + Math.random() * 1.6; F.fwN++; const n = 150, pos = new Float32Array(n * 3), vel = [], col = [[1.6, 1.1, .4], [1.6, .4, .3], [1.5, 1.5, 1.4], [.5, 1.5, .6], [1.2, .6, 1.5]][(Math.random() * 5) | 0];
+    const [wx, wz] = F.P(2.5 + (Math.random() - .5) * 18, 34 + Math.random() * 8), cy = groundY(wx, wz) + 34 + Math.random() * 22;
+    for (let i = 0; i < n; i++) { const u = Math.random() * 2 - 1, a = Math.random() * 6.283, r = Math.sqrt(1 - u * u), sp = 13 + Math.random() * 6; vel.push([r * Math.cos(a) * sp, u * sp, r * Math.sin(a) * sp]); pos.set([wx, cy, wz], i * 3); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const m = new THREE.PointsMaterial({ color: new THREE.Color(...col), size: 1.3, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), pt = new THREE.Points(g, m); pt.frustumCulled = false; scene.add(pt);
+    F.fw.push({ pt, vel, t: 0 });
+    if (AU.ctx && AU.on) { const c = AU.ctx, d = Math.hypot(wx - camera.position.x, cy - camera.position.y, wz - camera.position.z), b = c.createBuffer(1, c.sampleRate * .6, c.sampleRate), ch = b.getChannelData(0);
+      for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (c.sampleRate * .09));
+      const s = c.createBufferSource(), f = c.createBiquadFilter(), gn = c.createGain(); s.buffer = b; f.type = 'lowpass'; f.frequency.value = 900; gn.gain.value = clamp(2.4 / (1 + d / 40), 0, .9); s.connect(f).connect(gn).connect(AU.master); s.start(c.currentTime + d / 343); } }
+  for (let i = F.fw.length - 1; i >= 0; i--) { const w = F.fw[i]; w.t += dt; const a = w.pt.geometry.attributes.position;
+    for (let k = 0; k < w.vel.length; k++) { const v = w.vel[k]; v[1] -= 9.8 * dt * .5; v[0] *= 1 - dt * .9; v[1] *= 1 - dt * .9; v[2] *= 1 - dt * .9; a.array[k * 3] += v[0] * dt; a.array[k * 3 + 1] += v[1] * dt; a.array[k * 3 + 2] += v[2] * dt; }
+    a.needsUpdate = true; w.pt.material.opacity = clamp(1.6 - w.t * .7, 0, 1); if (w.t > 2.4) { scene.remove(w.pt); w.pt.geometry.dispose(); F.fw.splice(i, 1); } } }
+
 function scTarget(A, w) { if (typeof w === 'string') { const B = SC.cast[w]; return B ? [B.x, B.z] : null; } return scXZ(w[0], w[1]); }
 function scStep() { const S = SC.run, C = S.C; if (S.busy || S.wait > 0) return;
   while (S.i < C.plan.length && !S.busy && S.wait <= 0) { const s = C.plan[S.i++], op = s[0], A = SC.cast[s[1]];
@@ -7552,6 +7592,52 @@ function makeAmentiCoach(design = 'king', team = true) { const R = { kind: 'coac
     for (const sd of [-1, 1]) { const H = makeHorse(hc); H.g.position.set(sd * .62, 0, 4.4); R.g.add(H.g); R.horses.push(H); }
     const F = v3Figure(3); F.g.position.set(0, 1.62, 2.0); R.g.add(F.g); R.figs.push(F); }
   scene.add(R.g); return R; }
+
+/* ==== THE CAPULETS' HOUSE, OPENED UP (23 Dec 2026, Ian: "1-7"). In the house's own frame (x along it, z out into the orchard,
+   y up; the house wall at z -2, the fountain at (2.55, 13), the great hall on the piano nobile at y 4.5 over the street):
+   (1) the production's paintings hung in the colonnades' plain bays, gilt-framed, each with its scene on a small plaque;
+   (6) the great hall: E under the loggia takes you up the stair to it, E at its door brings you down again;
+   the orchard's sound: the fountain, birds by day, crickets and night birds after dark */
+const CAPX = { built: false, hall: false };
+const CAPX_ART = [['ep01-prologue-piazza-1.jpg', 'In fair Verona'], ['ep01-r-sycamore-2.jpg', 'The sycamore grove at dawn'], ['ep02-band-street-2.jpg', 'A street, the same day'], ['ep03-courtyard-1.jpg', 'A room in Capulet\u2019s house'],
+  ['ep04-r-adige-1.jpg', 'A street that night'], ['ep05-o-establish-0.jpg', 'The Capulets\u2019 feast'], ['ep06-verona-moon-1.jpg', 'Capulet\u2019s orchard wall'], ['ep07-garden-1.jpg', 'Capulet\u2019s garden, that night'],
+  ['ep08-friary-dawn-1.jpg', 'Friar Lawrence\u2019s cell, dawn'], ['ep10-garden-noon-1.jpg', 'Capulet\u2019s garden, noon']];
+function capFrame() { const md = G.models && G.models['verona-capulet-estate']; if (!md || !md.grp) return null; return md.grp.children[0] || md.grp; }
+function stepCapulet(dt) { if (G.site.id !== 'verona') return; const fr = capFrame(); if (!fr) return; const V = THREE.Vector3;
+  if (!CAPX.built) { if (Math.hypot(BD.x - fr.parent.position.x, BD.z - fr.parent.position.z) > 260) return; CAPX.built = true; fr.updateMatrixWorld(true);
+    const gold = new THREE.MeshStandardMaterial({ color: 0xc9a040, metalness: .9, roughness: .35 }), base = 'https://amenti-media.ingram-ian.workers.dev/m/romeo-and-juliet/site/art/', TL = new THREE.TextureLoader(); TL.setCrossOrigin('anonymous');
+    let k = 0; for (const side of [-1, 1]) for (const zz of [24.8, 20.0, 15.2, 10.4, 5.6]) { const [file, cap] = CAPX_ART[k++ % CAPX_ART.length];
+      const g = new THREE.Group(), W = 1.6, H = .9, pic = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .6 });
+      TL.load(base + file, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; pic.map = t; pic.needsUpdate = true; });
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(W, H), pic); g.add(p);
+      for (const [x, y, w, h] of [[0, H / 2 + .05, W + .2, .1], [0, -H / 2 - .05, W + .2, .1], [-W / 2 - .05, 0, .1, H], [W / 2 + .05, 0, .1, H]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, .06), gold); b.position.set(x, y, .02); g.add(b); }
+      const cv = document.createElement('canvas'); cv.width = 512; cv.height = 64; const q = cv.getContext('2d'); q.fillStyle = '#b8902e'; q.fillRect(0, 0, 512, 64); q.fillStyle = '#2a1a0a'; q.font = 'italic 30px Georgia, serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(cap, 256, 34);
+      const tt = new THREE.CanvasTexture(cv); tt.colorSpace = THREE.SRGBColorSpace; const pl = new THREE.Mesh(new THREE.PlaneGeometry(.56, .07), new THREE.MeshStandardMaterial({ map: tt, metalness: .6, roughness: .4 })); pl.position.set(0, -H / 2 - .2, .01); g.add(pl);
+      g.position.set(side < 0 ? -10.8 : 15.92, 2.3, zz); g.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2; fr.add(g); }
+    CAPX.fount = fr.localToWorld(new V(2.55, 0, 13)); CAPX.loggia = fr.localToWorld(new V(2.55, 0, -1.4)); CAPX.out = fr.localToWorld(new V(2.55, 0, 1.6));
+    CAPX.hallDoor = fr.localToWorld(new V(2.55, 0, -21.4)); CAPX.hallIn = fr.localToWorld(new V(2.55, 0, -22.4));
+    { const N = 420, pos = new Float32Array(N * 3), D = []; const lips = [[.4, 3.12, 2.44], [.78, 2.42, 1.47], [1.3, 1.47, .5]];   /* the fountain's water, spilling from each bowl's lip into the one below */
+      for (let i = 0; i < N; i++) { const L = lips[i % 3]; D.push({ L, a: Math.random() * 6.283, t: Math.random(), sp: .7 + Math.random() * .6 }); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const pts = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xd8ecf4, size: .07, transparent: true, opacity: .75, depthWrite: false })); pts.frustumCulled = false; fr.add(pts); CAPX.spray = { pts, D }; }
+    console.log('[moon-racer] the Capulets\u2019 house: ten paintings in the colonnades, the great hall open'); }
+  if (CAPX.spray && Math.hypot(BD.x - CAPX.fount.x, BD.z - CAPX.fount.z) < 90) { const { pts, D } = CAPX.spray, a = pts.geometry.attributes.position.array;
+    for (let i = 0; i < D.length; i++) { const d = D[i]; d.t += dt * d.sp * 1.6; if (d.t > 1) { d.t -= 1; d.a = Math.random() * 6.283; } const [r0, y0, y1] = d.L, t = d.t, r = r0 + .12 * t + .05;
+      a[i * 3] = 2.55 + Math.cos(d.a) * r; a[i * 3 + 1] = y0 - (y0 - y1) * t * t; a[i * 3 + 2] = 13 + Math.sin(d.a) * r; } pts.geometry.attributes.position.needsUpdate = true; }
+  /* the great hall */
+  if (T.state === 'foot' && !CO.riding && !SC.run) {
+    const at = (p, r) => Math.hypot(BD.x - p.x, BD.z - p.z) < r;
+    if (!CAPX.hall && at(CAPX.loggia, 3.2)) { if (!PROMPT || PROMPT.cap !== 'up') setPrompt({ cap: 'up', say: 'E · up the stair to the great hall', go: () => capHall(true) }); }
+    else if (CAPX.hall && at(CAPX.hallDoor, 2.6)) { if (!PROMPT || PROMPT.cap !== 'down') setPrompt({ cap: 'down', say: 'E · down to the garden', go: () => capHall(false) }); }
+    else if (PROMPT && PROMPT.cap) setPrompt(null); }
+  /* the orchard's sound */
+  if (AU.ctx && AU.on && VS.on) { const P = BD, d = Math.hypot(P.x - CAPX.fount.x, P.z - CAPX.fount.z), nk = NIGHT.k.value || 0, low = T.state === 'foot' || T.state === 'ride' ? 1 : 0;
+    vsSet('bed/paris_fountain', CAPX.hall ? 0 : .6 * low / (1 + Math.max(0, d - 3) / 5)); vsSet('bed/garden', CAPX.hall ? 0 : .38 * low * (1 - nk) * clamp(1 - (d - 14) / 30, 0, 1));
+    if (nk > .5 && d < 40 && !CAPX.hall) { CAPX.cr = (CAPX.cr ?? 3) - dt; if (CAPX.cr < 0) { CAPX.cr = 4 + Math.random() * 7; const a = Math.random() * 6.3; vsShot(['oneshot/insects_night_1', 'oneshot/insects_night_2', 'oneshot/insects_night_3', 'oneshot/birds_night_2'][(Math.random() * 4) | 0], CAPX.fount.x + Math.cos(a) * 14, CAPX.fount.z + Math.sin(a) * 14, .45, 14); } } } }
+function capHall(up) { const fr = capFrame(); if (!fr) return; setPrompt(null); CAPX.hall = up; const p = up ? CAPX.hallIn : CAPX.out; BD.x = p.x; BD.z = p.z; BD.v = 0; CAM.init = false;
+  if (up) { const q = fr.localToWorld(new THREE.Vector3(2.55, 4.52, -22.4)); CAPX.hallY = q.y; talk('', 'The great hall: the tables turned up along the wall, the fire laid, the musicians\u2019 gallery above. E at the door: down to the garden.', 7); } }
+/* inside the hall you walk its floor, within its walls */
+function capHallClamp() { const fr = capFrame(); if (!fr) return; const l = fr.worldToLocal(new THREE.Vector3(BD.x, 0, BD.z)); l.x = clamp(l.x, -10.2, 15.3); l.z = clamp(l.z, -27.0, -21.0); const w = fr.localToWorld(l); BD.x = w.x; BD.z = w.z; BD.y = CAPX.hallY; }
 /* ==== THE COACH HOUSE (22 Dec 2026, Ian: "the coach house, yes"): Amenti Coaches keeps its four in the yard of the Cappello
    quarter's mews, by the Capulets' house: the King, the Queen, the Rook and the Knight in a row under the sign, their horses
    in the stables. Walk up to one: E hires it (then pick where to). Y anywhere hails the last one you chose. */
@@ -8581,7 +8667,7 @@ function stepFoot(dt) { figureHelmet(BOARD.rider, SV.helm); const thr = (K.f ? 1
   BD.yaw += turn * 2.1 * dt; BD.v = thr > 0 ? Math.min(BD.v + 5 * dt, vm) : thr < 0 ? Math.max(BD.v - 7 * dt, -1) : BD.v * (1 - Math.min(1, dt * 6));
   let nx = BD.x + Math.sin(BD.yaw) * BD.v * dt, nz = BD.z - Math.cos(BD.yaw) * BD.v * dt;
   for (const s of G.solids) { const dx = nx - s.x, dz = nz - s.z; if (Math.abs(dx) < s.hx && Math.abs(dz) < s.hz) { const px = s.hx - Math.abs(dx), pz = s.hz - Math.abs(dz); if (px < pz) nx = s.x + Math.sign(dx) * s.hx; else nz = s.z + Math.sign(dz) * s.hz; BD.v *= .3; } }
-  const X = G.ext; BD.x = clamp(nx, X.x0, X.x1); BD.z = clamp(nz, X.z0, X.z1); BD.y = groundY(BD.x, BD.z);
+  const X = G.ext; BD.x = clamp(nx, X.x0, X.x1); BD.z = clamp(nz, X.z0, X.z1); BD.y = groundY(BD.x, BD.z); if (CAPX.hall) capHallClamp();
   for (const o of ORDER) if (o.at && !o.read && !o.done && afterOk(o)) { const [ox, oz] = EN(o.at); if (Math.hypot(BD.x - ox, BD.z - oz) < (o.r || 20)) { if (o.night && !(NIGHT.k.value > .5)) { if (!o.dayHint) { o.dayHint = true; talk('', o.dayNote || 'Come back after dark.', 7); } } else complete(o.id); } }
   BD.ph = (BD.ph || 0) + dt * (2.2 + 5.2 * Math.min(1, Math.abs(BD.v) / 1.5)); const amp = Math.min(1, Math.abs(BD.v) / 1.5);
   RIDERG.position.set(BD.x, BD.y, BD.z); RIDERG.rotation.set(0, -BD.yaw + Math.PI, 0); figurePose(BOARD.rider, amp < .03 ? FIGURE_POSE.stand(T.clock) : FIGURE_POSE.walk(BD.ph, amp, turn));
@@ -9922,7 +10008,7 @@ function simulate(dt) {
     else if (T.state === 'gallery') stepStudio(dt);
     else if (T.state === 'roof') stepRoof(dt);
     else if (T.state === 'extract') { stepDropShip(dt); stepExtract(dt); stepCamOut(dt); }
-    stepSmoke(dt); stepRaceMarks(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); stepLife(dt); stepTownsfolk(dt); stepNycFans(); stepTraffic(dt); stepCoach(dt); stepCoachHouse(); stepSands(dt); stepCountry(dt); stepFigLod(dt); stepVisLod(dt); stepScenes(dt); stepTownTalk(); stepVeronaSound(dt); stepLetter(dt); stepNightLife(dt); stepDelta(dt); stepEarthNight(); stepExhaust(dt); stepGuide(); if (G.waterT) G.waterT.value = T.clock; stepRiverWater(); stepChess(dt); if (PFN.line) { raceRecord(dt); stepGhost(); stepPathfinder(dt); } stepCitySound(dt); if (T.state !== 'inside' && T.state !== 'theater' && T.state !== 'gallery') { stepSky(dt); stepNight(); stepDusk(dt); } stepTheaterFront(dt); stepWeather(dt); stepSnow(dt); stepBall(dt); { const sb = document.getElementById('selfieBtn'), v = G.site.id === 'nyc' && selfieOk() && !RF.bino ? 'block' : 'none'; if (sb.style.display !== v) sb.style.display = v; } stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockT(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockT(T.clock - RACE.t0)) + (RREC.best ? ' · BEST ' + clockT(RREC.best.t) : '') + '</span><br>'); stepAudio();
+    stepSmoke(dt); stepRaceMarks(dt); stepVortex(dt); if (SCR.list.length) stepScreens(); stepLife(dt); stepTownsfolk(dt); stepNycFans(); stepTraffic(dt); stepCoach(dt); stepCoachHouse(); stepCapulet(dt); stepSands(dt); stepCountry(dt); stepFigLod(dt); stepVisLod(dt); stepScenes(dt); stepTownTalk(); stepVeronaSound(dt); stepLetter(dt); stepNightLife(dt); stepDelta(dt); stepEarthNight(); stepExhaust(dt); stepGuide(); if (G.waterT) G.waterT.value = T.clock; stepRiverWater(); stepChess(dt); if (PFN.line) { raceRecord(dt); stepGhost(); stepPathfinder(dt); } stepCitySound(dt); if (T.state !== 'inside' && T.state !== 'theater' && T.state !== 'gallery') { stepSky(dt); stepNight(); stepDusk(dt); } stepTheaterFront(dt); stepWeather(dt); stepSnow(dt); stepBall(dt); { const sb = document.getElementById('selfieBtn'), v = G.site.id === 'nyc' && selfieOk() && !RF.bino ? 'block' : 'none'; if (sb.style.display !== v) sb.style.display = v; } stepMarks(); stepHud(); if (RACE.gates.length && T.state === 'ride' && RACE.t0 !== null) document.getElementById('hud').insertAdjacentHTML('afterbegin', '<span class="big" style="color:#7dffb0">' + (RACE.done ? 'RACE · EVERY GATE · ' + clockT(RACE.time) : 'RACE · GATE ' + (RACE.next + 1) + ' OF ' + RACE.gates.length + ' · ' + clockT(T.clock - RACE.t0)) + (RREC.best ? ' · BEST ' + clockT(RREC.best.t) : '') + '</span><br>'); stepAudio();
     if (sayT > 0 && sayT < 1e8) { sayT -= dt; if (sayT <= 0) sayBox.style.display = 'none'; }
   }
 }
