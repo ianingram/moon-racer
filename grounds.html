@@ -9707,7 +9707,7 @@ function pvPreload(L) { (L || []).forEach(a => (a.paint || []).forEach(f => { co
 function pvShow(a, secs) { const L = (a && a.paint) || []; if (!L.length) return false;
   if (!PV.el) { PV.el = document.getElementById('pview'); PV.el.addEventListener('click', () => pvClose()); }
   PV.imgs.forEach(im => im.remove()); PV.imgs = [];
-  PV.list = L.map(pvUrl); PV.i = -1; PV.t0 = performance.now() / 1000; PV.end = PV.t0 + Math.max(8, secs + 2); PV.each = clamp((secs + 2) / L.length, 5, 8);
+  PV.list = L.map(pvUrl); PV.i = (a.start != null ? a.start : Math.floor(Math.random() * L.length)) - 1;   /* a fresh start each tour, so a long list doesn't always open on the same picture */ PV.t0 = performance.now() / 1000; PV.end = PV.t0 + Math.max(8, secs + 2); PV.each = clamp((secs + 2) / L.length, 5, 8);
   PV.el.querySelector('.pvname').textContent = a.name || ''; const nk = NIGHT.k.value ? 1 : 0;
   PV.el.style.filter = nk ? 'brightness(.42) saturate(.55) hue-rotate(195deg) sepia(.25)' : '';
   PV.el.style.display = 'block'; requestAnimationFrame(() => PV.el.classList.add('on')); PV.on = true; pvNext(); console.log('[moon-racer] painted view', a.id, L.length); return true; }
@@ -9734,10 +9734,10 @@ function radioHear(t) { radioLog('YOU', t); RADIO.heardAt = T.clock;
 function tourStart(auto) { const L = AERIAL(); if (!L.length) { radioSay('Roger.', ['r-roger'], 2); return; } RADIO.toured = true;
   /* the nearest first, then each nearest to the last */
   const left = L.slice(), order = []; let px = DSS.pos.x, pz = DSS.pos.z; while (left.length) { let bi = 0, bd = 1e12; left.forEach((a, i) => { const [x, z] = aerialXZ(a), d = a.look ? 1e9 + i : Math.hypot(x - px, z - pz); if (d < bd) { bd = d; bi = i; } }); const a = left.splice(bi, 1)[0]; order.push(a); if (!a.look) [px, pz] = aerialXZ(a); }
-  RADIO.tour = { list: order, i: -1, next: T.clock + 7, said: false }; pvPreload(order); RADIO.stage = 0; RADIO.offT = 0; FL.limit = Math.max(FL.limit, FL.t + 60);
+  RADIO.tour = { list: order, i: -1, next: T.clock + 7, said: false }; pvPreload(order); if (G.mission.layPaint) pvPreload([{ paint: G.mission.layPaint }]); RADIO.stage = 0; RADIO.offT = 0; FL.limit = Math.max(FL.limit, FL.t + 60);
   radioSay(auto ? 'On the way down I\u2019ll show you the ground. Follow my calls.' : 'Okay. I can show you some really cool places. Follow my calls.', ['r-yes'], 5);
   /* (17 Dec, Ian: "the names of rivers should be given … north side of the city, south side leading to the ocean, some idea of where we are in the landscape") the lay of the land, first */
-  if (G.mission.lay) setTimeout(() => { if (!RADIO.tour) return; sayBox.innerHTML = '<span class="who">' + esc(CP) + '</span>' + esc(G.mission.lay); sayBox.style.display = 'block'; sayT = 4 + G.mission.lay.length / 14; radioLog('MERCER', G.mission.lay); speak(G.mission.lay); RADIO.tour.next = T.clock + 4 + G.mission.lay.length / 14; }, 5200); }
+  if (G.mission.lay) setTimeout(() => { if (!RADIO.tour) return; sayBox.innerHTML = '<span class="who">' + esc(CP) + '</span>' + esc(G.mission.lay); sayBox.style.display = 'block'; sayT = 4 + G.mission.lay.length / 14; radioLog('MERCER', G.mission.lay); speak(G.mission.lay); if (G.mission.layPaint) pvShow({ id: 'lay', name: 'Verona', paint: G.mission.layPaint, start: 0 }, 4 + G.mission.lay.length / 14); RADIO.tour.next = T.clock + 4 + G.mission.lay.length / 14; }, 5200); }
 function tourStep() { const R = RADIO.tour; if (!R || T.clock < R.next || sayT > 0) return;
   const a = R.list[R.i];
   if (a && !R.told) { if (a.look) { R.told = true; aerialTell(a, 'r-look'); R.next = T.clock + 12; return; }
