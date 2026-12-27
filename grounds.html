@@ -1712,9 +1712,9 @@ function placeModel(e) {
       if (t) { o.material = m.clone(); o.material.color.multiply(new THREE.Color(t)); } }); if (e.tilt) { s.rotation.set(e.tilt[0] * D2R, 0, (e.tilt[1] || 0) * D2R); s.updateMatrixWorld(true); }   /* a scan taken off the level: stand it up (models.json tilt: [about x, about z] in degrees) */
     const box = new THREE.Box3().setFromObject(s, true), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
     const k = e.scale || (e.span ? e.span / Math.max(size.x, size.z, 1e-6) : e.height ? e.height / Math.max(size.y, 1e-6) : 1), inner = new THREE.Group(), grp = new THREE.Group();
-    s.position.set(-c.x, -box.min.y, -c.z); inner.add(s); inner.scale.set(k, k * (e.stretchY || 1), k); inner.rotation.y = (e.heading || 0) * D2R; if (e.mirror) inner.scale.x *= -1;
+    s.position.set(-c.x, -box.min.y, -c.z); if (e.raw) s.position.set(0, 0, 0); inner.add(s);   /* (27 Dec) raw: our own model built in the site's frame, its origin at the offset, at height y */ inner.scale.set(k, k * (e.stretchY || 1), k); inner.rotation.y = (e.heading || 0) * D2R; if (e.mirror) inner.scale.x *= -1;
     const [x, z] = modelSpot(e), f = G.flats.find(f => f.model === e.id);
-    grp.position.set(x, f ? f.h : groundY(x, z), z); grp.add(inner); scene.add(grp);
+    grp.position.set(x, e.raw ? (e.y || 0) : f ? f.h : groundY(x, z), z); grp.add(inner); scene.add(grp);
     /* (17 Dec) a scan that brings a ragged fringe of hillside and neighbours: keep only what lies within crop metres of the monument itself (models.json crop) */
     if (e.crop) { grp.updateMatrixWorld(true); const [tx, tz] = toXZ(e.lat, e.lon), v = new THREE.Vector3(); let kept = 0, all = 0;
       s.traverse(o => { if (!o.isMesh) return; const g = o.geometry, P_ = g.attributes.position, I = g.index, n = I ? I.count : P_.count, keep = [];

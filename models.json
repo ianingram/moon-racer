@@ -3050,6 +3050,25 @@
    "share": true,
    "file": "grounds/verona/mews.glb",
    "status": "ok"
+  },
+  {
+   "id": "verona-castelvecchio",
+   "site": "verona",
+   "name": "Castelvecchio and the Ponte Scaligero",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    -780.0,
+    -340.0
+   ],
+   "heading": 0.0,
+   "raw": true,
+   "y": 1.0,
+   "scale": 1,
+   "ao": true,
+   "file": "grounds/verona/castelvecchio.glb",
+   "status": "ok",
+   "note": "Amenti Studios' own model (Blender, Dec 2026) of the Scaligers' castle (1354-56) and its bridge, on OpenStreetMap's footprint (way 24896022) and line of the bridge (way 23915460): red brick, swallowtail battlements, the keep at the bridge head, the residence and the parade ground; the bridge's three arches (48.7, 29 and 24 m), its stone piers with their towers. raw: the model's own origin is the bridge's castle end, y the courtyard's height."
   }
  ]
 }
