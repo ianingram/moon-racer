@@ -1686,12 +1686,12 @@ async function buildGreens(src) {
         const ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L; for (let d = 0; d < L; d += 2.2) { const h = Math.sin(a[0] * 3.1 + d * 7.7) * 4375.85, r = h - Math.floor(h); if (r > .55) continue; const sd = r < .27 ? -1 : 1, off = p[0] / 2 + .9 + r * 3;
           fl.push([a[0] + ux * d - uy * off * sd, a[1] + uy * d + ux * off * sd]); } }
       daisies(fl, src.replace(/greens\.json$/, 'flowers.png')); } pm.receiveShadow = true; scene.add(pm); }
-  const kinds = [[], [], [], [], [], []]; for (const t of Gr.trees) (kinds[t[2] | 0] || kinds[0]).push(t);
+  const kinds = [[], [], [], [], [], [], [], []]; for (const t of Gr.trees) (kinds[t[2] | 0] || kinds[0]).push(t);
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), Sv = new THREE.Vector3(), Pv = new THREE.Vector3();
   /* (22 Dec, Ian, of the park round the Hoop Dreams booth: "rolling hills, nice trees, grass, it looks like a real park: use it in
      Verona") kinds 2-5: oak, plane, birch and the flowering shrub, built by trees.py from real leaves (ambientCG, CC0) on crossed
      cards round a branching tree; kinds 0-1 the stone pine and cypress as before */
-  ['grounds/verona/tree-pine.glb', 'grounds/verona/tree-cypress.glb', 'grounds/verona/tree-oak.glb', 'grounds/verona/tree-plane.glb', 'grounds/verona/tree-birch.glb', 'grounds/verona/tree-shrub.glb'].forEach((f, kind) => { const L = kinds[kind]; if (!L.length) return;
+  ['grounds/verona/tree-pine.glb', 'grounds/verona/tree-cypress.glb', 'grounds/verona/tree-oak.glb', 'grounds/verona/tree-plane.glb', 'grounds/verona/tree-birch.glb', 'grounds/verona/tree-shrub.glb', 'grounds/verona/tree-orange.glb', 'grounds/verona/tree-maple.glb'].forEach((f, kind) =>   /* (27 Dec) kinds 6 the orange tree, 7 the maple */ { const L = kinds[kind]; if (!L.length) return;
     /* (22 Dec, the park hand-off: "no two alike") each tree its own turn, girth and green, lighter or darker, warmer or cooler;
        a tree file with a "far" node (oak, plane, birch) is drawn as that, a trunk and seven big cards, past 450 m */
     const fr = (t, k) => { const v = Math.sin(t[0] * 12.9898 + t[1] * 78.233 + k * 37.7) * 43758.5453; return v - Math.floor(v); };
@@ -1699,11 +1699,38 @@ async function buildGreens(src) {
     const ok = gl => { gl.scene.updateMatrixWorld(true); let hasFar = false; gl.scene.traverse(o => { if (/^far/.test(o.name)) hasFar = true; });
       gl.scene.traverse(o => { if (!o.isMesh) return; const m = o.material; m.fog = true; if (m.transparent) { m.transparent = false; m.alphaTest = .5; m.depthWrite = true; }
       const isFar = /^far/.test(o.name) || (o.parent && /^far/.test(o.parent.name));
-      const ms = L.map(t => { const [x, z] = EN([t[0], t[1]]), s = (t[3] || 8) / 8, g1 = .9 + .22 * fr(t, 3), g2 = .9 + .22 * fr(t, 4); Q.setFromAxisAngle(Y, fr(t, 5) * 6.283); return M.compose(Pv.set(x, groundY(x, z) + .1, z), Q, Sv.set(s * g1, s, s * g2)).multiply(o.matrixWorld).clone(); });
-      const leafy = !!m.alphaTest, opt = { far: kind === 5 ? 450 : 2200, shadow: !isFar, colors: leafy ? tint : null };
+      const ms = L.map(t => { const [x, z] = EN([t[0], t[1]]), s = (t[3] || 8) / 8, g1 = .9 + .22 * fr(t, 3), g2 = .9 + .22 * fr(t, 4); Q.setFromAxisAngle(Y, fr(t, 5) * 6.283); return M.compose(Pv.set(x, t[4] != null ? t[4] : groundY(x, z) + .1, z), Q, Sv.set(s * g1, s, s * g2)).multiply(o.matrixWorld).clone(); });
+      const leafy = !!m.alphaTest, opt = { far: kind === 5 ? 450 : kind === 6 ? 900 : 2200, shadow: !isFar, colors: leafy ? tint : null };
       if (hasFar) { if (isFar) { opt.lo = 450; } else { opt.hi = 450; } }
       instChunks(o.geometry, m, ms, opt); }); };   /* (22 Dec) in tiles, so the sun's shadow pass only draws the near ones */
     GLTF.load(f, ok, undefined, () => GLTF.load(LIVE + f, ok)); });
+  /* (27 Dec, Ian: "grassy knolls" and "several hundred roof top gardens, with citrus and herbs growing on the roof, as well as grass and shrubs")
+     knolls [east, north, radius, height]: low grassy domes over the ground; roofs [east, north, yaw, w, d, top, 0 lawn | 1 tiles, pots]:
+     a lawn or a tiled terrace on a flat roof, terracotta planters of herbs down its long sides, the potted orange trees (the
+     trees and herbs themselves are in the trees list, at the roof's height) */
+  try { if (Gr.knolls && Gr.knolls.length) { const kg = new THREE.SphereGeometry(1, 22, 7, 0, Math.PI * 2, 0, Math.PI / 2), ktex = tex.clone(); ktex.repeat.set(3, 1.2); ktex.needsUpdate = true;
+      const km = new THREE.MeshStandardMaterial({ map: ktex, color: 0xb8c79a, roughness: .95 }), IM = new THREE.InstancedMesh(kg, km, Gr.knolls.length), M2 = new THREE.Matrix4(), Q2 = new THREE.Quaternion();
+      Gr.knolls.forEach(([e, n, r, h], i) => { const [x, z] = EN([e, n]); let lo = groundY(x, z); for (let a = 0; a < 6; a++) lo = Math.min(lo, groundY(x + Math.cos(a) * r, z + Math.sin(a) * r));
+        Q2.setFromAxisAngle(new THREE.Vector3(0, 1, 0), (e * 7.1 + n * 3.3) % 6.283); IM.setMatrixAt(i, M2.compose(new THREE.Vector3(x, lo - .2, z), Q2, new THREE.Vector3(r, h + (groundY(x, z) - lo), r * (.75 + .25 * Math.abs(Math.sin(e + n)))))); });
+      IM.instanceMatrix.needsUpdate = true; IM.receiveShadow = true; IM.castShadow = false; scene.add(IM); }
+    if (Gr.roofs && Gr.roofs.length) { const S3 = { lawn: [], tile: [], pot: [], soil: [] }, add = (L, pts) => { for (const q of pts) L.push(q[0], q[1], q[2]); };
+      const quadY = (L, c, ux, uz, a0, a1, b0, b1, y) => { const P_ = (a, b) => [c[0] + ux * a - uz * b, y, c[1] + uz * a + ux * b];   /* in three: x east, z south */
+        const p00 = P_(a0, b0), p10 = P_(a1, b0), p11 = P_(a1, b1), p01 = P_(a0, b1); add(L, [p00, p11, p10, p00, p01, p11]); };
+      const boxY = (L, c, ux, uz, a0, a1, b0, b1, y0, y1) => { const P_ = (a, b, y) => [c[0] + ux * a - uz * b, y, c[1] + uz * a + ux * b];
+        const v = [P_(a0, b0, y0), P_(a1, b0, y0), P_(a1, b1, y0), P_(a0, b1, y0), P_(a0, b0, y1), P_(a1, b0, y1), P_(a1, b1, y1), P_(a0, b1, y1)];
+        for (const [i, j, k, l] of [[4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]]) add(L, [v[i], v[j], v[k], v[i], v[k], v[l]]); };
+      for (const [e, n, yaw, w, d, top, style, pots] of Gr.roofs) { const [x, z] = EN([e, n]), ux = Math.cos(yaw), uz = -Math.sin(yaw), c = [x, z];
+        quadY(style ? S3.tile : S3.lawn, c, ux, uz, -w / 2, w / 2, -d / 2, d / 2, top + .06);
+        for (const s_ of [-1, 1]) { boxY(S3.pot, c, ux, uz, -w / 2 + .3, w / 2 - .3, s_ * d / 2 - .45 - .35, s_ * d / 2 - .45 + .35, top, top + .5); quadY(S3.soil, c, ux, uz, -w / 2 + .4, w / 2 - .4, s_ * d / 2 - .45 - .27, s_ * d / 2 - .45 + .27, top + .47); }
+        for (const [pe, pn] of pots) { const [px, pz] = EN([pe, pn]); boxY(S3.pot, [px, pz], 1, 0, -.4, .4, -.4, .4, top, top + .55); quadY(S3.soil, [px, pz], 1, 0, -.33, .33, -.33, .33, top + .53); } }
+      const tileT = canvasTex(128, 128, (q, W2, H2) => { q.fillStyle = '#8a4a30'; q.fillRect(0, 0, W2, H2); for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) { const v = 150 + ((r * 5 + k * 3) % 4) * 12; q.fillStyle = 'rgb(' + (v + 40) + ',' + (v * .55 | 0) + ',' + (v * .38 | 0) + ')'; q.fillRect(k * 32 + 1, r * 32 + 1, 30, 30); } });
+      tileT.wrapS = tileT.wrapT = THREE.RepeatWrapping;
+      const mats = { lawn: new THREE.MeshStandardMaterial({ map: tex, color: 0xc4d0a6, roughness: .95, side: THREE.DoubleSide }), tile: new THREE.MeshStandardMaterial({ map: tileT, roughness: .8, side: THREE.DoubleSide }),
+        pot: new THREE.MeshStandardMaterial({ color: 0xa8582f, roughness: .85, side: THREE.DoubleSide }), soil: new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: 1, side: THREE.DoubleSide }) };
+      for (const [k, L] of Object.entries(S3)) { if (!L.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(L, 3));
+        const uv = []; for (let i = 0; i < L.length; i += 3) uv.push(L[i] / (k === 'tile' ? 1.2 : 3), L[i + 2] / (k === 'tile' ? 1.2 : 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
+        const m = new THREE.Mesh(g, mats[k]); m.receiveShadow = true; m.castShadow = k === 'pot'; scene.add(m); }
+      console.log('[moon-racer] roof gardens: ' + Gr.roofs.length + ', knolls: ' + (Gr.knolls || []).length); } } catch (e) { console.log('[moon-racer] no roof gardens (' + e.message + ')'); }
   console.log('[moon-racer] greens: ' + (Gr.rows.length + (Gr.rows2 || []).length) + ' rows of lawn, ' + Gr.trees.length + ' trees, ' + (Gr.poplars || []).length + ' poplars'); }
 function placeModel(e) {
   if (e.share && e.inst !== false) return placeShared(e);
