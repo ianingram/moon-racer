@@ -8486,11 +8486,11 @@ function stepFall(dt) {
   const d0 = sp > .5 ? Math.atan2(BD.vx, -BD.vz) : BD.yaw, dd = d0 + Math.atan2(Math.sin(BD.yaw - d0), Math.cos(BD.yaw - d0)) * Math.min(1, dt * 1.6);   /* her track comes round to her heading */
   BD.vx = Math.sin(dd) * sp; BD.vz = -Math.cos(dd) * sp;
   /* (15 Dec) over a city the board will not set you down on a roof: low over one, she slides you off it toward the street */
-  if (CITY.on && agl < 600) { const top = cityH(BD.x, BD.z); if (top && agl < top + 120) { const f = cityFree(BD.x, BD.z); if (f) { const dx = f[0] - BD.x, dz = f[1] - BD.z, d = Math.hypot(dx, dz) || 1; BD.vx = lerp(BD.vx, dx / d * 28, Math.min(1, dt * 3)); BD.vz = lerp(BD.vz, dz / d * 28, Math.min(1, dt * 3)); }
+  if (CITY.on && agl < 600 && !G.roofRide) { const top = cityH(BD.x, BD.z); if (top && agl < top + 120) { const f = cityFree(BD.x, BD.z); if (f) { const dx = f[0] - BD.x, dz = f[1] - BD.z, d = Math.hypot(dx, dz) || 1; BD.vx = lerp(BD.vx, dx / d * 28, Math.min(1, dt * 3)); BD.vz = lerp(BD.vz, dz / d * 28, Math.min(1, dt * 3)); }
       if (!BD.roofSaid) { BD.roofSaid = true; talk(CP, 'Roofs under you. The board is taking you down into the street.', 4); } } }
   const X = G.ext; BD.x = clamp(BD.x + BD.vx * dt, X.x0, X.x1); BD.z = clamp(BD.z + BD.vz * dt, X.z0, X.z1); BD.y += BD.vy * dt;
   BD.roll = lerp(BD.roll || 0, -turn * .5, Math.min(1, dt * 4)); BD.pitch = lerp(BD.pitch || 0, BD.pw > .3 ? .95 * BD.pw : BD.pw < -.3 ? -.18 : fwd > 0 ? .3 : -.05, Math.min(1, dt * 2.5)); BD.v = sp;
-  if (BD.y <= g + .75) { if (CITY.on && cityH(BD.x, BD.z)) { const f = cityFree(BD.x, BD.z); if (f) { BD.x = f[0]; BD.z = f[1]; } }
+  if (BD.y <= g + .75) { if (CITY.on && cityH(BD.x, BD.z) && !G.roofRide) { const f = cityFree(BD.x, BD.z); if (f) { BD.x = f[0]; BD.z = f[1]; } }
     BD.y = g + .75; BD.v = sp; BD.yaw = sp > 2 ? dd : BD.yaw; BD.air = false; BD.pw = 0; BD.pitch = 0; T.state = 'ride'; complete('land'); thump(); vxBurst(BD.x, BD.z, 1.1, 4.5);
     talk(CP, G.mission.bayJump && OBJ.river && !OBJ.river.done ? 'Good exit. You are on the water. W and S for speed, A and D to turn. Follow the buoys up the Hudson to 57th Street; the race starts there.' : 'Good exit. You are down. W and S for speed, A and D to turn, and the markers show the way. We will be up top.', 8); }
   placeBoard(dt);
@@ -8624,8 +8624,12 @@ function stepRide(dt) {
     if (hit) { nx = BD.x; nz = BD.z; if (Math.abs(BD.v) > 5) thump(); BD.v *= -.2; } }
   for (const o of ORDER) if (o.at && !o.read && !o.done && afterOk(o)) { const [ox, oz] = EN(o.at); if (Math.hypot(BD.x - ox, BD.z - oz) < (o.r || 20)) { if (o.night && !(NIGHT.k.value > .5)) { if (!o.dayHint) { o.dayHint = true; talk('', o.dayNote || 'Come back after dark.', 7); } } else complete(o.id); } }
   /* (15 Dec) the city: the board slides along a wall it meets at an angle, and stops at one it meets head on */
-  if (CITY.on) { const ax = Math.sign(nx - BD.x) * .7, az = Math.sign(nz - BD.z) * .7;
-    if (cityH(nx + ax, nz + az)) { let slid = true; if (!cityH(nx + ax, BD.z)) nz = BD.z; else if (!cityH(BD.x, nz + az)) nx = BD.x; else { nx = BD.x; nz = BD.z; slid = false; }
+  /* (27 Dec, Ian: "the drop board needs the ability to use the rooftops for transit instead of being limited to streets") a roof is ground
+     to the board: a wall only stops her where its roof stands above her feet; lower roofs she rides over and onto */
+  const roofAt = (x, z) => { const h = CITY.on ? cityH(x, z) : 0; return h ? groundY(x, z) + h : -1e9; };
+  if (CITY.on) { const ax = Math.sign(nx - BD.x) * .7, az = Math.sign(nz - BD.z) * .7, feet = BD.y - .75 + 1.1;
+    const blocks = (x, z) => cityH(x, z) && roofAt(x, z) > feet;
+    if (blocks(nx + ax, nz + az)) { let slid = true; if (!blocks(nx + ax, BD.z)) nz = BD.z; else if (!blocks(BD.x, nz + az)) nx = BD.x; else { nx = BD.x; nz = BD.z; slid = false; }
       if (slid) BD.v *= 1 - Math.min(1, dt * 1.2); else { if (Math.abs(BD.v) > 7 && (!T.wallT || T.clock - T.wallT > 1.2)) { T.wallT = T.clock; thump(); talk('', 'Wall! Mind the buildings.', 1.6); } BD.v *= .3; } } }
   if (V3.traffic.length) { const R = trafficHit(nx, nz); if (R) { nx = BD.x; nz = BD.z; if (Math.abs(BD.v) > 4 && (!T.wallT || T.clock - T.wallT > 1.2)) { T.wallT = T.clock; thump(); talk('', R.kind === 'coach' ? 'Mind the coach!' : R.kind === 'cart' ? 'Mind the cart!' : 'Mind the horse!', 1.6); } BD.v *= .25; } }
   if (CRS.piers.length) { const p = pierHit(nx, nz, BD.y); if (p) { nx = BD.x; nz = BD.z; if (Math.abs(BD.v) > 5 && (!T.wallT || T.clock - T.wallT > 1.2)) { T.wallT = T.clock; thump(); talk('', 'The pier! Through the arch.', 1.6); } BD.v *= .3; } }   /* (18 Dec) the aqueducts' piers are stone */
@@ -8635,9 +8639,15 @@ function stepRide(dt) {
   if ((nx === X.x0 || nx === X.x1 || nz === X.z0 || nz === X.z1) && Math.abs(BD.v) > 4) { talk(CP, 'That is the edge of the map. Turn back toward the site.', 3); BD.v *= .5; }
   if (Math.hypot(nx, nz) > 2200 && crsD(nx, nz) > CRS.half && (!T.farSaid || T.clock - T.farSaid > 45)) { T.farSaid = T.clock; talk(CP, 'You are ' + (Math.hypot(nx, nz) / 1000).toFixed(1) + ' km out. The site is at the markers; X twice and I will come for you.', 6); }
   BD.x = nx; BD.z = nz;
-  const rt = riverTop(BD.x, BD.z), g = Math.max(groundY(BD.x, BD.z), G.water ? G.water.position.y + .05 : -1e9, rt !== null ? rt + .05 : -1e9), hov = g + .75;   /* (16 Dec) the board skims open water */
-  if (K.hop && !BD.air) { BD.vy = 6.5; BD.air = true; K.hop = false; whoosh(.4); vxBurst(BD.x, BD.z, .7, 3.2); }
-  if (BD.air) { BD.vy -= 9.81 * dt; BD.y += BD.vy * dt; if (BD.y <= hov) { BD.y = hov; BD.air = false; if (BD.vy < -3) vxBurst(BD.x, BD.z, .6, 3); BD.vy = 0; } }
+  const rt = riverTop(BD.x, BD.z), rf = roofAt(BD.x, BD.z), onRoof = rf > groundY(BD.x, BD.z) + 2 && rf <= BD.y - .75 + 1.15;
+  const g = Math.max(groundY(BD.x, BD.z), G.water ? G.water.position.y + .05 : -1e9, rt !== null ? rt + .05 : -1e9, onRoof ? rf + .05 : -1e9), hov = g + .75;   /* (16 Dec) the board skims open water; (27 Dec) and the roofs */
+  if (!BD.air && BD.y > hov + 1.2) { BD.air = true; BD.vy = 0; }   /* off a roof's edge: she sails out and drops, to the next roof or the street */
+  if (onRoof && !BD.roofTold) { BD.roofTold = true; talk(CP, 'On the roofs. Ride them like a road; at the edge, Shift and Space leaps the gap, and holding Space glides you down.', 7); }
+  /* (27 Dec) Space hops; Shift and Space is the vortex leap, high enough for the roofs from the street; holding Space in the air the vortex holds you up, a glide */
+  if (K.hop && !BD.air) { const leap = K.boost && CITY.on; BD.vy = leap ? 17.5 : 6.5; BD.air = true; K.hop = false; whoosh(leap ? .8 : .4); vxBurst(BD.x, BD.z, leap ? 1.2 : .7, leap ? 5 : 3.2);
+    if (leap && !BD.leapTold) { BD.leapTold = true; talk(CP, 'Vortex leap. Come down on a roof and ride the roofs across the city.', 5); } }
+  K.hop = false;
+  if (BD.air) { BD.vy -= (K.lift && BD.vy < 0 ? 2.6 : 9.81) * dt; if (K.lift && BD.vy < -3.5) BD.vy = -3.5; BD.y += BD.vy * dt; if (BD.y <= hov) { BD.y = hov; BD.air = false; if (BD.vy < -3) vxBurst(BD.x, BD.z, .6, 3); BD.vy = 0; } }
   else { BD.y += (hov - BD.y) * Math.min(1, dt * 10); if (BD.y < hov - .3) BD.y = hov - .3; }
   BD.roll = lerp(BD.roll, -turn * Math.min(1, Math.abs(BD.v) / 15) * .35, dt * 4); BD.pitch = lerp(BD.pitch, Math.atan(slope), dt * 5);
   BD.fan = .35 + Math.min(1, Math.abs(BD.v) / 25) * .5 + (BD.air ? .3 : 0);
@@ -9917,7 +9927,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyZ' && T.state === 'insert') { CAM.cock = !CAM.cock; CAM.init = false; }
   if (e.code === 'KeyR' && T.state === 'insert') { e.preventDefault(); radioPanel(); return; }
   if (e.code === 'KeyT' && T.state === 'insert') { e.preventDefault(); if (!e.repeat && !HEAR.on) { radioPanel(); HEAR.hold = true; HEAR.to = null; hearStart(RADIO.el && RADIO.el.querySelector('[data-a=mic]')); } return; }   /* (17 Dec) hold T to talk to Mercer */
-  if (e.code === 'Space') { e.preventDefault(); if (SV.mode === 'sight') svRead(); else if (T.state === 'insert') ejectStart(); else if (T.state === 'ride') K.hop = true; }
+  if (e.code === 'Space') { e.preventDefault(); if (SV.mode === 'sight') svRead(); else if (T.state === 'insert') ejectStart(); else if (T.state === 'ride') { if (!e.repeat) K.hop = true; K.lift = true; } }
   if (e.code === 'KeyE' && PROMPT) { const p = PROMPT; setPrompt(null); p.go(); }
   if (e.code === 'KeyM' && RF.seat) { openMenu(); return; }
   if (e.code === 'KeyH' && RF.seat) { harbourToggle(); return; }
@@ -9942,7 +9952,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyN') { AU.on = !AU.on; try { localStorage.setItem('moonracer.sound', AU.on ? 'on' : 'off'); } catch (err) {} auInit(); }
   if (e.code === 'KeyG') { glowOn = !glowOn; try { localStorage.setItem('moonracer.glow', glowOn ? 'on' : 'off'); } catch (err) {} }
 });
-addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) K[k] = false; KC[e.code] = false; if (e.code === 'KeyT' && HEAR.hold) { HEAR.hold = false; hearStop(); } });
+addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) K[k] = false; KC[e.code] = false; if (e.code === 'Space') K.lift = false; if (e.code === 'KeyT' && HEAR.hold) { HEAR.hold = false; hearStop(); } });
 addEventListener('blur', () => { for (const k in K) K[k] = false; for (const k in KC) KC[k] = false; });
 let drag = null;
 renderer.domElement.addEventListener('pointerdown', e => { auInit(); drag = { x: e.clientX, y: e.clientY, a: T.state === 'inside' || T.state === 'theater' || T.state === 'gallery' || T.state === 'roof' ? WK.yaw : SV.mode === 'sight' ? SV.az : BD.camYaw, b: T.state === 'inside' || T.state === 'theater' || T.state === 'gallery' || T.state === 'roof' ? WK.pitch : SV.mode === 'sight' ? SV.el : BD.camPitch }; renderer.domElement.setPointerCapture(e.pointerId); });
