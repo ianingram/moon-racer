@@ -3088,6 +3088,25 @@
    "file": "grounds/verona/sanzeno.glb",
    "status": "ok",
    "note": "Amenti Studios' own model (Blender, Dec 2026) of San Zeno Maggiore on OpenStreetMap's footprint (way 288170289): the tufa facade with its pilaster strips, arcaded gallery, the rose window (the Wheel of Fortune) and the porch on its lions; the nave and aisles in banded tufa and brick; the Gothic apse; the 72 m campanile with its triple-lit belfry and cone; the abbey tower; the cloister on the north. Replaces the drawn San Zeno and abbey tower (landmarks). raw: origin at the facade's centre."
+  },
+  {
+   "id": "verona-pontepietra",
+   "site": "verona",
+   "name": "The Ponte Pietra",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    178.0,
+    498.0
+   ],
+   "heading": 0.0,
+   "raw": true,
+   "y": -2.16,
+   "scale": 1,
+   "ao": true,
+   "file": "grounds/verona/pontepietra.glb",
+   "status": "ok",
+   "note": "Amenti Studios' own model (Blender, Dec 2026) of the Ponte Pietra on OSM's line: five arches, the two at the theatre's end Roman in white limestone, the rest and the gate tower at the city end in brick; stone piers on pointed cutwaters, stone-coped parapets, battered stone footings. Replaces the drawn bridge (verona.json pontePietraDrawn). raw: origin at the city end, y the river's surface."
   }
  ]
 }

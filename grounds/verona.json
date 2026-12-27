@@ -4505,29 +4505,6 @@
   }
  ],
  "nightAuto": false,
- "pontePietra": {
-  "a": [
-   178,
-   498
-  ],
-  "b": [
-   243,
-   560
-  ],
-  "w": 7.5,
-  "spans": [
-   16,
-   17,
-   18,
-   15,
-   13
-  ],
-  "stone": [
-   3,
-   4
-  ],
-  "deck": 10.5
- },
  "airshipOrbit": {
   "at": [
    0,
@@ -31328,5 +31305,28 @@
   "moon-racer/verona-aerial/vra-city-1.jpg",
   "moon-racer/verona-aerial/vra-city-2.jpg",
   "moon-racer/verona-aerial/vra-city-3.jpg"
- ]
+ ],
+ "pontePietraDrawn": {
+  "a": [
+   178,
+   498
+  ],
+  "b": [
+   243,
+   560
+  ],
+  "w": 7.5,
+  "spans": [
+   16,
+   17,
+   18,
+   15,
+   13
+  ],
+  "stone": [
+   3,
+   4
+  ],
+  "deck": 10.5
+ }
 }
