@@ -3069,6 +3069,25 @@
    "file": "grounds/verona/castelvecchio.glb",
    "status": "ok",
    "note": "Amenti Studios' own model (Blender, Dec 2026) of the Scaligers' castle (1354-56) and its bridge, on OpenStreetMap's footprint (way 24896022) and line of the bridge (way 23915460): red brick, swallowtail battlements, the keep at the bridge head, the residence and the parade ground; the bridge's three arches (48.7, 29 and 24 m), its stone piers with their towers. raw: the model's own origin is the bridge's castle end, y the courtyard's height."
+  },
+  {
+   "id": "verona-sanzeno",
+   "site": "verona",
+   "name": "San Zeno Maggiore",
+   "lat": 45.443,
+   "lon": 10.9973,
+   "offset": [
+    -1447.0,
+    -63.5
+   ],
+   "heading": 0.0,
+   "raw": true,
+   "y": 5.4,
+   "scale": 1,
+   "ao": true,
+   "file": "grounds/verona/sanzeno.glb",
+   "status": "ok",
+   "note": "Amenti Studios' own model (Blender, Dec 2026) of San Zeno Maggiore on OpenStreetMap's footprint (way 288170289): the tufa facade with its pilaster strips, arcaded gallery, the rose window (the Wheel of Fortune) and the porch on its lions; the nave and aisles in banded tufa and brick; the Gothic apse; the 72 m campanile with its triple-lit belfry and cone; the abbey tower; the cloister on the north. Replaces the drawn San Zeno and abbey tower (landmarks). raw: origin at the facade's centre."
   }
  ]
 }
