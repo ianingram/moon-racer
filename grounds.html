@@ -8474,7 +8474,7 @@ function jump() {
    higher the catch begins. The co-pilot calls the heights. */
 const CALLS = [[15000, 'Fifteen thousand.'], [10000, 'Ten thousand. W to dive, S to brake.'], [5000, 'Five thousand.'], [2000, 'Two thousand. The board has you from here.'], [500, 'Five hundred. Knees soft.']];
 function stepFall(dt) {
-  const g = Math.max(groundY(BD.x, BD.z), G.water ? G.water.position.y + .05 : -1e9), agl = BD.y - g, turn = (K.tr || K.sr ? 1 : 0) - (K.tl || K.sl ? 1 : 0), dive = KC.KeyW ? 1 : 0, brk = KC.KeyS ? 1 : 0, fwd = (KC.ArrowUp ? 1 : 0) - (KC.ArrowDown ? 1 : 0);
+  const g = Math.max(groundY(BD.x, BD.z), G.water ? G.water.position.y + .05 : -1e9, CITY.on && cityH(BD.x, BD.z) ? groundY(BD.x, BD.z) + cityH(BD.x, BD.z) + .05 : -1e9), agl = BD.y - g, turn = (K.tr || K.sr ? 1 : 0) - (K.tl || K.sl ? 1 : 0), dive = KC.KeyW ? 1 : 0, brk = KC.KeyS ? 1 : 0, fwd = (KC.ArrowUp ? 1 : 0) - (KC.ArrowDown ? 1 : 0);
   const down = -BD.vy, term = dive ? 250 : brk ? 9 : 56, catchH = down * down / 110 + 45; let pw = 0;
   if (agl < catchH && down > 0) { const need = down * down / (2 * Math.max(.5, agl - .75)); BD.vy += Math.min(need, 95) * dt; if (agl < 4) BD.vy = Math.min(BD.vy, -1.6); pw = -clamp(need / 30, .35, 1); }
   else if (down < term) { BD.vy -= Math.min(9.81 + (dive ? 24 : 0), (term - down) * 1.5 + .5) * dt; pw = dive ? 1 : 0; }
@@ -8486,11 +8486,10 @@ function stepFall(dt) {
   const d0 = sp > .5 ? Math.atan2(BD.vx, -BD.vz) : BD.yaw, dd = d0 + Math.atan2(Math.sin(BD.yaw - d0), Math.cos(BD.yaw - d0)) * Math.min(1, dt * 1.6);   /* her track comes round to her heading */
   BD.vx = Math.sin(dd) * sp; BD.vz = -Math.cos(dd) * sp;
   /* (15 Dec) over a city the board will not set you down on a roof: low over one, she slides you off it toward the street */
-  if (CITY.on && agl < 600 && !G.roofRide) { const top = cityH(BD.x, BD.z); if (top && agl < top + 120) { const f = cityFree(BD.x, BD.z); if (f) { const dx = f[0] - BD.x, dz = f[1] - BD.z, d = Math.hypot(dx, dz) || 1; BD.vx = lerp(BD.vx, dx / d * 28, Math.min(1, dt * 3)); BD.vz = lerp(BD.vz, dz / d * 28, Math.min(1, dt * 3)); }
-      if (!BD.roofSaid) { BD.roofSaid = true; talk(CP, 'Roofs under you. The board is taking you down into the street.', 4); } } }
+  /* (27 Dec, Ian: "landing on the roof is ok") the board no longer slides you off the roofs: she sets you down on one, and you ride from there */
   const X = G.ext; BD.x = clamp(BD.x + BD.vx * dt, X.x0, X.x1); BD.z = clamp(BD.z + BD.vz * dt, X.z0, X.z1); BD.y += BD.vy * dt;
   BD.roll = lerp(BD.roll || 0, -turn * .5, Math.min(1, dt * 4)); BD.pitch = lerp(BD.pitch || 0, BD.pw > .3 ? .95 * BD.pw : BD.pw < -.3 ? -.18 : fwd > 0 ? .3 : -.05, Math.min(1, dt * 2.5)); BD.v = sp;
-  if (BD.y <= g + .75) { if (CITY.on && cityH(BD.x, BD.z) && !G.roofRide) { const f = cityFree(BD.x, BD.z); if (f) { BD.x = f[0]; BD.z = f[1]; } }
+  if (BD.y <= g + .75) {
     BD.y = g + .75; BD.v = sp; BD.yaw = sp > 2 ? dd : BD.yaw; BD.air = false; BD.pw = 0; BD.pitch = 0; T.state = 'ride'; complete('land'); thump(); vxBurst(BD.x, BD.z, 1.1, 4.5);
     talk(CP, G.mission.bayJump && OBJ.river && !OBJ.river.done ? 'Good exit. You are on the water. W and S for speed, A and D to turn. Follow the buoys up the Hudson to 57th Street; the race starts there.' : 'Good exit. You are down. W and S for speed, A and D to turn, and the markers show the way. We will be up top.', 8); }
   placeBoard(dt);
