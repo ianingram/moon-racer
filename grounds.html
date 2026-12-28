@@ -1637,6 +1637,42 @@ function daisies(list) { if (!list.length) return; const f = 'grounds/verona/flo
   const ms = list.map(([e, n], i) => { const [x, z] = EN([e, n]), h = Math.sin(e * 1.7 + n * 3.3) * 9137.3, r = h - Math.floor(h), s = 1.1 + .7 * r; Q.setFromAxisAngle(Y, r * 6.283 + i);
     return M.compose(P.set(x, groundY(x, z) + .02, z), Q, S.set(s, s * (.8 + .4 * ((r * 7) % 1)), s)).clone(); });
   instChunks(DAISY.geo, DAISY.mat, ms, { far: 120, tile: 120 }); console.log('[moon-racer] daisies: ' + list.length); }
+/* (28 Dec, Ian chose to pave Verona's real streets) grounds/<site>/paving.json (key paving): OSM centre lines [w, e, n, e, n ...] laid as ribbons of stone
+   paving draped over the ground (a vertex every 4 m), the pedestrian squares as paved polygons; a ribbon breaks where it crosses water.
+   Main roads in large grey-buff slabs (basoli), lanes and squares in small setts, a pale kerb stone down each edge. */
+async function buildPaving(file) {
+  let J; try { J = await (await fetch(file + '?v=' + (window.__V || ''))).json(); } catch (e) { console.log('[moon-racer] no streets'); return; }
+  const mk = (big) => { const t = canvasTex(256, 256, (q, W2, H2) => { q.fillStyle = '#6f665a'; q.fillRect(0, 0, W2, H2);
+      const rows = big ? 5 : 10, h_ = (H2 - 40) / rows; let seed = big ? 7 : 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      for (let r = 0; r < rows; r++) { let x = -rnd() * 40; while (x < W2) { const w_ = (big ? 60 : 26) * (.7 + .6 * rnd()), v = 150 + rnd() * 45; q.fillStyle = 'rgb(' + (v + 12 | 0) + ',' + (v + 2 | 0) + ',' + (v - 16 | 0) + ')';
+          q.fillRect(x + 1.5, 20 + r * h_ + 1.5, w_ - 3, h_ - 3); x += w_; } }
+      q.fillStyle = '#cfc6b4'; q.fillRect(0, 0, W2, 18); q.fillRect(0, H2 - 18, W2, 18); q.fillStyle = '#8d8474'; q.fillRect(0, 18, W2, 2); q.fillRect(0, H2 - 20, W2, 2); });
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
+  const mat = (t) => new THREE.MeshStandardMaterial({ map: t, roughness: .92, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  const L = { big: { p: [], uv: [] }, small: { p: [], uv: [] } };
+  for (const ln of J.l) { const w = ln[0], B = w >= 6.5 ? L.big : L.small, lift = w >= 6.5 ? .14 : .1; const P = [];
+    for (let i = 1; i + 1 < ln.length; i += 2) P.push(EN([ln[i], ln[i + 1]]));
+    const pts = []; for (let i = 0; i + 1 < P.length; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], d = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(d / 4));
+      for (let k = 0; k < n; k++) pts.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]); }
+    pts.push(P[P.length - 1]); let u = 0, prev = null;
+    for (let i = 0; i < pts.length; i++) { const [x, z] = pts[i], a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+      let dx = b[0] - a[0], dz = b[1] - a[1]; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl; const nx = -dz * w / 2, nz = dx * w / 2;
+      if (i) u += Math.hypot(x - pts[i - 1][0], z - pts[i - 1][1]) / (w * 1.4);
+      const wet = riverTop(x, z) !== null, cur = wet ? null : [x + nx, groundY(x + nx, z + nz) + lift, z + nz, x - nx, groundY(x - nx, z - nz) + lift, z - nz, u];
+      if (prev && cur) { const [a1x, a1y, a1z, a2x, a2y, a2z, ua] = prev, [b1x, b1y, b1z, b2x, b2y, b2z, ub] = cur;
+        B.p.push(a1x, a1y, a1z, b1x, b1y, b1z, b2x, b2y, b2z, a1x, a1y, a1z, b2x, b2y, b2z, a2x, a2y, a2z); B.uv.push(ua, 0, ub, 0, ub, 1, ua, 0, ub, 1, ua, 1); }
+      prev = cur; } }
+  const sq = { p: [], uv: [] };
+  for (const a of J.a || []) { const sh = []; for (let i = 0; i + 1 < a.length; i += 2) { const [x, z] = EN([a[i], a[i + 1]]); sh.push(new THREE.Vector2(x, z)); }
+    const tri = THREE.ShapeUtils.triangulateShape(sh, []);
+    for (const t of tri) for (const k of t) { const v = sh[k]; sq.p.push(v.x, groundY(v.x, v.y) + .12, v.y); sq.uv.push(v.x / 5, v.y / 5); } }
+  const add = (D, m) => { if (!D.p.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(D.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(D.uv, 2)); g.computeVertexNormals();
+    const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.renderOrder = 1; scene.add(o); };
+  const tb = mk(true), ts = mk(false); add(L.big, mat(tb)); add(L.small, mat(ts));
+  const tq = ts.clone(); tq.needsUpdate = true; add(sq, new THREE.MeshStandardMaterial({ map: tq, roughness: .92, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+  console.log('[moon-racer] streets: ' + J.l.length + ' paved, ' + (J.a || []).length + ' squares');
+}
+
 async function buildGreens(src) {
   let Gr; try { Gr = await (await fetch(src)).json(); } catch (e) { try { Gr = await (await fetch(LIVE + src)).json(); } catch (e2) { console.log('[moon-racer] no greens'); return; } }
   const P = [], UV = [], I = []; let v = 0;
@@ -9996,6 +10032,7 @@ async function boot() {
   buildSky(); loadSky(G.site); buildGround(); buildBackground(); if (G.mission.aqueducts) try { buildAqueducts(G.mission.aqueducts); } catch (e) { console.log('[moon-racer] no aqueducts (' + e.message + ')'); }
   if (!AGE.want) for (const e of models) placeModel(e);
   if (G.mission.greens) buildGreens(G.mission.greens);
+  if (G.mission.paving) buildPaving(G.mission.paving);
   const sph = (G.site.monuments || []).find(m => m.id === 'sphinx'), sf = G.flats.find(f => f.monument === 'sphinx');
   if (sph) G.sphinx = buildSphinx(sph, sf ? sf.h : groundY(...toXZ(sph.lat, sph.lon)));
   ORDER = G.mission.objectives.map(o => (OBJ[o.id] = { ...o, done: false })); drawMission();
