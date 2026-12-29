@@ -2329,7 +2329,8 @@ async function buildCity(C) {
     for (let k = 0; k < n; k++) { xs[k] = r[2 + k * 2]; zs[k] = -r[3 + k * 2]; cx += xs[k]; cz += zs[k]; }
     cx /= n; cz /= n; for (let k = 0; k < n; k++) base = Math.min(base, groundY(xs[k], zs[k]));
     if (C.keepIn && !inPolyEN(cx, -cz, C.keepIn)) continue;   /* (21 Dec) the modern town outside the Venetian walls is not drawn: the country is (the estates) */
-    if (C.clear && C.clear.some(([e, nn, rr]) => Math.hypot(cx - e, cz + nn) < rr)) continue;   /* (17 Dec) room left for a scanned structure that brings its own buildings (Verona's Roman theatre) */
+    if (C.clear && C.clear.some(([e, nn, rr]) => Math.hypot(cx - e, cz + nn) < rr)) continue;
+    if (C.bankDrop && (C._bd || (C._bd = new Set(C.bankDrop))).has(Math.floor(r[2] * 10 + .5) + ',' + Math.floor(r[3] * 10 + .5))) continue;   /* (29 Dec, Ian: "cut a swath on each side of the river") the houses within 30 m of the Adige gone, its banks planted */   /* (17 Dec) room left for a scanned structure that brings its own buildings (Verona's Roman theatre) */
     const top = groundY(cx, cz) + h;
     if (h + lift > 140) (CITY.cols ||= []).push({ x: cx, z: cz, y: groundY(cx, cz), h: h + lift });   /* the tall ones, for their night lights */
     gridFill(CITY.coarse, xs, zs, h);
