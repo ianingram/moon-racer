@@ -1722,6 +1722,9 @@ async function buildGreens(src) {
         const ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L; for (let d = 0; d < L; d += 2.2) { const h = Math.sin(a[0] * 3.1 + d * 7.7) * 4375.85, r = h - Math.floor(h); if (r > .55) continue; const sd = r < .27 ? -1 : 1, off = p[0] / 2 + .9 + r * 3;
           fl.push([a[0] + ux * d - uy * off * sd, a[1] + uy * d + ux * off * sd]); } }
       daisies(fl, src.replace(/greens\.json$/, 'flowers.png')); } pm.receiveShadow = true; scene.add(pm); }
+  if (Gr.beds) for (const t of Gr.trees) if (t[4] != null && t[4] <= -1000) {   /* (29 Dec) a kitchen-garden plant: stand it on its bed's soil */
+    const b = Gr.beds[-1000 - t[4]]; if (!b) { t[4] = null; continue; } const [e, n, yaw, w, d] = b, [x, z] = EN([e, n]), ux = Math.cos(yaw), uz = -Math.sin(yaw), sv = b[6] || 1;
+    const F = (a, bb) => [x + ux * a + uz * bb * sv, z + uz * a - ux * bb * sv]; t[4] = Math.max(groundY(x, z), groundY(...F(w / 2, d / 2)), groundY(...F(-w / 2, -d / 2))) + .16 + .1; }
   const kinds = [[], [], [], [], [], [], [], []]; for (const t of Gr.trees) (kinds[t[2] | 0] || kinds[0]).push(t);
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), Sv = new THREE.Vector3(), Pv = new THREE.Vector3();
   /* (22 Dec, Ian, of the park round the Hoop Dreams booth: "rolling hills, nice trees, grass, it looks like a real park: use it in
@@ -1770,21 +1773,38 @@ async function buildGreens(src) {
   /* (29 Dec, Ian: "the area would be continually flooded, why not use it for farming ... orange groves and other gardens by the river")
      beds [east, north, yaw, w, d, 0 | 1] on the Adige's banks: 0 the mown floor of an orange grove (its trees are in the trees list),
      1 a kitchen garden: dark tilled soil, raised beds of lettuce, cabbage, beans on their poles, squash, between earth paths */
-  try { if (Gr.beds && Gr.beds.length) { const D3 = { soil: [], mow: [], lettuce: [], cabbage: [], beans: [], squash: [] };
-      const put = (L, c, ux, uz, a0, a1, b0, b1, y0, y1) => { const P_ = (a, b, y) => [c[0] + ux * a - uz * b, y, c[1] + uz * a + ux * b];
+  try { if (Gr.beds && Gr.beds.length) { const D3 = { wall: [], walk: [], soil: [], edge: [], pole: [], shed: [], roof: [], mow: [] };
+      /* a box in the plot's own frame: a along the bank, b landward */
+      const put = (L, F, a0, a1, b0, b1, y0, y1, top) => { const P_ = (a, b, y) => F(a, b, y);
         const v = [P_(a0, b0, y0), P_(a1, b0, y0), P_(a1, b1, y0), P_(a0, b1, y0), P_(a0, b0, y1), P_(a1, b0, y1), P_(a1, b1, y1), P_(a0, b1, y1)];
-        const F = y1 - y0 > .02 ? [[4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]] : [[4, 5, 6, 7]];
-        for (const [i, j, k, l] of F) for (const q of [v[i], v[j], v[k], v[i], v[k], v[l]]) L.push(q[0], q[1], q[2]); };
-      const crops = ['lettuce', 'cabbage', 'beans', 'squash'];
-      for (const [e, n, yaw, w, d, kind] of Gr.beds) { const [x, z] = EN([e, n]), ux = Math.cos(yaw), uz = -Math.sin(yaw), y = Math.max(groundY(x, z), groundY(x + ux * w / 2, z + uz * w / 2), groundY(x - ux * w / 2, z - uz * w / 2)) + .2;
-        if (!kind) { put(D3.mow, [x, z], ux, uz, -w / 2, w / 2, -d / 2, d / 2, y + .1, y + .1); continue; }
-        put(D3.soil, [x, z], ux, uz, -w / 2 + 1.2, w / 2 - 1.2, -d / 2 + 1.2, d / 2 - 1.2, y + .12, y + .12);
-        let r = 0; for (let a = -w / 2 + 1.8; a + 1.1 < w / 2 - 1.2; a += 1.8, r++) { const crop = crops[(((r + Math.round(e)) % 4) + 4) % 4], h = { lettuce: .25, cabbage: .38, beans: 1.6, squash: .3 }[crop];
-          put(D3[crop], [x, z], ux, uz, a, a + 1.0, -d / 2 + 1.8, d / 2 - 1.8, y + .12, y + .12 + h); } }
-      const M3 = { soil: 0x4a3423, mow: 0x7f9a52, lettuce: 0x9cc45a, cabbage: 0x6f9a78, beans: 0x3f6a2a, squash: 0x6f8a32 };
+        const fs = top ? [[4, 5, 6, 7]] : [[4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]];
+        for (const [i, j, k, l] of fs) for (const q of [v[i], v[j], v[k], v[i], v[k], v[l]]) L.push(q[0], q[1], q[2]); };
+      for (const [e, n, yaw, w, d, kind, sgn] of Gr.beds) { const [x, z] = EN([e, n]), ux = Math.cos(yaw), uz = -Math.sin(yaw), sv = sgn || 1;
+        const F = (a, b, y) => [x + ux * a + uz * b * sv, y, z + uz * a - ux * b * sv];   /* a along the bank; b landward (EN normal (−sin, cos) is three (uz, −ux)) */
+        const g0 = Math.min(groundY(x, z), groundY(...[F(w / 2, 0, 0)[0], F(w / 2, 0, 0)[2]]), groundY(...[F(-w / 2, 0, 0)[0], F(-w / 2, 0, 0)[2]]));
+        const gy = Math.max(groundY(x, z), groundY(...[F(w / 2, d / 2, 0)[0], F(w / 2, d / 2, 0)[2]]), groundY(...[F(-w / 2, -d / 2, 0)[0], F(-w / 2, -d / 2, 0)[2]])) + .16;
+        if (!kind) { put(D3.mow, F, -w / 2, w / 2, -d / 2, d / 2, gy, gy, true); continue; }
+        /* the low stone wall round the garden, a gate in the middle of its landward side */
+        const t = .45, hw = .95;
+        put(D3.wall, F, -w / 2, w / 2, -d / 2, -d / 2 + t, g0 - .4, gy + hw); put(D3.wall, F, -w / 2, -w / 2 + t, -d / 2, d / 2, g0 - .4, gy + hw); put(D3.wall, F, w / 2 - t, w / 2, -d / 2, d / 2, g0 - .4, gy + hw);
+        put(D3.wall, F, -w / 2, -1.1, d / 2 - t, d / 2, g0 - .4, gy + hw); put(D3.wall, F, 1.1, w / 2, d / 2 - t, d / 2, g0 - .4, gy + hw);
+        /* the gravel walk down the middle, and from the gate to it */
+        put(D3.walk, F, -w / 2 + t, w / 2 - t, -.65, .65, gy, gy, true); put(D3.walk, F, -1.0, 1.0, .65, d / 2 - t, gy, gy, true);
+        /* beds across the garden either side of the walk, timber-edged, dark soil */
+        let bi = 0;
+        for (let a = -w / 2 + 2.0; a <= w / 2 - 2.6 + 1e-6; a += 1.9, bi++) { if (Math.abs(a) < 1.3) continue;
+          for (const [b0, b1] of [[-d / 2 + .9, -.9], [.9, d / 2 - .9]]) { put(D3.soil, F, a - .6, a + .6, b0, b1, gy + .12, gy + .12, true);
+            put(D3.edge, F, a - .66, a - .6, b0, b1, gy, gy + .22); put(D3.edge, F, a + .6, a + .66, b0, b1, gy, gy + .22);
+            put(D3.edge, F, a - .66, a + .66, b0 - .06, b0, gy, gy + .22); put(D3.edge, F, a - .66, a + .66, b1, b1 + .06, gy, gy + .22);
+            if (bi % 6 === 2) for (let b = b0 + .3; b < b1; b += .9) for (const o of [-.3, .3]) put(D3.pole, F, a + o - .025, a + o + .025, b - .025, b + .025, gy, gy + 2.1); } }
+        /* the tool shed in the landward corner */
+        const sa = w / 2 - t - 1.5, sb = d / 2 - t - 1.25; put(D3.shed, F, sa - 1.4, sa + 1.4, sb - 1.1, sb + 1.1, g0 - .3, gy + 2.1);
+        const r0 = F(sa - 1.6, sb - 1.3, gy + 2.1), r1 = F(sa + 1.6, sb - 1.3, gy + 2.1), r2 = F(sa + 1.6, sb + 1.3, gy + 2.7), r3 = F(sa - 1.6, sb + 1.3, gy + 2.7);
+        for (const q of [r0, r1, r2, r0, r2, r3]) D3.roof.push(q[0], q[1], q[2]); }
+      const M3 = { wall: 0xcbbd9c, walk: 0xb9ab8e, soil: 0x4a3423, edge: 0x6b4a2b, pole: 0x7a5a36, shed: 0x8a6a44, roof: 0xa8582f, mow: 0x7f9a52 };
       for (const [k, L] of Object.entries(D3)) { if (!L.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(L, 3)); g.computeVertexNormals();
-        const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: M3[k], roughness: .95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
-        m.receiveShadow = true; m.castShadow = k === 'beans'; scene.add(m); }
+        const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: M3[k], roughness: .92, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+        m.receiveShadow = true; m.castShadow = k === 'wall' || k === 'shed' || k === 'pole'; scene.add(m); }
       console.log('[moon-racer] riverside plots: ' + Gr.beds.length); } } catch (e) { console.log('[moon-racer] no riverside plots (' + e.message + ')'); }
   console.log('[moon-racer] greens: ' + (Gr.rows.length + (Gr.rows2 || []).length) + ' rows of lawn, ' + Gr.trees.length + ' trees, ' + (Gr.poplars || []).length + ' poplars'); }
 function placeModel(e) {
