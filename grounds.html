@@ -1767,6 +1767,25 @@ async function buildGreens(src) {
         const uv = []; for (let i = 0; i < L.length; i += 3) uv.push(L[i] / (k === 'tile' ? 1.2 : 3), L[i + 2] / (k === 'tile' ? 1.2 : 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
         const m = new THREE.Mesh(g, mats[k]); m.receiveShadow = true; m.castShadow = k === 'pot'; scene.add(m); }
       console.log('[moon-racer] roof gardens: ' + Gr.roofs.length + ', knolls: ' + (Gr.knolls || []).length); } } catch (e) { console.log('[moon-racer] no roof gardens (' + e.message + ')'); }
+  /* (29 Dec, Ian: "the area would be continually flooded, why not use it for farming ... orange groves and other gardens by the river")
+     beds [east, north, yaw, w, d, 0 | 1] on the Adige's banks: 0 the mown floor of an orange grove (its trees are in the trees list),
+     1 a kitchen garden: dark tilled soil, raised beds of lettuce, cabbage, beans on their poles, squash, between earth paths */
+  try { if (Gr.beds && Gr.beds.length) { const D3 = { soil: [], mow: [], lettuce: [], cabbage: [], beans: [], squash: [] };
+      const put = (L, c, ux, uz, a0, a1, b0, b1, y0, y1) => { const P_ = (a, b, y) => [c[0] + ux * a - uz * b, y, c[1] + uz * a + ux * b];
+        const v = [P_(a0, b0, y0), P_(a1, b0, y0), P_(a1, b1, y0), P_(a0, b1, y0), P_(a0, b0, y1), P_(a1, b0, y1), P_(a1, b1, y1), P_(a0, b1, y1)];
+        const F = y1 - y0 > .02 ? [[4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]] : [[4, 5, 6, 7]];
+        for (const [i, j, k, l] of F) for (const q of [v[i], v[j], v[k], v[i], v[k], v[l]]) L.push(q[0], q[1], q[2]); };
+      const crops = ['lettuce', 'cabbage', 'beans', 'squash'];
+      for (const [e, n, yaw, w, d, kind] of Gr.beds) { const [x, z] = EN([e, n]), ux = Math.cos(yaw), uz = -Math.sin(yaw), y = Math.max(groundY(x, z), groundY(x + ux * w / 2, z + uz * w / 2), groundY(x - ux * w / 2, z - uz * w / 2)) + .2;
+        if (!kind) { put(D3.mow, [x, z], ux, uz, -w / 2, w / 2, -d / 2, d / 2, y + .1, y + .1); continue; }
+        put(D3.soil, [x, z], ux, uz, -w / 2 + 1.2, w / 2 - 1.2, -d / 2 + 1.2, d / 2 - 1.2, y + .12, y + .12);
+        let r = 0; for (let a = -w / 2 + 1.8; a + 1.1 < w / 2 - 1.2; a += 1.8, r++) { const crop = crops[(((r + Math.round(e)) % 4) + 4) % 4], h = { lettuce: .25, cabbage: .38, beans: 1.6, squash: .3 }[crop];
+          put(D3[crop], [x, z], ux, uz, a, a + 1.0, -d / 2 + 1.8, d / 2 - 1.8, y + .12, y + .12 + h); } }
+      const M3 = { soil: 0x4a3423, mow: 0x7f9a52, lettuce: 0x9cc45a, cabbage: 0x6f9a78, beans: 0x3f6a2a, squash: 0x6f8a32 };
+      for (const [k, L] of Object.entries(D3)) { if (!L.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(L, 3)); g.computeVertexNormals();
+        const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: M3[k], roughness: .95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+        m.receiveShadow = true; m.castShadow = k === 'beans'; scene.add(m); }
+      console.log('[moon-racer] riverside plots: ' + Gr.beds.length); } } catch (e) { console.log('[moon-racer] no riverside plots (' + e.message + ')'); }
   console.log('[moon-racer] greens: ' + (Gr.rows.length + (Gr.rows2 || []).length) + ' rows of lawn, ' + Gr.trees.length + ' trees, ' + (Gr.poplars || []).length + ' poplars'); }
 function placeModel(e) {
   if (e.share && e.inst !== false) return placeShared(e);
