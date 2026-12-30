@@ -1674,7 +1674,7 @@ async function buildPaving(file) {
 }
 
 async function buildGreens(src) {
-  let Gr; try { Gr = await (await fetch(src)).json(); } catch (e) { try { Gr = await (await fetch(LIVE + src)).json(); } catch (e2) { console.log('[moon-racer] no greens'); return; } }
+  let Gr; try { Gr = await (await fetch(src, { cache: 'no-cache' })).json(); } catch (e) { try { Gr = await (await fetch(LIVE + src, { cache: 'no-cache' })).json(); } catch (e2) { console.log('[moon-racer] no greens'); return; } }
   const P = [], UV = [], I = []; let v = 0;
   for (const [n, e0, e1, c] of Gr.rows.map(r => [r[0], r[1], r[2], Gr.cell]).concat((Gr.rows2 || []).map(r => [r[0], r[1], r[2], Gr.cell2]))) { const k = Math.max(1, Math.round((e1 - e0) / c));   /* (21 Dec) rows2: the town's yards and lots, lawned in 2 m cells */
     for (let i = 0; i <= k; i++) { const e = e0 + (e1 - e0) * i / k; for (const nn of [n, n + c]) { const [x, z] = EN([e, nn]); P.push(x, groundY(x, z) + .14, z); UV.push(x / 3, z / 3); } }
