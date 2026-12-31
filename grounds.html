@@ -10152,8 +10152,11 @@ async function boot() {
 }
 let frames = 0, t0 = performance.now(), logged = 0; const clock = new THREE.Clock();
 function frame() {
-  const dt = Math.min(.05, clock.getDelta());
-  simulate(dt); roofSound(); aqTick(performance.now()); stepPaint();
+  /* (31 Dec, Ian: "the closer I get, the slower I get") dt used to be capped at .05, so when the frame rate fell under 20
+     over the city the whole world ran in slow motion. Now a slow frame is simulated in steps of up to .05 s, so she keeps
+     her true speed however heavy the scene gets (up to a quarter second a frame). */
+  const rd = Math.min(.25, clock.getDelta()), nst = Math.max(1, Math.ceil(rd / .05 - 1e-6)), dt = rd / nst;
+  for (let i = 0; i < nst; i++) simulate(dt); roofSound(); aqTick(performance.now()); stepPaint();
   if (SELFIE.req) selfieSetup();
   if (glowOn) composer.render(); else renderer.render(scene, camera);
   if (SV.snap) svSnapNow(); if (SELFIE.req) selfieGrab();
