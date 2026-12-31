@@ -8458,7 +8458,7 @@ function flyShip(dt) {
   let thr, turn, climb; const JT = jumpTarget(), dx = JT.x, dz = JT.z, gy = groundY(DSS.pos.x, DSS.pos.z), d = Math.hypot(dx - DSS.pos.x, dz - DSS.pos.z);
   if (!FL.auto) { if (!RADIO.tour) FL.t += dt;   /* (17 Dec) the clock stands still while he shows you round */
     coach(0, 0, DSS.pos.y - gy);
-    thr = (KC.KeyW ? 1 : 0) - (KC.KeyS ? 1 : 0); turn = (KC.ArrowRight || KC.KeyD ? 1 : 0) - (KC.ArrowLeft || KC.KeyA ? 1 : 0); climb = (KC.ArrowUp ? 1 : 0) - (KC.ArrowDown ? 1 : 0);
+    thr = thrLever(); turn = (KC.ArrowRight || KC.KeyD ? 1 : 0) - (KC.ArrowLeft || KC.KeyA ? 1 : 0); climb = (KC.ArrowUp ? 1 : 0) - (KC.ArrowDown ? 1 : 0);
     /* (18 Dec, Ian: "there is no way to lock left and right as I fly") L locks the heading: she holds it, or follows the
        gold heading Lt Mercer gave you; steer with the arrows and, when you let go, the lock holds the new heading */
     if (HL.on) { const hdg = ((DSS.yaw / D2R) % 360 + 360) % 360; if (turn) { HL.steer = true; HL.gold = false; } else { if (HL.steer) { HL.steer = false; HL.hdg = hdg; }
@@ -8516,7 +8516,7 @@ function flyHome(dt) {
     if (t > 7 && DSS.pos.distanceTo(_fhB) < 6 && !T.ended) { T.ended = true; fade(() => { DS.g.visible = false; finish(); }); }
     return; }
   let thr, turn, climb;
-  if (!FL.auto) { thr = (KC.KeyW ? 1 : 0) - (KC.KeyS ? 1 : 0); turn = (KC.ArrowRight || KC.KeyD ? 1 : 0) - (KC.ArrowLeft || KC.KeyA ? 1 : 0); climb = (KC.ArrowUp ? 1 : 0) - (KC.ArrowDown ? 1 : 0); }
+  if (!FL.auto) { thr = thrLever(); turn = (KC.ArrowRight || KC.KeyD ? 1 : 0) - (KC.ArrowLeft || KC.KeyA ? 1 : 0); climb = (KC.ArrowUp ? 1 : 0) - (KC.ArrowDown ? 1 : 0); }
   else { const want = Math.atan2(to.x, -to.z), e = Math.atan2(Math.sin(want - DSS.yaw), Math.cos(want - DSS.yaw)); turn = clamp(e * 2, -1, 1); climb = clamp(to.y / 120, -1, 1);
     const vw = clamp(dh * .05, 30, 100); thr = DSS.v < vw - 4 ? 1 : DSS.v > vw + 4 ? -1 : 0; }
   DSS.v = DSS.v > FL.vmax + 1 ? Math.max(FL.vmax, DSS.v - 125 * dt) : clamp(DSS.v + (thr > 0 ? (FL.vmax > 200 ? 95 : 24) : thr < 0 ? (FL.vmax > 200 ? -80 : -34) : 0) * dt, 18, FL.vmax);   /* (18 Dec) in the delta she pulls harder; wings forward, she bleeds off to subsonic */
@@ -9600,6 +9600,7 @@ function stepGuide() { const gd = G.mission.guide; if (!gd) return; if (!GUIDE.b
 function stepHud() {
   const h = document.getElementById('hud');
   compassTape(T.state === 'insert' && (FL.on || FL.home) && !T.bay);
+  thrSlider(T.state === 'insert' && (FL.on || FL.home) && !T.bay && !FL.auto);
   if (T.state === 'roof' && RF.seat) { h.innerHTML = '<span class="big">AT THE TABLE · OPEN BURGER · THE ' + (RF.seat.side === 'w' ? 'WHITE' : 'BLACK') + ' SIDE</span><br>CLICK A PIECE, THEN ITS SQUARE \u00b7 DRAG TO LOOK<br>M MENU \u00b7 H THE HUDSON \u00b7 ESC GET UP'; return; }
   if (T.state === 'roof') { h.innerHTML = '<span class="big">ON FOOT · OPEN BURGER · ON THE ROOF</span><br>OPEN 24/7 \u00b7 THE COUNTER IS AT THE FAR END \u00b7 THE ELEVATOR IN THE BACK WALL<br>W/S WALK \u00b7 A/D STEP \u00b7 \u2190\u2192 TURN \u00b7 DRAG TO LOOK'; return; }
   if (T.state === 'gallery') { h.innerHTML = '<span class="big">ON FOOT · AMENTI STUDIOS, VERONA</span><br>' + SG.pics.length + ' PAINTINGS · WALK UP TO ONE AND PRESS E TO SEE IT CLOSE<br>W/S WALK · A/D STEP · \u2190\u2192 TURN · DRAG TO LOOK · SHIFT QUICKER'; return; }
@@ -9767,6 +9768,28 @@ function courseTo(x, z) { const dx = x - DSS.pos.x, dz = z - DSS.pos.z, brg = ((
    cabin") a heading tape across the top while you fly the drop ship: the compass under your nose, your heading in the
    window, and a gold bug on the heading the co-pilot last called, with which way to turn */
 const CMP = { el: null, want: null, wantT: -99 };
+/* (31 Dec, Ian: "we need a throttle on the left side, a slider") the throttle lever: drag it to set her speed and
+   she holds it; W/S still work and the lever follows them. Shown while you fly her yourself. */
+const THRS = { el: null, set: null, drag: false };
+function thrLever() { const k = (KC.KeyW ? 1 : 0) - (KC.KeyS ? 1 : 0); if (k || THRS.set == null) { if (k) THRS.set = null; return k; }
+  const want = 18 + THRS.set * (FL.vmax - 18); return DSS.v < want - 1.5 ? 1 : DSS.v > want + 1.5 ? -1 : 0; }
+function thrSlider(show) {
+  if (!THRS.el) { const e = THRS.el = document.createElement('div');
+    e.style.cssText = 'position:fixed;left:18px;top:50%;transform:translateY(-50%);width:58px;height:min(46vh,380px);z-index:7;display:none;touch-action:none;cursor:ns-resize;user-select:none;font:10px/1 ui-monospace,Menlo,monospace;color:#e9e2cf';
+    e.innerHTML = '<div style="position:absolute;top:-22px;left:-8px;right:-8px;padding:3px 0;text-align:center;color:#e9e2cf;background:rgba(10,12,16,.78);letter-spacing:.1em">THROTTLE</div>'
+      + '<div data-t style="position:absolute;left:21px;top:0;bottom:0;width:16px;border-radius:8px;background:rgba(10,12,16,.78);border:1px solid rgba(233,226,207,.4);overflow:hidden"><div data-f style="position:absolute;left:0;right:0;bottom:0;background:linear-gradient(0deg,#d4af50,#ffd070)"></div></div>'
+      + '<div data-h style="position:absolute;left:4px;width:50px;height:16px;margin-top:-8px;border-radius:3px;background:#1a1d22;border:1px solid #ffd070;box-shadow:0 0 8px rgba(255,176,48,.6)"><div style="position:absolute;left:8px;right:8px;top:7px;height:2px;background:#ffd070"></div></div>'
+      + '<div data-v style="position:absolute;bottom:-22px;left:-8px;right:-8px;padding:3px 0;text-align:center;background:rgba(10,12,16,.78)"></div>';
+    const at = ev => { const r = e.getBoundingClientRect(); THRS.set = clamp(1 - (ev.clientY - r.top) / r.height, 0, 1); };
+    e.addEventListener('pointerdown', ev => { THRS.drag = true; e.setPointerCapture(ev.pointerId); at(ev); ev.preventDefault(); ev.stopPropagation(); });
+    e.addEventListener('pointermove', ev => { if (THRS.drag) at(ev); });
+    e.addEventListener('pointerup', () => { THRS.drag = false; }); e.addEventListener('pointercancel', () => { THRS.drag = false; });
+    document.body.appendChild(THRS.el); console.log('[moon-racer] throttle lever ready'); }
+  THRS.el.style.display = show ? 'block' : 'none'; if (!show) { THRS.set = null; return; }
+  const cur = clamp((DSS.v - 18) / Math.max(1, FL.vmax - 18), 0, 1), lev = THRS.set != null ? THRS.set : cur;
+  THRS.el.querySelector('[data-f]').style.height = (cur * 100).toFixed(1) + '%';
+  THRS.el.querySelector('[data-h]').style.top = ((1 - lev) * 100).toFixed(1) + '%';
+  THRS.el.querySelector('[data-v]').textContent = Math.round((18 + lev * (FL.vmax - 18)) * 3.6) + ' KM/H'; }
 function compassTape(show) {
   if (!CMP.el) { CMP.el = document.createElement('div'); CMP.el.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);width:min(560px,70vw);height:46px;z-index:6;pointer-events:none;font:11px/1 ui-monospace,Menlo,monospace;color:#e9e2cf;background:linear-gradient(90deg,rgba(10,12,16,0),rgba(10,12,16,.62) 18%,rgba(10,12,16,.62) 82%,rgba(10,12,16,0));overflow:visible;clip-path:inset(0 0 -70px 0);letter-spacing:.08em';
     document.body.appendChild(CMP.el); }
