@@ -1,5 +1,5 @@
 {
- "_about": "THE GROUND MISSION at Rome, for grounds.html (2 Jan 2027). Places are metres east and north of the Roman Forum (41.8922 N, 12.4852 E, as sites.json). The ground is the laser-scan layer sites/rome/lidar-h.png: AWS Terrain Tiles (Terrarium, zoom 15) resampled to five-metre cells over 7.2 km square, heights in centimetres above 6 m, checked against the hills: Palatine 51 m, Capitoline 48, Aventine 46, Quirinal 57, Esquiline 67, the Forum 21, the Tiber 18. Under it the close picture from sites.json (Sentinel-2 cloudless, EOX, CC BY 4.0). Structures go on top as the next layer. THE ROMAN LEVEL (2 Jan 2027): Rome's ground has risen since antiquity, most in the valleys. The scan is made Roman in three steps: the modern roofs taken off (a grey opening 45 m across, softened); up to 6 m of fill taken off the low ground, fading to none above 40 m, so the hills stand as they did; and the Forum plaza set to its imperial pavement, 13.5 m at the Capitoline end to 14.5 m at the Temple of Caesar (Van Deman, JRS: the travertine pavement along the main axis at 12.5 to 14 m above sea level). It all fades back to the scan in the layer's last 400 m.",
+ "_about": "THE GROUND MISSION at Rome, for grounds.html (2 Jan 2027). Places are metres east and north of the Roman Forum (41.8922 N, 12.4852 E, as sites.json). The ground is the height layer sites/rome/lidar-h.png, five-metre cells over 7.2 km square, heights in centimetres above its base: the Regione Lazio DTM at 5 m (Carta Tecnica Regionale 2002-2003, nine 1:5,000 elements, 374062/063/073/101/102/103/104/113/114, in Gauss-Boaga East), the bare ground without buildings, which reads the hills' tops as published: Palatine 52 m, Capitoline 48, Aventine 48, Caelian 51, Quirinal 57, Viminal 57, Esquiline 60, the Janiculum 88. It meets the terrain tiles in its last 400 m. THE ROMAN LEVEL (2 Jan 2027): up to 3 m of fill taken off ground below 25 m, fading to none by 35 m; the Forum plaza set to its imperial pavement, 13.5 m at the Capitoline end to 14.5 m at the Temple of Caesar (Van Deman, JRS: the travertine pavement along the main axis at 12.5 to 14 m above sea level), blended over 35 m. Under it the close picture from sites.json (Sentinel-2 cloudless, EOX, CC BY 4.0). Structures go on top as the next layer.",
  "site": "rome",
  "title": "ROME · ON THE GROUND",
  "dz": [
@@ -27,8 +27,8 @@
  "lidar": {
   "file": "sites/rome/lidar-h.png",
   "cell": 5,
-  "base": 0,
-  "credit": "Terrain: AWS Terrain Tiles (Terrarium), open data; Mapzen and contributors."
+  "base": -1,
+  "credit": "Terrain: Regione Lazio, DTM 5 m (Carta Tecnica Regionale 2002-2003, Roma), open data; at the edges AWS Terrain Tiles (Terrarium)."
  },
  "say": {
   "pickup": "in the Campus Martius, north of the Tiber Island",
