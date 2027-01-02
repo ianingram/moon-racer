@@ -3107,6 +3107,24 @@
    "file": "grounds/verona/pontepietra.glb",
    "status": "ok",
    "note": "Amenti Studios' own model (Blender, Dec 2026) of the Ponte Pietra on OSM's line: five arches, the two at the theatre's end Roman in white limestone, the rest and the gate tower at the city end in brick; stone piers on pointed cutwaters, stone-coped parapets, battered stone footings. Replaces the drawn bridge (verona.json pontePietraDrawn). raw: origin at the city end, y the river's surface."
+  },
+  {
+   "id": "rome-circus",
+   "site": "rome",
+   "name": "The Circus Maximus",
+   "lat": 41.8922,
+   "lon": 12.4852,
+   "offset": [
+    -8.0,
+    -675.0
+   ],
+   "heading": 0.0,
+   "raw": true,
+   "y": -9.0,
+   "scale": 1,
+   "file": "grounds/rome/circus.glb",
+   "status": "ok",
+   "note": "Amenti Studios' own model (Blender, 2 Jan 2027, tools/rome/circus.py) of the Circus Maximus as Nero knew it before the fire of AD 64: 621 m long and 118 m wide outside, the arena 568 m from the gates to the curve and 80 m across, its long axis on a bearing of 122 degrees down the valley between the Palatine and the Aventine. The twelve starting gates and their towers at the north-west end; the central barrier, 335 m, a water channel between marble walls, with the gilt turning posts at each end, Augustus's obelisk from Heliopolis in the middle, the seven dolphins and seven eggs that counted the laps, and shrines; stone seats for the senators and knights at the front, timber stands behind (two-thirds of the seats were wood); an arcade of shops round the outside, timber galleries above; the gods' box (pulvinar) on the Palatine side, the temple of the Sun on the Aventine side, the gate in the middle of the curve. raw: origin at the arena's centre on its floor, 13 m above the sea (y -9 against the site's 22 m)."
   }
  ]
 }

@@ -112,8 +112,8 @@
     12.4851
    ],
    "say": [
-    "The long valley between the Palatine and the Aventine is the Circus Maximus, the chariot track, about six hundred metres long.",
-    "In July of AD 64 a fire broke out in the shops along its end. It burned for six days, and most of Rome went with it."
+    "The long valley between the Palatine and the Aventine is the Circus Maximus, the chariot track: six hundred and twenty metres end to end, and more than a hundred and fifty thousand seats.",
+    "In July of AD 64 a fire broke out in the shops under the stands at its curved end. It burned for six days, and most of Rome went with it."
    ]
   },
   {
@@ -216,5 +216,21 @@
  "skipModels": [
   "rome-colosseum"
  ],
- "era": "AD 64, Nero's Rome, the year of the Great Fire (Ian, 2 Jan 2027): the Colosseum (AD 72-80) is left out; it stood where Nero's Golden House lake went after the fire."
+ "era": "AD 64, Nero's Rome, the year of the Great Fire (Ian, 2 Jan 2027): the Colosseum (AD 72-80) is left out; it stood where Nero's Golden House lake went after the fire.",
+ "levels": [
+  {
+   "name": "the Circus Maximus",
+   "at": [
+    -8,
+    -675
+   ],
+   "brg": 122,
+   "half": [
+    316,
+    63
+   ],
+   "y": -9.0,
+   "blend": 28
+  }
+ ]
 }
