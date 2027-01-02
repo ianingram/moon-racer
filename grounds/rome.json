@@ -1,0 +1,216 @@
+{
+ "_about": "THE GROUND MISSION at Rome, for grounds.html (2 Jan 2027). Places are metres east and north of the Roman Forum (41.8922 N, 12.4852 E, as sites.json). The ground is the laser-scan layer sites/rome/lidar-h.png: AWS Terrain Tiles (Terrarium, zoom 15) resampled to five-metre cells over 7.2 km square, heights in centimetres above 6 m, checked against the hills: Palatine 51 m, Capitoline 48, Aventine 46, Quirinal 57, Esquiline 67, the Forum 21, the Tiber 18. Under it the close picture from sites.json (Sentinel-2 cloudless, EOX, CC BY 4.0). Structures go on top as the next layer.",
+ "site": "rome",
+ "title": "ROME · ON THE GROUND",
+ "dz": [
+  -8,
+  -675
+ ],
+ "approach": [
+  -1400,
+  -2600
+ ],
+ "rv": [
+  -688,
+  708
+ ],
+ "region": {
+  "x": [
+   -3600,
+   3600
+  ],
+  "n": [
+   -3600,
+   3600
+  ]
+ },
+ "lidar": {
+  "file": "sites/rome/lidar-h.png",
+  "cell": 5,
+  "base": 6,
+  "credit": "Terrain: AWS Terrain Tiles (Terrarium), open data; Mapzen and contributors."
+ },
+ "say": {
+  "pickup": "in the Campus Martius, north of the Tiber Island",
+  "edge": "That is the edge of the drop zone. Turn back toward the Forum.",
+  "over": "Rome below, the seven hills ahead",
+  "brief": "Mission brief: Rome. The drop zone is the Circus Maximus, the long valley under the Palatine. Ride the ground of the seven hills: the Forum, the Capitoline, the Palatine, the river and its island. Pickup is red smoke in the Campus Martius."
+ },
+ "ground": {
+  "haze": "#c6b896",
+  "dust": "#d9cdb0"
+ },
+ "objectives": [
+  {
+   "id": "land",
+   "title": "Drop from 20,000 ft and land in the Circus Maximus"
+  },
+  {
+   "id": "palatine",
+   "title": "Climb the Palatine"
+  },
+  {
+   "id": "forum",
+   "title": "Ride down into the Forum"
+  },
+  {
+   "id": "capitoline",
+   "title": "Reach the top of the Capitoline"
+  },
+  {
+   "id": "tiber",
+   "title": "Cross to the Tiber Island"
+  },
+  {
+   "id": "photos",
+   "title": "Photograph the Palatine from the Circus (F)"
+  }
+ ],
+ "lay": "The lay of the land: Rome sits on the Tiber about twenty-five kilometres from the sea, which is to the south-west. The seven hills are on the east bank, the river looping west of them; across it the long ridge of the Janiculum and the Vatican. The Alban Hills are the high ground to the south-east, the Sabine mountains to the north-east.",
+ "aerial": [
+  {
+   "id": "palatine",
+   "name": "The Palatine",
+   "at": [
+    41.8893,
+    12.4875
+   ],
+   "say": [
+    "That's the Palatine, the hill where Rome began: the story puts Romulus's first walls up here.",
+    "The emperors lived on it, from Augustus on. The word palace comes from its name, Palatium."
+   ]
+  },
+  {
+   "id": "forum",
+   "name": "The Roman Forum",
+   "at": [
+    41.8925,
+    12.4853
+   ],
+   "say": [
+    "In the valley below you is the Forum, once a marsh, drained with the first works of the Cloaca Maxima and paved about 600 BC.",
+    "The Senate House, the temples of Saturn and of Castor and Pollux, the speakers' platform: the whole public life of Rome happened down there."
+   ]
+  },
+  {
+   "id": "capitoline",
+   "name": "The Capitoline",
+   "at": [
+    41.8934,
+    12.4828
+   ],
+   "say": [
+    "The steep little hill at the head of the Forum is the Capitoline.",
+    "The great temple of Jupiter Best and Greatest stood on it, dedicated in 509 BC, the year Rome threw out its kings."
+   ]
+  },
+  {
+   "id": "circus",
+   "name": "The Circus Maximus",
+   "at": [
+    41.8861,
+    12.4851
+   ],
+   "say": [
+    "The long valley between the Palatine and the Aventine is the Circus Maximus, the chariot track, about six hundred metres long.",
+    "In July of AD 64 a fire broke out in the shops along its end. It burned for six days, and most of Rome went with it."
+   ]
+  },
+  {
+   "id": "tiber",
+   "name": "The Tiber Island",
+   "at": [
+    41.8906,
+    12.4775
+   ],
+   "say": [
+    "West of the Forum, the river and the island in it. The Tiber Island held a temple to Aesculapius, the god of healing, from 291 BC.",
+    "The bridge onto it from the city side, the Pons Fabricius, was built in 62 BC and still carries people across."
+   ]
+  },
+  {
+   "id": "campus",
+   "name": "The Campus Martius",
+   "at": [
+    41.8986,
+    12.4769
+   ],
+   "say": [
+    "North of the island, in the river's bend, the flat ground is the Campus Martius, the Field of Mars, where the army drilled.",
+    "Pompey's theatre went up there, then Agrippa's Pantheon. The dome you see today is Hadrian's rebuilding."
+   ]
+  },
+  {
+   "id": "vatican",
+   "name": "The Vatican",
+   "at": [
+    41.9022,
+    12.4539
+   ],
+   "say": [
+    "Across the river to the north-west, the Vatican. In Nero's day it held his private circus.",
+    "By tradition Saint Peter was put to death there, and his church stands over the place."
+   ]
+  },
+  {
+   "id": "janiculum",
+   "name": "The Janiculum",
+   "at": [
+    41.8911,
+    12.4626
+   ],
+   "say": [
+    "The long ridge on the far bank is the Janiculum, the highest ground you can see from the city."
+   ]
+  },
+  {
+   "id": "aventine",
+   "name": "The Aventine",
+   "at": [
+    41.884,
+    12.479
+   ],
+   "say": [
+    "South of the Circus, above the river, the Aventine: outside the old city boundary for centuries, the hill of the common people."
+   ]
+  },
+  {
+   "id": "esquiline",
+   "name": "The Esquiline and the Colosseum",
+   "at": [
+    41.8902,
+    12.4922
+   ],
+   "say": [
+    "East of the Forum, the Colosseum, begun under Vespasian about AD 72 and finished under Titus in 80.",
+    "It stands where Nero had built a lake for his Golden House after the fire. The Esquiline rises behind it."
+   ]
+  }
+ ],
+ "sources": [
+  [
+   "Roman Forum (Wikipedia)",
+   "https://en.wikipedia.org/wiki/Roman_Forum"
+  ],
+  [
+   "Seven hills of Rome (Wikipedia)",
+   "https://en.wikipedia.org/wiki/Seven_hills_of_Rome"
+  ],
+  [
+   "Circus Maximus (Wikipedia)",
+   "https://en.wikipedia.org/wiki/Circus_Maximus"
+  ],
+  [
+   "Great Fire of Rome (Wikipedia)",
+   "https://en.wikipedia.org/wiki/Great_Fire_of_Rome"
+  ],
+  [
+   "Tiber Island (Wikipedia)",
+   "https://en.wikipedia.org/wiki/Tiber_Island"
+  ],
+  [
+   "Colosseum (Wikipedia)",
+   "https://en.wikipedia.org/wiki/Colosseum"
+  ]
+ ]
+}
