@@ -1,5 +1,5 @@
 {
- "_about": "THE GROUND MISSION at Rome, for grounds.html (2 Jan 2027). Places are metres east and north of the Roman Forum (41.8922 N, 12.4852 E, as sites.json). The ground is the laser-scan layer sites/rome/lidar-h.png: AWS Terrain Tiles (Terrarium, zoom 15) resampled to five-metre cells over 7.2 km square, heights in centimetres above 6 m, checked against the hills: Palatine 51 m, Capitoline 48, Aventine 46, Quirinal 57, Esquiline 67, the Forum 21, the Tiber 18. Under it the close picture from sites.json (Sentinel-2 cloudless, EOX, CC BY 4.0). Structures go on top as the next layer.",
+ "_about": "THE GROUND MISSION at Rome, for grounds.html (2 Jan 2027). Places are metres east and north of the Roman Forum (41.8922 N, 12.4852 E, as sites.json). The ground is the laser-scan layer sites/rome/lidar-h.png: AWS Terrain Tiles (Terrarium, zoom 15) resampled to five-metre cells over 7.2 km square, heights in centimetres above 6 m, checked against the hills: Palatine 51 m, Capitoline 48, Aventine 46, Quirinal 57, Esquiline 67, the Forum 21, the Tiber 18. Under it the close picture from sites.json (Sentinel-2 cloudless, EOX, CC BY 4.0). Structures go on top as the next layer. THE ROMAN LEVEL (2 Jan 2027): Rome's ground has risen since antiquity, most in the valleys. The scan is made Roman in three steps: the modern roofs taken off (a grey opening 45 m across, softened); up to 6 m of fill taken off the low ground, fading to none above 40 m, so the hills stand as they did; and the Forum plaza set to its imperial pavement, 13.5 m at the Capitoline end to 14.5 m at the Temple of Caesar (Van Deman, JRS: the travertine pavement along the main axis at 12.5 to 14 m above sea level). It all fades back to the scan in the layer's last 400 m.",
  "site": "rome",
  "title": "ROME · ON THE GROUND",
  "dz": [
@@ -27,7 +27,7 @@
  "lidar": {
   "file": "sites/rome/lidar-h.png",
   "cell": 5,
-  "base": 6,
+  "base": 0,
   "credit": "Terrain: AWS Terrain Tiles (Terrarium), open data; Mapzen and contributors."
  },
  "say": {
@@ -212,5 +212,9 @@
    "Colosseum (Wikipedia)",
    "https://en.wikipedia.org/wiki/Colosseum"
   ]
- ]
+ ],
+ "skipModels": [
+  "rome-colosseum"
+ ],
+ "era": "AD 64, Nero's Rome, the year of the Great Fire (Ian, 2 Jan 2027): the Colosseum (AD 72-80) is left out; it stood where Nero's Golden House lake went after the fire."
 }
